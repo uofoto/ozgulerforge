@@ -54,7 +54,14 @@ export class Discovery {
     this.retry = 0;
     this.timers = new Set();
     this._onVis = () => {
-      if (!this.closed && document.visibilityState === 'visible' && this.ws?.readyState !== 1) this._open();
+      if (this.closed || document.visibilityState !== 'visible') return;
+      if (this.ws?.readyState !== 1) this._open();
+      else {
+        // Uykudan dönüşte soket açık görünse de ölü olabilir: hemen yokla.
+        const before = this.lastRx;
+        this.ws.send('ping');
+        this._later(() => { if (this.lastRx === before) this.reconnect(); }, 3000);
+      }
     };
     document.addEventListener('visibilitychange', this._onVis);
     this._open();
@@ -84,10 +91,12 @@ export class Discovery {
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;
+      this.lastRx = Date.now();
       this.o.onStatus?.('online');
       this._beat();
     };
     ws.onmessage = (e) => {
+      this.lastRx = Date.now();
       if (e.data === 'pong') return;
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
@@ -106,13 +115,20 @@ export class Discovery {
   }
 
   // Bağlantı boşta kalıp kapanmasın diye aralıklı 'ping'.
+  // Cevap (pong) gelmezse bağlantı sessizce kopmuş demektir (uyku, ağ değişimi):
+  // yenile. Aksi halde cihaz "çevrimiçi" görünür ama kimseyi göremez.
   _beat() {
     this._later(() => {
-      if (this.ws?.readyState === 1) {
-        this.ws.send('ping');
-        this._beat();
-      }
+      if (this.ws?.readyState !== 1) return;
+      this.ws.send('ping');
+      this._later(() => this._checkAlive(), 8000);
+      this._beat();
     }, 25000);
+  }
+
+  _checkAlive() {
+    if (this.closed || this.ws?.readyState !== 1) return;
+    if (Date.now() - this.lastRx > 30000) this.reconnect();
   }
 
   // Soketi tazele (elle "yenile"nin yaptığı şey).

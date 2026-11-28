@@ -235,6 +235,7 @@ function renderTrusted() {
 }
 
 function refreshDynamicText() {
+  updateSaveAll();
   updateNearby();
   renderTrusted();
   renderHistory();
@@ -265,6 +266,9 @@ document.querySelectorAll('.back').forEach((b) => {
 
 function startDisc() {
   if (disc) return;
+  // Önceki bağlantıdan kalan listeyi gösterme (cihaz artık orada olmayabilir).
+  peerCount = 0;
+  $('#peer-list').innerHTML = '';
   disc = new Discovery(
     {
       onStatus: setNearbyStatus,
@@ -1005,6 +1009,29 @@ $('#text-send').onclick = () => {
 
 const items = new Set();
 
+// "Tümünü indir": henüz kaydedilmemiş alınan dosyaların hepsini sırayla indirir.
+function unsavedLinks() {
+  return [...document.querySelectorAll('#transfers a.save-file:not(.saved)')];
+}
+
+function updateSaveAll() {
+  const n = unsavedLinks().length;
+  const b = $('#save-all');
+  b.hidden = n < 2;
+  if (n >= 2) b.textContent = t('tr.saveAll', { n });
+}
+
+$('#save-all').onclick = async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  for (const a of unsavedLinks()) {
+    a.click();
+    await new Promise((r) => setTimeout(r, 600)); // tarayıcı çoklu indirmeyi engellemesin
+  }
+  btn.disabled = false;
+  updateSaveAll();
+};
+
 function clearItems() {
   for (const it of items) {
     it.urls.forEach((u) => URL.revokeObjectURL(u));
@@ -1012,6 +1039,7 @@ function clearItems() {
   }
   items.clear();
   $('#transfers').innerHTML = '';
+  updateSaveAll();
 }
 
 function url(item, blob) {
@@ -1259,29 +1287,23 @@ function onFile(f, blob) {
   setProgress(item, 1, true);
   endItem(item, t('tr.received'));
   item.cleanup = f.cleanup || null;
-  const saveButton = document.createElement('button');
+  const saveButton = document.createElement('a');
   saveButton.className = 'dl save-file';
-  saveButton.type = 'button';
+  saveButton.href = url(item, blob);
+  saveButton.download = safeName(f.name);
   saveButton.textContent = t('tr.save');
   saveButton.setAttribute('aria-label', `${t('tr.save')}: ${f.name}`);
+  // Tarayıcı indirmenin bittiğini bildirmez; bu işaret yalnızca indirmenin başlatıldığını
+  // gösterir. Bağlantı açık kalır: indirme iptal edilirse tekrar kaydedilebilir.
   saveButton.addEventListener('click', () => {
-    if (saveButton.disabled) return;
-    try {
-      // Tarayıcının indirmesini kullanıcı hareketi içinde başlat.
-      download(blob, f.name);
-      // Tarayıcı indirme işleminin diske tamamen yazıldığını web sayfasına
-      // bildirmez. Bu işaret, indirme komutunun başlatıldığını gösterir.
-      saveButton.disabled = true;
-      saveButton.classList.add('saved');
-      saveButton.textContent = t('tr.saved');
-      saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
-      saveButton.title = t('tr.savedHint');
-      saveButton.setAttribute('aria-live', 'polite');
-    } catch (err) {
-      showError(err?.message || String(err));
-    }
+    saveButton.classList.add('saved');
+    saveButton.textContent = t('tr.saved');
+    saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
+    saveButton.title = t('tr.savedHint');
+    updateSaveAll();
   });
   item.actions.append(saveButton);
+  updateSaveAll();
   addPreview(item, blob, f.name);
   addEdit(item, blob, f.name);
   record('recv', f.name, f.size);

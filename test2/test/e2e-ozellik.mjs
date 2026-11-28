@@ -213,6 +213,16 @@ print(sorted(z.namelist())); print(z.read('K/ğüş.txt').decode('utf-8'))`, uzf
   await b.waitForFunction(() => [...document.querySelectorAll('#transfers a.dl')].some((x) => /^pano-\d{6}\.png$/.test(x.download)), null, { timeout: 10000 });
   ok(true, 'panodan yapıştırılan görsel gönderildi (pano-HHMMSS.png)');
 
+  // 8b) Tümünü indir
+  await a.evaluate(() => document.querySelectorAll('#transfers a.save-file').forEach((x) => x.classList.add('saved')));
+  for (const n of ['t1.txt', 't2.txt', 't3.txt']) await b.setInputFiles('#file-input', { name: n, mimeType: 'text/plain', buffer: Buffer.from(n) });
+  await a.waitForFunction(() => /\(3\)/.test(document.querySelector('#save-all').textContent), null, { timeout: 15000 });
+  const got = [];
+  a.on('download', (d) => got.push(d.suggestedFilename()));
+  await a.click('#save-all');
+  for (let i = 0; i < 40 && got.length < 3; i++) await a.waitForTimeout(250);
+  ok(['t1.txt', 't2.txt', 't3.txt'].every((n) => got.includes(n)), 'Tümünü indir üç dosyayı da indirdi');
+
   // 9) Geçmiş ve hız bilgisi
   await a.click('#btn-disconnect');
   await a.click('#hist-details summary');
@@ -220,10 +230,10 @@ print(sorted(z.namelist())); print(z.read('K/ğüş.txt').decode('utf-8'))`, uzf
   ok(!(await a.textContent('#hist-list')).includes('rastgele'), 'geçmişte dosya içeriği yok');
 
   // 10) Dil değiştirme
-  ok((await a.textContent('.tag')).includes('Telefon ile'), 'varsayılan dil Türkçe (tr-TR)');
+  ok((await a.textContent('.tag')).includes('Telefon ve bilgisayar'), 'varsayılan dil Türkçe (tr-TR)');
   await a.click('#set-details summary');
   await a.selectOption('#set-lang', 'en');
-  ok((await a.textContent('.tag')).includes('Send files'), 'İngilizceye geçince arayüz çevrildi');
+  ok((await a.textContent('.tag')).includes('No cables'), 'İngilizceye geçince arayüz çevrildi');
   ok((await a.getAttribute('html', 'lang')) === 'en', 'html lang özniteliği güncellendi');
   await a.selectOption('#set-lang', 'tr');
 
