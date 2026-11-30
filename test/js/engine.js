@@ -6,14 +6,22 @@ const WASM = new URL('../vendor/core/ffmpeg-core.wasm', import.meta.url).href;
 // Yerel wasm yoksa (32 MB, GitHub web yüklemesi 25 MB'ı geçemez) aynı sürümün CDN kopyası kullanılır.
 const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core.wasm';
 
+// Önce Cache Storage'a bakılır (çevrimdışıyken ağ denemesi yapılmaz). Yoksa yerel dosya, o da yoksa CDN.
 // Sunucu eksik dosya için 200 + HTML döndürebilir (SPA yedeği). Başlık sorgusuyla gerçek wasm olup olmadığına bakılır.
 export async function pickWasm() {
+  if ('caches' in self) {
+    for (const [url, source] of [[WASM, 'yerel'], [WASM_CDN, 'cdn']]) {
+      try { if (await caches.match(url, { ignoreVary: true })) return { url, source, cached: true }; } catch {}
+    }
+  }
   try {
     const r = await fetch(WASM, { method: 'HEAD', cache: 'no-cache' });
     if (r.ok && !/text\/html/i.test(r.headers.get('content-type') || '')) return { url: WASM, source: 'yerel' };
   } catch {}
   return { url: WASM_CDN, source: 'cdn' };
 }
+
+export const CORE_WASM_URLS = { local: WASM, cdn: WASM_CDN };
 
 export class Engine {
   constructor() {

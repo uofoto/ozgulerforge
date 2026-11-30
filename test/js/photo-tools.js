@@ -1,6 +1,5 @@
 // Kontak Studio · Fotoğraf Hedef Boyut (Sıkıştır & Boyutlandır) ve Yüz/Plaka Gizleme Modülü
 import { makeZip } from './zip.js';
-import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -222,7 +221,6 @@ async function processResizeQueue() {
   resizeState.running = true;
   renderResizeList();
   for (const it of resizeState.items) {
-    if (it.fatal) continue;
     it.status = 'running';
     renderResizeList();
     try {
@@ -241,16 +239,21 @@ async function processResizeQueue() {
   updateResizeButtons();
 }
 
-async function addResizeFiles(fileList) {
-  const imgs = [...(fileList || [])].filter(isImageFile);
+function addResizeFiles(fileList) {
+  const imgs = [...(fileList || [])].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(f.name));
   if (!imgs.length) return;
   for (const f of imgs) {
-    const item = { id: resizeState.nextId++, file: f, origName: f.name, origSize: f.size, status: 'queued', result: null, error: null };
-    try { item.file = await normalizeImage(f); } // HEIC → PNG (kuyruğa girmeden önce)
-    catch (err) { item.status = 'error'; item.fatal = true; item.error = 'HEIC dosyası çözülemedi: ' + (err?.message || err); }
-    resizeState.items.push(item);
-    renderResizeList();
+    resizeState.items.push({
+      id: resizeState.nextId++,
+      file: f,
+      origName: f.name,
+      origSize: f.size,
+      status: 'queued',
+      result: null,
+      error: null,
+    });
   }
+  renderResizeList();
   processResizeQueue();
 }
 
@@ -543,9 +546,7 @@ function canvasPointerCoords(canvas, e) {
 }
 
 async function loadRedactFile(file) {
-  if (!file || !isImageFile(file)) return;
-  try { file = await normalizeImage(file); }
-  catch (err) { alert('HEIC dosyası çözülemedi: ' + (err?.message || err)); return; }
+  if (!file || (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(file.name))) return;
   const decoded = await decodeImageSource(file);
   if (redactState.img && redactState.closeImg) redactState.closeImg();
   redactState.img = decoded.src;
@@ -704,26 +705,10 @@ function initRedactTool() {
   updateRedactMeta();
 }
 
-// Fotoğraf grubu: PDF grubundaki gibi kart seçimi (aynı karta tekrar dokunmak aracı kapatır).
-function initPhotoCards() {
-  const group = $('#photoGroup'), work = $('#photoWork');
-  if (!group || !work) return;
-  const cards = [...group.querySelectorAll('.pdf-card[data-photo-tool]')];
-  const tools = [...work.querySelectorAll('.photo-tool')];
-  const show = id => {
-    cards.forEach(c => { const on = c.dataset.photoTool === id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
-    tools.forEach(t => { t.hidden = t.dataset.tool !== id; });
-    work.hidden = !id;
-    if (id === 'redact') window.dispatchEvent(new Event('resize')); // tuval yeniden ölçülsün
-  };
-  cards.forEach(c => c.addEventListener('click', () => show(c.classList.contains('on') ? '' : c.dataset.photoTool)));
-}
-
 export function initPhotoTools() {
   initResizeTool();
   initRedactTool();
   initMetadataTool();
-  initPhotoCards();
 }
 
 /* ==========================================================================
@@ -824,12 +809,12 @@ function renderMetadataList() {
   list.replaceChildren();
   for (const item of metadataState.items) {
     const row = el('li', { class: 'rs-item' });
-    const head = el('div', { class: 'rs-item-info' }, el('strong', {}, item.file._srcName || item.file.name), el('span', { class: 'meta' }, fmtSize(item.file.size)));
+    const head = el('div', { class: 'rs-item-info' }, el('strong', {}, item.file.name), el('span', { class: 'meta' }, fmtSize(item.file.size)));
     row.append(head);
     if (item.error) row.append(el('p', { class: 'note' }, item.error));
     else {
       const facts = [
-        ['Tür', item.file._heic ? 'image/heic (PNG’ye çözüldü)' : (item.file.type || 'Bilinmiyor')],
+        ['Tür', item.file.type || 'Bilinmiyor'],
         ['Boyut', `${item.width} × ${item.height} px`],
         ['Son değiştirilme', item.file.lastModified ? new Date(item.file.lastModified).toLocaleString('tr-TR') : 'Bilinmiyor'],
         ...Object.entries(item.exif),
@@ -837,7 +822,6 @@ function renderMetadataList() {
       const grid = el('div', { class: 'pt-inline' });
       for (const [label, value] of facts) grid.append(el('span', { class: 'meta' }, `${label}: ${value}`));
       row.append(grid);
-      if (item.note) row.append(el('p', { class: 'meta' }, item.note));
       if (!Object.keys(item.exif).length) row.append(el('p', { class: 'meta' }, 'Okunabilir EXIF alanı bulunamadı. Bu, dosyada hiçbir metadata olmadığı anlamına gelmez.'));
     }
     row.append(el('button', { type: 'button', class: 'btn ghost small', onclick: () => {
@@ -851,14 +835,12 @@ function renderMetadataList() {
 }
 
 async function addMetadataFiles(files) {
-  for (const srcFile of Array.from(files || [])) {
-    if (!isImageFile(srcFile)) continue;
-    const item = { id: metadataState.nextId++, file: srcFile, exif: {}, width: 0, height: 0, error: null };
+  for (const file of Array.from(files || [])) {
+    if (!file.type.startsWith('image/')) continue;
+    const item = { id: metadataState.nextId++, file, exif: {}, width: 0, height: 0, error: null };
     metadataState.items.push(item);
     renderMetadataList();
     try {
-      const file = item.file = await normalizeImage(srcFile);
-      if (file._heic) item.note = 'HEIC dosyası PNG’ye çözüldü; HEIC içindeki EXIF alanları bu araçta okunmuyor, temiz kopya yine de metadata içermez.';
       if (file.size > 100 * 1024 * 1024) throw new Error('100 MB üzerindeki dosyalar bu araçta işlenmiyor.');
       const [buffer, decoded] = await Promise.all([file.arrayBuffer(), decodeImageSource(file)]);
       item.width = decoded.w; item.height = decoded.h;

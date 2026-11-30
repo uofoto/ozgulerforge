@@ -46,20 +46,25 @@ const CARD_DESC = {
 
 const state = {
   autoRun: false,
-  engine: new Engine(), ready: false, engineStatus: 'Motor hazırlanıyor…', engineError: null, items: [], nextId: 1, targetId: 'png',
+  engine: new Engine(), ready: false, engineStatus: 'Motor hazırlanıyor…', engineError: null, offlineText: '', items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
   paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
+function renderFooterEngine() {
+  const footerInfo = $('#footerEngineInfo');
+  if (!footerInfo || !state.engine.caps?.versionText) return;
+  footerInfo.textContent = `FFmpeg ${state.engine.caps.versionText.replace('version ', '')} · WASM` + (state.offlineText ? ` · ${state.offlineText}` : '');
+}
+
+function setOffline(text) { state.offlineText = text; renderFooterEngine(); }
+
 function setEngine(text, cls) {
   state.engineStatus = text;
   state.engineError = cls === 'err' ? text : null;
-  const footerInfo = $('#footerEngineInfo');
-  if (footerInfo && cls === 'ok' && state.engine.caps?.versionText) {
-    footerInfo.textContent = `FFmpeg ${state.engine.caps.versionText.replace('version ', '')} · WASM`;
-  }
+  if (cls === 'ok') renderFooterEngine();
   updateAction();
 }
 
@@ -81,9 +86,32 @@ async function boot() {
   probePending();
 }
 
+// FFmpeg çekirdeğini (yerel ya da CDN'den gelen, hangisi kullanıldıysa) Service Worker'a önbelleğe aldırır.
+// "Çevrimdışı hazır" yalnızca dosyanın Cache Storage'da gerçekten bulunduğu doğrulanınca gösterilir.
+async function coreIsCached(url) {
+  try { return !!(await caches.match(url, { ignoreVary: true })); } catch { return false; }
+}
+
 function cacheCore() {
-  if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.ready.then(r => r.active?.postMessage({ type: 'cache-core' })).catch(() => {});
+  const url = state.engine.wasm?.url;
+  if (!url) return;
+  if (!('serviceWorker' in navigator) || !('caches' in window)) {
+    setOffline('çevrimdışı kullanım bu tarayıcıda desteklenmiyor'); return;
+  }
+  setOffline('çevrimdışı için önbelleğe alınıyor…');
+  let settled = false;
+  const finish = async () => {
+    if (settled) return; settled = true;
+    navigator.serviceWorker.removeEventListener('message', onMsg);
+    clearTimeout(timer);
+    setOffline(await coreIsCached(url) ? 'çevrimdışı hazır ✓' : 'çevrimdışı için önbelleğe alınamadı (ilk açılışta internet gerekir)');
+  };
+  const onMsg = ev => { if (ev.data?.type === 'core-cache' && ev.data.results?.some(r => r.url === url)) finish(); };
+  navigator.serviceWorker.addEventListener('message', onMsg);
+  const timer = setTimeout(finish, 10 * 60 * 1000); // yanıt gelmezse de gerçek durum denetlenir
+  navigator.serviceWorker.ready
+    .then(r => r.active?.postMessage({ type: 'cache-core', urls: [url] }))
+    .catch(finish);
 }
 
 function makeThumbUrl(file) {
@@ -216,11 +244,9 @@ function applyPreset(key) {
 
 // PDF grubu #targets içine taşındığı için liste temizlenince sayfadan sökülür; referansı saklanır.
 let pdfGroupNode = null;
-let photoGroupNode = null;
 
 function renderTargets() {
   pdfGroupNode ||= $('#pdfGroup'); // replaceChildren()'dan önce alınmalı
-  photoGroupNode ||= $('#photoGroup');
   const box = $('#targets'); box.replaceChildren();
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const isUsable = t => !(state.ready && missingEncoders(t, state.engine.caps).length)
@@ -250,7 +276,6 @@ function renderTargets() {
     row.append(cards); box.append(row);
   }
   if (pdfGroupNode) box.append(pdfGroupNode); // PDF grubu: Resim/Video gibi grupların altında
-  if (photoGroupNode) box.append(photoGroupNode); // Fotoğraf grubu: PDF'in altında
   renderDonut();
   updatePanelSummary();
 }

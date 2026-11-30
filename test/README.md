@@ -2,18 +2,20 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.11.0`
+Sürüm: `v2.10.1`
 
-Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Ancak bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmadığından motor ilk kullanımda CDN bağlantısı gerektirir. Motor dosyası önceden indirilip çevrimdışı erişilebilir duruma getirilmeden tam çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
+Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
 
-## v2.11.0 — Fotoğraf grubu (kartlar) ve HEIC desteği
-- **Fotoğraf grubu:** Dört ayrı açılır panel (Boyutlandır ve Sıkıştır, Yüz ve Plaka Gizleme, Metadata Stüdyosu, Fotoğraf Düzenle) kaldırıldı; “Hedef biçim ve profil” içinde Resim / Video / PDF gibi tek bir **Fotoğraf** grubu oldu. Her araç bir kart; karta dokununca aracın çalışma alanı açılır, aynı karta tekrar dokununca kapanır. Araçların işleyişi ve `id`’leri değişmedi.
-- **HEIC / HEIF:** Tüm fotoğraf araçlarında (ve JPG → PDF’te) HEIC dosyaları eklenebilir. Yeni ortak modül `js/heic.js`: dosya önce tarayıcının yerleşik çözücüsüyle, olmazsa `heic2any` ile kayıpsız PNG’ye çözülür; sonraki işlem bu PNG üzerinden yürür.
-- Dosya seçicilerde `.heic/.heif/.hif` uzantıları açıkça listelendi; Windows’ta HEIC’in MIME türü boş geldiği için eskiden elenen dosyalar artık uzantıdan tanınır.
-- Fotoğraf Düzenle’de “Kaynakla aynı” biçim, HEIC kaynaklar için JPG verir. Metadata Stüdyosu HEIC içindeki EXIF alanlarını okumaz (yalnızca boyut/tür gösterir); temiz kopya yine metadata içermez.
-- HEIC çözücüsü önce `vendor/heic2any/heic2any.min.js` dosyasını arar, yoksa CDN’den (`jsdelivr`) indirir. Tam çevrimdışı HEIC için `heic2any.min.js` dosyasını `vendor/heic2any/` klasörüne koyun. Service Worker önbellek sürümü `2.11.0`.
-- Değişen dosyalar: `index.html`, `js/app.js`, `js/photo-tools.js`, `js/photo-edit.js`, `js/pdf-tools.js`, `sw.js`; yeni: `js/heic.js`.
+## v2.10.1 — FFmpeg çekirdeğinin çevrimdışı önbelleği düzeltildi
+- **Sorun:** Yerel WASM yokken motor CDN'den yükleniyordu, ancak Service Worker yalnızca kendi sunucusundaki WASM'ı önbelleğe almaya çalışıyordu (o da 404 dönüyordu). Arayüz ise çekirdeğin önbelleğe alınacağını söylüyordu.
+- **Çözüm:** Service Worker artık kullanılan çekirdeği (yerel ya da sabitlenmiş jsDelivr adresi `@ffmpeg/core@0.12.9`) `kontak-core-ffmpeg-0.12.9` önbelleğine yazar ve sonraki istekleri önce oradan karşılar. Yalnızca bu iki bilinen adres kabul edilir; HTML/boş/kesik yanıtlar önbelleğe girmez.
+- **Sürümden bağımsız önbellek:** Çekirdek, uygulama sürüm önbelleğinden ayrı tutulur; uygulama güncellenince 32 MB yeniden indirilmez.
+- **Motor seçimi:** `pickWasm()` önce Cache Storage'a bakar; çevrimdışıyken gereksiz ağ denemesi yapılmaz.
+- **Dürüst durum göstergesi:** Alt bilgide “çevrimdışı hazır ✓” yalnızca `caches.match` ile doğrulandıktan sonra görünür; başarısızsa “önbelleğe alınamadı” yazar. “Nasıl kullanılır” metni buna göre düzeltildi.
+- **Kalan sınırlar:** İlk indirme için internet şarttır. `heic2any` (yalnızca tarayıcı HEIC'i çözemiyorsa) hâlâ CDN'den yüklenir ve önbelleğe alınmaz. Tarayıcı depolama kotası dolarsa veya kullanıcı site verilerini silerse çekirdek yeniden indirilmelidir.
+- **İsteğe bağlı (aynı sunucudan servis):** WASM'ı kendi sunucunuza koymak için `curl -L -o vendor/core/ffmpeg-core.wasm https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core.wasm` yeterlidir; uygulama yerel dosyayı CDN'e tercih eder (sunucu `.wasm` için `application/wasm` döndürmeli).
+- Değişen dosyalar: `sw.js`, `js/engine.js`, `js/app.js`, `index.html`, `README.md`. Service Worker önbellek sürümü `2.10.1`.
 
 ## v2.10.0 — Fotoğraf Düzenle
 - Yeni **Fotoğraf Düzenle** paneli (`js/photo-edit.js`): çok dosyalı, aynı ayarlarla toplu işlem; canlı önizleme.

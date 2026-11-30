@@ -3,7 +3,6 @@
 // yalnızca ilgili araç ilk kullanıldığında yüklenir; açılış hızı etkilenmez.
 import { makeZip } from './zip.js';
 
-import { normalizeImage } from './heic.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => {
@@ -24,7 +23,7 @@ const fmtSize = n => n < 1024 ? n + ' B'
 
 const VENDOR = new URL('../vendor/', import.meta.url);
 const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-const isImg = f => (f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|hif)$/i.test(f.name);
+const isImg = f => (f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name);
 const stemOf = n => ((n || 'belge').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '-').trim()) || 'belge';
 const pad = (n, w) => String(n).padStart(w, '0');
 
@@ -522,7 +521,6 @@ async function decodeToCanvasImage(file) {
 
 // Görseli PDF'e gömer. Dönüş: { img, dw, dh, rot } (dw/dh: görüntülenen boyut, rot: saat yönünde derece)
 async function embedImage(pdf, file) {
-  file = await normalizeImage(file); // HEIC → PNG
   const bytes = new Uint8Array(await file.arrayBuffer());
   const isJpg = bytes[0] === 0xFF && bytes[1] === 0xD8;
   const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;

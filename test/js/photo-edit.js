@@ -2,7 +2,6 @@
 // ICC renk profili koruma, EXIF/GPS'siz çıktı ve kalite karşılaştırma (PSNR / yaklaşık SSIM).
 // Her şey tarayıcıda yapılır. Dönüştürme motoruna ve diğer araçlara dokunmaz.
 import { makeZip, crc32 } from './zip.js';
-import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -193,7 +192,6 @@ const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 function targetMime(file, fmt) {
   if (fmt !== 'same') return MIME[fmt];
-  if (file._heic) return 'image/jpeg'; // HEIC kaynak: "kaynakla aynı" → JPG (PNG ara katmanı gereksiz büyütmesin)
   return file.type === 'image/jpeg' ? 'image/jpeg' : file.type === 'image/webp' ? 'image/webp' : 'image/png';
 }
 async function processItem(it, o, used) {
@@ -238,7 +236,7 @@ async function runAll() {
   let ok = 0, bad = 0;
   render();
   for (const it of S.items) {
-    it.status = 'running'; it.error = null; status.textContent = `İşleniyor: ${it.file._srcName || it.file.name} (${ok + bad + 1}/${S.items.length})`; render(); await tick();
+    it.status = 'running'; it.error = null; status.textContent = `İşleniyor: ${it.file.name} (${ok + bad + 1}/${S.items.length})`; render(); await tick();
     try { await processItem(it, o, used); it.status = 'done'; ok++; }
     catch (e) { it.status = 'error'; it.error = e?.message || String(e); bad++; }
   }
@@ -279,7 +277,7 @@ function render() {
     const r = it.result;
     list.append(el('li', { class: 'ed-item s-' + it.status + (it.id === S.previewId ? ' on' : '') },
       el('div', { class: 'ed-item-main' },
-        el('strong', {}, it.file._srcName || it.file.name),
+        el('strong', {}, it.file.name),
         el('span', { class: 'meta' }, `${it.w}×${it.h} · ${fmtSize(it.file.size)}`,
           r ? ` → ${r.w}×${r.h} · ${fmtSize(r.size)} (${it.file.size ? (((r.size - it.file.size) / it.file.size) * 100).toFixed(0) : 0}%)` : ''),
         r ? el('span', { class: 'meta' }, r.psnr === Infinity ? 'Kalite: özdeş (kayıpsız)' : `Kalite: PSNR ${r.psnr.toFixed(1)} dB · SSIM≈${r.ssim.toFixed(3)} · ${verdict(r.psnr, r.ssim)}`, ` · Renk profili: ${r.icc}`) : null,
@@ -331,15 +329,13 @@ async function updatePreview() {
 
 async function addFiles(files) {
   const status = $('#edStatus');
-  for (const src of [...(files || [])]) {
-    if (!isImageFile(src)) continue;
-    let f = src;
+  for (const f of [...(files || [])]) {
+    if (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|avif|heic|heif|gif|bmp)$/i.test(f.name)) continue;
     try {
-      f = await normalizeImage(src); // HEIC → PNG
       const b = await createImageBitmap(f);
       S.items.push({ id: S.nextId++, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
       b.close();
-    } catch { status.hidden = false; status.textContent = `${src.name} bu tarayıcıda çözülemedi, atlandı.`; }
+    } catch { status.hidden = false; status.textContent = `${f.name} bu tarayıcıda çözülemedi, atlandı.`; }
   }
   if (S.previewId == null || !S.items.some(i => i.id === S.previewId)) S.previewId = S.items[0]?.id ?? null;
   render(); updatePreview();
