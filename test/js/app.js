@@ -3,6 +3,7 @@ import { TARGETS, GROUPS, byId, kindOf, targetAllowed, missingEncoders, plan } f
 import { makeZip } from './zip.js';
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
+import { initPhotoEdit } from './photo-edit.js';
 import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -927,5 +928,6 @@ $('#update').addEventListener('click', () => location.reload());
 document.querySelector(`.preset[data-preset="${state.activePreset}"]`)?.classList.add('active');
 initPhotoTools();
 initPdfTools();
+initPhotoEdit();
 initQueueTools();
 renderTargets(); renderItems(); updateAction(); pwa(); boot();

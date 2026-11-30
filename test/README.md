@@ -2,10 +2,20 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.9.0`
+Sürüm: `v2.10.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Ancak bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmadığından motor ilk kullanımda CDN bağlantısı gerektirir. Motor dosyası önceden indirilip çevrimdışı erişilebilir duruma getirilmeden tam çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.10.0 — Fotoğraf Düzenle
+- Yeni **Fotoğraf Düzenle** paneli (`js/photo-edit.js`): çok dosyalı, aynı ayarlarla toplu işlem; canlı önizleme.
+- **Döndür/çevir:** 90° sola/sağa, 180°, yatay/dikey çevirme (serbest açı yok).
+- **Oranla kırp:** 1:1, 4:3, 3:2, 16:9, 4:5, 2:3, 3:4, 9:16; kırpma penceresinin yatay/dikey konumu kaydırıcıyla ayarlanır (tüm dosyalara aynı oran uygulanır; dosya başına elle kırpma yok).
+- **En-boy oranı koruyan toplu boyutlandırma:** uzun kenar, genişlik, yükseklik, yüzde veya genişlik×yükseklik (oran kilidi açıkken kutuya sığdırır, kapalıyken esnetir); “küçükleri büyütme” seçeneği.
+- **EXIF/GPS:** yeniden kodlama nedeniyle çıktıda EXIF ve GPS bulunmaz.
+- **Renk profili (ICC):** JPG ve PNG çıktılarda kaynak profil korunur. WebP çıktısına yazılamaz; bu durumda renkler sRGB’ye çevrilir ve sonuç satırında belirtilir. Profil kapatılırsa renkler sRGB’ye çevrilir.
+- **Kalite karşılaştırma:** her çıktı için PSNR ve yaklaşık SSIM (8×8 blok, parlaklık) ile önce/sonra kaydırıcısı. Ölçüm yalnızca kodlama kaybını (düzenlenmiş görüntü ↔ çıktı) kapsar.
+- Mevcut araçlar ve dönüştürme motoru değişmedi. Service Worker önbellek sürümü `2.10.0`.
 
 ## v2.9.0 — Kuyruk denetimi, geçmiş ve rapor
 - **Duraklat / Devam et:** Dönüştürme sırasında “⏸ Duraklat”. ffmpeg çalışan dosyayı yarıda askıya alamaz; mevcut dosya bitince sıra bekler, “▶ Devam et” ile sürer. Duraklama süresi rapor süresine dahil edilmez.
