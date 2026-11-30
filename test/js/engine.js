@@ -30,7 +30,12 @@ export class Engine {
 
   async boot(wasmURL) {
     this.ff = new FFmpeg();
-    this.ff.on('log', e => { if (this.sink) this.sink.push(e); });
+    this.ff.on('log', e => {
+      if (!this.sink) return;
+      this.sink.push(e);
+      // Uzun videolarda ffmpeg binlerce uyarı satırı basabilir; yalnızca son satırlar tutulur (sinkMax verildiyse).
+      if (this.sinkMax && this.sink.length > this.sinkMax * 1.5) this.sink.splice(0, this.sink.length - this.sinkMax);
+    });
     this.ff.on('progress', p => { if (this.onProgress) this.onProgress(Math.max(0, Math.min(1, p.progress))); });
     await this.ff.load({ coreURL: CORE, wasmURL });
   }
@@ -73,12 +78,12 @@ export class Engine {
     return this._resetting;
   }
 
-  async run(args) {
-    const lines = []; this.sink = lines;
+  async run(args, opts = {}) {
+    const lines = []; this.sink = lines; this.sinkMax = opts.maxLog || 0;
     let code;
     try { code = await this.ff.exec(args); }
     catch (e) { const err = new Error(e?.message || String(e) || 'ffmpeg çöktü'); err.fault = true; throw err; }
-    finally { this.sink = null; }
+    finally { this.sink = null; this.sinkMax = 0; }
     return { code, log: lines.map(l => l.message).join('\n') };
   }
 

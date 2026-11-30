@@ -1,6 +1,7 @@
 import { Engine, CORE_WASM_URLS } from './engine.js';
 import { TARGETS, GROUPS, byId, kindOf, targetAllowed, missingEncoders, plan } from './formats.js';
-import { makeZip } from './zip.js';
+import { makeZip, splitEntries } from './zip.js';
+import { MB, WASM_MAX, fmtBytes, memoryBudget, levelOf, estimateMemory, readHeap, readStorage, pressureOf, releaseResult, releaseItemResources, revokeUrl, heldBytes } from './memory.js';
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
 import { initPhotoEdit } from './photo-edit.js';
@@ -46,7 +47,8 @@ const CARD_DESC = {
 
 const state = {
   autoRun: false,
-  engine: new Engine(), ready: false, engineStatus: 'Motor ilk dosya eklenince yüklenir', engineError: null, engineLoading: false, offlineText: '', items: [], nextId: 1, targetId: 'png',
+  engine: new Engine(), ready: false, engineStatus: 'Motor ilk dosya eklenince yüklenir', engineError: null, engineLoading: false, offlineText: '',
+  memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
   paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
@@ -138,22 +140,47 @@ function cacheCore() {
     .catch(finish);
 }
 
-function makeThumbUrl(file) {
-  if (!file) return null;
+// Küçük önizleme: tam boyutlu dosyayı <img> ile göstermek tarayıcıya her fotoğrafı tam çözünürlükte çözdürür
+// (50 MP bir JPEG ≈ 200 MB). Bunun yerine tek tek (sıralı) küçültülmüş bir kopya üretilir; tam çözünürlük yalnız
+// "Önce / Sonra" penceresi açılınca, geçici olarak çözülür.
+const THUMB_PX = 224;
+function isThumbable(file) {
+  if (!file) return false;
   // Tarayıcıların çoğu HEIC için doğrudan <img> önizlemesi çizemez; çözüldükten sonra PNG'den çizilecek
-  if (isHeicFile(file)) return null;
-  if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|bmp|avif|tiff?|qoi)$/i.test(file.name)) return null;
-  try { return URL.createObjectURL(file); } catch { return null; }
+  if (isHeicFile(file)) return false;
+  return file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|tiff?|qoi)$/i.test(file.name);
+}
+function queueThumb(it) {
+  if (!isThumbable(it.file)) return;
+  const file = it.file;
+  state.thumbChain = state.thumbChain.then(async () => {
+    if (!state.items.includes(it) || it.file !== file || it.thumbUrl) return;
+    let url = null;
+    try {
+      let bmp;
+      try { bmp = await createImageBitmap(file, { resizeWidth: THUMB_PX, resizeQuality: 'low' }); }
+      catch { bmp = await createImageBitmap(file); }
+      const k = Math.min(1, THUMB_PX / bmp.width);
+      const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      bmp.close();
+      url = URL.createObjectURL(await c.convertToBlob({ type: 'image/webp', quality: 0.8 }));
+    } catch { /* önizleme üretilemezse yer tutucu kalır */ }
+    if (!url) return;
+    if (state.items.includes(it) && it.file === file) { it.thumbUrl = url; renderItems(); } else revokeUrl(url);
+  }).catch(() => {});
 }
 
 function addFiles(files) {
   if (!files || !files.length) return;
   for (const f of files) {
     state.items.push({
-      id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: makeThumbUrl(f),
+      id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: null,
       status: 'queued', kind: null, info: null, error: null, result: null,
       progress: 0, phase: '', elapsedMs: 0,
     });
+    queueThumb(state.items[state.items.length - 1]);
   }
   renderItems(); updateAction();
   if (state.ready) probePending(); else ensureEngine();
@@ -234,9 +261,9 @@ async function tryBrowserDecode(it) {
       png = await c.convertToBlob({ type: 'image/png' });
     }
     const base = (it.origName || it.file.name).replace(/\.[^.]+$/, '');
-    if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
+    revokeUrl(it.thumbUrl); it.thumbUrl = null;
     it.file = new File([png], base + '.png', { type: 'image/png' });
-    it.thumbUrl = makeThumbUrl(it.file);
+    queueThumb(it);
     it.viaBrowser = true; it.error = null; it.status = 'queued';
     const p = await state.engine.mountInput(it.id, it.file);
     it.info = await state.engine.probe(p, it.file); it.kind = kindOf(it.info);
@@ -325,6 +352,27 @@ function outName(it, t, used) {
 const RUNNABLE = ['ready', 'error-run', 'done', 'skipped'];
 
 // opts.items verilirse yalnızca onlar yeniden denenir (her biri son başarısız olduğu hedefle).
+// İşlem başlamadan önce tahmini bellek ihtiyacını denetler; sınırı aşanlar için kullanıcıdan onay ister.
+function memoryPreflight(todo, tFor) {
+  const rows = todo.map(it => ({ it, t: tFor(it), a: assessItem(it, tFor(it)) })).filter(x => x.a);
+  const risky = rows.filter(x => x.a.level === 'high');
+  const outSum = rows.reduce((n, x) => n + x.a.outBytes, 0);
+  const projected = heldBytes(state.items) + outSum;
+  const crowded = projected >= state.memBudget.bytes * 0.8;
+  if (!risky.length && !crowded) return true;
+  const name = x => x.it.origName || x.it.file.name;
+  const parts = [`Bellek uyarısı (bütçe ≈ ${fmtBytes(state.memBudget.bytes)}; ${state.memBudget.source}). Bunlar kaba tahmindir.`];
+  if (risky.length) {
+    parts.push(`${risky.length} dosyanın tahmini bellek ihtiyacı bu cihaz için yüksek; çökebilir ya da sekmeyi yavaşlatabilir:\n` +
+      risky.slice(0, 5).map(x => `• ${name(x)} → ${x.t.label}: ≈ ${fmtBytes(x.a.total)}`).join('\n') + (risky.length > 5 ? `\n• … ve ${risky.length - 5} dosya daha` : ''));
+  }
+  if (crowded) {
+    parts.push(`Çıktılar bellekte tutulur: şu an ${fmtBytes(heldBytes(state.items))} + bu işlemden tahmini ${fmtBytes(outSum)}. Arada indirip “bellekten bırak” yapman önerilir.`);
+  }
+  parts.push('Yine de başlatılsın mı? (İptal: işlem başlamaz)');
+  return confirm(parts.join('\n\n'));
+}
+
 async function convertAll(opts = {}) {
   if (state.running) return;
   const retry = Array.isArray(opts.items);
@@ -336,6 +384,7 @@ async function convertAll(opts = {}) {
     ? opts.items.filter(it => state.items.includes(it) && runnable(it))
     : state.items.filter(it => runnable(it) && !it.results?.some(r => r.targetId === tSel.id));
   if (!todo.length) { updateAction(); return; }
+  if (!opts.skipMemCheck && !memoryPreflight(todo, tFor)) return;
   state.running = true; state.cancelled = false; state.paused = false; state.pauseReached = false;
   const targets = [...new Map(todo.map(it => [tFor(it).id, tFor(it)])).values()];
   const run = state.run = newRun({
@@ -353,7 +402,7 @@ async function convertAll(opts = {}) {
   try {
     for (const it of todo) {
       await waitIfPaused();
-      if (state.cancelled) break;
+      if (state.cancelled || !state.ready) break;
       if (!it.waiting) continue; // tek tek iptal edildi
       it.waiting = false;
       if (!runnable(it)) { state.runTotal--; continue; }
@@ -472,6 +521,18 @@ async function browserEncode(it, t, used, t0) {
   };
 }
 
+// ---- Bellek tahmini (kaba sezgisel; bkz. js/memory.js) ----
+const HEAVY_WASM = 256 * MB; // bu kadar (tahmini) belleğe çıkan işten sonra ffmpeg motoru yeniden başlatılır
+const RESET_EVERY = 20;      // ya da bu kadar dosyada bir: wasm yığını küçülmez, parçalanma/sızıntı birikebilir
+function assessItem(it, t) {
+  if (!it?.info || !t) return null;
+  const est = estimateMemory(it, t);
+  if (!est) return null;
+  let level = levelOf(est.total, state.memBudget);
+  if (est.wasm > WASM_MAX * 0.9) level = 'high';
+  return { ...est, level };
+}
+
 async function convertOne(it, t, used) {
   const eng = state.engine;
   const t0 = performance.now();
@@ -484,7 +545,8 @@ async function convertOne(it, t, used) {
   it.status = 'running'; state.current = it; renderItems();
   const outFile = `/out/o_${it.id}.${t.ext === 'zip' ? 'bin' : t.ext}`;
   const frameDir = `/out/f${it.id}`;
-  let inPath, ticker = null, watchdog = null;
+  let inPath, ticker = null, watchdog = null, didReset = false;
+  const est = assessItem(it, t);
   it.timedOut = false;
   try {
     inPath = await eng.mountInput(it.id, it.file);
@@ -503,10 +565,10 @@ async function convertOne(it, t, used) {
       watchdog = setTimeout(() => { it.timedOut = true; eng.reset().catch(() => {}); }, 120000);
     }
     it.phase = 'Dönüştürülüyor'; renderItems();
-    let r = await eng.run(p.args);
+    let r = await eng.run(p.args, { maxLog: 400 });
     if (r.code !== 0 && p.fallbackArgs && !state.cancelled) {
       await eng.rm(outFile);
-      r = await eng.run(p.fallbackArgs);
+      r = await eng.run(p.fallbackArgs, { maxLog: 400 });
       if (r.code === 0) p.warnings.push('Altyazı akışları aktarılamadı; altyazısız yazıldı.');
     }
     if (state.cancelled) throw new Error('İptal edildi.');
@@ -517,7 +579,13 @@ async function convertOne(it, t, used) {
       const names = (await eng.ff.listDir(frameDir)).filter(n => !n.isDir).map(n => n.name).sort();
       if (!names.length) throw new Error('Hiç kare üretilmedi.');
       const entries = [];
-      for (const n of names) entries.push({ name: n, data: await eng.readOut(`${frameDir}/${n}`) });
+      // Her kare okunur okunmaz Blob'a alınır (JS yığınında tutulmaz). Doğrulama kareleri yeniden okumayacaksa
+      // wasm belleğindeki kare de hemen silinir; böylece bellekte aynı anda tüm kareler bulunmaz.
+      const freeEarly = !(state.verify && p.verify && p.verify.v);
+      for (const n of names) {
+        entries.push({ name: n, data: new Blob([await eng.readOut(`${frameDir}/${n}`)]) });
+        if (freeEarly) await eng.rm(`${frameDir}/${n}`);
+      }
       p.frameCount = names.length;
       blob = await makeZip(entries);
     } else {
@@ -547,7 +615,7 @@ async function convertOne(it, t, used) {
     it.status = it.results?.length ? 'done' : 'error-run';
     it.error = state.cancelled ? 'İptal edildi.' : it.timedOut ? 'ffmpeg çok uzun sürdü ve durduruldu.' : e.fault ? 'ffmpeg çöktü (' + (e.message || 'bilinmeyen hata') + '). Motor yeniden başlatıldı.' : (e.message || String(e));
     const crashed = state.cancelled || e.fault || it.timedOut || /RuntimeError|out of bounds|unreachable|terminated|abort/i.test(it.error);
-    if (crashed) { try { await eng.reset(); } catch {} }
+    if (crashed) { try { await eng.reset(); didReset = true; state.sinceReset = 0; } catch {} }
     else { await eng.rm(outFile); await eng.rmDir(frameDir); }
     // Bellek yetmedi (özellikle telefonlarda büyük fotoğraflar): resim hedeflerinde tarayıcının kendi kodlayıcısı denenir.
     if (crashed && !state.cancelled && it.kind === 'image' && BROWSER_ENCODERS[t.id]) {
@@ -565,8 +633,23 @@ async function convertOne(it, t, used) {
     if (watchdog) clearTimeout(watchdog);
     eng.onProgress = null;
     try { await eng.unmountInput(it.id); } catch {}
+    // İşlem sonrası temizlik: wasm yığını büyüdükten sonra küçülmez. Ağır bir işten sonra (ya da her RESET_EVERY
+    // dosyada) çekirdek yeniden başlatılarak tüm geçici bellek tarayıcıya geri verilir.
+    state.sinceReset++;
+    if (!didReset && !state.cancelled && ((est && est.wasm >= HEAVY_WASM) || state.sinceReset >= RESET_EVERY)) {
+      setEngine('Bellek boşaltılıyor, motor yeniden başlatılıyor…', 'busy');
+      try {
+        await eng.reset(); state.sinceReset = 0;
+        setEngine(`Motor hazır · ffmpeg ${eng.caps.versionText.replace('version ', '')}`, 'ok');
+      } catch (e2) {
+        console.error(e2);
+        state.ready = false; bootPromise = null;
+        setEngine('Motor yeniden başlatılamadı: ' + (e2.message || e2) + ' Sayfayı yenile.', 'err');
+      }
+    }
     renderItems();
     updateAction();
+    tickMemory();
   }
 }
 
@@ -602,8 +685,11 @@ function openCompareModal(it, r) {
   const title = $('#modalTitle');
   const body = $('#modalBody');
   if (!modal || !title || !body) return;
-  const beforeUrl = it.thumbUrl || URL.createObjectURL(it.file);
-  const afterUrl = r.url || (r.url = URL.createObjectURL(r.blob));
+  if (!r.blob) return;
+  // Tam çözünürlüklü kaynak/çıktı yalnızca bu pencere açıkken bir Object URL ile tutulur; kapanınca bırakılır.
+  state.cmpUrls.forEach(revokeUrl); state.cmpUrls = [];
+  const beforeUrl = URL.createObjectURL(it.file), afterUrl = URL.createObjectURL(r.blob);
+  state.cmpUrls.push(beforeUrl, afterUrl);
   const displayName = it.origName || it.file.name;
   const displaySize = it.origSize || it.file.size;
   title.textContent = `Önce / Sonra Kıyaslama · ${displayName} → ${r.name}`;
@@ -640,6 +726,11 @@ function openCompareModal(it, r) {
   body.append(stage, slider, labels);
   modal.showModal();
 }
+
+$('#legalModal')?.addEventListener('close', () => {
+  state.cmpUrls.forEach(revokeUrl); state.cmpUrls = [];
+  const b = $('#modalBody'); if (b) b.replaceChildren(); // çözülmüş görselleri DOM'dan da bırak
+});
 
 function paintProgress(it) {
   const n = document.querySelector(`[data-id="${it.id}"] .bar > i`);
@@ -739,8 +830,7 @@ function renderItems() {
           disabled: it.status === 'running',
           onclick: () => {
             if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
-            if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
-            (it.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
+            releaseItemResources(it);
             state.items = state.items.filter(i => i !== it);
             renderItems(); renderTargets(); updateAction();
           },
@@ -748,6 +838,7 @@ function renderItems() {
       it.status === 'running' ? el('div', { class: 'bar' }, el('i', { style: `width:${(it.progress * 100).toFixed(1)}%` })) : null,
       it.status === 'running' && it.kind === 'image' && (vStream?.width * vStream?.height) > 3e6
         ? el('p', { class: 'run-hint' }, `Büyük görsel (${((vStream.width * vStream.height) / 1e6).toFixed(1)} MP): telefonda biraz sürebilir, sayfayı kapatma.`) : null,
+      memHint(it),
       it.error ? el('p', { class: 'err' }, it.error) : null,
       it.waiting && state.running
         ? el('div', { class: 'card-acts' }, el('span', { class: 'meta' }, statusText), el('button', {
@@ -760,12 +851,11 @@ function renderItems() {
 
     for (const r of it.results || []) {
       const box = el('div', { class: 'res' }, renderResult(r));
-      const url = r.url || (r.url = URL.createObjectURL(r.blob));
-      const dlBtn = el('a', {
-        class: 'btn primary small dl-btn',
-        href: url,
-        download: r.name,
-      }, '⬇ İndir');
+      if (!r.blob) { // indirildikten sonra bellekten bırakılmış çıktı
+        box.append(el('div', { class: 'dl' }, el('span', { class: 'meta' }, `${r.name} · ${fmtSize(r.size)} · indirildi, bellekten bırakıldı`)));
+        card.append(box); continue;
+      }
+      const dlBtn = el('button', { type: 'button', class: 'btn primary small dl-btn', onclick: () => downloadResult(r) }, '⬇ İndir');
       const dlRow = el('div', { class: 'dl' },
         dlBtn,
         el('span', { class: 'meta' }, `${r.name} · ${fmtSize(r.size)} · ${r.plan.summary}`));
@@ -781,7 +871,66 @@ function renderItems() {
     }
     list.append(card);
   }
+  updateMemoryUi();
 }
+
+function memHint(it) {
+  const t = byId[state.targetId];
+  if (it.status !== 'ready' || !t || !targetAllowed(it.kind, t)) return null;
+  const a = assessItem(it, t);
+  if (!a) return null;
+  const txt = `Tahmini bellek ≈ ${fmtBytes(a.total)}` + (a.level === 'high' ? ' · bu cihaz için yüksek, çökebilir' : a.level === 'warn' ? ' · yüksek' : '');
+  return el('p', { class: 'mem-hint ' + a.level, title: `Kaba tahmin. Bütçe ≈ ${fmtBytes(state.memBudget.bytes)} (${state.memBudget.source})` },
+    txt, ...a.notes.map(n => el('span', { class: 'mem-note' }, ' ' + n)));
+}
+
+// ---- Çıktı indirme, bellekten bırakma, kritik bellek uyarısı ----
+function downloadResult(r) {
+  if (!r.blob) return;
+  saveBlob(r.blob, r.name); // Object URL burada oluşturulur, 60 sn sonra bırakılır
+  r.downloaded = true;
+  updateMemoryUi();
+}
+
+function releaseDownloaded() {
+  for (const it of state.items) for (const r of it.results || []) if (r.downloaded && r.blob) releaseResult(r);
+  renderItems(); tickMemory();
+}
+
+function updateMemoryUi() {
+  const bar = $('#memBar'); if (!bar) return;
+  let heldN = 0, dlN = 0, dlBytes = 0, held = 0;
+  for (const it of state.items) for (const r of it.results || []) if (r.blob) { heldN++; held += r.size; if (r.downloaded) { dlN++; dlBytes += r.size; } }
+  const p = state.memPressure;
+  if (!heldN && p.level === 'ok') { bar.hidden = true; bar._sig = ''; return; }
+  const dismissed = p.level === 'warn' && state.memDismissed === 'warn';
+  const sig = [held, heldN, dlN, dlBytes, p.level, dismissed, p.reasons.join()].join('|');
+  if (bar._sig === sig && !bar.hidden) return;
+  bar._sig = sig; bar.hidden = false;
+  bar.className = 'mem-bar ' + (dismissed ? 'ok' : p.level);
+  bar.setAttribute('role', p.level === 'critical' ? 'alert' : 'status');
+  const kids = [el('span', {}, `Bellekte tutulan çıktı: `, el('strong', {}, fmtBytes(held)), ` (${heldN} dosya) · tahmini bütçe ≈ ${fmtBytes(state.memBudget.bytes)}`)];
+  if (p.level !== 'ok' && !dismissed) {
+    kids.push(el('span', { class: 'mem-msg' }, (p.level === 'critical' ? 'Bellek kritik seviyede: ' : 'Bellek doluyor: ') + p.reasons.join(', ') +
+      '. Çökmeden önce çıktıları indirip bellekten bırak; gerekirse işlemi küçük gruplara böl.'));
+  }
+  const acts = el('span', { class: 'mem-acts' });
+  if (dlN) acts.append(el('button', { type: 'button', class: 'btn small', onclick: releaseDownloaded }, `İndirilenleri bellekten bırak (${dlN} · ${fmtBytes(dlBytes)})`));
+  if (heldN > dlN) acts.append(el('button', { type: 'button', class: 'btn small', onclick: () => downloadAll() }, 'Hepsini ZIP indir'));
+  if (p.level === 'warn' && !dismissed) acts.append(el('button', { type: 'button', class: 'btn small ghost', onclick: () => { state.memDismissed = 'warn'; updateMemoryUi(); } }, 'Kapat'));
+  kids.push(acts);
+  bar.replaceChildren(...kids);
+}
+
+let storageCache = null, tickN = 0;
+async function tickMemory() {
+  if (document.hidden) return;
+  if (tickN++ % 5 === 0) storageCache = await readStorage();
+  state.memPressure = pressureOf({ held: heldBytes(state.items), budget: state.memBudget, heap: readHeap(), storage: storageCache });
+  if (state.memPressure.level === 'critical') state.memDismissed = null; // kritik uyarı her zaman yeniden gösterilir
+  updateMemoryUi();
+}
+setInterval(tickMemory, 3000);
 
 
 // ---- Hedef biçim halkası: biçime dokun, dosyayı bırak, ortadan dönüştür ----
@@ -902,8 +1051,23 @@ async function downloadAll() {
   const done = state.items.flatMap(i => i.results || []);
   if (!done.length) return;
   try {
-    const { entries, zipName } = buildZipEntries(state.items, loadPrefs(), byId, KIND_TR, state.runs);
-    saveBlob(await makeZip(entries), zipName);
+    const { entries, zipName, results } = buildZipEntries(state.items, loadPrefs(), byId, KIND_TR, state.runs);
+    if (!results.length) { alert('İndirilecek çıktı kalmadı: hepsi daha önce indirilip bellekten bırakılmış.'); return; }
+    // Parçalı işleme: çıktılar tek arşive sığmayacak kadar büyükse (ZIP64 yok, 4 GB sınırı) bağımsız ciltlere bölünür.
+    const limit = Math.max(256 * MB, Math.min(1536 * MB, state.memBudget.bytes * 0.6));
+    const isReport = e => /(^|\/)rapor\.(txt|csv)$/.test(e.name);
+    const body = entries.filter(e => !isReport(e)), reports = entries.filter(isReport);
+    const vols = splitEntries(body, limit);
+    if (!vols.length) vols.push([]);
+    vols[0] = [...reports, ...vols[0]];
+    const base = zipName.replace(/\.zip$/i, '');
+    for (let i = 0; i < vols.length; i++) {
+      saveBlob(await makeZip(vols[i]), vols.length > 1 ? `${base}-${i + 1}-of-${vols.length}.zip` : zipName);
+      if (i < vols.length - 1) await new Promise(r => setTimeout(r, 800)); // tarayıcının çoklu indirmeyi işlemesi için
+    }
+    results.forEach(r => { r.downloaded = true; });
+    if (vols.length > 1) alert(`Çıktılar büyük olduğu için ${vols.length} ayrı ZIP olarak indirildi. Tarayıcı çoklu indirme izni isterse izin ver.`);
+    updateMemoryUi();
   } catch (e) {
     alert('ZIP oluşturulamadı: ' + (e.message || e) + ' Dosyaları tek tek indirin.');
   }
@@ -946,11 +1110,8 @@ $('#cancel').addEventListener('click', async () => {
 });
 $('#zipAll').addEventListener('click', downloadAll);
 $('#clear').addEventListener('click', () => {
-  state.items.forEach(i => {
-    if (i.thumbUrl) URL.revokeObjectURL(i.thumbUrl);
-    (i.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
-  });
-  state.items = []; state.runs = []; state.run = null;
+  state.items.forEach(releaseItemResources);
+  state.items = []; state.runs = []; state.run = null; state.memDismissed = null;
   renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });

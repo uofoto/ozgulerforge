@@ -265,6 +265,18 @@ label.btn:focus-within { outline: 2.5px solid var(--accent); outline-offset: 2px
   border: 1px solid var(--line); font: 12.5px/1.3 var(--mono); color: var(--mute);
   margin-bottom: 12px;
 }
+.mem-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--mute); font-size: 0.85rem; }
+.mem-bar[hidden] { display: none; }
+.mem-bar strong { color: var(--ink); font-weight: 600; }
+.mem-bar .mem-msg { flex: 1 1 100%; color: var(--ink); }
+.mem-bar .mem-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.mem-bar.warn { border-color: #d9a441; background: color-mix(in srgb, #d9a441 12%, var(--card)); }
+.mem-bar.critical { border-color: #d6455d; background: color-mix(in srgb, #d6455d 12%, var(--card)); }
+.mem-hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--mute); }
+.mem-hint.warn { color: #b07a10; }
+.mem-hint.high { color: #c0354b; font-weight: 600; }
+.mem-hint .mem-note { font-weight: 400; }
+@media (prefers-color-scheme: dark) { .mem-hint.warn { color: #e8b94f; } .mem-hint.high { color: #ff8a9b; } }
 .batch-bar strong { color: var(--ink); font-weight: 600; }
 .batch-bar .gain-ok { color: var(--ok); font-weight: 600; }
 

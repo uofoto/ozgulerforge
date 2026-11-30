@@ -190,7 +190,7 @@ export function samplePath(prefs) {
   return [root, dir, 'foto.png'].filter(Boolean).join('/');
 }
 
-export function buildZipEntries(items, prefs, byId, kindTr, runs) {
+export function buildZipEntries(items, prefs, byId, kindTr, runs) { // dönüş: { entries, zipName, results }
   const root = prefs.useRoot ? safeSeg(prefs.rootName || 'kontak-' + stamp(new Date())) : '';
   const used = new Set(), entries = [];
   const uniq = path => {
@@ -202,6 +202,7 @@ export function buildZipEntries(items, prefs, byId, kindTr, runs) {
     used.add(q.toLowerCase()); return q;
   };
   for (const it of items) for (const r of it.results || []) {
+    if (!r.blob) continue; // bellekten bırakılmış (daha önce indirilmiş) çıktı
     const t = byId[r.targetId];
     let dir = '';
     if (prefs.folderMode === 'target') dir = safeSeg(t?.label || r.targetId);
@@ -215,7 +216,7 @@ export function buildZipEntries(items, prefs, byId, kindTr, runs) {
     entries.push({ name: uniq([root, 'rapor.txt'].filter(Boolean).join('/')), data: enc.encode(runs.map(reportText).join('\n\n\n')) });
     entries.push({ name: uniq([root, 'rapor.csv'].filter(Boolean).join('/')), data: enc.encode(reportCSV(runs)) });
   }
-  return { entries, zipName: (root || 'kontak-studio-cikti') + '.zip' };
+  return { entries, zipName: (root || 'kontak-studio-cikti') + '.zip', results: items.flatMap(i => (i.results || []).filter(r => r.blob)) };
 }
 
 // ---------- geçmiş ----------

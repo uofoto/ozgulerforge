@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.11.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.12.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -93,6 +93,7 @@
   </section>
 
   <div id="batchBar" class="batch-bar" hidden></div>
+  <div id="memBar" class="mem-bar" hidden></div>
 
   <p id="empty" class="empty">Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.</p>
   <ul id="list" class="list"></ul>
@@ -700,7 +701,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.11.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
+      <span>Sürüm <code id="appVersion">v2.12.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -795,7 +796,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.11.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.12.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>

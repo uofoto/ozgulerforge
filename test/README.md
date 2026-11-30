@@ -2,10 +2,35 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.11.0`
+Sürüm: `v2.12.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.12.0 — Bellek yönetimi
+Hepsi tarayıcıda çalıştığı için bellek ana kısıttır. Bu sürüm, bellek kullanımını **azaltır, önceden tahmin eder ve kritik seviyede uyarır**. Tahminler ve eşikler ölçüm değil kaba sezgisel hesaptır (aşağıdaki “Sınırlar”a bak).
+
+- **İşlem öncesi tahmini bellek (`js/memory.js`):** Hazır her dosya kartında “Tahmini bellek ≈ …” görünür (piksel sayısı × piksel biçimi × hedef kodlayıcı çarpanı; videoda kare tamponları + çıktı boyutu). Yüksek ise renkli uyarı çıkar. Tahmin, o an seçili hedef biçime göredir.
+- **Büyük dosyalarda bellek kontrolü:** “Dönüştür”e basınca tahmini ihtiyaç cihaz bütçesini aşan dosyalar ya da bellekte tutulan çıktılarla birlikte bütçeyi dolduracak toplu işler için onay sorulur; iptal edersen işlem başlamaz. Bütçe `navigator.deviceMemory` varsa ondan (≈ %30), yoksa telefon için 1 GB / masaüstü için ffmpeg.wasm tavanından türetilir.
+- **İşlem sonrası geçici veri temizliği:**
+  - Ağır bir işten sonra (tahmini wasm belleği ≥ 256 MB) ya da her 20 dosyada bir ffmpeg çekirdeği yeniden başlatılır; wasm yığını kendiliğinden küçülmediği için tek yol budur. Bedeli: her yeniden başlatmada birkaç saniye.
+  - Kare dizisi çıktısında kareler okunur okunmaz Blob'a alınır ve (doğrulama kapalıysa) wasm belleğinden hemen silinir; tüm kareler aynı anda JS yığınında tutulmaz.
+  - ffmpeg günlüğü işlem başına son 400 satırla sınırlandı (uzun videolarda binlerce uyarı satırı birikmesin).
+- **Object URL / Blob serbest bırakma:**
+  - Çıktılar için kalıcı Object URL tutulmaz; indirme düğmesi geçici URL üretir (60 sn sonra bırakılır).
+  - Küçük önizlemeler artık tam boyutlu dosyadan değil, sırayla üretilen ~224 px'lik kopyadan çizilir (50 MP bir JPEG'i her kartta tam çözünürlükte çözdürmez). Tam çözünürlük yalnızca “Önce / Sonra” penceresi açıkken, geçici URL ile kullanılır; pencere kapanınca URL'ler bırakılır ve DOM temizlenir.
+  - Kuyruktan kaldırma (×) ve Temizle, önizleme URL'lerini bırakır ve çıktı Blob referanslarını düşürür.
+  - Yeni **“İndirilenleri bellekten bırak”**: indirilmiş çıktıların Blob'unu serbest bırakır; kartta “indirildi, bellekten bırakıldı” yazar. Bırakılan çıktı tekrar indirilemez/ZIP'e girmez (yeniden dönüştürmen gerekir).
+- **Parçalı ZIP:** Blob girdileri artık tümüyle belleğe okunmaz; CRC 4 MB'lık parçalarla hesaplanır ve Blob arşive referansla eklenir (tepe bellek arşiv boyutu değil, tek parça kadardır). Bu, fotoğraf/PDF araçlarındaki ZIP'leri de kapsar. Ana kuyrukta “Hepsini ZIP indir”, çıktılar toplamı bütçeye göre büyükse (ZIP64 yok, 4 GB sınırı) sırayla birden çok bağımsız ZIP'e (`…-1-of-3.zip`) bölünür; rapor dosyaları ilk cilde girer.
+- **Kritik bellek uyarısı:** Her 3 saniyede bellekte tutulan çıktılar, (Chromium'da) JS yığını ve depolama kotası izlenir; eşik aşılınca “Bellek doluyor / kritik seviyede” çubuğu çıkar ve “İndirilenleri bellekten bırak”, “Hepsini ZIP indir” eylemlerini sunar. Sarı uyarı kapatılabilir; kritik uyarı yeniden gösterilir.
+- Yeni dosya: `js/memory.js` (Service Worker kabuğuna eklendi). Değişen: `js/app.js`, `js/zip.js`, `js/engine.js`, `js/queue-tools.js`, `index.html`, `styles.css`, `sw.js`. Önbellek sürümü `2.12.0`.
+
+**Sınırlar (dürüst not)**
+- ffmpeg.wasm tavanı olarak ~2 GB **varsayılmıştır** (çekirdek derlemesine bağlı; doğrulanmadı). Tahmin katsayıları (kodlayıcı çarpanları, ileri bakış kare sayısı, çıktı/ham oranı) kaba sezgiseldir; gerçek kullanım iki yöne de sapabilir.
+- Tarayıcı, wasm çalışan Worker'ın gerçek bellek kullanımını sayfaya bildirmez; “kritik” uyarısı gerçek RSS değil, tutulan çıktı + (varsa) JS yığını + depolama kotası üzerinden dolaylı bir göstergedir. Chromium dışında JS yığını bilgisi yoktur. Chromium büyük Blob'ları diske taşıyabilir; Safari genelde bellekte tutar, bu yüzden uyarı muhafazakârdır.
+- Kayıpsız büyük videolar (örn. 1080p, birkaç dakika) çıktısı birkaç GB olacağı için ffmpeg.wasm'a sığmaz; tahmin bunu işlem başlamadan gösterir, ama çözüm kısa parçalara bölmektir (uygulama bölme yapmaz).
+- **Kapsam dışı kaldı:** Fotoğraf Düzenle'nin kıyaslama için tuttuğu tam çözünürlüklü referans PNG'leri, PDF birleştirme/bölme bellek kullanımı ve File System Access API ile ZIP'i doğrudan diske akıtma. Bu araçlar yalnızca paylaşılan ZIP iyileştirmesinden yararlanır.
+- Test: mantık Node'da, arayüz akışı jsdom'da sahte motorla denendi (ZIP bütünlüğü `unzip`/Python ile doğrulandı). Gerçek tarayıcıda gerçek ffmpeg.wasm ile bellek ölçümü yapılmadı.
 
 ## v2.11.0 — FFmpeg tembel yükleme (lazy loading)
 - **Sorun:** `boot()` sayfa açılır açılmaz çağrıldığı için kullanıcı hiçbir dosya seçmeden ~32 MB FFmpeg motoru yükleniyordu; yalnızca PDF veya fotoğraf aracı kullananlar da bekliyor, mobil veri harcıyordu.
