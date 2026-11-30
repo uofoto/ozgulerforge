@@ -2,10 +2,19 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.10.1`
+Sürüm: `v2.11.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.11.0 — FFmpeg tembel yükleme (lazy loading)
+- **Sorun:** `boot()` sayfa açılır açılmaz çağrıldığı için kullanıcı hiçbir dosya seçmeden ~32 MB FFmpeg motoru yükleniyordu; yalnızca PDF veya fotoğraf aracı kullananlar da bekliyor, mobil veri harcıyordu.
+- **Çözüm:** FFmpeg artık yalnızca ana dönüştürme kuyruğuna dosya eklenince (seçme, sürükle-bırak, yapıştırma) yüklenir. Açılışta motor indirilmez ve başlatılmaz.
+- **Araçlar bağımsız:** PDF araçları (`pdf-lib`/`pdfjs`, ilk kullanımda), Fotoğraf Düzenle ve Fotoğraf Metadata araçları FFmpeg'e hiç ihtiyaç duymaz; tarayıcı kodlayıcısı/canvas ile çalışır ve motoru beklemez.
+- **Çevrimdışı hazırlık (isteğe bağlı):** Alt bilgide “Çevrimdışı kullanım için motoru şimdi indir (~32 MB)” düğmesi eklendi; motor yüklenmemişken görünür, başarısız yüklemede yeniden deneme işlevi görür. Motor daha önce önbelleğe alındıysa alt bilgi, ağ kullanmadan Cache Storage'a bakarak “çevrimdışı hazır ✓” gösterir.
+- **Hata sonrası yeniden deneme:** Yükleme başarısız olursa sonraki dosya eklemede ya da düğmeyle yeniden denenir; sayfayı yenilemek gerekmez.
+- **Takas:** Motor artık ilk dosya eklendiği anda yüklenmeye başlar; ilk dönüştürme için kısa bir bekleme olur (önbellekte ise ağ gerekmez, yalnızca başlatma süresi). Küçük bir FFmpeg sarmalayıcı JS'i (~17 KB) açılışta yine yüklenir; 32 MB'lık WASM yüklenmez.
+- Değişen dosyalar: `js/app.js`, `index.html`, `styles.css`, `sw.js`, `README.md`. Service Worker önbellek sürümü `2.11.0`.
 
 ## v2.10.1 — FFmpeg çekirdeğinin çevrimdışı önbelleği düzeltildi
 - **Sorun:** Yerel WASM yokken motor CDN'den yükleniyordu, ancak Service Worker yalnızca kendi sunucusundaki WASM'ı önbelleğe almaya çalışıyordu (o da 404 dönüyordu). Arayüz ise çekirdeğin önbelleğe alınacağını söylüyordu.

@@ -1,4 +1,4 @@
-import { Engine } from './engine.js';
+import { Engine, CORE_WASM_URLS } from './engine.js';
 import { TARGETS, GROUPS, byId, kindOf, targetAllowed, missingEncoders, plan } from './formats.js';
 import { makeZip } from './zip.js';
 import { initPhotoTools } from './photo-tools.js';
@@ -46,7 +46,7 @@ const CARD_DESC = {
 
 const state = {
   autoRun: false,
-  engine: new Engine(), ready: false, engineStatus: 'Motor hazırlanıyor…', engineError: null, offlineText: '', items: [], nextId: 1, targetId: 'png',
+  engine: new Engine(), ready: false, engineStatus: 'Motor ilk dosya eklenince yüklenir', engineError: null, engineLoading: false, offlineText: '', items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
   paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
@@ -68,22 +68,46 @@ function setEngine(text, cls) {
   updateAction();
 }
 
+// FFmpeg yalnızca ana dönüştürme kuyruğuna dosya eklenince (ya da kullanıcı isteyince) yüklenir.
+// PDF, fotoğraf düzenleme ve metadata araçları ffmpeg kullanmaz; açılışta 32 MB indirilmez.
+let bootPromise = null;
+function ensureEngine() {
+  if (state.ready) return Promise.resolve();
+  if (!bootPromise) bootPromise = boot().finally(() => { if (!state.ready) bootPromise = null; });
+  return bootPromise;
+}
+
 async function boot() {
-  setEngine('Motor yükleniyor… (ilk açılışta ~32 MB)', 'busy');
+  state.engineLoading = true;
+  setEngine('Motor yükleniyor… (~32 MB; internet yalnızca ilk indirmede gerekir)', 'busy');
   try {
     await state.engine.load();
     state.ready = true;
+    state.engineLoading = false;
     cacheCore();
     const c = state.engine.caps;
     setEngine(`Motor hazır · ffmpeg ${c.versionText.replace('version ', '')}`, 'ok');
   } catch (e) {
     console.error(e);
-    setEngine('Motor yüklenemedi: ' + (e.message || e), 'err');
+    state.engineLoading = false;
+    setEngine('Motor yüklenemedi: ' + (e.message || e), 'err'); // sonraki dosya ekleme / düğme yeniden dener
     return;
   }
   renderTargets(); renderItems(); updateAction();
   state.chain = state.chain.then(() => null);
   probePending();
+}
+
+// Motor henüz yüklenmediyse, önbellekte olup olmadığını (ağ kullanmadan) altbilgide göster.
+async function initOfflineHint() {
+  if (state.ready || state.engineLoading) return;
+  const { local, cdn } = CORE_WASM_URLS;
+  const cached = ('caches' in window) && ((await coreIsCached(local)) || (await coreIsCached(cdn)));
+  if (state.ready || state.engineLoading) return;
+  const footerInfo = $('#footerEngineInfo');
+  if (footerInfo) footerInfo.textContent = 'FFmpeg 5.1.4 · WASM · ' + (cached
+    ? 'çevrimdışı hazır ✓ (cihazda önbellekte; dönüştürme için ilk dosyada belleğe alınır)'
+    : 'yalnızca video/resim dönüştürmede yüklenir');
 }
 
 // FFmpeg çekirdeğini (yerel ya da CDN'den gelen, hangisi kullanıldıysa) Service Worker'a önbelleğe aldırır.
@@ -132,7 +156,7 @@ function addFiles(files) {
     });
   }
   renderItems(); updateAction();
-  if (state.ready) probePending();
+  if (state.ready) probePending(); else ensureEngine();
 }
 
 // HEIC / HEIF dosyalarını önce tarayıcının yerleşik çözücüsüyle, desteklemiyorsa (Windows Chrome/Edge gibi)
@@ -807,7 +831,7 @@ function updateDonutCenter() {
   if (prog) prog.style.strokeDashoffset = '389.6';
   if (state.justDone) { title.textContent = 'Bitti ✓'; sub.textContent = 'sonuçlar aşağıda'; return; }
   title.textContent = 'Dönüştür';
-  sub.textContent = state.engineError ? 'motor yüklenemedi' : !state.ready ? 'motor hazırlanıyor…' : ready === 0 ? 'önce dosya ekle' : `${t ? t.label : ''} · ${ready} dosya`;
+  sub.textContent = state.engineError ? 'motor yüklenemedi' : !state.ready ? (state.engineLoading ? 'motor yükleniyor…' : 'önce dosya ekle') : ready === 0 ? 'önce dosya ekle' : `${t ? t.label : ''} · ${ready} dosya`;
 }
 const donutSegs = document.querySelectorAll('.donut .seg');
 donutSegs.forEach(g => {
@@ -835,8 +859,10 @@ function updateAction() {
   const btn = $('#go');
   btn.disabled = !state.ready || state.running || ready.length === 0;
   if (!state.ready) {
-    btn.textContent = state.engineError ? state.engineError : 'Motor hazırlanıyor…';
+    btn.textContent = state.engineError ? state.engineError : state.engineLoading ? 'Motor yükleniyor…' : 'Önce dosya ekle';
+  const warm = $('#warmEngine'); if (warm) warm.hidden = state.ready || state.engineLoading;
   } else {
+    const warm = $('#warmEngine'); if (warm) warm.hidden = true;
     btn.textContent = state.running ? `Dönüştürülüyor… %${overallPct()}` : `${t ? t.label : ''} olarak dönüştür (${ready.length || 0})`;
   }
   $('#cancel').hidden = !state.running;
@@ -914,7 +940,7 @@ $('#cancel').addEventListener('click', async () => {
     setEngine(`Motor hazır · ffmpeg ${state.engine.caps.versionText.replace('version ', '')}`, 'ok');
   } catch (e) {
     console.error(e);
-    state.ready = false;
+    state.ready = false; bootPromise = null;
     setEngine('Motor yeniden başlatılamadı: ' + (e.message || e) + ' Sayfayı yenile.', 'err');
   } finally { $('#cancel').disabled = false; }
 });
@@ -958,4 +984,5 @@ initPhotoTools();
 initPdfTools();
 initPhotoEdit();
 initQueueTools();
-renderTargets(); renderItems(); updateAction(); pwa(); boot();
+$('#warmEngine')?.addEventListener('click', () => ensureEngine());
+renderTargets(); renderItems(); updateAction(); pwa(); initOfflineHint();
