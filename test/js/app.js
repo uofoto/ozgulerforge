@@ -216,9 +216,11 @@ function applyPreset(key) {
 
 // PDF grubu #targets içine taşındığı için liste temizlenince sayfadan sökülür; referansı saklanır.
 let pdfGroupNode = null;
+let photoGroupNode = null;
 
 function renderTargets() {
   pdfGroupNode ||= $('#pdfGroup'); // replaceChildren()'dan önce alınmalı
+  photoGroupNode ||= $('#photoGroup');
   const box = $('#targets'); box.replaceChildren();
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const isUsable = t => !(state.ready && missingEncoders(t, state.engine.caps).length)
@@ -248,6 +250,7 @@ function renderTargets() {
     row.append(cards); box.append(row);
   }
   if (pdfGroupNode) box.append(pdfGroupNode); // PDF grubu: Resim/Video gibi grupların altında
+  if (photoGroupNode) box.append(photoGroupNode); // Fotoğraf grubu: PDF'in altında
   renderDonut();
   updatePanelSummary();
 }
