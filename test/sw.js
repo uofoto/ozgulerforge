@@ -1,4 +1,4 @@
-const VERSION = 'kontak-v2.8.0';
+const VERSION = 'kontak-v2.9.0';
 const SHELL = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const SHELL = [
   'js/photo-tools.js',
   'js/zip.js',
   'js/pdf-tools.js',
+  'js/queue-tools.js',
   'vendor/pdf-lib/pdf-lib.min.js',
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',

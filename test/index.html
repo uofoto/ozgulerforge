@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.8.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.9.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -58,6 +58,7 @@
   </div>
 
   <div class="top-actions">
+    <button id="historyTop" type="button" class="btn small">İşlem geçmişi</button>
     <button id="install" type="button" class="btn small primary">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Uygulamayı İndir</span>
@@ -98,10 +99,32 @@
 
   <section class="actions">
     <button id="go" class="btn primary big" disabled>Dönüştür</button>
-    <button id="cancel" class="btn" hidden>İptal</button>
+    <button id="pause" class="btn" type="button" hidden aria-pressed="false">⏸ Duraklat</button>
+    <button id="cancelNext" class="btn" type="button" hidden>Sıradakini iptal et</button>
+    <button id="cancel" class="btn" hidden>Hepsini iptal et</button>
+    <button id="retryFailed" class="btn" type="button" hidden>Başarısızları yeniden dene</button>
     <button id="zipAll" class="btn" hidden>Hepsini ZIP indir</button>
     <button id="clear" class="btn ghost" hidden>Listeyi temizle</button>
+    <p id="queueNote" class="queue-note" role="status" aria-live="polite" hidden></p>
   </section>
+
+  <section id="runReport" class="run-report" aria-label="İşlem raporu" hidden></section>
+
+  <details class="panel fold out-opts" id="outPanel">
+    <summary class="fold-sum">
+      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+      <span class="fold-t"><strong>Çıktı klasörleme ve rapor</strong><small id="outSummary">Klasörsüz</small></span>
+      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="fold-body out-grid">
+      <label class="out-field"><span>“Hepsini ZIP indir” klasör düzeni</span><select id="optFolder" class="pt-select"></select></label>
+      <label class="check"><input id="optUseRoot" type="checkbox"> Tüm çıktıları tek bir ana klasörün içine koy</label>
+      <label class="out-field"><span>Ana klasör adı (boşsa tarih-saatten üretilir)</span><input id="optRootName" class="pt-input" type="text" maxlength="60" placeholder="kontak-2026-12-01_09-30" autocomplete="off"></label>
+      <label class="check"><input id="optWithReport" type="checkbox"> ZIP’e rapor dosyalarını ekle (rapor.txt, rapor.csv)</label>
+      <p id="optPreview" class="rr-note"></p>
+      <p class="rr-note">Bu ayarlar yalnızca toplu ZIP indirmesini etkiler; tek tek indirilen dosyalar değişmez. Ayarlar bu cihazda hatırlanır.</p>
+    </div>
+  </details>
 
   <section id="drop" class="drop" tabindex="0" aria-label="Dosya ekle">
     <span class="drop-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
@@ -591,7 +614,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.8.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span></span>
+      <span>Sürüm <code id="appVersion">v2.9.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -658,7 +681,7 @@
         <h3>1. Sıfır Sunucu Aktarımı İlkesi</h3>
         <p>Kontak Studio uygulamasında dönüştürmek üzere seçtiğiniz hiçbir resim, video veya ses dosyası cihazınızdan dışarı çıkarılmaz; Ozguler Forge sunucularına veya üçüncü taraf bulut sistemlerine yüklenmez. Tüm medya işleme süreçleri WebAssembly teknolojisi ile doğrudan tarayıcınızın yerel belleğinde gerçekleşir.</p>
         <h3>2. Toplanan Veriler ve Çerezler</h3>
-        <p>Uygulama kullanıcı hesabı oluşturmaz, kimlik bilgisi talep etmez ve reklam/izleme çerezi kullanmaz. Uygulamanın çevrimdışı çalışabilmesi (PWA) amacıyla yalnızca arayüz dosyaları ve FFmpeg motoru tarayıcınızın yerel önbelleğinde saklanır.</p>
+        <p>Uygulama kullanıcı hesabı oluşturmaz, kimlik bilgisi talep etmez ve reklam/izleme çerezi kullanmaz. Uygulamanın çevrimdışı çalışabilmesi (PWA) amacıyla yalnızca arayüz dosyaları ve FFmpeg motoru tarayıcınızın yerel önbelleğinde saklanır. “İşlem geçmişi” özelliği dosya adı, boyut ve sonuç bilgisini yalnızca cihazınızın tarayıcı deposunda tutar; bu bilgi sunucuya gönderilmez ve geçmişi temizle düğmesiyle silinebilir.</p>
         <h3>3. İletişim</h3>
         <p>Sorularınız için <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a> adresinden ulaşabilirsiniz.</p>
       `
@@ -686,7 +709,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.8.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.9.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>

@@ -2,10 +2,21 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.7.0`
+Sürüm: `v2.9.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Ancak bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmadığından motor ilk kullanımda CDN bağlantısı gerektirir. Motor dosyası önceden indirilip çevrimdışı erişilebilir duruma getirilmeden tam çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.9.0 — Kuyruk denetimi, geçmiş ve rapor
+- **Duraklat / Devam et:** Dönüştürme sırasında “⏸ Duraklat”. ffmpeg çalışan dosyayı yarıda askıya alamaz; mevcut dosya bitince sıra bekler, “▶ Devam et” ile sürer. Duraklama süresi rapor süresine dahil edilmez.
+- **Sıradakini iptal et:** Çalışan dosyaya dokunmadan sıradaki dosya (veya kartındaki “Sırayı iptal et”) iptal edilir. “Hepsini iptal et” eski iptal davranışıdır.
+- **Başarısız işlemi yeniden dene:** Hatalı/iptal kartında “Yeniden dene” ve toplu “Başarısızları yeniden dene (n)”. Her dosya, başarısız olduğu hedefle denenir; deneme sayısı raporda görünür.
+- **İşlem geçmişi:** Üst menüdeki düğme. Her işlem (dosya adı, boyut, sonuç, süre, doğrulama) yalnızca bu cihazın localStorage alanında tutulur (en fazla 60 işlem); dosyaların kendisi saklanmaz. TXT/CSV/JSON dışa aktarma, süzme ve silme vardır.
+- **Toplu çıktı klasörleme:** “Çıktı klasörleme ve rapor” bölümü: klasörsüz, hedef biçime / dosya türüne / tarihe / kaynak dosyaya göre klasörler, isteğe bağlı ana klasör ve ZIP’e rapor.txt + rapor.csv ekleme. Yalnızca “Hepsini ZIP indir”i etkiler; varsayılan eski düz düzendir.
+- **Ayrıntılı işlem raporu:** Her toplu işlem sonunda panel: başarılı/başarısız/iptal sayıları, boyut farkı, süre, doğrulama özeti, dosya başına ayrıntı; kopyala, TXT, CSV, JSON.
+- Kapsam: bu özellikler ana dönüştürme kuyruğu içindir; PDF ve fotoğraf araçları değişmedi.
+- Yeni dosya `js/queue-tools.js`; `app.js`, `index.html`, `styles.css`, `sw.js` küçük eklemelerle güncellendi, motor ve biçim mantığı aynı. Service Worker önbellek sürümü `2.9.0`.
+- Gizlilik notu: geçmiş yalnızca cihazda kalır; tarayıcı verisini temizlemek onu siler.
 
 ## v2.8.0 — Fotoğraf Metadata Stüdyosu
 - Fotoğrafların dosya türü, boyutu, piksel ölçüleri ve değişiklik tarihi incelenebilir; JPEG dosyalarında EXIF içindeki kamera, çekim tarihi, pozlama, ISO, odak uzaklığı ve GPS alanları okunabildiği ölçüde gösterilir.

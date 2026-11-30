@@ -3,6 +3,7 @@ import { TARGETS, GROUPS, byId, kindOf, targetAllowed, missingEncoders, plan } f
 import { makeZip } from './zip.js';
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
+import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -47,6 +48,7 @@ const state = {
   engine: new Engine(), ready: false, engineStatus: 'Motor hazırlanıyor…', engineError: null, items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
+  paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -267,27 +269,109 @@ function outName(it, t, used) {
   return n;
 }
 
-async function convertAll() {
+const RUNNABLE = ['ready', 'error-run', 'done', 'skipped'];
+
+// opts.items verilirse yalnızca onlar yeniden denenir (her biri son başarısız olduğu hedefle).
+async function convertAll(opts = {}) {
   if (state.running) return;
-  const t = byId[state.targetId];
-  state.running = true; state.cancelled = false; updateAction();
+  const retry = Array.isArray(opts.items);
+  const tSel = byId[state.targetId];
+  const tFor = it => (retry && byId[it.failedTarget]) || tSel;
+  const runnable = it => RUNNABLE.includes(it.status) && it.info;
   const used = new Set(state.items.flatMap(i => (i.results || []).map(r => r.name.toLowerCase())));
-  const todo = state.items.filter(it => ['ready', 'error-run', 'done', 'skipped'].includes(it.status) && it.info && !it.results?.some(r => r.targetId === t.id));
+  const todo = retry
+    ? opts.items.filter(it => state.items.includes(it) && runnable(it))
+    : state.items.filter(it => runnable(it) && !it.results?.some(r => r.targetId === tSel.id));
+  if (!todo.length) { updateAction(); return; }
+  state.running = true; state.cancelled = false; state.paused = false; state.pauseReached = false;
+  const targets = [...new Map(todo.map(it => [tFor(it).id, tFor(it)])).values()];
+  const run = state.run = newRun({
+    kind: retry ? 'retry' : 'convert', targetLabel: targets.map(t => t.label).join(' + '),
+    lossless: targets.every(t => t.lossless), preset: state.activePreset, verify: state.verify,
+    engine: state.engine.caps?.versionText,
+  });
+  state.runs.push(run);
+  state.runOrder = new Map(todo.map((it, i) => [it, i]));
+  state.runTargetFor = tFor;
+  todo.forEach(it => { it.waiting = true; it.outcome = null; it.error = null; });
   state.runTotal = todo.length; state.runDone = 0; state.runPct = 0;
-  updateAction();
-  for (const it of todo) {
-    if (state.cancelled) break;
-    if (!['ready', 'error-run', 'done', 'skipped'].includes(it.status) || !it.info) continue;
-    await convertOne(it, t, used);
-    state.runDone++;
-  }
-  const finished = !state.cancelled && state.runTotal > 0;
-  state.running = false; state.current = null; state.runPct = 0; updateAction(); renderItems();
-  if (finished) {
-    state.justDone = true; updateDonutCenter();
-    setTimeout(() => { state.justDone = false; updateDonutCenter(); }, 3000);
+  renderRunReport(null);
+  renderItems(); updateAction();
+  try {
+    for (const it of todo) {
+      await waitIfPaused();
+      if (state.cancelled) break;
+      if (!it.waiting) continue; // tek tek iptal edildi
+      it.waiting = false;
+      if (!runnable(it)) { state.runTotal--; continue; }
+      const t = tFor(it);
+      it.attempts = it.attempts || {}; it.attempts[t.id] = (it.attempts[t.id] || 0) + 1;
+      const before = it.results?.find(r => r.targetId === t.id);
+      await convertOne(it, t, used);
+      const after = it.results?.find(r => r.targetId === t.id);
+      if (after && after !== before) after.doneAt = Date.now();
+      run.entries.push({ ...entryFromItem(it, t, KIND_TR), order: state.runOrder.get(it) });
+      state.runDone++;
+    }
+    // Toplu iptalde sırada kalanlar rapora “iptal” olarak yazılır.
+    for (const it of todo) if (it.waiting) markCancelled(it, 'Toplu iptal: sırada beklerken durduruldu.', true);
+  } finally {
+    run.endedAt = Date.now();
+    run.state = state.cancelled ? 'cancelled' : 'completed';
+    run.entries.sort((a, b) => a.order - b.order);
+    const finished = !state.cancelled && state.runTotal > 0;
+    state.running = false; state.current = null; state.runPct = 0; state.paused = false; state.pauseReached = false;
+    updateAction(); renderItems();
+    addRunToHistory(run);
+    renderRunReport(run, reportCtx);
+    document.getElementById('runReport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (finished) {
+      state.justDone = true; updateDonutCenter();
+      setTimeout(() => { state.justDone = false; updateDonutCenter(); }, 3000);
+    }
   }
 }
+
+// ---- Duraklat / devam: ffmpeg tek dosyayı askıya alamaz; mevcut dosya bitince sıra bekletilir ----
+async function waitIfPaused() {
+  while (state.paused && !state.cancelled) {
+    const t0 = performance.now();
+    state.pauseReached = true; updateAction();
+    await new Promise(res => { state.pauseResolve = res; });
+    if (state.run) state.run.pausedMs += performance.now() - t0;
+  }
+  state.pauseReached = false;
+}
+function setPaused(v) {
+  if (!state.running || state.paused === v) return;
+  state.paused = v;
+  if (v && state.run) state.run.pauseCount++;
+  if (!v) { const r = state.pauseResolve; state.pauseResolve = null; r?.(); }
+  updateAction();
+}
+
+// ---- Sıradaki işlemi iptal etme (çalışan dosyaya dokunmaz) ----
+function markCancelled(it, why, inBulk = false) {
+  if (!it.waiting) return;
+  it.waiting = false; it.outcome = 'cancelled'; it.error = null;
+  const t = state.runTargetFor?.(it) || byId[state.targetId];
+  it.failedTarget = t.id;
+  if (!inBulk) state.runTotal = Math.max(0, state.runTotal - 1);
+  state.run?.entries.push({ ...entryFromItem(it, t, KIND_TR, why), order: state.runOrder?.get(it) ?? 0 });
+}
+function cancelWaiting(it) {
+  markCancelled(it, 'Sırada beklerken kullanıcı iptal etti.');
+  renderItems(); updateAction();
+}
+function cancelNext() {
+  const next = state.items.filter(i => i.waiting).sort((a, b) => (state.runOrder.get(a) ?? 0) - (state.runOrder.get(b) ?? 0))[0];
+  if (next) cancelWaiting(next);
+}
+
+// ---- Başarısız / iptal edilen işlemi yeniden deneme ----
+const failedItems = () => state.items.filter(i => i.outcome === 'failed' && i.info && RUNNABLE.includes(i.status));
+const retryItems = items => { if (!state.running) convertAll({ items }); };
+const reportCtx = { retryFailed: () => retryItems(failedItems()) };
 
 // Toplu dönüşümün genel yüzdesi (dönüştürme %80, doğrulama %20 ağırlıklı); geri gitmez.
 function overallPct() {
@@ -338,8 +422,9 @@ async function browserEncode(it, t, used, t0) {
 async function convertOne(it, t, used) {
   const eng = state.engine;
   const t0 = performance.now();
-  it.error = null; it.progress = 0; it.phase = 'Hazırlanıyor';
+  it.error = null; it.progress = 0; it.phase = 'Hazırlanıyor'; it.outcome = null;
   if (!targetAllowed(it.kind, t)) {
+    it.outcome = 'skipped';
     it.error = `${t.label} bu dosya türü (${KIND_TR[it.kind]}) için kullanılamaz.`;
     it.status = it.results?.length ? 'done' : 'skipped'; renderItems(); return;
   }
@@ -402,8 +487,9 @@ async function convertOne(it, t, used) {
     };
     it.result = resObj;
     it.results = [...(it.results || []).filter(r => r.targetId !== t.id), resObj];
-    it.status = 'done';
+    it.status = 'done'; it.outcome = 'ok'; it.failedTarget = null;
   } catch (e) {
+    it.outcome = state.cancelled ? 'cancelled' : 'failed'; it.failedTarget = t.id;
     it.elapsedMs = performance.now() - t0;
     it.status = it.results?.length ? 'done' : 'error-run';
     it.error = state.cancelled ? 'İptal edildi.' : it.timedOut ? 'ffmpeg çok uzun sürdü ve durduruldu.' : e.fault ? 'ffmpeg çöktü (' + (e.message || 'bilinmeyen hata') + '). Motor yeniden başlatıldı.' : (e.message || String(e));
@@ -416,7 +502,7 @@ async function convertOne(it, t, used) {
         const resObj = await browserEncode(it, t, used, t0);
         it.result = resObj;
         it.results = [...(it.results || []).filter(r => r.targetId !== t.id), resObj];
-        it.status = 'done'; it.error = null;
+        it.status = 'done'; it.error = null; it.outcome = 'ok'; it.failedTarget = null;
       } catch (e2) {
         it.error += ' Tarayıcı kodlayıcısı da çalışmadı: ' + (e2.message || e2);
       }
@@ -576,16 +662,19 @@ function renderItems() {
     const vStream = it.info?.streams.find(s => s.type === 'video' && !s.attached);
     const resMeta = vStream && vStream.width && vStream.height ? `${vStream.width}×${vStream.height}${vStream.pixFmt ? ' · ' + vStream.pixFmt : ''}` : null;
     const meta = [it.kind ? KIND_TR[it.kind] : null, resMeta, fmtSize(displaySize)].filter(Boolean).join(' · ');
-    const statusText = {
+    let statusText = {
       queued: 'Sırada', probing: 'İnceleniyor…', ready: 'Hazır', running: `${it.phase} · %${itemPct(it)}`,
       done: 'Bitti', error: 'Açılamadı', 'error-run': 'Hata', skipped: 'Atlandı',
     }[it.status];
+    if (it.waiting) statusText = state.paused ? 'Duraklatıldı · sırada' : 'Sırada · bekliyor';
+    else if (it.outcome === 'cancelled' && it.status !== 'running') statusText = 'İptal edildi';
+    const retryable = !state.running && ['failed', 'cancelled'].includes(it.outcome) && it.info && RUNNABLE.includes(it.status);
 
     const thumbEl = it.thumbUrl
       ? el('img', { class: 'thumb', src: it.thumbUrl, alt: displayName, loading: 'lazy' })
       : el('div', { class: 'thumb-ph' }, (displayName.split('.').pop() || 'FILE').slice(0, 4));
 
-    const card = el('li', { class: 'card s-' + it.status, 'data-id': it.id },
+    const card = el('li', { class: 'card s-' + it.status + (it.waiting ? ' is-waiting' : '') + (it.outcome === 'cancelled' && !it.waiting ? ' is-cancelled' : ''), 'data-id': it.id },
       el('div', { class: 'row' },
         thumbEl,
         el('div', { class: 'name' },
@@ -596,6 +685,7 @@ function renderItems() {
           class: 'x', type: 'button', 'aria-label': displayName + ' dosyasını kaldır',
           disabled: it.status === 'running',
           onclick: () => {
+            if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
             if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
             (it.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
             state.items = state.items.filter(i => i !== it);
@@ -605,7 +695,15 @@ function renderItems() {
       it.status === 'running' ? el('div', { class: 'bar' }, el('i', { style: `width:${(it.progress * 100).toFixed(1)}%` })) : null,
       it.status === 'running' && it.kind === 'image' && (vStream?.width * vStream?.height) > 3e6
         ? el('p', { class: 'run-hint' }, `Büyük görsel (${((vStream.width * vStream.height) / 1e6).toFixed(1)} MP): telefonda biraz sürebilir, sayfayı kapatma.`) : null,
-      it.error ? el('p', { class: 'err' }, it.error) : null);
+      it.error ? el('p', { class: 'err' }, it.error) : null,
+      it.waiting && state.running
+        ? el('div', { class: 'card-acts' }, el('span', { class: 'meta' }, statusText), el('button', {
+          type: 'button', class: 'btn small', 'aria-label': displayName + ' dosyasını sıradan çıkar', onclick: () => cancelWaiting(it),
+        }, 'Sırayı iptal et')) : null,
+      retryable
+        ? el('div', { class: 'card-acts' }, el('span', { class: 'meta' }, statusText), el('button', {
+          type: 'button', class: 'btn small', 'aria-label': displayName + ' dosyasını yeniden dene', onclick: () => retryItems([it]),
+        }, 'Yeniden dene')) : null);
 
     for (const r of it.results || []) {
       const box = el('div', { class: 'res' }, renderResult(r));
@@ -670,7 +768,8 @@ function updateDonutCenter() {
   if (state.running) {
     const pct = overallPct();
     title.textContent = `%${pct}`; title.classList.add('pct'); title.setAttribute('y', '158');
-    sub.textContent = state.runTotal > 1 ? `${Math.min(state.runDone + 1, state.runTotal)} / ${state.runTotal} dosya` : 'dönüştürülüyor…';
+    sub.textContent = state.paused ? (state.pauseReached ? 'duraklatıldı' : 'duraklatılıyor…')
+      : state.runTotal > 1 ? `${Math.min(state.runDone + 1, state.runTotal)} / ${state.runTotal} dosya` : 'dönüştürülüyor…';
     sub.setAttribute('y', '180');
     if (prog) prog.style.strokeDashoffset = String(389.6 * (1 - pct / 100));
     return;
@@ -712,6 +811,26 @@ function updateAction() {
     btn.textContent = state.running ? `Dönüştürülüyor… %${overallPct()}` : `${t ? t.label : ''} olarak dönüştür (${ready.length || 0})`;
   }
   $('#cancel').hidden = !state.running;
+  const waiting = state.items.filter(i => i.waiting).length;
+  const pauseBtn = $('#pause');
+  pauseBtn.hidden = !state.running;
+  pauseBtn.textContent = state.paused ? '▶ Devam et' : '⏸ Duraklat';
+  pauseBtn.disabled = !state.paused && waiting === 0;
+  pauseBtn.setAttribute('aria-pressed', String(state.paused));
+  $('#cancelNext').hidden = !state.running;
+  $('#cancelNext').disabled = waiting === 0;
+  const nFail = failedItems().length;
+  $('#retryFailed').hidden = state.running || nFail === 0;
+  $('#retryFailed').textContent = `Başarısızları yeniden dene (${nFail})`;
+  const note = $('#queueNote');
+  note.hidden = !state.running;
+  if (state.running) {
+    note.textContent = state.paused
+      ? (state.pauseReached
+        ? `Duraklatıldı · ${waiting} dosya bekliyor. Devam etmek için “Devam et”e bas.`
+        : 'Duraklatma istendi: ffmpeg çalışan dosyayı yarıda durduramaz, mevcut dosya bitince sıra duracak.')
+      : `${waiting} dosya sırada. Çalışan dosya bitince duraklatabilir veya sıradakileri tek tek iptal edebilirsin.`;
+  }
   const done = state.items.flatMap(i => i.results || []);
   $('#zipAll').hidden = done.length === 0;
   $('#zipAll').textContent = done.length > 1 ? `Hepsini ZIP indir (${done.length})` : 'ZIP olarak indir';
@@ -728,11 +847,8 @@ async function downloadAll() {
   const done = state.items.flatMap(i => i.results || []);
   if (!done.length) return;
   try {
-    const zip = await makeZip(done.map(r => ({ name: r.name, data: r.blob })));
-    const url = URL.createObjectURL(zip);
-    const a = el('a', { href: url, download: 'kontak-studio-cikti.zip' });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const { entries, zipName } = buildZipEntries(state.items, loadPrefs(), byId, KIND_TR, state.runs);
+    saveBlob(await makeZip(entries), zipName);
   } catch (e) {
     alert('ZIP oluşturulamadı: ' + (e.message || e) + ' Dosyaları tek tek indirin.');
   }
@@ -757,9 +873,12 @@ document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
 });
 
-$('#go').addEventListener('click', convertAll);
+$('#go').addEventListener('click', () => convertAll());
+$('#pause').addEventListener('click', () => setPaused(!state.paused));
+$('#cancelNext').addEventListener('click', cancelNext);
+$('#retryFailed').addEventListener('click', () => retryItems(failedItems()));
 $('#cancel').addEventListener('click', async () => {
-  state.cancelled = true; $('#cancel').disabled = true;
+  state.cancelled = true; setPaused(false); $('#cancel').disabled = true;
   setEngine('İptal ediliyor, motor yeniden başlatılıyor…', 'busy');
   try {
     await state.engine.reset();
@@ -776,7 +895,8 @@ $('#clear').addEventListener('click', () => {
     if (i.thumbUrl) URL.revokeObjectURL(i.thumbUrl);
     (i.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
   });
-  state.items = [];
+  state.items = []; state.runs = []; state.run = null;
+  renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });
 
@@ -807,4 +927,5 @@ $('#update').addEventListener('click', () => location.reload());
 document.querySelector(`.preset[data-preset="${state.activePreset}"]`)?.classList.add('active');
 initPhotoTools();
 initPdfTools();
+initQueueTools();
 renderTargets(); renderItems(); updateAction(); pwa(); boot();
