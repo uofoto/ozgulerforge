@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.13.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.14.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -100,7 +100,7 @@
     </div>
   <section class="studio" id="studio-photo" data-studio="photo" hidden>
     <header class="studio-heading"><h2>Fotoğraf Stüdyosu</h2><p>Fotoğrafları dönüştürün, düzenleyin ve bilgilerini yönetin.</p></header>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" data-tab="meta" aria-pressed="false" aria-controls="pane-meta"><strong>Metadata</strong><span>EXIF ve konumu incele, temizle</span></button></div>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" id="tab-convert" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" id="tab-resize" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" id="tab-edit" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" id="tab-redact" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" id="tab-advanced" data-tab="advanced" aria-pressed="false" aria-controls="pane-advanced"><strong>Gelişmiş araçlar</strong><span>Fotoğraf metadata bilgilerini incele ve temizle</span></button></div>
     <div class="tabpane" role="tabpanel" id="pane-convert" aria-labelledby="tab-convert" data-pane="convert">
 <div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
@@ -419,7 +419,7 @@
     </div>
   </details>
 </div>
-    <div class="tabpane" role="tabpanel" id="pane-meta" aria-labelledby="tab-meta" data-pane="meta" hidden>
+    <div class="tabpane" role="tabpanel" id="pane-advanced" aria-labelledby="tab-advanced" data-pane="advanced" hidden>
 <details class="panel fold tool" id="metadataPanel" open>
     <summary class="fold-sum">
       <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-2.4v-.09a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.09a1.7 1.7 0 0 0 1.56-1.03 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 11.92 6V5h2.4v1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.15 12H21v2.4h-.85a1.7 1.7 0 0 0-.75.6z"/></svg></span>
@@ -464,8 +464,8 @@
         <button type="button" class="pdf-card" data-video-tool="mute" aria-pressed="false"><strong>Videoyu sessize al</strong><span>Ses akışını kaldır</span></button>
         <button type="button" class="pdf-card" data-video-tool="rotate" aria-pressed="false"><strong>Video döndür</strong><span>Sağa, sola veya 180°</span></button>
         <button type="button" class="pdf-card" data-video-tool="merge" aria-pressed="false"><strong>Videoları birleştir</strong><span>Kuyruktaki videoları sırayla birleştir</span></button>
-        <button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button>
       </div>
+      <details class="video-advanced-tools"><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan video ayarları.</p><div class="pdf-cards video-tool-cards video-advanced-cards" role="group" aria-label="Gelişmiş video araçları"><button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button></div></details>
       <div class="video-tool-options">
         <label class="audio-field" data-video-show="trim">Başlangıç (saniye) <input id="videoTrimStart" type="number" min="0" step="0.1" value="0"></label>
         <label class="audio-field" data-video-show="trim">Kırpma süresi (saniye) <input id="videoTrimDuration" type="number" min="0.1" step="0.1" value="10"></label>
@@ -757,39 +757,39 @@
   <section class="studio" id="studio-audio" data-studio="audio" hidden>
     <div class="audio-studio">
       <div class="audio-head-row"><div class="audio-intro"><h2>Ses Stüdyosu</h2><p>Ses dosyalarınızı kolayca dönüştürün ve düzenleyin.</p></div><button type="button" class="btn ghost" id="audioClear">Temizle</button></div>
-      <div class="audio-category-cards" role="group" aria-label="Ses aracı kategorileri">
+    <div class="audio-category-cards" role="group" aria-label="Ses aracı kategorileri">
         <button type="button" class="pdf-card audio-category-card audio-cat-convert on" data-audio-category="convert" aria-pressed="true"><span class="audio-cat-icon" aria-hidden="true">♫</span><strong>Ses Dönüştürme</strong><span>Format değiştir, sıkıştır.</span></button>
         <button type="button" class="pdf-card audio-category-card audio-cat-edit" data-audio-category="edit" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">✂</span><strong>Ses Düzenleme</strong><span>Kes, birleştir, hızlandır.</span></button>
-        <button type="button" class="pdf-card audio-category-card audio-cat-tools" data-audio-category="tools" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">◖))</span><strong>Ses Araçları</strong><span>Ses seviyesi, sessizlik, fade.</span></button>
+        <button type="button" class="pdf-card audio-category-card audio-cat-tools" data-audio-category="tools" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">◖))</span><strong>Ses Araçları</strong><span>Ses seviyesi ve sessizlik araçları.</span></button>
         <button type="button" class="pdf-card audio-category-card audio-cat-info" data-audio-category="info" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">▥</span><strong>Ses Bilgileri</strong><span>Format, süre, bitrate, metadata.</span></button>
+        <button type="button" class="pdf-card audio-category-card audio-advanced-category" data-audio-category="advanced" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">⚙</span><strong>Gelişmiş araçlar</strong><span>Fade, kanal, metadata ve kayıt araçları.</span></button>
       </div>
       <div class="audio-tool-area">
         <div class="audio-tool-cards" data-audio-tools="convert" role="group" aria-label="Ses dönüştürme araçları">
           <button type="button" class="pdf-card on" data-audio-action="convert" aria-pressed="true"><strong>Ses dönüştürme</strong><span>MP3, WAV, FLAC, OGG veya AAC/M4A</span></button>
           <button type="button" class="pdf-card" data-audio-action="batchConvert" aria-pressed="false"><strong>Toplu format dönüştürme</strong><span>Birden fazla dosyayı aynı formata çevir</span></button>
-          <button type="button" class="pdf-card" data-audio-action="extract" aria-pressed="false"><strong>Videodan ses çıkarma</strong><span>Video dosyasından ses akışını al</span></button>
         </div>
         <div class="audio-tool-cards" data-audio-tools="edit" role="group" aria-label="Ses düzenleme araçları" hidden>
-          <button type="button" class="pdf-card" data-audio-action="trim" aria-pressed="false"><strong>Ses kesme</strong><span>Başlangıç ve bitiş seç</span></button>
-          <button type="button" class="pdf-card" data-audio-action="exportSection" aria-pressed="false"><strong>Bölümü dışa aktar</strong><span>Seçtiğin kısmı ayrı dosya yap</span></button>
+          <button type="button" class="pdf-card" data-audio-action="trim" aria-pressed="false"><strong>Ses kesme ve bölüm dışa aktarma</strong><span>Başlangıç/bitiş seç, parçayı ayrı dosya olarak indir</span></button>
           <button type="button" class="pdf-card" data-audio-action="merge" aria-pressed="false"><strong>Ses birleştirme</strong><span>Birden fazla ses dosyasını birleştir</span></button>
           <button type="button" class="pdf-card" data-audio-action="speed" aria-pressed="false"><strong>Hız değiştir</strong><span>Hızlandır veya yavaşlat</span></button>
-          <button type="button" class="pdf-card" data-audio-action="reverse" aria-pressed="false"><strong>Sesi ters çevir</strong><span>Sesi sondan başa oynat</span></button>
         </div>
         <div class="audio-tool-cards" data-audio-tools="tools" role="group" aria-label="Ses araçları" hidden>
           <button type="button" class="pdf-card" data-audio-action="volume" aria-pressed="false"><strong>Ses seviyesi</strong><span>Sesi yükselt veya azalt</span></button>
           <button type="button" class="pdf-card" data-audio-action="silence" aria-pressed="false"><strong>Sessizlik kaldır</strong><span>Baş ve sondaki sessizliği kes</span></button>
+        </div>
+        <div class="audio-tool-cards" data-audio-tools="advanced" role="group" aria-label="Gelişmiş ses araçları" hidden>
           <button type="button" class="pdf-card" data-audio-action="fade" aria-pressed="false"><strong>Fade In / Fade Out</strong><span>Ses giriş ve çıkışını yumuşat</span></button>
           <button type="button" class="pdf-card" data-audio-action="channels" aria-pressed="false"><strong>Mono / Stereo</strong><span>Kanal yapısını değiştir</span></button>
-          <button type="button" class="pdf-card" data-audio-action="recording" aria-pressed="false"><strong>Ses kaydı ve metne çeviri</strong><span>Mikrofondan kaydet, destekleniyorsa cihaz içinde yazıya çevir</span></button>
+          <button type="button" class="pdf-card" data-audio-action="metadata" aria-pressed="false"><strong>Metadata düzenle</strong><span>Şarkı adı, sanatçı ve albüm</span></button>
+          <button type="button" class="pdf-card" data-audio-action="recording" aria-pressed="false"><strong>Ses kaydı ve metne çeviri</strong><span>Mikrofondan kaydet, konuşmayı cihaz içinde yazıya çevir</span></button>
         </div>
         <div class="audio-tool-cards" data-audio-tools="info" role="group" aria-label="Ses bilgileri araçları" hidden>
           <button type="button" class="pdf-card" data-audio-action="info" aria-pressed="false"><strong>Ses bilgilerini görüntüle</strong><span>Format, süre, bitrate, codec ve kanallar</span></button>
-          <button type="button" class="pdf-card" data-audio-action="metadata" aria-pressed="false"><strong>Metadata düzenle</strong><span>Şarkı adı, sanatçı ve albüm</span></button>
         </div>
       </div>
-      <select id="audioAction" class="audio-action-state" aria-hidden="true" tabindex="-1"><option value="convert" selected>Ses dönüştürme</option><option value="batchConvert">Toplu format dönüştürme</option><option value="extract">Videodan ses çıkarma</option><option value="trim">Ses kesme</option><option value="exportSection">Bölümü dışa aktar</option><option value="merge">Ses birleştirme</option><option value="speed">Hız</option><option value="reverse">Ters çevir</option><option value="volume">Ses seviyesi</option><option value="silence">Sessizlik</option><option value="fade">Fade</option><option value="channels">Mono / Stereo</option><option value="recording">Ses kaydı ve konuşmayı metne çevirme</option><option value="info">Ses bilgileri</option><option value="metadata">Metadata</option></select>
-      <label class="audio-field audio-file-field">Ses veya video dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.aac,.m4a,.mp4,.webm,.mov,.mkv"></label>
+      <select id="audioAction" class="audio-action-state" aria-hidden="true" tabindex="-1"><option value="convert" selected>Ses dönüştürme</option><option value="batchConvert">Toplu format dönüştürme</option><option value="trim">Ses kesme</option><option value="merge">Ses birleştirme</option><option value="speed">Hız</option><option value="volume">Ses seviyesi</option><option value="silence">Sessizlik</option><option value="fade">Fade</option><option value="channels">Mono / Stereo</option><option value="recording">Ses kaydı ve konuşmayı metne çevirme</option><option value="info">Ses bilgileri</option><option value="metadata">Metadata</option></select>
+      <label class="audio-field audio-file-field">Ses dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,.mp3,.wav,.flac,.ogg,.aac,.m4a"></label>
       <section id="audioRecordPanel" class="audio-record-panel" hidden aria-label="Ses kaydı ve konuşmayı metne çevirme">
         <div><h3>Ses kaydı ve otomatik konuşma metne çevirme</h3><p>Kayıt sesi, indirilen Whisper modeliyle tarayıcıda cihaz içinde çözümlenir. Model ilk kullanımda indirilir; ses kaydı sunucuya gönderilmez.</p></div>
         <div class="audio-record-controls"><label class="audio-field">Konuşma dili <select id="recordLanguage"><option value="turkish">Türkçe</option><option value="english">English</option><option value="german">Deutsch</option><option value="french">Français</option><option value="spanish">Español</option></select></label><p class="audio-local-model-note">Konuşma tanıma yerel Whisper modeliyle yapılır. İlk kullanımda model dosyaları indirilir ve tarayıcı önbelleğine alınır. Ses kaydı cihaz dışına gönderilmez.</p></div>
@@ -802,22 +802,22 @@
       </section>
       <div class="audio-preview audio-wide" id="audioPreview" hidden>
         <div class="audio-preview-head"><strong id="audioPreviewName">Ses önizlemesi</strong><span id="audioDuration">—</span></div>
-        <audio id="audioPlayer" controls preload="metadata"></audio><video id="audioVideoPlayer" controls playsinline preload="metadata" hidden></video><canvas id="audioWaveform" height="110" aria-label="Ses dalga biçimi önizlemesi; tıklayarak dinleme konumunu değiştirin"></canvas>
+        <audio id="audioPlayer" controls preload="metadata"></audio><canvas id="audioWaveform" height="110" aria-label="Ses dalga biçimi önizlemesi; tıklayarak dinleme konumunu değiştirin"></canvas>
         <div class="audio-markers" id="audioMarkers"><label>Başlangıç <input id="visualStart" type="range" min="0" max="100" value="0" step="0.1"><output id="visualStartLabel">0:00</output></label><label>Bitiş <input id="visualEnd" type="range" min="0" max="100" value="100" step="0.1"><output id="visualEndLabel">—</output></label></div>
-        <p class="note">Dalga biçimine tıklayarak dinleme konumunu seçin. Kesme veya bölüm dışa aktarmada işaretçileri kullanın.</p>
+        <p class="note">Dalga biçimine tıklayarak dinleme konumunu seçin. Ses kesme için işaretçileri kullanın.</p>
       </div>
       <div class="audio-grid">
         <label class="audio-field" data-show="convert batchConvert">Çıktı formatı <select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC (M4A)</option></select></label>
-        <label class="audio-field" data-show="trim exportSection">Başlangıç (saniye) <input id="audioStart" type="number" min="0" step="0.1" value="0"></label>
-        <label class="audio-field" data-show="trim exportSection">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
+        <label class="audio-field" data-show="trim">Başlangıç (saniye) <input id="audioStart" type="number" min="0" step="0.1" value="0"></label>
+        <label class="audio-field" data-show="trim">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
         <label class="audio-field" data-show="fade">Fade In süresi (saniye) <input id="audioFadeIn" type="number" min="0" step="0.1" value="1"></label>
         <label class="audio-field" data-show="fade">Fade Out süresi (saniye) <input id="audioFadeOut" type="number" min="0" step="0.1" value="1"></label>
         <label class="audio-field" data-show="volume">Ses seviyesi (dB) <input id="audioGain" type="number" min="-30" max="30" step="1" value="0"></label>
         <label class="audio-field" data-show="speed">Hız (0.5–2×) <input id="audioSpeed" type="number" min="0.5" max="2" step="0.1" value="1"></label>
         <label class="audio-field" data-show="channels">Kanal yapısı <select id="audioChannels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
-        <label class="audio-field" data-show="metadata">Şarkı adı <input id="audioTitle" type="text" maxlength="200"></label>
-        <label class="audio-field" data-show="metadata">Sanatçı <input id="audioArtist" type="text" maxlength="200"></label>
-        <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
+      <label class="audio-field" data-show="metadata">Şarkı adı <input id="audioTitle" type="text" maxlength="200"></label>
+      <label class="audio-field" data-show="metadata">Sanatçı <input id="audioArtist" type="text" maxlength="200"></label>
+      <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
       </div>
       <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">Önizleme oluştur</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
       <div id="audioInfo" class="audio-info" hidden></div>
@@ -900,7 +900,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.13.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
+      <span>Sürüm <code id="appVersion">v2.14.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -995,7 +995,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.13.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.14.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>
