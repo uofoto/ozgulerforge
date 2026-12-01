@@ -902,6 +902,7 @@ function renderItems() {
     list.append(card);
   }
   updateMemoryUi();
+  window.dispatchEvent(new Event('video-queue-updated'));
 }
 
 function memHint(it) {

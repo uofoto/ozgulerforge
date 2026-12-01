@@ -4,40 +4,77 @@ const tools = {
   extractAudio: 'Videodan ses çıkarma', mute: 'Videoyu sessize alma', rotate: 'Video döndürme',
   merge: 'Video birleştirme', fps: 'FPS değiştirme',
 };
-let selectedTool = 'trim', busy = false, runId = 0, resultUrls = [];
+let selectedTool = 'trim', busy = false, runId = 0, sourceId = null, sourceUrl = null, previewUrl = null, candidate = null;
 const status = (text, error = false) => { const node = $('videoToolStatus'); node.textContent = text; node.classList.toggle('audio-error', error); };
 const cleanName = name => (name || 'video').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 80) || 'video';
 const videoItems = () => (window.__app?.items || []).filter(it => it.file && (it.kind === 'video' || /^video\//i.test(it.file.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts|mpg|mpeg)$/i.test(it.file.name)));
 const encoderArgs = crf => ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart'];
 
+function clearPreview() {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null; candidate = null;
+  $('videoToolCompare').hidden = true;
+  $('videoToolApply').disabled = true; $('videoToolDiscard').disabled = true;
+  $('videoCompareAfterView').hidden = true;
+  $('videoToolAfter').removeAttribute('src'); $('videoToolAfter').load();
+  $('videoToolAfterAudio').removeAttribute('src'); $('videoToolAfterAudio').load();
+  $('videoToolAfter').hidden = false; $('videoToolAfterAudio').hidden = true;
+  setCompareMode('before');
+  $('videoCompareHint').textContent = 'Bir araç seçip “Önizleme oluştur”a basın.';
+}
+
+function refreshSourcePreview() {
+  const select = $('videoToolSource'), items = videoItems();
+  if (sourceId && !items.some(it => String(it.id) === String(sourceId))) { sourceId = null; clearPreview(); }
+  select.replaceChildren();
+  items.forEach((it, i) => {
+    const option = document.createElement('option'); option.value = String(it.id); option.textContent = it.origName || it.file.name; select.append(option);
+    if (sourceId == null && i === 0) sourceId = String(it.id);
+  });
+  if (sourceId != null) select.value = String(sourceId);
+  select.disabled = items.length < 2;
+  const item = items.find(it => String(it.id) === String(sourceId));
+  if (!item) {
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl); sourceUrl = null;
+    $('videoToolBefore').removeAttribute('src'); $('videoToolBefore').load();
+    $('videoCompareViews').hidden = true; $('videoToolCompare').hidden = true;
+    return;
+  }
+  $('videoCompareViews').hidden = false;
+  if (!sourceUrl || $('videoToolBefore').dataset.fileId !== String(item.id)) {
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    sourceUrl = URL.createObjectURL(item.file);
+    $('videoToolBefore').src = sourceUrl; $('videoToolBefore').dataset.fileId = String(item.id); $('videoToolBefore').load();
+  }
+}
+
 function selectTool(tool) {
   selectedTool = tool;
+  clearPreview();
   document.querySelectorAll('[data-video-tool]').forEach(b => {
     const on = b.dataset.videoTool === tool;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
   document.querySelectorAll('[data-video-show]').forEach(x => { x.hidden = !x.dataset.videoShow.split(' ').includes(tool); });
-  status(`${tools[tool]} seçildi. Dosya ekleyip işlemi başlatın.`);
+  $('videoToolRun').textContent = 'Önizleme oluştur';
+  status(`${tools[tool]} seçildi. Önizleme oluşturup sonucu uygulamadan önce karşılaştırın.`);
 }
 
-function clearResults() {
-  resultUrls.forEach(URL.revokeObjectURL); resultUrls = [];
-  $('videoToolResults').replaceChildren(); $('videoToolResults').hidden = true;
-}
-
-function showResults(entries) {
-  clearResults();
-  const host = $('videoToolResults');
-  for (const entry of entries) {
-    const url = URL.createObjectURL(entry.blob); resultUrls.push(url);
-    const media = entry.mime.startsWith('audio/') ? document.createElement('audio') : document.createElement('video');
-    media.controls = true; media.preload = 'metadata'; media.playsInline = true; media.src = url;
-    const card = document.createElement('article'); card.className = 'video-tool-result';
-    const title = document.createElement('strong'); title.textContent = entry.name;
-    const link = document.createElement('a'); link.className = 'btn small'; link.href = url; link.download = entry.name; link.textContent = `İndir · ${entry.name}`;
-    card.append(title, media, link); host.append(card);
+function showCompare(entry, sourceItem) {
+  clearPreview(); candidate = entry; previewUrl = URL.createObjectURL(entry.blob);
+  refreshSourcePreview();
+  if (entry.mime.startsWith('audio/')) {
+    $('videoToolAfter').hidden = true; $('videoToolAfterAudio').hidden = false;
+    $('videoToolAfterAudio').src = previewUrl; $('videoToolAfterAudio').load();
+  } else {
+    $('videoToolAfterAudio').hidden = true; $('videoToolAfter').hidden = false;
+    $('videoToolAfter').src = previewUrl; $('videoToolAfter').load();
   }
-  host.hidden = entries.length === 0;
+  $('videoToolCompare').hidden = false;
+  $('videoCompareAfterView').hidden = false;
+  setCompareMode('split');
+  $('videoCompareHint').textContent = `${sourceItem?.origName || sourceItem?.file.name || 'Kaynak video'} · Önizleme geçicidir; uygulamak için indirin.`;
+  $('videoToolApply').disabled = false; $('videoToolDiscard').disabled = false;
 }
 
 async function readyFiles() {
@@ -149,30 +186,28 @@ async function runMerge(engine, items, id) {
   }
 }
 
-async function run() {
+async function makePreview() {
   if (busy) return;
   const app = window.__app;
   if (app?.running) { status('Önce ana dönüştürme işleminin bitmesini bekleyin.', true); return; }
   busy = true; if (app) app.videoToolBusy = true;
-  $('videoToolRun').disabled = true; window.dispatchEvent(new Event('video-tools-state')); clearResults();
+  $('videoToolRun').disabled = true; window.dispatchEvent(new Event('video-tools-state')); clearPreview();
   try {
     const engine = app?.engine;
     if (!engine) throw new Error('Video motoru kullanılamıyor.');
     const items = await readyFiles();
-    if (selectedTool === 'merge') {
-      const result = await runMerge(engine, items, ++runId);
-      showResults([result]);
+    const requestedId = $('videoToolSource').value;
+    let sourceItem = items.find(it => String(it.id) === String(requestedId));
+    if (!sourceItem) sourceItem = items[0];
+    if (selectedTool !== 'merge') {
+      const index = items.indexOf(sourceItem), id = ++runId;
+      const entry = await runSingle(engine, sourceItem, selectedTool, index, 1, id);
+      showCompare(entry, sourceItem);
     } else {
-      const results = [];
-      const id = ++runId;
-      for (let i = 0; i < items.length; i++) {
-        if (selectedTool === 'extractAudio' && !items[i].info.streams.some(s => s.type === 'audio')) continue;
-        results.push(await runSingle(engine, items[i], selectedTool, i, items.length, id));
-      }
-      if (!results.length) throw new Error('Seçilen videolarda işlenecek ses akışı bulunamadı.');
-      showResults(results);
+      const entry = await runMerge(engine, items, ++runId);
+      showCompare(entry, sourceItem);
     }
-    status('İşlem tamamlandı. Sonucu aşağıda önizleyip indirebilirsiniz.');
+    status('Önizleme hazır. Öncesi/sonrası karşılaştırın; uygun değilse vazgeçin, uygunsa indirin.');
   } catch (e) { status(e.message || String(e), true); }
   finally {
     if (window.__app?.engine) window.__app.engine.onProgress = null;
@@ -181,8 +216,38 @@ async function run() {
   }
 }
 
+function applyPreview() {
+  if (!candidate || !previewUrl) return;
+  const link = document.createElement('a'); link.href = previewUrl; link.download = candidate.name;
+  document.body.append(link); link.click(); link.remove();
+  $('videoToolApply').disabled = true;
+  $('videoCompareHint').textContent = 'Uygulandı: dosya indirildi. Kaynak kuyrukta değişmeden kaldı.';
+  status('Önizlenen çıktı indirildi; kaynak dosya değiştirilmedi.');
+}
+
+function setCompareMode(mode) {
+  $('videoCompareViews').dataset.mode = mode;
+  $('videoCompareAfterView').hidden = mode === 'before';
+  document.querySelector('[data-compare-view="before"]').hidden = mode === 'after';
+  document.querySelectorAll('[data-video-compare]').forEach(button => {
+    const on = button.dataset.videoCompare === mode;
+    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
+  });
+}
+
 document.querySelectorAll('[data-video-tool]').forEach(button => button.addEventListener('click', () => selectTool(button.dataset.videoTool)));
-$('videoToolRun').addEventListener('click', run);
-$('videoToolClear').addEventListener('click', () => { clearResults(); status('Sonuçlar temizlendi.'); });
-window.addEventListener('pagehide', clearResults);
+$('videoToolRun').addEventListener('click', makePreview);
+$('videoToolSource').addEventListener('change', () => {
+  sourceId = $('videoToolSource').value || null; clearPreview(); refreshSourcePreview();
+  status('Kaynak önizleme güncellendi. Ayarları gözden geçirip “Önizleme oluştur”a basın.');
+});
+$('videoToolApply').addEventListener('click', applyPreview);
+$('videoToolDiscard').addEventListener('click', () => { clearPreview(); status('Geçici önizleme kaldırıldı; kaynak dosya korunuyor.'); });
+document.querySelectorAll('[data-video-compare]').forEach(button => button.addEventListener('click', () => setCompareMode(button.dataset.videoCompare)));
+$('videoToolClear').addEventListener('click', () => { clearPreview(); status('Önizleme temizlendi. Kaynak dosya kuyrukta duruyor.'); });
+document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('input', clearPreview));
+document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('change', clearPreview));
+window.addEventListener('video-queue-updated', refreshSourcePreview);
+window.addEventListener('pagehide', () => { clearPreview(); if (sourceUrl) URL.revokeObjectURL(sourceUrl); });
 selectTool('trim');
+refreshSourcePreview();
