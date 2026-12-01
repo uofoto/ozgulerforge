@@ -443,7 +443,30 @@
 </div>
   </section>
   <section class="studio" id="studio-video" data-studio="video" hidden>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button></div>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
+    <section id="videoToolsPanel" class="video-tools-panel" hidden aria-label="Video düzenleme araçları">
+      <p class="note">Önce aşağıdaki dosya alanından video ekleyin. Araçlar kuyruktaki videolara uygulanır; birleştirme için en az iki video seçin.</p>
+      <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
+        <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
+        <button type="button" class="pdf-card" data-video-tool="compress" aria-pressed="false"><strong>Video sıkıştırma</strong><span>Dosya boyutunu küçült</span></button>
+        <button type="button" class="pdf-card" data-video-tool="resolution" aria-pressed="false"><strong>Çözünürlük değiştir</strong><span>1080p, 720p, 480p</span></button>
+        <button type="button" class="pdf-card" data-video-tool="extractAudio" aria-pressed="false"><strong>Videodan ses çıkar</strong><span>Ses akışını MP3 indir</span></button>
+        <button type="button" class="pdf-card" data-video-tool="mute" aria-pressed="false"><strong>Videoyu sessize al</strong><span>Ses akışını kaldır</span></button>
+        <button type="button" class="pdf-card" data-video-tool="rotate" aria-pressed="false"><strong>Video döndür</strong><span>Sağa, sola veya 180°</span></button>
+        <button type="button" class="pdf-card" data-video-tool="merge" aria-pressed="false"><strong>Videoları birleştir</strong><span>Kuyruktaki videoları sırayla birleştir</span></button>
+        <button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button>
+      </div>
+      <div class="video-tool-options">
+        <label class="audio-field" data-video-show="trim">Başlangıç (saniye) <input id="videoTrimStart" type="number" min="0" step="0.1" value="0"></label>
+        <label class="audio-field" data-video-show="trim">Kırpma süresi (saniye) <input id="videoTrimDuration" type="number" min="0.1" step="0.1" value="10"></label>
+        <label class="audio-field" data-video-show="compress">Sıkıştırma kalitesi <select id="videoCrf"><option value="23">Yüksek kalite</option><option value="28" selected>Dengeli</option><option value="32">Daha küçük dosya</option></select></label>
+        <label class="audio-field" data-video-show="resolution">Çıktı çözünürlüğü <select id="videoResolution"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option></select></label>
+        <label class="audio-field" data-video-show="rotate">Döndürme yönü <select id="videoRotation"><option value="1">90° sağa</option><option value="2">90° sola</option><option value="180">180°</option></select></label>
+        <label class="audio-field" data-video-show="fps">Kare hızı <select id="videoFps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select></label>
+      </div>
+      <div class="audio-actions"><button type="button" class="btn primary" id="videoToolRun">İşlemi başlat</button><button type="button" class="btn ghost" id="videoToolClear">Sonuçları temizle</button><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin ve bir araç seçin.</span></div>
+      <div id="videoToolResults" class="video-tool-results" hidden></div>
+    </section>
     <div class="slot" data-slot="video"></div>
   </section>
   <section class="studio" id="studio-pdf" data-studio="pdf" hidden>

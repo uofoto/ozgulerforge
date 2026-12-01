@@ -5,6 +5,7 @@ import { MB, WASM_MAX, fmtBytes, memoryBudget, levelOf, estimateMemory, readHeap
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
 import { initPhotoEdit } from './photo-edit.js';
+import './video-tools.js';
 import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -101,6 +102,7 @@ function ensureEngine() {
   if (!bootPromise) bootPromise = boot().finally(() => { if (!state.ready) bootPromise = null; });
   return bootPromise;
 }
+state.ensureEngine = ensureEngine;
 
 async function boot() {
   state.engineLoading = true;
@@ -318,11 +320,11 @@ function applyPreset(key) {
 }
 
 // Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
-const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'] };
+const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'], tools: [] };
 const groupsOf = () => state.studio === 'photo' ? ['image', 'anim']
   : state.studio === 'video' ? VIDEO_MODES[state.vmode] : Object.keys(GROUPS);
 const presetsOf = () => state.studio === 'photo' ? ['archive', 'web-lossless', 'anim']
-  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'] }[state.vmode] : null;
+  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'], tools: [] }[state.vmode] : null;
 
 function renderTargets() {
   const box = $('#targets'); box.replaceChildren();
@@ -403,7 +405,7 @@ function memoryPreflight(todo, tFor) {
 }
 
 async function convertAll(opts = {}) {
-  if (state.running) return;
+  if (state.running || state.videoToolBusy) return;
   const retry = Array.isArray(opts.items);
   const tSel = byId[state.targetId];
   const tFor = it => (retry && byId[it.failedTarget]) || tSel;
@@ -964,7 +966,7 @@ setInterval(tickMemory, 3000);
 // ---- Stüdyo çarkı: stüdyoya dokun, içeri gir, araçlarını kullan ----
 const STUDIOS = {
   photo: { name: 'Fotoğraf Stüdyosu', sub: 'Dönüştür, boyutlandır ve sıkıştır, düzenle, yüz ve plakayı gizle, metadata’yı temizle' },
-  video: { name: 'Video Stüdyosu', sub: 'Videoları kayıpsız dönüştür, kare ayıkla, hareketli resim üret' },
+  video: { name: 'Video Stüdyosu', sub: 'Dönüştür, kırp, sıkıştır, çözünürlük değiştir ve daha fazlası' },
   pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, düzenle, PDF ile JPG arasında dönüştür' },
   audio: { name: 'Ses Stüdyosu', sub: 'Ses düzenleme, dönüştürme, araçlar ve bilgiler' },
   hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
@@ -1015,6 +1017,9 @@ function showTab(k) {
 }
 function setVideoMode(m) {
   state.vmode = m;
+  document.body.dataset.vmode = m;
+  $('#videoToolsPanel').hidden = m !== 'tools';
+  $('#panel').hidden = m === 'tools';
   document.querySelectorAll('#studio-video [data-vmode]').forEach(t => {
     const on = t.dataset.vmode === m;
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
@@ -1053,7 +1058,8 @@ function updateAction() {
   const t = byId[state.targetId];
   const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info);
   const btn = $('#go');
-  btn.disabled = !state.ready || state.running || ready.length === 0;
+  btn.hidden = state.studio === 'video' && state.vmode === 'tools';
+  btn.disabled = !state.ready || state.running || state.videoToolBusy || ready.length === 0;
   if (!state.ready) {
     btn.textContent = state.engineError ? state.engineError : state.engineLoading ? 'Motor yükleniyor…' : 'Önce dosya ekle';
   const warm = $('#warmEngine'); if (warm) warm.hidden = state.ready || state.engineLoading;
@@ -1092,6 +1098,7 @@ function updateAction() {
     if (ready.length) convertAll();
   }
 }
+window.addEventListener('video-tools-state', updateAction);
 
 async function downloadAll() {
   const done = state.items.flatMap(i => i.results || []);
