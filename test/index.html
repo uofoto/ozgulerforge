@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.12.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.13.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -68,31 +68,40 @@
 </header>
 
 <main>
-  <section class="intro hero">
+  <section class="intro hero" id="home">
     <div class="hero-copy">
       <span class="eyebrow">Kayıpsız · Yerel · Güvenli</span>
       <h1>Piksel kaybı olmadan <span class="hl">stüdyo dönüşümü.</span></h1>
       <p>Dosyaların kendisi cihazından çıkmaz ve dönüştürme yerel olarak yapılır. Dönüşüm sonrası desteklenen görüntü ve ses akışları ayrıca doğrulanır.</p>
       <div class="hero-badges">
-        <span class="hbadge">Biçime dokun · dosyayı bırak · ortadan dönüştür</span>
+        <span class="hbadge">Bir stüdyoya dokun · dosyalarını içeride bırak</span>
       </div>
     </div>
     <div class="hero-art">
-      <svg class="donut" viewBox="0 0 320 320" role="radiogroup" aria-label="Hedef biçim">
-        <g class="seg" style="--i:0" data-target="png" role="radio" aria-checked="false" tabindex="0"><path d="M163.3 14.0A146 146 0 0 1 260.9 54.4L208.4 109.4A70 70 0 0 0 161.6 90.0Z"/><text x="201.3" y="60.2">PNG</text></g><g class="seg" style="--i:1" data-target="webp" role="radio" aria-checked="false" tabindex="0"><path d="M265.6 59.1A146 146 0 0 1 306.0 156.7L230.0 158.4A70 70 0 0 0 210.6 111.6Z"/><text x="259.8" y="118.7">WebP</text></g><g class="seg" style="--i:2" data-target="tiff" role="radio" aria-checked="false" tabindex="0"><path d="M306.0 163.3A146 146 0 0 1 265.6 260.9L210.6 208.4A70 70 0 0 0 230.0 161.6Z"/><text x="259.8" y="201.3">TIFF</text></g><g class="seg" style="--i:3" data-target="jpg" role="radio" aria-checked="false" tabindex="0"><path d="M260.9 265.6A146 146 0 0 1 163.3 306.0L161.6 230.0A70 70 0 0 0 208.4 210.6Z"/><text x="201.3" y="259.8">JPEG</text></g><g class="seg" style="--i:4" data-target="bmp" role="radio" aria-checked="false" tabindex="0"><path d="M156.7 306.0A146 146 0 0 1 59.1 265.6L111.6 210.6A70 70 0 0 0 158.4 230.0Z"/><text x="118.7" y="259.8">BMP</text></g><g class="seg" style="--i:5" data-target="gif" role="radio" aria-checked="false" tabindex="0"><path d="M54.4 260.9A146 146 0 0 1 14.0 163.3L90.0 161.6A70 70 0 0 0 109.4 208.4Z"/><text x="60.2" y="201.3">GIF</text></g><g class="seg" style="--i:6" data-target="mkv-ffv1" role="radio" aria-checked="false" tabindex="0"><path d="M14.0 156.7A146 146 0 0 1 54.4 59.1L109.4 111.6A70 70 0 0 0 90.0 158.4Z"/><text x="60.2" y="118.7">MKV</text></g><g class="seg" style="--i:7" data-target="mp4-h264" role="radio" aria-checked="false" tabindex="0"><path d="M59.1 54.4A146 146 0 0 1 156.7 14.0L158.4 90.0A70 70 0 0 0 111.6 109.4Z"/><text x="118.7" y="60.2">MP4</text></g>
-        <circle class="donut-ring" cx="160" cy="160" r="62"/>
-        <circle class="donut-prog" id="donutProg" cx="160" cy="160" r="62" transform="rotate(-90 160 160)"/>
-        <g class="donut-go" id="donutGo" role="button" tabindex="0" aria-label="Dönüştür">
-          <circle class="donut-core" cx="160" cy="160" r="58"/>
-          <text class="donut-title" id="donutTitle" x="160" y="152">Dönüştür</text>
-          <text class="donut-sub" id="donutSub" x="160" y="174">dosya ekle</text>
-        </g>
+      <svg class="donut" viewBox="0 0 320 320" role="group" aria-label="Stüdyolar">
+        <g class="seg" style="--i:0" data-studio="photo" role="button" tabindex="0" aria-label="Fotoğraf Stüdyosu"><path d="M79.5 38.2A146 146 0 0 1 240.5 38.2L193.3 103.0A66 66 0 0 0 126.7 103.0Z"/><svg class="seg-ico" x="149.0" y="24.0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><text x="160.0" y="59.0">Fotoğraf</text><text x="160.0" y="74.0">Stüdyosu</text></g>
+        <g class="seg" style="--i:1" data-studio="video" role="button" tabindex="0" aria-label="Video Stüdyosu"><path d="M251.0 45.8A146 146 0 0 1 300.7 198.9L224.5 174.1A66 66 0 0 0 203.9 110.7Z"/><svg class="seg-ico" x="249.8" y="97.2" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><text x="260.8" y="132.2">Video</text><text x="260.8" y="147.2">Stüdyosu</text></g>
+        <g class="seg" style="--i:2" data-studio="pdf" role="button" tabindex="0" aria-label="PDF Stüdyosu"><path d="M296.7 211.3A146 146 0 0 1 166.5 305.9L166.5 225.7A66 66 0 0 0 220.5 186.5Z"/><svg class="seg-ico" x="211.3" y="215.8" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg><text x="222.3" y="250.8">PDF</text><text x="222.3" y="265.8">Stüdyosu</text></g>
+        <g class="seg" style="--i:3" data-studio="audio" role="button" tabindex="0" aria-label="Ses Stüdyosu"><path d="M153.5 305.9A146 146 0 0 1 23.3 211.3L99.5 186.5A66 66 0 0 0 153.5 225.7Z"/><svg class="seg-ico" x="86.7" y="215.8" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><text x="97.7" y="250.8">Ses</text><text x="97.7" y="265.8">Stüdyosu</text></g>
+        <g class="seg" style="--i:4" data-studio="hub" role="button" tabindex="0" aria-label="İşlem Merkezi"><path d="M19.3 198.9A146 146 0 0 1 69.0 45.8L116.1 110.7A66 66 0 0 0 95.5 174.1Z"/><svg class="seg-ico" x="48.2" y="97.2" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><text x="59.2" y="132.2">İşlem</text><text x="59.2" y="147.2">Merkezi</text></g>
+        <circle class="donut-core" cx="160" cy="160" r="56"/>
+        <g class="donut-mark" transform="translate(145 145) scale(0.94)" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="var(--ink)"/><rect x="18" y="2" width="12" height="12" rx="2.5" fill="var(--accent)"/><rect x="2" y="18" width="12" height="12" rx="2.5" fill="var(--accent)"/><rect x="18" y="18" width="12" height="12" rx="2.5" fill="var(--ink)"/></g>
       </svg>
-      <p class="donut-hint" id="donutHint" aria-live="polite"></p>
     </div>
   </section>
 
-  <div id="batchBar" class="batch-bar" hidden></div>
+  <div id="studios" class="studios" hidden>
+    <div class="studio-head">
+      <button type="button" class="btn small studio-back" id="studioBack" aria-label="Çarka dön">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>Stüdyolar</span>
+      </button>
+      <div class="studio-title"><h2 id="studioName" tabindex="-1">Stüdyo</h2><p id="studioSub"></p></div>
+      <nav class="studio-chips" aria-label="Stüdyo geçişi"><button type="button" class="chip" data-go="photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Fotoğraf</span></button><button type="button" class="chip" data-go="video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span>Video</span></button><button type="button" class="chip" data-go="pdf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg><span>PDF</span></button><button type="button" class="chip" data-go="audio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><span>Ses</span></button><button type="button" class="chip" data-go="hub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span>İşlem</span></button></nav>
+    </div>
+  <section class="studio" id="studio-photo" data-studio="photo" hidden>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" data-tab="meta" aria-pressed="false" aria-controls="pane-meta"><strong>Metadata</strong><span>EXIF ve konumu incele, temizle</span></button></div>
+    <div class="tabpane" role="tabpanel" id="pane-convert" aria-labelledby="tab-convert" data-pane="convert">
+<div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
 
   <p id="empty" class="empty">Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.</p>
@@ -156,6 +165,284 @@
     <div id="targets"></div>
 
     <!-- PDF GRUBU (Resim / Video gibi): renderTargets içinde grupların altına taşınır -->
+    
+    </div>
+  </details></div></div>
+</div>
+    <div class="tabpane" role="tabpanel" id="pane-resize" aria-labelledby="tab-resize" data-pane="resize" hidden>
+<details class="panel fold tool" id="resizePanel" open>
+    <summary class="fold-sum">
+      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+      <span class="fold-t"><strong>Fotoğraf Boyutlandır ve Sıkıştır</strong><small>Hedef dosya boyutuna (50 KB – 1 MB) göre akıllı çözünürlük ve kalite ayarı</small></span>
+      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="fold-body">
+
+      <div id="rsDrop" class="pt-drop" tabindex="0">
+        <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
+        <p class="meta">ya da tıklayıp seçin · JPEG, PNG, WebP</p>
+        <label class="btn primary small">
+          <span>Fotoğraf Seç</span>
+          <input id="rsFile" type="file" multiple accept="image/*">
+        </label>
+      </div>
+
+      <div class="pt-card">
+        <div class="pt-row">
+          <span class="pt-lbl">HEDEF</span>
+          <div class="pt-pills" role="group" aria-label="Hedef dosya boyutu">
+            <button type="button" class="pt-pill" data-rs-target="51200">50 KB</button>
+            <button type="button" class="pt-pill active" data-rs-target="102400">100 KB</button>
+            <button type="button" class="pt-pill" data-rs-target="204800">200 KB</button>
+            <button type="button" class="pt-pill" data-rs-target="512000">500 KB</button>
+            <button type="button" class="pt-pill" data-rs-target="1048576">1 MB</button>
+            <button type="button" class="pt-pill" data-rs-target="custom">Özel<small>kendi değerin</small></button>
+            <button type="button" class="pt-pill" data-rs-target="keep">Kaliteyi koru<small>hedef yok</small></button>
+          </div>
+        </div>
+
+        <div class="pt-row" id="rsCustomRow" hidden>
+          <span class="pt-lbl">ÖZEL</span>
+          <div class="pt-inline">
+            <label>Hedef boyut <input id="rsCustomVal" type="number" min="5" max="50000" value="250" class="pt-input"></label>
+            <label>Birim
+              <select id="rsCustomUnit" class="pt-select">
+                <option value="KB" selected>KB</option>
+                <option value="MB">MB</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-row">
+          <span class="pt-lbl">ÇIKTI</span>
+          <div class="pt-inline">
+            <label>Format
+              <select id="rsFormat" class="pt-select">
+                <option value="image/jpeg" selected>JPEG — her yerde açılır</option>
+                <option value="image/webp">WebP — daha küçük dosya</option>
+                <option value="image/png">PNG — kayıpsız</option>
+              </select>
+            </label>
+            <label>Üst sınır
+              <select id="rsMaxEdge" class="pt-select">
+                <option value="0" selected>Çözünürlüğü araç seçsin</option>
+                <option value="2560">En fazla 2560 px</option>
+                <option value="1920">En fazla 1920 px (Full HD)</option>
+                <option value="1600">En fazla 1600 px</option>
+                <option value="1280">En fazla 1280 px</option>
+                <option value="1024">En fazla 1024 px</option>
+                <option value="800">En fazla 800 px</option>
+              </select>
+            </label>
+            <label class="check"><input id="rsSimplify" type="checkbox"> Dosya adını sadeleştir</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-actions">
+        <button type="button" id="rsZipBtn" class="btn primary small" disabled>ZIP indir</button>
+        <button type="button" id="rsSingleBtn" class="btn small" disabled>Tek tek indir</button>
+        <button type="button" id="rsClearBtn" class="btn ghost small" disabled>Temizle</button>
+      </div>
+
+      <ul id="rsList" class="rs-list"></ul>
+
+      <p class="note"><strong>Nasıl çalışıyor:</strong> Araç yalnızca sıkıştırmayı artırmıyor. Hedefi tutturan ve kalitesi %78'in altına düşmeyen en büyük çözünürlüğü arıyor — yani fotoğrafı bozmak yerine gerektiği kadar küçültüyor. Sonuçta ulaşılan kalite ve çözünürlük her dosyanın yanında yazıyor.</p>
+    </div>
+  </details>
+</div>
+    <div class="tabpane" role="tabpanel" id="pane-edit" aria-labelledby="tab-edit" data-pane="edit" hidden>
+<details class="panel fold tool" id="editPanel" open>
+    <summary class="fold-sum">
+      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></span>
+      <span class="fold-t"><strong>Fotoğraf Düzenle</strong><small>Kırp, döndür, oranı koruyarak toplu boyutlandır, renk profilini koru, kaliteyi karşılaştır</small></span>
+      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="fold-body">
+      <div id="edDrop" class="pt-drop" tabindex="0">
+        <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
+        <p class="meta">ya da tıklayıp seçin · birden fazla dosya aynı ayarlarla işlenir</p>
+        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*" hidden></label>
+      </div>
+
+      <div class="ed-grid">
+        <div class="ed-col">
+          <h3 class="ed-h">Döndür ve çevir</h3>
+          <div class="pt-inline">
+            <button type="button" class="btn small" data-ed-rot="-90">↺ 90° sola</button>
+            <button type="button" class="btn small" data-ed-rot="90">↻ 90° sağa</button>
+            <button type="button" class="btn small" data-ed-rot="180">180°</button>
+            <button type="button" class="btn small" data-ed-flip="h">⇋ Yatay çevir</button>
+            <button type="button" class="btn small" data-ed-flip="v">⇅ Dikey çevir</button>
+          </div>
+          <p class="meta" id="edRotInfo">Döndürme: 0°</p>
+
+          <h3 class="ed-h">Oranla kırp</h3>
+          <div class="pt-inline">
+            <label>En-boy oranı
+              <select id="edCrop" class="pt-select">
+                <option value="none">Kırpma yok</option><option value="1:1">1:1 kare</option><option value="4:3">4:3</option><option value="3:2">3:2</option>
+                <option value="16:9">16:9</option><option value="4:5">4:5</option><option value="2:3">2:3 (dikey)</option><option value="3:4">3:4 (dikey)</option><option value="9:16">9:16 (dikey)</option>
+              </select>
+            </label>
+          </div>
+          <label class="ed-range">Kırpma penceresi · yatay konum <input id="edFx" type="range" min="0" max="100" value="50"></label>
+          <label class="ed-range">Kırpma penceresi · dikey konum <input id="edFy" type="range" min="0" max="100" value="50"></label>
+
+          <h3 class="ed-h">Boyutlandır</h3>
+          <div class="pt-inline">
+            <label>Yöntem
+              <select id="edSizeMode" class="pt-select">
+                <option value="none">Boyutu değiştirme</option><option value="long">Uzun kenar (px)</option><option value="width">Genişlik (px)</option>
+                <option value="height">Yükseklik (px)</option><option value="percent">Yüzde</option><option value="exact">Genişlik × yükseklik</option>
+              </select>
+            </label>
+          </div>
+          <div class="pt-inline">
+            <label>Genişlik / uzun kenar <input id="edW" class="pt-input" type="number" min="1" max="16384" placeholder="px" disabled></label>
+            <label>Yükseklik <input id="edH" class="pt-input" type="number" min="1" max="16384" placeholder="px" disabled></label>
+            <label>Yüzde <input id="edPct" class="pt-input" type="number" min="1" max="400" placeholder="%" disabled></label>
+          </div>
+          <label class="check"><input id="edLock" type="checkbox" checked disabled> En-boy oranını koru (kutuya sığdır, esnetme)</label>
+          <label class="check"><input id="edNoUp" type="checkbox" checked disabled> Küçük fotoğrafları büyütme</label>
+
+          <h3 class="ed-h">Çıktı</h3>
+          <div class="pt-inline">
+            <label>Biçim
+              <select id="edFormat" class="pt-select">
+                <option value="same">Kaynakla aynı (JPG/PNG/WebP)</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option>
+              </select>
+            </label>
+            <label>Kalite <input id="edQuality" type="range" min="50" max="100" value="92"> <span id="edQVal">%92</span></label>
+          </div>
+          <label class="check"><input id="edIcc" type="checkbox" checked> Renk profilini (ICC) koru</label>
+          <p class="meta">EXIF ve GPS bilgisi çıktıya her zaman yazılmaz (yeniden kodlama). JPG/PNG’de ICC profili çıktıya eklenir; WebP’ye eklenemez, o durumda renkler sRGB’ye çevrilir.</p>
+        </div>
+        <div class="ed-col ed-prev">
+          <h3 class="ed-h">Önizleme</h3>
+          <canvas id="edPreview" hidden aria-label="Düzenleme önizlemesi"></canvas>
+          <p class="meta" id="edPreviewInfo">Önizleme için fotoğraf ekleyin.</p>
+        </div>
+      </div>
+
+      <div class="pt-actions">
+        <button type="button" id="edRun" class="btn primary small" disabled>Düzenle</button>
+        <button type="button" id="edReset" class="btn small">Ayarları sıfırla</button>
+        <button type="button" id="edZip" class="btn small" hidden>ZIP olarak indir</button>
+        <button type="button" id="edClear" class="btn ghost small" disabled>Temizle</button>
+      </div>
+      <p id="edStatus" class="note" role="status" hidden></p>
+      <ul id="edList" class="ed-list"></ul>
+      <p class="note"><strong>Kalite ölçümü:</strong> PSNR ve yaklaşık SSIM, boyutlandırma/kırpma sonrası görüntü ile kodlanmış çıktı arasındaki farkı gösterir; yalnızca kodlama kaybını ölçer, kaynağa göre düzenleme farkını değil. Kaynak dosyalar değiştirilmez.</p>
+    </div>
+  </details>
+</div>
+    <div class="tabpane" role="tabpanel" id="pane-redact" aria-labelledby="tab-redact" data-pane="redact" hidden>
+<details class="panel fold tool" id="redactPanel" open>
+    <summary class="fold-sum">
+      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
+      <span class="fold-t"><strong>Yüz ve Plaka Gizleme</strong><small>Bulanıklaştır, pikselleştir veya geri getirilemez düz blok ile sansürle</small></span>
+      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="fold-body">
+      <div class="rd-layout">
+        <div class="rd-canvas-col">
+          <div id="rdEmptyState" class="pt-drop" tabindex="0">
+            <p><strong>Gizleme yapılacak fotoğrafı seçin veya sürükleyin</strong></p>
+            <p class="meta">Yüklendikten sonra fotoğraf üzerinde fare veya parmağınızla sürükleyerek yüz ve plakaları işaretleyin.</p>
+            <label class="btn primary small">
+              <span>Fotoğraf Seç</span>
+              <input id="rdFile" type="file" accept="image/*">
+            </label>
+          </div>
+          <div id="rdStageWrap" class="rd-stage-wrap" hidden>
+            <canvas id="rdCanvas" class="rd-canvas"></canvas>
+          </div>
+        </div>
+
+        <aside class="rd-side">
+          <div class="rd-group">
+            <span class="pt-lbl">YÖNTEM</span>
+            <button type="button" class="rd-method-btn" data-rd-method="blur">
+              <strong>Bulanıklaştır</strong>
+              <small>doğal görünür</small>
+            </button>
+            <button type="button" class="rd-method-btn active" data-rd-method="pixelate">
+              <strong>Pikselleştir</strong>
+              <small>mozaik etkisi</small>
+            </button>
+            <button type="button" class="rd-method-btn" data-rd-method="solid">
+              <strong>Düz blok</strong>
+              <small>geri getirilemez</small>
+            </button>
+          </div>
+
+          <div class="rd-group">
+            <span class="pt-lbl">ŞİDDET</span>
+            <label class="rd-range-lbl">Güç <strong id="rdStrengthVal">70</strong></label>
+            <input id="rdStrength" type="range" min="15" max="100" value="70" class="rd-range">
+          </div>
+
+          <div class="rd-group">
+            <span class="pt-lbl">ALANLAR</span>
+            <div class="rd-btn-pair">
+              <button type="button" id="rdUndoBtn" class="btn small" disabled>Geri al</button>
+              <button type="button" id="rdClearBtn" class="btn small" disabled>Hepsini sil</button>
+            </div>
+            <span id="rdCount" class="meta">0 alan seçildi.</span>
+          </div>
+        </aside>
+      </div>
+
+      <div class="rd-footer-bar">
+        <div class="pt-inline">
+          <button type="button" id="rdDownloadBtn" class="btn primary small" disabled>İndir</button>
+          <label>Format
+            <select id="rdFormat" class="pt-select">
+              <option value="image/jpeg" selected>JPG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </label>
+          <button type="button" id="rdResetBtn" class="btn small" disabled>Sıfırla</button>
+        </div>
+        <span id="rdFileMeta" class="meta"></span>
+      </div>
+
+      <p class="note"><strong>Kalıcı gizleme için düz blok kullanın.</strong> Bulanıklaştırma ve pikselleştirme görüntüyü yok etmez, bilgiyi dağıtır — plaka ve yazı gibi içeriği tahmin edilebilen alanlarda kısmen geri çevrilebilir. Düz blokta altındaki pikseller tamamen silinir, geri getirilemez.</p>
+    </div>
+  </details>
+</div>
+    <div class="tabpane" role="tabpanel" id="pane-meta" aria-labelledby="tab-meta" data-pane="meta" hidden>
+<details class="panel fold tool" id="metadataPanel" open>
+    <summary class="fold-sum">
+      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-2.4v-.09a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.09a1.7 1.7 0 0 0 1.56-1.03 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 11.92 6V5h2.4v1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.15 12H21v2.4h-.85a1.7 1.7 0 0 0-.75.6z"/></svg></span>
+      <span class="fold-t"><strong>Fotoğraf Metadata Stüdyosu</strong><small>EXIF, çekim bilgileri ve konum verisini incele; metadata içermeyen kopya oluştur</small></span>
+      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="fold-body">
+      <div id="mdDrop" class="pt-drop" tabindex="0">
+        <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
+        <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
+        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
+      </div>
+      <ul id="mdList" class="rs-list"></ul>
+      <div class="pt-actions">
+        <button type="button" id="mdCleanBtn" class="btn primary small" disabled>Metadata temizlenmiş kopyaları ZIP indir</button>
+        <button type="button" id="mdClearBtn" class="btn ghost small" disabled>Temizle</button>
+      </div>
+      <p id="mdStatus" class="note" role="status" hidden></p>
+      <p class="note"><strong>Gizlilik notu:</strong> Metadata analizi cihazınızda yapılır. Metadata'sız kopya, görseli tarayıcıda yeniden kodlayarak EXIF ve dosya içi açıklama/konum verilerini çıktıdan çıkarır. Bu işlem görseli yeniden kodlar; orijinal dosyanız değiştirilmez. Kaynak dosya korunur.</p>
+    </div>
+  </details>
+</div>
+  </section>
+  <section class="studio" id="studio-video" data-studio="video" hidden>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button></div>
+    <div class="slot" data-slot="video"></div>
+  </section>
+  <section class="studio" id="studio-pdf" data-studio="pdf" hidden>
     <div class="tgroup pdf-group" id="pdfGroup">
       <h3>PDF</h3>
       <div class="pdf-body">
@@ -382,294 +669,67 @@
         </div>
       </div>
     </div>
+  </section>
+  <section class="studio" id="studio-audio" data-studio="audio" hidden>
+    <div class="audio-studio">
+      <div class="audio-intro"><h2>Ses Stüdyosu</h2><p>Ses dosyalarını dönüştür, düzenle ve analiz et. İşlemler cihazında yerel olarak yapılır.</p></div>
+      <div class="audio-grid">
+        <label class="audio-field audio-wide">Ses veya video dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.aac,.m4a,.mp4,.webm,.mov,.mkv"></label>
+        <label class="audio-field">İşlem <select id="audioAction"><optgroup label="Ses Düzenleme"><option value="convert">Ses dönüştürme / sıkıştırma</option><option value="trim">Ses kesme</option><option value="merge">Ses birleştirme</option><option value="extract">Videodan ses çıkarma</option></optgroup><optgroup label="Ses Araçları"><option value="volume">Ses seviyesi</option><option value="silence">Baştaki/sondaki sessizliği kaldır</option><option value="speed">Hızlandırma / yavaşlatma</option><option value="channels">Mono / Stereo dönüştürme</option></optgroup><option value="info">Ses bilgileri</option><option value="metadata">Metadata düzenleme</option></select></label>
+        <label class="audio-field" data-show="convert">Çıktı formatı <select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC (M4A)</option></select></label>
+        <label class="audio-field" data-show="trim">Başlangıç (saniye) <input id="audioStart" type="number" min="0" step="0.1" value="0"></label>
+        <label class="audio-field" data-show="trim">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
+        <label class="audio-field" data-show="volume">Ses seviyesi (dB) <input id="audioGain" type="number" min="-30" max="30" step="1" value="0"></label>
+        <label class="audio-field" data-show="speed">Hız (0.5–2×) <input id="audioSpeed" type="number" min="0.5" max="2" step="0.1" value="1"></label>
+        <label class="audio-field" data-show="channels">Kanal yapısı <select id="audioChannels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+        <label class="audio-field" data-show="metadata">Şarkı adı <input id="audioTitle" type="text" maxlength="200"></label>
+        <label class="audio-field" data-show="metadata">Sanatçı <input id="audioArtist" type="text" maxlength="200"></label>
+        <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
+      </div>
+      <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">İşlemi uygula</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
+      <div id="audioInfo" class="audio-info" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a>
+      <p class="note">Dönüştürme, kesme, birleştirme, sıkıştırma, ses seviyesi, sessizlik kaldırma, video ses çıkarma, hız, kanal ve metadata araçları FFmpeg ile tarayıcıda çalışır. Metadata desteği hedef formata göre değişebilir.</p>
     </div>
-  </details>
+  </section>
+  <section class="studio" id="studio-hub" data-studio="hub" hidden>
+    <div class="hub-bar">
+      <p>Bütün dosyalar, işlem kuyruğu ve raporlar burada toplanır. Dosya eklemek için Fotoğraf ya da Video Stüdyosu’nu aç.</p>
+      <button type="button" class="btn small" id="hubHistory">İşlem geçmişi</button>
+    </div>
+    <p class="hub-empty">Kuyruk boş. <button type="button" class="linkish" data-go="photo">Fotoğraf</button> ya da <button type="button" class="linkish" data-go="video">Video</button> Stüdyosu’ndan dosya ekleyince burada görünür.</p>
+    <div class="slot" data-slot="hub"></div>
+  </section>
+  </div>
 
 
   <!-- FOTOĞRAF BOYUTLANDIRMA & HEDEF BOYUT ARACI -->
-  <details class="panel fold" id="resizePanel" data-auto>
-    <summary class="fold-sum">
-      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
-      <span class="fold-t"><strong>Fotoğraf Boyutlandır ve Sıkıştır</strong><small>Hedef dosya boyutuna (50 KB – 1 MB) göre akıllı çözünürlük ve kalite ayarı</small></span>
-      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </summary>
-    <div class="fold-body">
-
-      <div id="rsDrop" class="pt-drop" tabindex="0">
-        <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
-        <p class="meta">ya da tıklayıp seçin · JPEG, PNG, WebP</p>
-        <label class="btn primary small">
-          <span>Fotoğraf Seç</span>
-          <input id="rsFile" type="file" multiple accept="image/*">
-        </label>
-      </div>
-
-      <div class="pt-card">
-        <div class="pt-row">
-          <span class="pt-lbl">HEDEF</span>
-          <div class="pt-pills" role="group" aria-label="Hedef dosya boyutu">
-            <button type="button" class="pt-pill" data-rs-target="51200">50 KB</button>
-            <button type="button" class="pt-pill active" data-rs-target="102400">100 KB</button>
-            <button type="button" class="pt-pill" data-rs-target="204800">200 KB</button>
-            <button type="button" class="pt-pill" data-rs-target="512000">500 KB</button>
-            <button type="button" class="pt-pill" data-rs-target="1048576">1 MB</button>
-            <button type="button" class="pt-pill" data-rs-target="custom">Özel<small>kendi değerin</small></button>
-            <button type="button" class="pt-pill" data-rs-target="keep">Kaliteyi koru<small>hedef yok</small></button>
-          </div>
-        </div>
-
-        <div class="pt-row" id="rsCustomRow" hidden>
-          <span class="pt-lbl">ÖZEL</span>
-          <div class="pt-inline">
-            <label>Hedef boyut <input id="rsCustomVal" type="number" min="5" max="50000" value="250" class="pt-input"></label>
-            <label>Birim
-              <select id="rsCustomUnit" class="pt-select">
-                <option value="KB" selected>KB</option>
-                <option value="MB">MB</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <div class="pt-row">
-          <span class="pt-lbl">ÇIKTI</span>
-          <div class="pt-inline">
-            <label>Format
-              <select id="rsFormat" class="pt-select">
-                <option value="image/jpeg" selected>JPEG — her yerde açılır</option>
-                <option value="image/webp">WebP — daha küçük dosya</option>
-                <option value="image/png">PNG — kayıpsız</option>
-              </select>
-            </label>
-            <label>Üst sınır
-              <select id="rsMaxEdge" class="pt-select">
-                <option value="0" selected>Çözünürlüğü araç seçsin</option>
-                <option value="2560">En fazla 2560 px</option>
-                <option value="1920">En fazla 1920 px (Full HD)</option>
-                <option value="1600">En fazla 1600 px</option>
-                <option value="1280">En fazla 1280 px</option>
-                <option value="1024">En fazla 1024 px</option>
-                <option value="800">En fazla 800 px</option>
-              </select>
-            </label>
-            <label class="check"><input id="rsSimplify" type="checkbox"> Dosya adını sadeleştir</label>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-actions">
-        <button type="button" id="rsZipBtn" class="btn primary small" disabled>ZIP indir</button>
-        <button type="button" id="rsSingleBtn" class="btn small" disabled>Tek tek indir</button>
-        <button type="button" id="rsClearBtn" class="btn ghost small" disabled>Temizle</button>
-      </div>
-
-      <ul id="rsList" class="rs-list"></ul>
-
-      <p class="note"><strong>Nasıl çalışıyor:</strong> Araç yalnızca sıkıştırmayı artırmıyor. Hedefi tutturan ve kalitesi %78'in altına düşmeyen en büyük çözünürlüğü arıyor — yani fotoğrafı bozmak yerine gerektiği kadar küçültüyor. Sonuçta ulaşılan kalite ve çözünürlük her dosyanın yanında yazıyor.</p>
-    </div>
-  </details>
+  
 
   <!-- YÜZ VE PLAKA GİZLEME ARACI -->
-  <details class="panel fold" id="redactPanel" data-auto>
-    <summary class="fold-sum">
-      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
-      <span class="fold-t"><strong>Yüz ve Plaka Gizleme</strong><small>Bulanıklaştır, pikselleştir veya geri getirilemez düz blok ile sansürle</small></span>
-      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </summary>
-    <div class="fold-body">
-      <div class="rd-layout">
-        <div class="rd-canvas-col">
-          <div id="rdEmptyState" class="pt-drop" tabindex="0">
-            <p><strong>Gizleme yapılacak fotoğrafı seçin veya sürükleyin</strong></p>
-            <p class="meta">Yüklendikten sonra fotoğraf üzerinde fare veya parmağınızla sürükleyerek yüz ve plakaları işaretleyin.</p>
-            <label class="btn primary small">
-              <span>Fotoğraf Seç</span>
-              <input id="rdFile" type="file" accept="image/*">
-            </label>
-          </div>
-          <div id="rdStageWrap" class="rd-stage-wrap" hidden>
-            <canvas id="rdCanvas" class="rd-canvas"></canvas>
-          </div>
-        </div>
-
-        <aside class="rd-side">
-          <div class="rd-group">
-            <span class="pt-lbl">YÖNTEM</span>
-            <button type="button" class="rd-method-btn" data-rd-method="blur">
-              <strong>Bulanıklaştır</strong>
-              <small>doğal görünür</small>
-            </button>
-            <button type="button" class="rd-method-btn active" data-rd-method="pixelate">
-              <strong>Pikselleştir</strong>
-              <small>mozaik etkisi</small>
-            </button>
-            <button type="button" class="rd-method-btn" data-rd-method="solid">
-              <strong>Düz blok</strong>
-              <small>geri getirilemez</small>
-            </button>
-          </div>
-
-          <div class="rd-group">
-            <span class="pt-lbl">ŞİDDET</span>
-            <label class="rd-range-lbl">Güç <strong id="rdStrengthVal">70</strong></label>
-            <input id="rdStrength" type="range" min="15" max="100" value="70" class="rd-range">
-          </div>
-
-          <div class="rd-group">
-            <span class="pt-lbl">ALANLAR</span>
-            <div class="rd-btn-pair">
-              <button type="button" id="rdUndoBtn" class="btn small" disabled>Geri al</button>
-              <button type="button" id="rdClearBtn" class="btn small" disabled>Hepsini sil</button>
-            </div>
-            <span id="rdCount" class="meta">0 alan seçildi.</span>
-          </div>
-        </aside>
-      </div>
-
-      <div class="rd-footer-bar">
-        <div class="pt-inline">
-          <button type="button" id="rdDownloadBtn" class="btn primary small" disabled>İndir</button>
-          <label>Format
-            <select id="rdFormat" class="pt-select">
-              <option value="image/jpeg" selected>JPG</option>
-              <option value="image/png">PNG</option>
-              <option value="image/webp">WebP</option>
-            </select>
-          </label>
-          <button type="button" id="rdResetBtn" class="btn small" disabled>Sıfırla</button>
-        </div>
-        <span id="rdFileMeta" class="meta"></span>
-      </div>
-
-      <p class="note"><strong>Kalıcı gizleme için düz blok kullanın.</strong> Bulanıklaştırma ve pikselleştirme görüntüyü yok etmez, bilgiyi dağıtır — plaka ve yazı gibi içeriği tahmin edilebilen alanlarda kısmen geri çevrilebilir. Düz blokta altındaki pikseller tamamen silinir, geri getirilemez.</p>
-    </div>
-  </details>
+  
 
   <!-- FOTOĞRAF METADATA STÜDYOSU -->
-  <details class="panel fold" id="metadataPanel" data-auto>
-    <summary class="fold-sum">
-      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-2.4v-.09a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.09a1.7 1.7 0 0 0 1.56-1.03 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 11.92 6V5h2.4v1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.15 12H21v2.4h-.85a1.7 1.7 0 0 0-.75.6z"/></svg></span>
-      <span class="fold-t"><strong>Fotoğraf Metadata Stüdyosu</strong><small>EXIF, çekim bilgileri ve konum verisini incele; metadata içermeyen kopya oluştur</small></span>
-      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </summary>
-    <div class="fold-body">
-      <div id="mdDrop" class="pt-drop" tabindex="0">
-        <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
-        <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
-        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
-      </div>
-      <ul id="mdList" class="rs-list"></ul>
-      <div class="pt-actions">
-        <button type="button" id="mdCleanBtn" class="btn primary small" disabled>Metadata temizlenmiş kopyaları ZIP indir</button>
-        <button type="button" id="mdClearBtn" class="btn ghost small" disabled>Temizle</button>
-      </div>
-      <p id="mdStatus" class="note" role="status" hidden></p>
-      <p class="note"><strong>Gizlilik notu:</strong> Metadata analizi cihazınızda yapılır. Metadata'sız kopya, görseli tarayıcıda yeniden kodlayarak EXIF ve dosya içi açıklama/konum verilerini çıktıdan çıkarır. Bu işlem görseli yeniden kodlar; orijinal dosyanız değiştirilmez. Kaynak dosya korunur.</p>
-    </div>
-  </details>
+  
 
   <!-- FOTOĞRAF DÜZENLE: döndür, kırp, oranı koruyarak toplu boyutlandır, ICC, kalite karşılaştırma -->
-  <details class="panel fold" id="editPanel" data-auto>
-    <summary class="fold-sum">
-      <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></span>
-      <span class="fold-t"><strong>Fotoğraf Düzenle</strong><small>Kırp, döndür, oranı koruyarak toplu boyutlandır, renk profilini koru, kaliteyi karşılaştır</small></span>
-      <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </summary>
-    <div class="fold-body">
-      <div id="edDrop" class="pt-drop" tabindex="0">
-        <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
-        <p class="meta">ya da tıklayıp seçin · birden fazla dosya aynı ayarlarla işlenir</p>
-        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*" hidden></label>
-      </div>
-
-      <div class="ed-grid">
-        <div class="ed-col">
-          <h3 class="ed-h">Döndür ve çevir</h3>
-          <div class="pt-inline">
-            <button type="button" class="btn small" data-ed-rot="-90">↺ 90° sola</button>
-            <button type="button" class="btn small" data-ed-rot="90">↻ 90° sağa</button>
-            <button type="button" class="btn small" data-ed-rot="180">180°</button>
-            <button type="button" class="btn small" data-ed-flip="h">⇋ Yatay çevir</button>
-            <button type="button" class="btn small" data-ed-flip="v">⇅ Dikey çevir</button>
-          </div>
-          <p class="meta" id="edRotInfo">Döndürme: 0°</p>
-
-          <h3 class="ed-h">Oranla kırp</h3>
-          <div class="pt-inline">
-            <label>En-boy oranı
-              <select id="edCrop" class="pt-select">
-                <option value="none">Kırpma yok</option><option value="1:1">1:1 kare</option><option value="4:3">4:3</option><option value="3:2">3:2</option>
-                <option value="16:9">16:9</option><option value="4:5">4:5</option><option value="2:3">2:3 (dikey)</option><option value="3:4">3:4 (dikey)</option><option value="9:16">9:16 (dikey)</option>
-              </select>
-            </label>
-          </div>
-          <label class="ed-range">Kırpma penceresi · yatay konum <input id="edFx" type="range" min="0" max="100" value="50"></label>
-          <label class="ed-range">Kırpma penceresi · dikey konum <input id="edFy" type="range" min="0" max="100" value="50"></label>
-
-          <h3 class="ed-h">Boyutlandır</h3>
-          <div class="pt-inline">
-            <label>Yöntem
-              <select id="edSizeMode" class="pt-select">
-                <option value="none">Boyutu değiştirme</option><option value="long">Uzun kenar (px)</option><option value="width">Genişlik (px)</option>
-                <option value="height">Yükseklik (px)</option><option value="percent">Yüzde</option><option value="exact">Genişlik × yükseklik</option>
-              </select>
-            </label>
-          </div>
-          <div class="pt-inline">
-            <label>Genişlik / uzun kenar <input id="edW" class="pt-input" type="number" min="1" max="16384" placeholder="px" disabled></label>
-            <label>Yükseklik <input id="edH" class="pt-input" type="number" min="1" max="16384" placeholder="px" disabled></label>
-            <label>Yüzde <input id="edPct" class="pt-input" type="number" min="1" max="400" placeholder="%" disabled></label>
-          </div>
-          <label class="check"><input id="edLock" type="checkbox" checked disabled> En-boy oranını koru (kutuya sığdır, esnetme)</label>
-          <label class="check"><input id="edNoUp" type="checkbox" checked disabled> Küçük fotoğrafları büyütme</label>
-
-          <h3 class="ed-h">Çıktı</h3>
-          <div class="pt-inline">
-            <label>Biçim
-              <select id="edFormat" class="pt-select">
-                <option value="same">Kaynakla aynı (JPG/PNG/WebP)</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option>
-              </select>
-            </label>
-            <label>Kalite <input id="edQuality" type="range" min="50" max="100" value="92"> <span id="edQVal">%92</span></label>
-          </div>
-          <label class="check"><input id="edIcc" type="checkbox" checked> Renk profilini (ICC) koru</label>
-          <p class="meta">EXIF ve GPS bilgisi çıktıya her zaman yazılmaz (yeniden kodlama). JPG/PNG’de ICC profili çıktıya eklenir; WebP’ye eklenemez, o durumda renkler sRGB’ye çevrilir.</p>
-        </div>
-        <div class="ed-col ed-prev">
-          <h3 class="ed-h">Önizleme</h3>
-          <canvas id="edPreview" hidden aria-label="Düzenleme önizlemesi"></canvas>
-          <p class="meta" id="edPreviewInfo">Önizleme için fotoğraf ekleyin.</p>
-        </div>
-      </div>
-
-      <div class="pt-actions">
-        <button type="button" id="edRun" class="btn primary small" disabled>Düzenle</button>
-        <button type="button" id="edReset" class="btn small">Ayarları sıfırla</button>
-        <button type="button" id="edZip" class="btn small" hidden>ZIP olarak indir</button>
-        <button type="button" id="edClear" class="btn ghost small" disabled>Temizle</button>
-      </div>
-      <p id="edStatus" class="note" role="status" hidden></p>
-      <ul id="edList" class="ed-list"></ul>
-      <p class="note"><strong>Kalite ölçümü:</strong> PSNR ve yaklaşık SSIM, boyutlandırma/kırpma sonrası görüntü ile kodlanmış çıktı arasındaki farkı gösterir; yalnızca kodlama kaybını ölçer, kaynağa göre düzenleme farkını değil. Kaynak dosyalar değiştirilmez.</p>
-    </div>
-  </details>
+  
 
   <details class="guide fold" data-auto>
     <summary class="fold-sum">
       <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-      <span class="fold-t"><strong id="h-guide">Nasıl kullanılır?</strong><small>3 adımda dönüştür</small></span>
+      <span class="fold-t"><strong id="h-guide">Nasıl kullanılır?</strong><small>Stüdyo seç, dosya ekle, dönüştür</small></span>
       <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
     </summary>
     <div class="fold-body guide-grid">
       <div class="guide-step">
         <span class="step-num">1</span>
-        <h3>Dosyalarını Ekle</h3>
-        <p>Resim veya video dosyalarını alana sürükle, <kbd>Ctrl+V</kbd> ile yapıştır ya da "Dosya seç" ile cihazından belirle.</p>
+        <h3>Stüdyonu Seç</h3>
+        <p>Çarktan Fotoğraf, Video, PDF, Ses ya da İşlem Merkezi’ne dokun. Dosyayı doğrudan çarkın üstüne bırakırsan uygun stüdyo kendiliğinden açılır.</p>
       </div>
       <div class="guide-step">
         <span class="step-num">2</span>
-        <h3>Profil ve Çabayı Seç</h3>
-        <p>Hızlı profillerden veya format etiketlerinden hedefi seç.</p>
+        <h3>Dosyanı Ekle, Aracı Seç</h3>
+        <p>Stüdyonun içinde dosyayı bırak, yapıştır (<kbd>Ctrl+V</kbd>) ya da seç; sonra hedef biçimi ya da aracı belirle.</p>
       </div>
       <div class="guide-step">
         <span class="step-num">3</span>
@@ -701,7 +761,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.12.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
+      <span>Sürüm <code id="appVersion">v2.13.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -796,7 +856,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.12.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.13.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>
@@ -872,5 +932,6 @@
 })();
 </script>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/audio-studio.js"></script>
 </body>
 </html>
