@@ -1021,3 +1021,4 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
 #audioClear { white-space:nowrap; }
 .audio-head-row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 @media(max-width:480px) { .audio-head-row { align-items:flex-start; } }
+.audio-local-model-note { flex:1 1 260px; margin:0; padding:10px 12px; border-radius:10px; background:var(--accent-soft); color:var(--mute); font-size:.86rem; }
