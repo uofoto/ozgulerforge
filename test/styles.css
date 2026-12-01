@@ -1050,3 +1050,72 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 .audio-head-row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 @media(max-width:480px) { .audio-head-row { align-items:flex-start; } }
 .audio-local-model-note { flex:1 1 260px; margin:0; padding:10px 12px; border-radius:10px; background:var(--accent-soft); color:var(--mute); font-size:.86rem; }
+
+
+/* Unified studio shell and selectable-card system */
+.studio[data-studio="photo"],
+.studio[data-studio="video"],
+.studio[data-studio="pdf"],
+.studio[data-studio="audio"] {
+  padding: clamp(16px, 2.6vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.studio-heading { display: grid; gap: 4px; }
+.studio-heading h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; }
+.studio-heading p { margin: 0; color: var(--mute); font-size: .92rem; }
+.studio[data-studio="audio"] .audio-studio {
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.studio-cards,
+.pdf-body > .pdf-cards,
+.video-tool-cards,
+.audio-category-cards,
+.audio-tool-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.studio[data-studio] .pdf-card {
+  min-height: 104px;
+  padding: 16px;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card-2);
+  box-shadow: none;
+}
+.studio[data-studio] .pdf-card strong { font-size: 1rem; line-height: 1.3; }
+.studio[data-studio] .pdf-card span { font-size: .88rem; line-height: 1.4; }
+.studio[data-studio] .pdf-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.studio[data-studio] .pdf-card[aria-pressed="true"],
+.studio[data-studio] .pdf-card.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.studio[data-studio] .pdf-card[aria-pressed="true"] span,
+.studio[data-studio] .pdf-card.on span { color: var(--ink); }
+.studio[data-studio="audio"] .audio-category-card {
+  min-height: 132px;
+  padding: 16px;
+  border-color: var(--line);
+  background: var(--card-2);
+}
+.studio[data-studio="audio"] .audio-category-card .audio-cat-icon { margin-bottom: 6px; }
+.studio[data-studio="audio"] .audio-tool-cards .pdf-card { min-height: 104px; }
+.studio[data-studio="video"] .video-tools-panel { border-radius: 16px; }
+@media (max-width: 600px) {
+  .studio[data-studio="photo"],
+  .studio[data-studio="video"],
+  .studio[data-studio="pdf"],
+  .studio[data-studio="audio"] { padding: 14px; }
+  .studio[data-studio] .pdf-card { min-height: 96px; padding: 13px; }
+}
