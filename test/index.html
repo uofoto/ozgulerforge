@@ -100,7 +100,25 @@
     </div>
   <section class="studio" id="studio-photo" data-studio="photo" hidden>
     <header class="studio-heading"><h2>Fotoğraf Stüdyosu</h2><p>Fotoğrafları dönüştürün, düzenleyin ve bilgilerini yönetin.</p></header>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" id="tab-convert" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" id="tab-resize" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" id="tab-edit" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" id="tab-redact" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><span class="studio-card-icon" aria-hidden="true">◉</span><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" id="tab-advanced" data-tab="advanced" aria-pressed="false" aria-controls="pane-advanced"><span class="studio-card-icon" aria-hidden="true">⚙</span><strong>Gelişmiş araçlar</strong><span>Fotoğraf metadata bilgilerini incele ve temizle</span></button></div>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" id="tab-convert" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" id="tab-resize" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" id="tab-edit" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" id="tab-redact" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><span class="studio-card-icon" aria-hidden="true">◉</span><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button></div>
+    <details class="studio-advanced-tools photo-advanced-tools" id="metadataPanel">
+    <summary>Gelişmiş araçlar</summary>
+    <p class="note">Daha seyrek kullanılan fotoğraf araçları.</p>
+    <div class="photo-advanced-body">
+      <div id="mdDrop" class="pt-drop" tabindex="0">
+        <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
+        <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
+        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
+      </div>
+      <ul id="mdList" class="rs-list"></ul>
+      <div class="pt-actions">
+        <button type="button" id="mdCleanBtn" class="btn primary small" disabled>Metadata temizlenmiş kopyaları ZIP indir</button>
+        <button type="button" id="mdClearBtn" class="btn ghost small" disabled>Temizle</button>
+      </div>
+      <p id="mdStatus" class="note" role="status" hidden></p>
+      <p class="note"><strong>Gizlilik notu:</strong> Metadata analizi cihazınızda yapılır. Metadata'sız kopya, görseli tarayıcıda yeniden kodlayarak EXIF ve dosya içi açıklama/konum verilerini çıktıdan çıkarır. Bu işlem görseli yeniden kodlar; orijinal dosyanız değiştirilmez. Kaynak dosya korunur.</p>
+    </div>
+  </details>
     <div class="tabpane" role="tabpanel" id="pane-convert" aria-labelledby="tab-convert" data-pane="convert">
 <div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
@@ -419,27 +437,7 @@
     </div>
   </details>
 </div>
-    <div class="tabpane" role="tabpanel" id="pane-advanced" aria-labelledby="tab-advanced" data-pane="advanced" hidden>
-<details class="studio-advanced-tools photo-advanced-tools" id="metadataPanel">
-    <summary>Gelişmiş araçlar</summary>
-    <p class="note">Daha seyrek kullanılan fotoğraf araçları.</p>
-    <div class="photo-advanced-body">
-      <div id="mdDrop" class="pt-drop" tabindex="0">
-        <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
-        <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
-        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
-      </div>
-      <ul id="mdList" class="rs-list"></ul>
-      <div class="pt-actions">
-        <button type="button" id="mdCleanBtn" class="btn primary small" disabled>Metadata temizlenmiş kopyaları ZIP indir</button>
-        <button type="button" id="mdClearBtn" class="btn ghost small" disabled>Temizle</button>
-      </div>
-      <p id="mdStatus" class="note" role="status" hidden></p>
-      <p class="note"><strong>Gizlilik notu:</strong> Metadata analizi cihazınızda yapılır. Metadata'sız kopya, görseli tarayıcıda yeniden kodlayarak EXIF ve dosya içi açıklama/konum verilerini çıktıdan çıkarır. Bu işlem görseli yeniden kodlar; orijinal dosyanız değiştirilmez. Kaynak dosya korunur.</p>
-    </div>
-  </details>
-</div>
-  </section>
+      </section>
   <section class="studio" id="studio-video" data-studio="video" hidden>
     <header class="studio-heading"><h2>Video Stüdyosu</h2><p>Videoları dönüştürün, kare çıkarın ve düzenleyin.</p></header>
     <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▶</span><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">✂</span><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
@@ -793,7 +791,7 @@
         <button type="button" class="pdf-card audio-category-card audio-cat-edit" data-audio-category="edit" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">✂</span><strong>Ses Düzenleme</strong><span>Kes, birleştir, hızlandır.</span></button>
         <button type="button" class="pdf-card audio-category-card audio-cat-tools" data-audio-category="tools" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">◖))</span><strong>Ses Araçları</strong><span>Ses seviyesi ve sessizlik araçları.</span></button>
         <button type="button" class="pdf-card audio-category-card audio-cat-info" data-audio-category="info" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">▥</span><strong>Ses Bilgileri</strong><span>Format, süre, bitrate, metadata.</span></button>
-        <button type="button" class="pdf-card audio-category-card audio-advanced-category" data-audio-category="advanced" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">⚙</span><strong>Gelişmiş araçlar</strong><span>Fade, kanal, metadata ve kayıt araçları.</span></button>
+        
       </div>
       <div class="audio-tool-area">
         <div class="audio-tool-cards" data-audio-tools="convert" role="group" aria-label="Ses dönüştürme araçları">
@@ -809,17 +807,18 @@
           <button type="button" class="pdf-card" data-audio-action="volume" aria-pressed="false"><strong>Ses seviyesi</strong><span>Sesi yükselt veya azalt</span></button>
           <button type="button" class="pdf-card" data-audio-action="silence" aria-pressed="false"><strong>Sessizlik kaldır</strong><span>Baş ve sondaki sessizliği kes</span></button>
         </div>
-        <details class="studio-advanced-tools audio-advanced-tools" data-audio-tools="advanced" hidden><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan ses araçları.</p><div class="audio-tool-cards" role="group" aria-label="Gelişmiş ses araçları">
+        
+        <div class="audio-tool-cards" data-audio-tools="info" role="group" aria-label="Ses bilgileri araçları" hidden>
+          <button type="button" class="pdf-card" data-audio-action="info" aria-pressed="false"><strong>Ses bilgilerini görüntüle</strong><span>Format, süre, bitrate, codec ve kanallar</span></button>
+        </div>
+      </div>
+      <details class="studio-advanced-tools audio-advanced-tools"><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan ses araçları.</p><div class="audio-tool-cards" role="group" aria-label="Gelişmiş ses araçları">
           <button type="button" class="pdf-card" data-audio-action="fade" aria-pressed="false"><strong>Fade In / Fade Out</strong><span>Ses giriş ve çıkışını yumuşat</span></button>
           <button type="button" class="pdf-card" data-audio-action="channels" aria-pressed="false"><strong>Mono / Stereo</strong><span>Kanal yapısını değiştir</span></button>
           <button type="button" class="pdf-card" data-audio-action="metadata" aria-pressed="false"><strong>Metadata düzenle</strong><span>Şarkı adı, sanatçı ve albüm</span></button>
           <button type="button" class="pdf-card" data-audio-action="recording" aria-pressed="false"><strong>Ses kaydı ve metne çeviri</strong><span>Mikrofondan kaydet, konuşmayı cihaz içinde yazıya çevir</span></button>
           </div>
         </details>
-        <div class="audio-tool-cards" data-audio-tools="info" role="group" aria-label="Ses bilgileri araçları" hidden>
-          <button type="button" class="pdf-card" data-audio-action="info" aria-pressed="false"><strong>Ses bilgilerini görüntüle</strong><span>Format, süre, bitrate, codec ve kanallar</span></button>
-        </div>
-      </div>
       <select id="audioAction" class="audio-action-state" aria-hidden="true" tabindex="-1"><option value="convert" selected>Ses dönüştürme</option><option value="batchConvert">Toplu format dönüştürme</option><option value="trim">Ses kesme</option><option value="merge">Ses birleştirme</option><option value="speed">Hız</option><option value="volume">Ses seviyesi</option><option value="silence">Sessizlik</option><option value="fade">Fade</option><option value="channels">Mono / Stereo</option><option value="recording">Ses kaydı ve konuşmayı metne çevirme</option><option value="info">Ses bilgileri</option><option value="metadata">Metadata</option></select>
       <label class="audio-field audio-file-field">Ses dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,.mp3,.wav,.flac,.ogg,.aac,.m4a"></label>
       <section id="audioRecordPanel" class="audio-record-panel" hidden aria-label="Ses kaydı ve konuşmayı metne çevirme">
