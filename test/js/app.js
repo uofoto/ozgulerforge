@@ -51,7 +51,7 @@ const state = {
   memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
-  studio: null, tab: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
+  studio: null, tab: 'convert', vmode: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -295,9 +295,11 @@ function applyPreset(key) {
 }
 
 // Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
-const STUDIO_GROUPS = { photo: ['image', 'anim'], video: ['video', 'anim', 'frames'] };
-const groupsOf = () => STUDIO_GROUPS[state.studio] || Object.keys(GROUPS);
-const PRESETS_OF = { photo: ['archive', 'web-lossless', 'anim'], video: ['archive', 'web-lossless', 'frames', 'anim'] };
+const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'] };
+const groupsOf = () => state.studio === 'photo' ? ['image', 'anim']
+  : state.studio === 'video' ? VIDEO_MODES[state.vmode] : Object.keys(GROUPS);
+const presetsOf = () => state.studio === 'photo' ? ['archive', 'web-lossless', 'anim']
+  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'] }[state.vmode] : null;
 
 function renderTargets() {
   const box = $('#targets'); box.replaceChildren();
@@ -330,7 +332,7 @@ function renderTargets() {
     row.append(cards); box.append(row);
   }
   // Hızlı profiller yalnızca bulunulan stüdyoya uyanları gösterir.
-  const allowedPresets = PRESETS_OF[state.studio];
+  const allowedPresets = presetsOf();
   document.querySelectorAll('.preset').forEach(b => { b.hidden = !!allowedPresets && !allowedPresets.includes(b.dataset.preset); });
   updatePanelSummary();
 }
@@ -969,7 +971,8 @@ function showStudio(id, { push = true, focus = true } = {}) {
   if (isCoreStudio(id)) {
     const slot = document.querySelector(`.slot[data-slot="${id}"]`), core = coreNode();
     if (slot && core && core.parentElement !== slot) slot.append(core);
-    if (id === 'photo') showTab(state.tab, false);
+    if (id === 'photo') showTab(state.tab);
+    if (id === 'video') setVideoMode(state.vmode);
   }
   if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
   renderTargets(); renderItems(); updateAction();
@@ -977,14 +980,21 @@ function showStudio(id, { push = true, focus = true } = {}) {
   if (focus) $('#studioName')?.focus({ preventScroll: true });
 }
 
-function showTab(k, focus = true) {
+function showTab(k) {
   state.tab = k;
-  document.querySelectorAll('#studio-photo .tab').forEach(t => {
+  document.querySelectorAll('#studio-photo [data-tab]').forEach(t => {
     const on = t.dataset.tab === k;
-    t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
-    if (on && focus) t.focus();
+    t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+}
+function setVideoMode(m) {
+  state.vmode = m;
+  document.querySelectorAll('#studio-video [data-vmode]').forEach(t => {
+    const on = t.dataset.vmode === m;
+    t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
+  });
+  renderTargets(); renderItems(); updateAction();
 }
 
 function initStudios() {
@@ -1002,16 +1012,9 @@ function initStudios() {
   });
   $('#studioBack')?.addEventListener('click', () => showStudio(null));
   $('#hubHistory')?.addEventListener('click', () => $('#historyTop')?.click());
-  // Araç sekmeleri (klavye: ok tuşları, Home, End)
-  const tabs = [...document.querySelectorAll('#studio-photo .tab')];
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => showTab(t.dataset.tab));
-    t.addEventListener('keydown', e => {
-      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (n == null) return;
-      e.preventDefault(); showTab(tabs[(n + tabs.length) % tabs.length].dataset.tab);
-    });
-  });
+  // Araç kartları (PDF Stüdyosu'ndaki kart düzeniyle aynı)
+  document.querySelectorAll('#studio-photo [data-tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  document.querySelectorAll('#studio-video [data-vmode]').forEach(t => t.addEventListener('click', () => setVideoMode(t.dataset.vmode)));
   // Araç panelleri sekme içeriği olduğu için başlığı kapanmaz.
   document.querySelectorAll('details.tool > summary').forEach(sm => sm.addEventListener('click', e => e.preventDefault()));
   // Tarayıcı geri/ileri ve doğrudan bağlantı (#photo, #video, #pdf, #audio, #hub)
