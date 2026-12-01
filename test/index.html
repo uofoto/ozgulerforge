@@ -445,19 +445,13 @@
   <section class="studio" id="studio-video" data-studio="video" hidden>
     <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
     <section id="videoToolsPanel" class="video-tools-panel" hidden aria-label="Video düzenleme araçları">
-      <p class="note">Önce aşağıdaki dosya alanından video ekleyin. Kaynak videoyu burada önizleyin, ayarları uygulamadan önce geçici sonucu karşılaştırın; beğenirseniz “Uygula ve indir”i seçin. Kaynak dosyanız değiştirilmez.</p>
-      <label class="audio-field video-source-field">Önizlenecek kaynak video <select id="videoToolSource"></select></label>
-      <div class="video-compare-views" id="videoCompareViews" hidden data-mode="before">
-        <article class="video-compare-view" data-compare-view="before"><strong>Öncesi · kaynak video</strong><video id="videoToolBefore" controls playsinline preload="metadata"></video></article>
-        <article class="video-compare-view" id="videoCompareAfterView" data-compare-view="after" hidden><strong>Sonrası · geçici önizleme</strong><video id="videoToolAfter" controls playsinline preload="metadata"></video><audio id="videoToolAfterAudio" controls preload="metadata" hidden></audio></article>
-      </div>
-      <section class="video-compare" id="videoToolCompare" hidden aria-label="Öncesi ve sonrası video karşılaştırması">
-        <div class="video-compare-tabs" role="group" aria-label="Öncesi ve sonrası görünümü">
-          <button type="button" class="btn small on" data-video-compare="split" aria-pressed="true">Yan yana</button>
-          <button type="button" class="btn small" data-video-compare="before" aria-pressed="false">Öncesi</button>
-          <button type="button" class="btn small" data-video-compare="after" aria-pressed="false">Sonrası</button>
-        </div>
-        <div class="video-compare-actions"><button type="button" class="btn primary" id="videoToolApply" disabled>Uygula ve indir</button><button type="button" class="btn ghost" id="videoToolDiscard" disabled>Önizlemeyi kaldır</button><span class="note" id="videoCompareHint">Bir araç seçip “Önizleme oluştur”a basın.</span></div>
+      <p class="note">Video eklediğinizde tek önizleme burada açılır. Bir işlem seçip önizleyin; sonuç aynı oynatıcıda görünür. Orijinal dosya değişmez.</p>
+      <label class="audio-field video-source-field" id="videoToolSourceLabel" hidden>Önizlenecek video <select id="videoToolSource"></select></label>
+      <section class="video-preview-workspace" id="videoToolPreviewPanel" hidden aria-label="Video önizlemesi">
+        <header class="video-preview-toolbar"><strong id="videoToolPreviewLabel">Orijinal video</strong><div id="videoToolVersionSwitch" hidden role="group" aria-label="Orijinal veya sonuç"><button type="button" class="btn small on" data-video-preview-version="original" aria-pressed="true">Orijinal</button><button type="button" class="btn small" data-video-preview-version="result" aria-pressed="false">Sonuç</button></div></header>
+        <video id="videoToolPreview" controls playsinline preload="metadata"></video>
+        <audio id="videoToolAudioPreview" controls preload="metadata" hidden></audio>
+        <div class="video-preview-actions"><button type="button" class="btn primary" id="videoToolDownload" hidden>Sonucu indir</button></div>
       </section>
       <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
         <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
@@ -476,11 +470,11 @@
         <label class="audio-field" data-video-show="compress">Sıkıştırma kalitesi <select id="videoCrf"><option value="23">Yüksek kalite</option><option value="28" selected>Dengeli</option><option value="32">Daha küçük dosya</option></select></label>
         <label class="audio-field" data-video-show="resolution">Çıktı çözünürlüğü <select id="videoResolution"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option></select></label>
         <label class="audio-field" data-video-show="aspect">Kadraj oranı <select id="videoAspectRatio"><option value="1080:1920">9:16 · Dikey video</option><option value="1920:1080">16:9 · Yatay video</option><option value="1080:1620">2:3 · Dikey gönderi</option><option value="1620:1080">3:2 · Yatay fotoğraf</option><option value="1080:1080">1:1 · Kare</option><option value="1080:1350">4:5 · Dikey gönderi</option><option value="1350:1080">5:4 · Yatay gönderi</option><option value="1440:1080">4:3 · Klasik yatay</option><option value="1080:1440">3:4 · Klasik dikey</option></select></label>
-        <label class="audio-field" data-video-show="aspect">Kadraj yöntemi <select id="videoAspectFit"><option value="crop">Kadrajı doldur · kenarlardan kırp</option><option value="pad">Görüntüyü koru · boşluk ekle</option></select></label>
+        <label class="audio-field" data-video-show="aspect">Kadraj yöntemi <select id="videoAspectFit"><option value="pad" selected>Görüntüyü koru · boşluk ekle</option><option value="crop">Kadrajı doldur · kenarlardan kırp</option></select></label>
         <label class="audio-field" data-video-show="rotate">Döndürme yönü <select id="videoRotation"><option value="1">90° sağa</option><option value="2">90° sola</option><option value="180">180°</option></select></label>
         <label class="audio-field" data-video-show="fps">Kare hızı <select id="videoFps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select></label>
       </div>
-      <div class="audio-actions"><button type="button" class="btn primary" id="videoToolRun">Önizleme oluştur</button><button type="button" class="btn ghost" id="videoToolClear">Temizle</button><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin ve bir araç seçin.</span></div>
+      <div class="audio-actions"><button type="button" class="btn primary" id="videoToolRun">Önizleme oluştur</button><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin ve bir araç seçin.</span></div>
     </section>
     <div class="slot" data-slot="video"></div>
   </section>

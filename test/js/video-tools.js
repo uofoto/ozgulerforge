@@ -13,14 +13,13 @@ const encoderArgs = crf => ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', S
 function clearPreview() {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = null; candidate = null;
-  $('videoToolCompare').hidden = true;
-  $('videoToolApply').disabled = true; $('videoToolDiscard').disabled = true;
-  $('videoCompareAfterView').hidden = true;
-  $('videoToolAfter').removeAttribute('src'); $('videoToolAfter').load();
-  $('videoToolAfterAudio').removeAttribute('src'); $('videoToolAfterAudio').load();
-  $('videoToolAfter').hidden = false; $('videoToolAfterAudio').hidden = true;
-  setCompareMode('before');
-  $('videoCompareHint').textContent = 'Bir araç seçip “Önizleme oluştur”a basın.';
+  $('videoToolVersionSwitch').hidden = true;
+  $('videoToolDownload').hidden = true;
+  $('videoToolAudioPreview').hidden = true; $('videoToolAudioPreview').removeAttribute('src'); $('videoToolAudioPreview').load();
+  $('videoToolPreview').hidden = false;
+  if (sourceUrl) $('videoToolPreview').src = sourceUrl;
+  $('videoToolPreview').load(); $('videoToolPreviewLabel').textContent = 'Orijinal video';
+  setPreviewVersion('original');
 }
 
 function refreshSourcePreview() {
@@ -32,20 +31,22 @@ function refreshSourcePreview() {
     if (sourceId == null && i === 0) sourceId = String(it.id);
   });
   if (sourceId != null) select.value = String(sourceId);
-  select.disabled = items.length < 2;
+  $('videoToolSourceLabel').hidden = items.length < 2;
   const item = items.find(it => String(it.id) === String(sourceId));
   if (!item) {
     if (sourceUrl) URL.revokeObjectURL(sourceUrl); sourceUrl = null;
-    $('videoToolBefore').removeAttribute('src'); $('videoToolBefore').load();
-    $('videoCompareViews').hidden = true; $('videoToolCompare').hidden = true;
+    if (!candidate) $('videoToolPreviewPanel').hidden = true;
     return;
   }
-  $('videoCompareViews').hidden = false;
-  if (!sourceUrl || $('videoToolBefore').dataset.fileId !== String(item.id)) {
+  $('videoToolPreviewPanel').hidden = false;
+  if (!sourceUrl || $('videoToolPreview').dataset.fileId !== String(item.id)) {
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     sourceUrl = URL.createObjectURL(item.file);
-    $('videoToolBefore').src = sourceUrl; $('videoToolBefore').dataset.fileId = String(item.id); $('videoToolBefore').load();
+    $('videoToolPreview').dataset.fileId = String(item.id);
+    if (!candidate) $('videoToolPreview').src = sourceUrl;
+    $('videoToolPreview').load();
   }
+  if (!candidate) setPreviewVersion('original');
 }
 
 function selectTool(tool) {
@@ -57,24 +58,37 @@ function selectTool(tool) {
   });
   document.querySelectorAll('[data-video-show]').forEach(x => { x.hidden = !x.dataset.videoShow.split(' ').includes(tool); });
   $('videoToolRun').textContent = 'Önizleme oluştur';
-  status(`${tools[tool]} seçildi. Önizleme oluşturup sonucu uygulamadan önce karşılaştırın.`);
+  status(`${tools[tool]} seçildi. Ayarları belirleyip “Önizleme oluştur”a basın.`);
 }
 
-function showCompare(entry, sourceItem) {
+function showResult(entry, sourceItem) {
   clearPreview(); candidate = entry; previewUrl = URL.createObjectURL(entry.blob);
   refreshSourcePreview();
-  if (entry.mime.startsWith('audio/')) {
-    $('videoToolAfter').hidden = true; $('videoToolAfterAudio').hidden = false;
-    $('videoToolAfterAudio').src = previewUrl; $('videoToolAfterAudio').load();
+  $('videoToolPreviewPanel').hidden = false;
+  $('videoToolVersionSwitch').hidden = false;
+  $('videoToolDownload').hidden = false; $('videoToolRevert').hidden = false;
+  setPreviewVersion('result');
+  status(`Önizleme hazır: ${sourceItem?.origName || sourceItem?.file.name || 'video'}. Sonuç aynı oynatıcıda gösteriliyor.`);
+}
+
+function setPreviewVersion(version) {
+  $('videoToolPreview').pause(); $('videoToolAudioPreview').pause();
+  const isResult = version === 'result' && !!candidate && !!previewUrl;
+  const isAudio = isResult && candidate.mime.startsWith('audio/');
+  $('videoToolPreview').hidden = isAudio;
+  $('videoToolAudioPreview').hidden = !isAudio;
+  if (isResult) {
+    $('videoToolPreviewLabel').textContent = 'İşlenmiş sonuç';
+    if (isAudio) { $('videoToolAudioPreview').src = previewUrl; $('videoToolAudioPreview').load(); }
+    else { $('videoToolPreview').src = previewUrl; $('videoToolPreview').load(); }
   } else {
-    $('videoToolAfterAudio').hidden = true; $('videoToolAfter').hidden = false;
-    $('videoToolAfter').src = previewUrl; $('videoToolAfter').load();
+    $('videoToolPreviewLabel').textContent = 'Orijinal video';
+    if (sourceUrl) { $('videoToolPreview').src = sourceUrl; $('videoToolPreview').load(); }
   }
-  $('videoToolCompare').hidden = false;
-  $('videoCompareAfterView').hidden = false;
-  setCompareMode('split');
-  $('videoCompareHint').textContent = `${sourceItem?.origName || sourceItem?.file.name || 'Kaynak video'} · Önizleme geçicidir; uygulamak için indirin.`;
-  $('videoToolApply').disabled = false; $('videoToolDiscard').disabled = false;
+  document.querySelectorAll('[data-video-preview-version]').forEach(button => {
+    const on = button.dataset.videoPreviewVersion === (isResult ? 'result' : 'original');
+    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
+  });
 }
 
 async function readyFiles() {
@@ -210,12 +224,16 @@ async function makePreview() {
     if (selectedTool !== 'merge') {
       const index = items.indexOf(sourceItem), id = ++runId;
       const entry = await runSingle(engine, sourceItem, selectedTool, index, 1, id);
-      showCompare(entry, sourceItem);
+      showResult(entry, sourceItem);
     } else {
       const entry = await runMerge(engine, items, ++runId);
-      showCompare(entry, sourceItem);
+      showResult(entry, sourceItem);
     }
-    status('Önizleme hazır. Öncesi/sonrası karşılaştırın; uygun değilse vazgeçin, uygunsa indirin.');
+    if (selectedTool === 'aspect') {
+      const [w, h] = $('videoAspectRatio').value.split(':');
+      const ratio = $('videoAspectRatio').selectedOptions[0].textContent.split(' · ')[0];
+      status(`Sonuç hazır · ${w}×${h} (${ratio}). Aynı oynatıcıda görüntüleniyor.`);
+    } else status('Sonuç aynı oynatıcıda açıldı. Orijinal/sonuç arasında geçiş yapabilir veya indirebilirsiniz.');
   } catch (e) { status(e.message || String(e), true); }
   finally {
     if (window.__app?.engine) window.__app.engine.onProgress = null;
@@ -224,35 +242,21 @@ async function makePreview() {
   }
 }
 
-function applyPreview() {
+function downloadPreview() {
   if (!candidate || !previewUrl) return;
   const link = document.createElement('a'); link.href = previewUrl; link.download = candidate.name;
   document.body.append(link); link.click(); link.remove();
-  $('videoToolApply').disabled = true;
-  $('videoCompareHint').textContent = 'Uygulandı: dosya indirildi. Kaynak kuyrukta değişmeden kaldı.';
-  status('Önizlenen çıktı indirildi; kaynak dosya değiştirilmedi.');
-}
-
-function setCompareMode(mode) {
-  $('videoCompareViews').dataset.mode = mode;
-  $('videoCompareAfterView').hidden = mode === 'before';
-  document.querySelector('[data-compare-view="before"]').hidden = mode === 'after';
-  document.querySelectorAll('[data-video-compare]').forEach(button => {
-    const on = button.dataset.videoCompare === mode;
-    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
-  });
+  status('Sonuç indirildi. Kuyruktaki orijinal video korunuyor.');
 }
 
 document.querySelectorAll('[data-video-tool]').forEach(button => button.addEventListener('click', () => selectTool(button.dataset.videoTool)));
 $('videoToolRun').addEventListener('click', makePreview);
 $('videoToolSource').addEventListener('change', () => {
   sourceId = $('videoToolSource').value || null; clearPreview(); refreshSourcePreview();
-  status('Kaynak önizleme güncellendi. Ayarları gözden geçirip “Önizleme oluştur”a basın.');
+  status('Video önizlemesi güncellendi.');
 });
-$('videoToolApply').addEventListener('click', applyPreview);
-$('videoToolDiscard').addEventListener('click', () => { clearPreview(); status('Geçici önizleme kaldırıldı; kaynak dosya korunuyor.'); });
-document.querySelectorAll('[data-video-compare]').forEach(button => button.addEventListener('click', () => setCompareMode(button.dataset.videoCompare)));
-$('videoToolClear').addEventListener('click', () => { clearPreview(); status('Önizleme temizlendi. Kaynak dosya kuyrukta duruyor.'); });
+$('videoToolDownload').addEventListener('click', downloadPreview);
+  document.querySelectorAll('[data-video-preview-version]').forEach(button => button.addEventListener('click', () => setPreviewVersion(button.dataset.videoPreviewVersion)));
 document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('input', clearPreview));
 document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('change', clearPreview));
 window.addEventListener('video-queue-updated', refreshSourcePreview);

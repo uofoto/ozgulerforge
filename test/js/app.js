@@ -39,7 +39,7 @@ const closeVideoPreview = () => {
 };
 $('#closeVideoPreview')?.addEventListener('click', closeVideoPreview);
 $('#clear')?.addEventListener('click', closeVideoPreview);
-function openVideoPreview(item) {
+function openVideoPreview(item, { scroll = true } = {}) {
   if (!videoPreviewPanel || !isVideoFile(item.file)) return;
   closeVideoPreview();
   videoPreviewUrl = URL.createObjectURL(item.file);
@@ -48,7 +48,7 @@ function openVideoPreview(item) {
   const player = $('#queueVideoPreview');
   player.src = videoPreviewUrl; player.load();
   videoPreviewPanel.hidden = false;
-  videoPreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (scroll) videoPreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 const PRESETS = {
@@ -865,7 +865,7 @@ function renderItems() {
           },
         }, '×')),
       it.status === 'running' ? el('div', { class: 'bar' }, el('i', { style: `width:${(it.progress * 100).toFixed(1)}%` })) : null,
-      isVideoFile(it.file) ? el('div', { class: 'card-acts' }, el('button', { type: 'button', class: 'btn small', onclick: () => openVideoPreview(it) }, 'Videoyu önizle')) : null,
+      isVideoFile(it.file) ? el('div', { class: 'card-acts video-preview-action' }, el('button', { type: 'button', class: 'btn small', onclick: () => openVideoPreview(it) }, 'Videoyu önizle')) : null,
       it.status === 'running' && it.kind === 'image' && (vStream?.width * vStream?.height) > 3e6
         ? el('p', { class: 'run-hint' }, `Büyük görsel (${((vStream.width * vStream.height) / 1e6).toFixed(1)} MP): telefonda biraz sürebilir, sayfayı kapatma.`) : null,
       memHint(it),
@@ -902,6 +902,11 @@ function renderItems() {
     list.append(card);
   }
   updateMemoryUi();
+  if (state.studio === 'video' && state.vmode !== 'tools') {
+    const firstVideo = state.items.find(it => isVideoFile(it.file));
+    if (firstVideo && videoPreviewPanel?.dataset.itemId !== String(firstVideo.id)) openVideoPreview(firstVideo, { scroll: false });
+    else if (!firstVideo && videoPreviewPanel?.dataset.itemId) closeVideoPreview();
+  }
   window.dispatchEvent(new Event('video-queue-updated'));
 }
 
@@ -1018,6 +1023,7 @@ function showTab(k) {
 }
 function setVideoMode(m) {
   state.vmode = m;
+  if (m === 'tools') closeVideoPreview();
   document.body.dataset.vmode = m;
   $('#videoToolsPanel').hidden = m !== 'tools';
   $('#panel').hidden = m === 'tools';
