@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.14.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.15.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -493,6 +493,8 @@
           <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button>
           <button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button>
           <button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
         </div>
 
         <div class="pdf-work" id="pdfWork" hidden>
@@ -750,6 +752,39 @@
             <p class="note">İşlem tüm sayfalara uygulanır. Filigran ve sayfa numarası PDF içeriğine işlenir; bu araç dijital imza veya hukuki belge doğrulaması sağlamaz. Kaynak dosya değiştirilmez.</p>
           </section>
 
+          <!-- PDF SIKIŞTIR -->
+          <section class="pdf-tool" data-tool="compress" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Sıkıştırılacak PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">ya da tıklayıp seçin · tek PDF dosyası</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <div class="pt-card pdf-opts" hidden>
+              <div class="pt-row"><span class="pt-lbl">KALİTE</span><div class="pt-inline"><label>Görüntü kalitesi <select class="pt-select" data-opt="quality"><option value="low">Düşük · en küçük dosya</option><option value="medium" selected>Orta · dengeli</option><option value="high">Yüksek · daha net</option></select></label></div></div>
+            </div>
+            <p class="note">Sayfalar seçilen kaliteyle görsel olarak yeniden oluşturulur. Bu nedenle aranabilir/seçilebilir metin, bağlantılar, form alanları ve vektör içerik korunmayabilir. Metin ağırlıklı PDF’lerde çıktı büyüyebilir; önce/sonra boyut karşılaştırması bunu gösterir.</p>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions"><button type="button" class="btn primary small" data-act="run" disabled>PDF’i sıkıştır</button><button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button></div>
+            <div class="pdf-size-compare" hidden aria-live="polite"><div><span>Önceki boyut</span><strong data-size-before>—</strong></div><div><span>Sonraki boyut</span><strong data-size-after>—</strong></div><p data-size-delta></p></div>
+            <div class="pdf-result" hidden></div>
+          </section>
+
+          <!-- SAYFA SIRALA VE DÜZENLE -->
+          <section class="pdf-tool" data-tool="pages" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Sayfaları düzenlenecek PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">ya da tıklayıp seçin · tek PDF dosyası</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <p class="note">Sayfaları sürükleyerek sırala. Her sayfayı ayrı ayrı döndürebilir, çoğaltabilir veya silebilirsiniz. Mobilde ve klavyeyle sıralamak için ↑ / ↓ düğmelerini kullanın. Kaynak dosyanız değiştirilmez.</p>
+            <div class="pdf-page-grid" role="list" aria-label="PDF sayfaları" hidden></div>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions"><button type="button" class="btn primary small" data-act="run" disabled>Düzenlenmiş PDF’i indir</button><button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button></div>
+            <div class="pdf-result" hidden></div>
+          </section>
+
         </div>
       </div>
     </div>
@@ -900,7 +935,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.14.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
+      <span>Sürüm <code id="appVersion">v2.15.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -995,7 +1030,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.14.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.15.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>

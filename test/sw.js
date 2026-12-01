@@ -1,4 +1,4 @@
-const VERSION = 'kontak-v2.14.0';
+const VERSION = 'kontak-v2.15.0';
 // FFmpeg WASM (~32 MB) uygulama sürümünden bağımsız, ayrı bir önbellekte tutulur: uygulama sürümü artınca
 // silinip yeniden indirilmesin. Çekirdek sürümü değişirse ad değişir ve eski kopya temizlenir.
 const CORE_CACHE = 'kontak-core-ffmpeg-0.12.9';
@@ -19,6 +19,7 @@ const SHELL = [
   'js/photo-tools.js',
   'js/zip.js',
   'js/pdf-tools.js',
+  'js/pdf-extras.js',
   'js/pdf-advanced.js',
   'js/video-tools.js',
   'js/queue-tools.js',

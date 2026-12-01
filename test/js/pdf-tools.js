@@ -3,6 +3,7 @@
 // yalnızca ilgili araç ilk kullanıldığında yüklenir; açılış hızı etkilenmez.
 import { makeZip } from './zip.js';
 import { initPdfAdvancedTools } from './pdf-advanced.js';
+import { initPdfExtras } from './pdf-extras.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -791,6 +792,7 @@ export function initPdfTools() {
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (section) init(section);
   }
+  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
   initPdfAdvancedTools(openWithPdfJs);
 
   const cards = $$('.pdf-card', group);
