@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const tools = {
   trim: 'Video kırpma', compress: 'Video sıkıştırma', resolution: 'Çözünürlük değiştirme',
   extractAudio: 'Videodan ses çıkarma', mute: 'Videoyu sessize alma', rotate: 'Video döndürme',
-  merge: 'Video birleştirme', fps: 'FPS değiştirme',
+  merge: 'Video birleştirme', fps: 'FPS değiştirme', aspect: 'Dikey / yatay kadraj',
 };
 let selectedTool = 'trim', busy = false, runId = 0, sourceId = null, sourceUrl = null, previewUrl = null, candidate = null;
 const status = (text, error = false) => { const node = $('videoToolStatus'); node.textContent = text; node.classList.toggle('audio-error', error); };
@@ -116,6 +116,14 @@ async function runSingle(engine, item, operation, index, batchSize, id) {
     } else if (operation === 'resolution') {
       const height = Number($('videoResolution').value) || 720;
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', `scale=-2:${height}`, ...encoderArgs(23));
+    } else if (operation === 'aspect') {
+      const [width, height] = $('videoAspectRatio').value.split(':').map(Number);
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2) throw new Error('Geçerli bir en-boy oranı seçin.');
+      const fit = $('videoAspectFit').value;
+      const vf = fit === 'pad'
+        ? `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1`
+        : `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1`;
+      args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', vf, ...encoderArgs(23));
     } else if (operation === 'extractAudio') {
       if (!hasAudio) throw new Error(`${file.name}: ses akışı bulunamadı.`);
       args = ['-hide_banner', '-y', '-i', path, '-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '192k'];
