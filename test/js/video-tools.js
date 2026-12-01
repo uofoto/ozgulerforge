@@ -5,6 +5,7 @@ const tools = {
   merge: 'Video birleştirme', fps: 'FPS değiştirme', aspect: 'Dikey / yatay kadraj',
 };
 let selectedTool = 'trim', busy = false, runId = 0, sourceId = null, sourceUrl = null, previewUrl = null, candidate = null;
+let autoPreviewTimer = null, previewRevision = 0, pendingPreview = false;
 const status = (text, error = false) => { const node = $('videoToolStatus'); node.textContent = text; node.classList.toggle('audio-error', error); };
 const cleanName = name => (name || 'video').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 80) || 'video';
 const videoItems = () => (window.__app?.items || []).filter(it => it.file && (it.kind === 'video' || /^video\//i.test(it.file.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts|mpg|mpeg)$/i.test(it.file.name)));
@@ -31,6 +32,7 @@ function refreshSourcePreview() {
     if (sourceId == null && i === 0) sourceId = String(it.id);
   });
   if (sourceId != null) select.value = String(sourceId);
+  select.disabled = busy || items.length < 2;
   $('videoToolSourceLabel').hidden = items.length < 2;
   const item = items.find(it => String(it.id) === String(sourceId));
   if (!item) {
@@ -57,18 +59,39 @@ function selectTool(tool) {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
   document.querySelectorAll('[data-video-show]').forEach(x => { x.hidden = !x.dataset.videoShow.split(' ').includes(tool); });
-  $('videoToolRun').textContent = 'Önizleme oluştur';
-  status(`${tools[tool]} seçildi. Ayarları belirleyip “Önizleme oluştur”a basın.`);
+  status(`${tools[tool]} seçildi. Önizleme hazırlanıyor…`);
+  scheduleAutoPreview(250, false);
 }
 
-function showResult(entry, sourceItem) {
+function scheduleAutoPreview(delay = 350, reset = true) {
+  clearTimeout(autoPreviewTimer); autoPreviewTimer = null;
+  const revision = ++previewRevision;
+  if (reset) clearPreview();
+  const count = videoItems().length;
+  if (!count) return;
+  if (selectedTool === 'merge' && count < 2) { status('Birleştirme için en az iki video ekleyin.'); return; }
+  status(`${tools[selectedTool]} · değişiklik otomatik hazırlanıyor…`);
+  autoPreviewTimer = setTimeout(() => {
+    autoPreviewTimer = null;
+    if (busy) { pendingPreview = true; return; }
+    makePreview(revision);
+  }, delay);
+}
+
+function setControlsBusy(value) {
+  document.querySelectorAll('#videoToolsPanel [data-video-tool], #videoToolsPanel input, #videoToolsPanel select, [data-video-preview-version]').forEach(x => { x.disabled = value; });
+  $('videoToolDownload').disabled = value;
+  $('videoToolSource').disabled = value || videoItems().length < 2;
+}
+
+function showResult(entry, sourceItem, isAutoPreview = true) {
   clearPreview(); candidate = entry; previewUrl = URL.createObjectURL(entry.blob);
   refreshSourcePreview();
   $('videoToolPreviewPanel').hidden = false;
   $('videoToolVersionSwitch').hidden = false;
-  $('videoToolDownload').hidden = false; $('videoToolRevert').hidden = false;
+  $('videoToolDownload').hidden = false;
   setPreviewVersion('result');
-  status(`Önizleme hazır: ${sourceItem?.origName || sourceItem?.file.name || 'video'}. Sonuç aynı oynatıcıda gösteriliyor.`);
+  status(`${isAutoPreview ? 'Otomatik önizleme hazır' : 'Tam çıktı hazır'}: ${sourceItem?.origName || sourceItem?.file.name || 'video'}.`);
 }
 
 function setPreviewVersion(version) {
@@ -108,7 +131,7 @@ async function readyFiles() {
   return items;
 }
 
-async function runSingle(engine, item, operation, index, batchSize, id) {
+async function runSingle(engine, item, operation, index, batchSize, id, preview = false) {
   const file = item.file, inputId = `videotool_${id}_${index}`;
   let path, outPath;
   try {
@@ -123,16 +146,18 @@ async function runSingle(engine, item, operation, index, batchSize, id) {
       const duration = Number($('videoTrimDuration').value);
       if (!Number.isFinite(duration) || duration <= 0) throw new Error('Kırpma süresi sıfırdan büyük olmalı.');
       if (info.duration && start >= info.duration) throw new Error('Başlangıç zamanı videonun süresinden kısa olmalı.');
-      args.push('-ss', String(start), '-t', String(duration), '-map', '0:v:0', '-map', '0:a:0?');
+      args.push('-ss', String(start), '-t', String(preview ? Math.min(duration, 5) : duration), '-map', '0:v:0', '-map', '0:a:0?');
+      if (preview) args.push('-vf', 'scale=-2:480');
       args.push(...encoderArgs(23));
     } else if (operation === 'compress') {
-      args.push('-map', '0:v:0', '-map', '0:a:0?', ...encoderArgs($('videoCrf').value));
+      args.push('-map', '0:v:0', '-map', '0:a:0?', ...(preview ? ['-vf', 'scale=-2:480'] : []), ...encoderArgs($('videoCrf').value));
     } else if (operation === 'resolution') {
-      const height = Number($('videoResolution').value) || 720;
+      const height = Math.min(preview ? 480 : Infinity, Number($('videoResolution').value) || 720);
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', `scale=-2:${height}`, ...encoderArgs(23));
     } else if (operation === 'aspect') {
-      const [width, height] = $('videoAspectRatio').value.split(':').map(Number);
+      let [width, height] = $('videoAspectRatio').value.split(':').map(Number);
       if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2) throw new Error('Geçerli bir en-boy oranı seçin.');
+      if (preview) { const scale = Math.min(1, 480 / Math.max(width, height)); width = Math.max(2, Math.floor(width * scale / 2) * 2); height = Math.max(2, Math.floor(height * scale / 2) * 2); }
       const fit = $('videoAspectFit').value;
       const vf = fit === 'pad'
         ? `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1`
@@ -140,16 +165,17 @@ async function runSingle(engine, item, operation, index, batchSize, id) {
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', vf, ...encoderArgs(23));
     } else if (operation === 'extractAudio') {
       if (!hasAudio) throw new Error(`${file.name}: ses akışı bulunamadı.`);
-      args = ['-hide_banner', '-y', '-i', path, '-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '192k'];
+      args = ['-hide_banner', '-y', '-i', path, '-map', '0:a:0', '-vn', ...(preview ? ['-t', '5'] : []), '-c:a', 'libmp3lame', '-b:a', '192k'];
     } else if (operation === 'mute') {
-      args.push('-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
+      args.push('-map', '0:v:0', '-an', ...(preview ? ['-vf', 'scale=-2:480'] : []), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
     } else if (operation === 'rotate') {
       const rotation = $('videoRotation').value;
       const filter = rotation === '180' ? 'hflip,vflip' : `transpose=${rotation}`;
-      args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', filter, ...encoderArgs(23));
+      args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? `${filter},scale=-2:480` : filter, ...encoderArgs(23));
     } else if (operation === 'fps') {
-      args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', `fps=${Number($('videoFps').value) || 30}`, ...encoderArgs(23));
+      args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', `fps=${Number($('videoFps').value) || 30}${preview ? ',scale=-2:480' : ''}`, ...encoderArgs(23));
     }
+    if (preview && !['trim', 'extractAudio'].includes(operation)) args.push('-t', '5');
     args.push(outPath);
     status(`${tools[operation]} · ${index + 1}/${batchSize}: ${file.name}`);
     const result = await engine.run(args, { maxLog: 250 });
@@ -163,7 +189,7 @@ async function runSingle(engine, item, operation, index, batchSize, id) {
   }
 }
 
-async function runMerge(engine, items, id) {
+async function runMerge(engine, items, id, preview = false) {
   if (items.length < 2) throw new Error('Birleştirme için en az iki video ekleyin.');
   const mounted = [], output = `/out/vtool_${id}_merged.mp4`;
   try {
@@ -176,8 +202,8 @@ async function runMerge(engine, items, id) {
     if (noVideo !== -1) throw new Error(`${items[noVideo].file.name}: video akışı bulunamadı.`);
     if (!engine.caps?.encoders?.has('libx264')) throw new Error('Bu tarayıcı FFmpeg motorunda MP4/H.264 kodlayıcısı yok.');
     const streams = infos.map(info => info.streams.find(s => s.type === 'video' && !s.attached));
-    const width = Math.max(2, Math.min(1920, Math.ceil(Math.max(...streams.map(s => s?.width || 1280)) / 2) * 2));
-    const height = Math.max(2, Math.min(1080, Math.ceil(Math.max(...streams.map(s => s?.height || 720)) / 2) * 2));
+    const width = Math.max(2, Math.min(preview ? 480 : 1920, Math.ceil(Math.max(...streams.map(s => s?.width || 1280)) / 2) * 2));
+    const height = Math.max(2, Math.min(preview ? 480 : 1080, Math.ceil(Math.max(...streams.map(s => s?.height || 720)) / 2) * 2));
     const args = ['-hide_banner', '-y'];
     for (let i = 0; i < items.length; i++) args.push('-i', `/in_videotool_${id}_${i}/src${(items[i].file.name.match(/\.[A-Za-z0-9]+$/) || [''])[0]}`);
     const silentInput = new Map(); let nextInput = items.length;
@@ -196,7 +222,7 @@ async function runMerge(engine, items, id) {
     }
     const concatIn = items.map((_, i) => `[v${i}][a${i}]`).join('');
     filters.push(`${concatIn}concat=n=${items.length}:v=1:a=1[vout][aout]`);
-    args.push('-filter_complex', filters.join(';'), '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', output);
+    args.push('-filter_complex', filters.join(';'), '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', ...(preview ? ['-t', '5'] : []), output);
     status(`Birleştiriliyor · ${items.length} video`);
     const result = await engine.run(args, { maxLog: 300 });
     if (result.code !== 0) throw new Error(result.log.split('\n').filter(Boolean).slice(-4).join(' ') || 'Videolar birleştirilemedi.');
@@ -208,12 +234,12 @@ async function runMerge(engine, items, id) {
   }
 }
 
-async function makePreview() {
-  if (busy) return;
+async function makePreview(revision = previewRevision) {
+  if (busy) { pendingPreview = true; return; }
   const app = window.__app;
   if (app?.running) { status('Önce ana dönüştürme işleminin bitmesini bekleyin.', true); return; }
   busy = true; if (app) app.videoToolBusy = true;
-  $('videoToolRun').disabled = true; window.dispatchEvent(new Event('video-tools-state')); clearPreview();
+  setControlsBusy(true); window.dispatchEvent(new Event('video-tools-state'));
   try {
     const engine = app?.engine;
     if (!engine) throw new Error('Video motoru kullanılamıyor.');
@@ -223,43 +249,66 @@ async function makePreview() {
     if (!sourceItem) sourceItem = items[0];
     if (selectedTool !== 'merge') {
       const index = items.indexOf(sourceItem), id = ++runId;
-      const entry = await runSingle(engine, sourceItem, selectedTool, index, 1, id);
-      showResult(entry, sourceItem);
+      const entry = await runSingle(engine, sourceItem, selectedTool, index, 1, id, true);
+      if (revision === previewRevision) showResult(entry, sourceItem);
     } else {
-      const entry = await runMerge(engine, items, ++runId);
-      showResult(entry, sourceItem);
+      const entry = await runMerge(engine, items, ++runId, true);
+      if (revision === previewRevision) showResult(entry, sourceItem);
     }
-    if (selectedTool === 'aspect') {
+    if (revision === previewRevision && selectedTool === 'aspect') {
       const [w, h] = $('videoAspectRatio').value.split(':');
       const ratio = $('videoAspectRatio').selectedOptions[0].textContent.split(' · ')[0];
-      status(`Sonuç hazır · ${w}×${h} (${ratio}). Aynı oynatıcıda görüntüleniyor.`);
-    } else status('Sonuç aynı oynatıcıda açıldı. Orijinal/sonuç arasında geçiş yapabilir veya indirebilirsiniz.');
+      status(`${ratio} otomatik önizlemesi hazır · tam çıktı ${w}×${h}.`);
+    } else if (revision === previewRevision) status('Otomatik önizleme hazır. Orijinal/sonuç arasında geçiş yapabilir veya tüm videoyu indirebilirsiniz.');
   } catch (e) { status(e.message || String(e), true); }
   finally {
     if (window.__app?.engine) window.__app.engine.onProgress = null;
     busy = false; if (window.__app) window.__app.videoToolBusy = false;
-    $('videoToolRun').disabled = false; window.dispatchEvent(new Event('video-tools-state'));
+    setControlsBusy(false); window.dispatchEvent(new Event('video-tools-state'));
+    if (pendingPreview) { pendingPreview = false; scheduleAutoPreview(0, false); }
   }
 }
 
-function downloadPreview() {
-  if (!candidate || !previewUrl) return;
-  const link = document.createElement('a'); link.href = previewUrl; link.download = candidate.name;
-  document.body.append(link); link.click(); link.remove();
-  status('Sonuç indirildi. Kuyruktaki orijinal video korunuyor.');
+async function downloadFullResult() {
+  if (!candidate || busy) return;
+  const app = window.__app;
+  if (app?.running) { status('Önce ana dönüştürme işleminin bitmesini bekleyin.', true); return; }
+  busy = true; if (app) app.videoToolBusy = true;
+  setControlsBusy(true); window.dispatchEvent(new Event('video-tools-state'));
+  status('Tam video seçtiğiniz ayarlarla işleniyor…');
+  try {
+    const engine = app?.engine;
+    const items = await readyFiles();
+    const sourceItem = items.find(it => String(it.id) === String($('videoToolSource').value)) || items[0];
+    const entry = selectedTool === 'merge'
+      ? await runMerge(engine, items, ++runId, false)
+      : await runSingle(engine, sourceItem, selectedTool, items.indexOf(sourceItem), 1, ++runId, false);
+    const url = URL.createObjectURL(entry.blob);
+    const link = document.createElement('a'); link.href = url; link.download = entry.name;
+    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status('Tam video indirildi. Kuyruktaki orijinal dosya korunuyor.');
+  } catch (e) { status(e.message || String(e), true); }
+  finally {
+    if (window.__app?.engine) window.__app.engine.onProgress = null;
+    busy = false; if (window.__app) window.__app.videoToolBusy = false;
+    setControlsBusy(false); window.dispatchEvent(new Event('video-tools-state'));
+    if (pendingPreview) { pendingPreview = false; scheduleAutoPreview(0, false); }
+  }
 }
 
-document.querySelectorAll('[data-video-tool]').forEach(button => button.addEventListener('click', () => selectTool(button.dataset.videoTool)));
-$('videoToolRun').addEventListener('click', makePreview);
+document.querySelectorAll('[data-video-tool]').forEach(button => button.addEventListener('click', () => { if (!busy) selectTool(button.dataset.videoTool); }));
 $('videoToolSource').addEventListener('change', () => {
   sourceId = $('videoToolSource').value || null; clearPreview(); refreshSourcePreview();
-  status('Video önizlemesi güncellendi.');
+  scheduleAutoPreview(250, false);
 });
-$('videoToolDownload').addEventListener('click', downloadPreview);
+$('videoToolDownload').addEventListener('click', downloadFullResult);
   document.querySelectorAll('[data-video-preview-version]').forEach(button => button.addEventListener('click', () => setPreviewVersion(button.dataset.videoPreviewVersion)));
-document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('input', clearPreview));
-document.querySelectorAll('#videoToolsPanel input, #videoToolsPanel select').forEach(control => control.addEventListener('change', clearPreview));
-window.addEventListener('video-queue-updated', refreshSourcePreview);
+document.querySelectorAll('#videoToolsPanel input').forEach(control => control.addEventListener('input', () => scheduleAutoPreview(500)));
+document.querySelectorAll('#videoToolsPanel select:not(#videoToolSource)').forEach(control => control.addEventListener('change', () => scheduleAutoPreview(250)));
+window.addEventListener('video-queue-updated', () => {
+  refreshSourcePreview();
+  if (document.body.dataset.view === 'video' && document.body.dataset.vmode === 'tools' && selectedTool === 'merge' && videoItems().length >= 2) scheduleAutoPreview(300);
+});
 window.addEventListener('pagehide', () => { clearPreview(); if (sourceUrl) URL.revokeObjectURL(sourceUrl); });
 selectTool('trim');
 refreshSourcePreview();

@@ -445,13 +445,13 @@
   <section class="studio" id="studio-video" data-studio="video" hidden>
     <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
     <section id="videoToolsPanel" class="video-tools-panel" hidden aria-label="Video düzenleme araçları">
-      <p class="note">Video eklediğinizde tek önizleme burada açılır. Bir işlem seçip önizleyin; sonuç aynı oynatıcıda görünür. Orijinal dosya değişmez.</p>
+      <p class="note">Video eklediğinizde burada görünür. Araç veya ayar seçince kısa örnek otomatik güncellenir; tüm videoyu işleyip indirmek için alttaki düğmeye basın. Orijinal dosya korunur.</p>
       <label class="audio-field video-source-field" id="videoToolSourceLabel" hidden>Önizlenecek video <select id="videoToolSource"></select></label>
       <section class="video-preview-workspace" id="videoToolPreviewPanel" hidden aria-label="Video önizlemesi">
         <header class="video-preview-toolbar"><strong id="videoToolPreviewLabel">Orijinal video</strong><div id="videoToolVersionSwitch" hidden role="group" aria-label="Orijinal veya sonuç"><button type="button" class="btn small on" data-video-preview-version="original" aria-pressed="true">Orijinal</button><button type="button" class="btn small" data-video-preview-version="result" aria-pressed="false">Sonuç</button></div></header>
         <video id="videoToolPreview" controls playsinline preload="metadata"></video>
         <audio id="videoToolAudioPreview" controls preload="metadata" hidden></audio>
-        <div class="video-preview-actions"><button type="button" class="btn primary" id="videoToolDownload" hidden>Sonucu indir</button></div>
+        <div class="video-preview-actions"><button type="button" class="btn primary" id="videoToolDownload" hidden>Tüm videoya uygula ve indir</button></div>
       </section>
       <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
         <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
@@ -474,7 +474,7 @@
         <label class="audio-field" data-video-show="rotate">Döndürme yönü <select id="videoRotation"><option value="1">90° sağa</option><option value="2">90° sola</option><option value="180">180°</option></select></label>
         <label class="audio-field" data-video-show="fps">Kare hızı <select id="videoFps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select></label>
       </div>
-      <div class="audio-actions"><button type="button" class="btn primary" id="videoToolRun">Önizleme oluştur</button><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin ve bir araç seçin.</span></div>
+      <div class="audio-actions"><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin; değişiklikler otomatik önizlenir.</span></div>
     </section>
     <div class="slot" data-slot="video"></div>
   </section>
