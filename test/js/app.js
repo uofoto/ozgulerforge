@@ -941,7 +941,7 @@ const STUDIOS = {
   photo: { name: 'Fotoğraf Stüdyosu', sub: 'Dönüştür, boyutlandır ve sıkıştır, düzenle, yüz ve plakayı gizle, metadata’yı temizle' },
   video: { name: 'Video Stüdyosu', sub: 'Videoları kayıpsız dönüştür, kare ayıkla, hareketli resim üret' },
   pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, düzenle, PDF ile JPG arasında dönüştür' },
-  audio: { name: 'Ses Stüdyosu', sub: 'Ses düzenleme, dönüştürme, araçlar ve bilgiler' },
+  audio: { name: 'Ses Stüdyosu', sub: 'Ses araçları henüz hazır değil' },
   hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
 };
 const VIDEO_EXT = /\.(mkv|avi|mov|ts|mts|m2ts|flv|wmv|mp4|m4v|webm|mpg|mpeg)$/i;
