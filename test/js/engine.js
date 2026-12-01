@@ -151,11 +151,12 @@ export class Engine {
     try { j = JSON.parse(out); } catch { throw new Error('Dosya çözümlenemedi (desteklenmeyen veya bozuk format).'); }
     const info = {
       format: (j.format?.format_name || '').split(',')[0],
-      formatLong: j.format?.format_long_name || '',
+      formatLong: j.format?.format_long_name || '', tags: j.format?.tags || {}, bitrate: parseInt(j.format?.bit_rate) || 0,
       duration: parseFloat(j.format?.duration) || 0,
       streams: (j.streams || []).map(s => ({
         index: s.index, type: s.codec_type, codec: s.codec_name, pixFmt: s.pix_fmt, width: s.width, height: s.height,
         fps: s.avg_frame_rate, sampleFmt: s.sample_fmt, channels: s.channels, rate: s.sample_rate,
+        bitrate: parseInt(s.bit_rate) || 0, tags: s.tags || {},
         bits: parseInt(s.bits_per_raw_sample || s.bits_per_sample) || 0, attached: s.disposition?.attached_pic === 1,
       })),
     };

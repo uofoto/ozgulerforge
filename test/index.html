@@ -671,11 +671,24 @@
     </div>
   </section>
   <section class="studio" id="studio-audio" data-studio="audio" hidden>
-    <div class="soon">
-      <span class="soon-ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg></span>
-      <h3>Ses araçları henüz yok</h3>
-      <p>Uygulamada şu an ses dosyası kesme, temizleme ya da dönüştürme aracı bulunmuyor. Video dosyalarındaki ses, Video Stüdyosu’nda dönüştürme sırasında korunur.</p>
-      <button type="button" class="btn primary small" data-go="video">Video Stüdyosu’na git</button>
+    <div class="audio-studio">
+      <div class="audio-intro"><h2>Ses Stüdyosu</h2><p>Ses dosyalarını dönüştür, düzenle ve analiz et. İşlemler cihazında yerel olarak yapılır.</p></div>
+      <div class="audio-grid">
+        <label class="audio-field audio-wide">Ses veya video dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.aac,.m4a,.mp4,.webm,.mov,.mkv"></label>
+        <label class="audio-field">İşlem <select id="audioAction"><optgroup label="Ses Düzenleme"><option value="convert">Ses dönüştürme / sıkıştırma</option><option value="trim">Ses kesme</option><option value="merge">Ses birleştirme</option><option value="extract">Videodan ses çıkarma</option></optgroup><optgroup label="Ses Araçları"><option value="volume">Ses seviyesi</option><option value="silence">Baştaki/sondaki sessizliği kaldır</option><option value="speed">Hızlandırma / yavaşlatma</option><option value="channels">Mono / Stereo dönüştürme</option></optgroup><option value="info">Ses bilgileri</option><option value="metadata">Metadata düzenleme</option></select></label>
+        <label class="audio-field" data-show="convert">Çıktı formatı <select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC (M4A)</option></select></label>
+        <label class="audio-field" data-show="trim">Başlangıç (saniye) <input id="audioStart" type="number" min="0" step="0.1" value="0"></label>
+        <label class="audio-field" data-show="trim">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
+        <label class="audio-field" data-show="volume">Ses seviyesi (dB) <input id="audioGain" type="number" min="-30" max="30" step="1" value="0"></label>
+        <label class="audio-field" data-show="speed">Hız (0.5–2×) <input id="audioSpeed" type="number" min="0.5" max="2" step="0.1" value="1"></label>
+        <label class="audio-field" data-show="channels">Kanal yapısı <select id="audioChannels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+        <label class="audio-field" data-show="metadata">Şarkı adı <input id="audioTitle" type="text" maxlength="200"></label>
+        <label class="audio-field" data-show="metadata">Sanatçı <input id="audioArtist" type="text" maxlength="200"></label>
+        <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
+      </div>
+      <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">İşlemi uygula</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
+      <div id="audioInfo" class="audio-info" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a>
+      <p class="note">Dönüştürme, kesme, birleştirme, sıkıştırma, ses seviyesi, sessizlik kaldırma, video ses çıkarma, hız, kanal ve metadata araçları FFmpeg ile tarayıcıda çalışır. Metadata desteği hedef formata göre değişebilir.</p>
     </div>
   </section>
   <section class="studio" id="studio-hub" data-studio="hub" hidden>
@@ -919,5 +932,6 @@
 })();
 </script>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/audio-studio.js"></script>
 </body>
 </html>
