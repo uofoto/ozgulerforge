@@ -102,9 +102,9 @@ Hepsi tarayıcıda çalıştığı için bellek ana kısıttır. Bu sürüm, bel
 - ZIP içinde bulunmayan FFmpeg WASM dosyası ve CDN gereksinimi README içinde açıkça belirtildi; tam çevrimdışı çalışma garantisi verilmedi.
 
 ## PDF grubu eklendi
-- “Hedef biçim ve profil” panelinde Resim / Video gibi yeni bir **PDF** grubu: **PDF Birleştir**, **PDF Böl** (seç · ayır · sil), **PDF → JPG** ve **JPG → PDF**. (PDF İmzala yok.)
-- PDF işlemleri tarayıcıda çalışır, dosyalar cihazdan çıkmaz. Motorlar (`vendor/pdf-lib`, `vendor/pdfjs`) ilgili araç ilk kullanıldığında yüklenir; aynı kaynaklardan başarılı biçimde indirilen dosyalar Service Worker tarafından önbelleğe alınır.
-- Yeni/değişen dosyalar: `js/pdf-tools.js` (yeni), `vendor/pdf-lib/`, `vendor/pdfjs/` (yeni), `index.html`, `styles.css`, `sw.js`; `js/app.js`'te yalnızca 3 satır (içe aktarma, başlatma, grubun yerleşimi).
+- **PDF Birleştir**, **PDF Böl**, **PDF → JPG**, **JPG → PDF**, **PDF Düzenle**, **PDF Metin Tanıma (OCR)** ve **PDF → Word**.
+- PDF işlemleri tarayıcıda çalışır, dosyalar cihazdan çıkmaz. OCR, Tesseract.js ve Türkçe dil verisini ilk kullanımda yerel vendor dosyalarından alır; aynı-origin kaynaklar Service Worker tarafından istendiğinde önbelleğe alınır. PDF → Word, metin katmanını aktarır ve metinsiz/taranmış sayfalarda isteğe bağlı Türkçe OCR uygular. Karmaşık sayfa düzeni ve tablolar birebir korunmayabilir.
+- Yeni/değişen dosyalar: `js/pdf-tools.js`, `js/pdf-advanced.js`, `vendor/pdf-lib/`, `vendor/pdfjs/`, `vendor/tesseract/`, `vendor/tesseract-core/`, `vendor/tessdata/`, `index.html`, `styles.css`, `sw.js` ve `js/app.js`.
 
 ## v2.6.1 — Açılış animasyonu geri geldi
 - Logo animasyonlu açılış (netleşme, kare kare yaylanma, ışık süpürmesi, üst menü logosuna kenetlenme) lavanta temaya uyarlanarak geri eklendi.
@@ -143,4 +143,4 @@ Hepsi tarayıcıda çalıştığı için bellek ana kısıttır. Bu sürüm, bel
 - **Nasıl Kullanılır Rehberi & Kurumsal Alt Bilgi:** 3 adımlı kullanım rehberi, sürüm bilgisi, Gizlilik Politikası, KVKK Aydınlatma Metni, Kullanım Koşulları ve Açık Kaynak Lisansları pencereleri eklendi.
 
 ## Kurulum / Dağıtım
-Bu ZIP paketindeki dosyaları (`index.html`, `styles.css`, `manifest.webmanifest`, `sw.js`, `README.md`) mevcut `donusturucu/` klasörünüzdeki dosyaların üzerine yazmanız yeterlidir. `js/` ve `vendor/` klasörlerindeki yeni dosyaları (`js/pdf-tools.js`, `vendor/pdf-lib/`, `vendor/pdfjs/`) ve değişen `js/app.js`'i de kopyalayın; `icons/` klasörünüz olduğu gibi korunur.
+Bu ZIP paketindeki dosyaları (`index.html`, `styles.css`, `manifest.webmanifest`, `sw.js`, `README.md`) mevcut `donusturucu/` klasörünüzdeki dosyaların üzerine yazmanız yeterlidir. `js/` ve `vendor/` klasörlerini de yeni içerikleriyle kopyalayın; PDF OCR için `vendor/tesseract/`, `vendor/tesseract-core/` ve `vendor/tessdata/` klasörleri gereklidir. `icons/` klasörü olduğu gibi korunur.

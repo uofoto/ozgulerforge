@@ -488,9 +488,54 @@
           <button type="button" class="pdf-card" data-pdf-tool="tojpg" aria-pressed="false" aria-controls="pdfWork"><strong>PDF → JPG</strong><span>Sayfaları görsele çevir</span></button>
           <button type="button" class="pdf-card" data-pdf-tool="fromjpg" aria-pressed="false" aria-controls="pdfWork"><strong>JPG → PDF</strong><span>Fotoğraflardan PDF üret</span></button>
           <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button>
         </div>
 
         <div class="pdf-work" id="pdfWork" hidden>
+
+          <!-- PDF OCR -->
+          <section class="pdf-tool" data-tool="ocr" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Metni tanınacak PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">Taranmış PDF sayfaları Türkçe OCR ile okunur · dosya cihazınızda kalır</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <p class="note">İlk OCR kullanımında tanıma motoru ve Türkçe dil modeli (yaklaşık 15–16 MB) yüklenir; dosyanız sunucuya gönderilmez. Sayfa sayısı ve cihaz performansına göre işlem birkaç dakika sürebilir.</p>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions">
+              <button type="button" class="btn primary small" data-act="run" disabled>Metni tanı (OCR)</button>
+              <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
+            </div>
+            <div class="pdf-result" hidden>
+              <div class="pdf-result-head"><strong>Tanıma sonucu</strong><span class="meta">Metni düzenleyebilir veya TXT indirebilirsiniz.</span></div>
+              <textarea class="pt-input pdf-text-output" rows="12" aria-label="OCR ile tanınan metin" placeholder="Tanınan metin burada görünür."></textarea>
+              <div class="pt-actions"><button type="button" class="btn small" data-act="download">TXT indir</button></div>
+            </div>
+          </section>
+
+          <!-- PDF → WORD -->
+          <section class="pdf-tool" data-tool="word" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Word’e dönüştürülecek PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">PDF metin katmanı okunur; taranmış sayfalar OCR ile tanınabilir</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
+            <p class="note">Çıktı, Microsoft Word ve uyumlu kelime işlemcilerde açılabilen .docx dosyasıdır. Metin ve sayfa sırası aktarılır; karmaşık tablolar, sütunlar ve özgün tasarım tam korunmayabilir. İşlem tarayıcıda yapılır.</p>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions">
+              <button type="button" class="btn primary small" data-act="run" disabled>Word belgesi oluştur</button>
+              <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
+            </div>
+            <div class="pdf-result" hidden>
+              <div class="pdf-result-head"><strong>Word belgesi hazır</strong></div>
+              <p class="meta pdf-word-result-note"></p>
+              <div class="pt-actions"><button type="button" class="btn primary small" data-act="download">DOCX indir</button></div>
+            </div>
+          </section>
 
           <!-- PDF BİRLEŞTİR -->
           <section class="pdf-tool" data-tool="merge" hidden>
@@ -953,6 +998,7 @@
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>
           <li><strong>pdf-lib (v1.17):</strong> MIT Lisansı · PDF birleştirme, bölme ve oluşturma.</li>
           <li><strong>PDF.js (Mozilla):</strong> Apache 2.0 Lisansı · PDF sayfalarını görsele çevirme.</li>
+          <li><strong>Tesseract.js / Tesseract.js-core (v5.1.1):</strong> Apache 2.0 Lisansı · Türkçe OCR motoru ve dil modeli.</li>
           <li><strong>Kontak Studio Arayüz ve Doğrulama Katmanı:</strong> Ozguler Forge.</li>
         </ul>
       `

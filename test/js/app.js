@@ -973,7 +973,7 @@ setInterval(tickMemory, 3000);
 const STUDIOS = {
   photo: { name: 'Fotoğraf Stüdyosu', sub: 'Dönüştür, boyutlandır ve sıkıştır, düzenle, yüz ve plakayı gizle, metadata’yı temizle' },
   video: { name: 'Video Stüdyosu', sub: 'Dönüştür, kırp, sıkıştır, çözünürlük değiştir ve daha fazlası' },
-  pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, düzenle, PDF ile JPG arasında dönüştür' },
+  pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, OCR ile metin tanı, Word’e aktar ve daha fazlası' },
   audio: { name: 'Ses Stüdyosu', sub: 'Ses düzenleme, dönüştürme, araçlar ve bilgiler' },
   hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
 };

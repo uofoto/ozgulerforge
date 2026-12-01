@@ -2,6 +2,7 @@
 // Her şey tarayıcıda çalışır. pdf-lib (birleştir/böl/oluştur) ve pdf.js (sayfa → görsel)
 // yalnızca ilgili araç ilk kullanıldığında yüklenir; açılış hızı etkilenmez.
 import { makeZip } from './zip.js';
+import { initPdfAdvancedTools } from './pdf-advanced.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,7 +57,7 @@ function loadPdfJs() {
   }
   return pdfJsPromise;
 }
-async function openWithPdfJs(buffer) {
+export async function openWithPdfJs(buffer) {
   const pdfjs = await loadPdfJs();
   return pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -790,6 +791,7 @@ export function initPdfTools() {
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (section) init(section);
   }
+  initPdfAdvancedTools(openWithPdfJs);
 
   const cards = $$('.pdf-card', group);
   const show = id => {
