@@ -51,7 +51,7 @@ const state = {
   memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
-  paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
+  studio: null, tab: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -174,6 +174,7 @@ function queueThumb(it) {
 
 function addFiles(files) {
   if (!files || !files.length) return;
+  routeForFiles(files);
   for (const f of files) {
     state.items.push({
       id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: null,
@@ -285,7 +286,7 @@ function applyPreset(key) {
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const hasVid = kinds.has('video') || kinds.has('animated');
   let chosen = pr.target;
-  if (hasVid && pr.fallbackVideo && byId[chosen]?.group === 'image') chosen = pr.fallbackVideo;
+  if ((hasVid || state.studio === 'video') && pr.fallbackVideo && byId[chosen]?.group === 'image') chosen = pr.fallbackVideo;
   if (byId[chosen] && !byId[chosen].unstable && !(state.ready && missingEncoders(byId[chosen], state.engine.caps).length)) {
     state.targetId = chosen;
   }
@@ -293,21 +294,23 @@ function applyPreset(key) {
   renderTargets(); renderItems(); updateAction();
 }
 
-// PDF grubu #targets içine taşındığı için liste temizlenince sayfadan sökülür; referansı saklanır.
-let pdfGroupNode = null;
+// Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
+const STUDIO_GROUPS = { photo: ['image', 'anim'], video: ['video', 'anim', 'frames'] };
+const groupsOf = () => STUDIO_GROUPS[state.studio] || Object.keys(GROUPS);
+const PRESETS_OF = { photo: ['archive', 'web-lossless', 'anim'], video: ['archive', 'web-lossless', 'frames', 'anim'] };
 
 function renderTargets() {
-  pdfGroupNode ||= $('#pdfGroup'); // replaceChildren()'dan önce alınmalı
   const box = $('#targets'); box.replaceChildren();
+  const groups = groupsOf();
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const isUsable = t => !(state.ready && missingEncoders(t, state.engine.caps).length)
     && (kinds.size === 0 || [...kinds].some(k => targetAllowed(k, t))) && !t.unstable;
   const cur = byId[state.targetId];
-  if (!cur || !isUsable(cur)) {
-    const first = TARGETS.find(isUsable);
+  if (!cur || !isUsable(cur) || !groups.includes(cur.group)) {
+    const first = TARGETS.find(t => groups.includes(t.group) && isUsable(t)) || TARGETS.find(isUsable);
     if (first) state.targetId = first.id;
   }
-  for (const g of Object.keys(GROUPS)) {
+  for (const g of groups) {
     const row = el('div', { class: 'tgroup', role: 'radiogroup', 'aria-label': GROUPS[g] });
     row.append(el('h3', {}, GROUPS[g]));
     const cards = el('div', { class: 'pdf-cards' }); // PDF grubuyla aynı kart düzeni
@@ -326,8 +329,9 @@ function renderTargets() {
     }
     row.append(cards); box.append(row);
   }
-  if (pdfGroupNode) box.append(pdfGroupNode); // PDF grubu: Resim/Video gibi grupların altında
-  renderDonut();
+  // Hızlı profiller yalnızca bulunulan stüdyoya uyanları gösterir.
+  const allowedPresets = PRESETS_OF[state.studio];
+  document.querySelectorAll('.preset').forEach(b => { b.hidden = !!allowedPresets && !allowedPresets.includes(b.dataset.preset); });
   updatePanelSummary();
 }
 
@@ -428,8 +432,6 @@ async function convertAll(opts = {}) {
     renderRunReport(run, reportCtx);
     document.getElementById('runReport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     if (finished) {
-      state.justDone = true; updateDonutCenter();
-      setTimeout(() => { state.justDone = false; updateDonutCenter(); }, 3000);
     }
   }
 }
@@ -737,7 +739,6 @@ function paintProgress(it) {
   if (n) n.style.width = (it.progress * 100).toFixed(1) + '%';
   const s = document.querySelector(`[data-id="${it.id}"] .status`);
   if (s && it.status === 'running') s.textContent = `${it.phase} · %${itemPct(it)}`;
-  updateDonutCenter();
   const go = $('#go');
   if (go && state.running) go.textContent = `Dönüştürülüyor… %${overallPct()}`;
 }
@@ -933,74 +934,92 @@ async function tickMemory() {
 setInterval(tickMemory, 3000);
 
 
-// ---- Hedef biçim halkası: biçime dokun, dosyayı bırak, ortadan dönüştür ----
-function setTarget(id) {
-  state.targetId = id; state.activePreset = null;
-  document.querySelectorAll('.preset').forEach(x => x.classList.remove('active'));
-  renderTargets(); renderItems(); updateAction();
-}
-function renderDonut() {
-  const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
-  document.querySelectorAll('.donut .seg').forEach(g => {
-    const t = byId[g.dataset.target];
-    const missing = t && state.ready ? missingEncoders(t, state.engine.caps).length > 0 : false;
-    const allowed = !t || kinds.size === 0 || [...kinds].some(k => targetAllowed(k, t));
-    const dis = !t || missing || !allowed || !!t.unstable;
-    g.classList.toggle('dis', dis);
-    g.classList.toggle('on', state.targetId === g.dataset.target);
-    g.setAttribute('aria-checked', String(state.targetId === g.dataset.target));
-    g.setAttribute('aria-disabled', String(dis));
-    if (t) g.setAttribute('aria-label', t.label + (t.lossless ? '' : ' (kayıplı)'));
-  });
-  const t = byId[state.targetId];
-  const hint = $('#donutHint');
-  if (hint) hint.textContent = t ? `${t.label}${t.lossless ? ' · kayıpsız' : ' · kayıplı'} — ${t.hint}` : '';
-  updateDonutCenter();
-}
-function updateDonutCenter() {
-  const go = $('#donutGo'), sub = $('#donutSub'), title = $('#donutTitle'), svg = document.querySelector('.donut'), prog = $('#donutProg');
-  if (!go || !sub || !title) return;
-  const t = byId[state.targetId];
-  const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info).length;
-  const off = !state.ready || state.running || ready === 0;
-  go.classList.toggle('dis', off);
-  go.classList.toggle('ready', !off);
-  go.setAttribute('aria-disabled', String(off));
-  svg?.classList.toggle('is-running', !!state.running);
-  if (state.running) {
-    const pct = overallPct();
-    title.textContent = `%${pct}`; title.classList.add('pct'); title.setAttribute('y', '158');
-    sub.textContent = state.paused ? (state.pauseReached ? 'duraklatıldı' : 'duraklatılıyor…')
-      : state.runTotal > 1 ? `${Math.min(state.runDone + 1, state.runTotal)} / ${state.runTotal} dosya` : 'dönüştürülüyor…';
-    sub.setAttribute('y', '180');
-    if (prog) prog.style.strokeDashoffset = String(389.6 * (1 - pct / 100));
+// ---- Stüdyo çarkı: stüdyoya dokun, içeri gir, araçlarını kullan ----
+const STUDIOS = {
+  photo: { name: 'Fotoğraf Stüdyosu', sub: 'Dönüştür, boyutlandır ve sıkıştır, düzenle, yüz ve plakayı gizle, metadata’yı temizle' },
+  video: { name: 'Video Stüdyosu', sub: 'Videoları kayıpsız dönüştür, kare ayıkla, hareketli resim üret' },
+  pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, düzenle, PDF ile JPG arasında dönüştür' },
+  audio: { name: 'Ses Stüdyosu', sub: 'Ses araçları henüz hazır değil' },
+  hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
+};
+const VIDEO_EXT = /\.(mkv|avi|mov|ts|mts|m2ts|flv|wmv|mp4|m4v|webm|mpg|mpeg)$/i;
+const studioOfFile = f => (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) ? 'video' : 'photo';
+// Dosya kuyruğu (liste, düğmeler, rapor, bırakma alanı, hedef paneli) tek parça; etkin stüdyonun yuvasına taşınır.
+const coreNode = () => $('#convCore');
+const isCoreStudio = id => id === 'photo' || id === 'video' || id === 'hub';
+
+function showStudio(id, { push = true, focus = true } = {}) {
+  const home = $('#home'), shell = $('#studios');
+  if (!id || !STUDIOS[id]) {
+    state.studio = null;
+    document.body.dataset.view = 'home';
+    if (shell) shell.hidden = true; if (home) home.hidden = false;
+    if (push && location.hash) history.pushState(null, '', location.pathname + location.search);
+    renderTargets();
     return;
   }
-  title.classList.remove('pct'); title.setAttribute('y', '152'); sub.setAttribute('y', '174');
-  if (prog) prog.style.strokeDashoffset = '389.6';
-  if (state.justDone) { title.textContent = 'Bitti ✓'; sub.textContent = 'sonuçlar aşağıda'; return; }
-  title.textContent = 'Dönüştür';
-  sub.textContent = state.engineError ? 'motor yüklenemedi' : !state.ready ? (state.engineLoading ? 'motor yükleniyor…' : 'önce dosya ekle') : ready === 0 ? 'önce dosya ekle' : `${t ? t.label : ''} · ${ready} dosya`;
+  state.studio = id;
+  document.body.dataset.view = id;
+  if (home) home.hidden = true; if (shell) shell.hidden = false;
+  document.querySelectorAll('.studio').forEach(x => { x.hidden = x.dataset.studio !== id; });
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-current', c.dataset.go === id ? 'page' : 'false'));
+  $('#studioName').textContent = STUDIOS[id].name;
+  $('#studioSub').textContent = STUDIOS[id].sub;
+  document.title = `${STUDIOS[id].name} · Kontak Studio`;
+  if (isCoreStudio(id)) {
+    const slot = document.querySelector(`.slot[data-slot="${id}"]`), core = coreNode();
+    if (slot && core && core.parentElement !== slot) slot.append(core);
+    if (id === 'photo') showTab(state.tab, false);
+  }
+  if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+  renderTargets(); renderItems(); updateAction();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (focus) $('#studioName')?.focus({ preventScroll: true });
 }
-const donutSegs = document.querySelectorAll('.donut .seg');
-donutSegs.forEach(g => {
-  const pick = () => { if (!g.classList.contains('dis')) setTarget(g.dataset.target); };
-  g.addEventListener('click', pick);
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-  // Dosyayı doğrudan biçimin üstüne bırakınca o biçime çevrilir.
-  g.addEventListener('dragover', e => { e.preventDefault(); if (!g.classList.contains('dis')) g.classList.add('over'); });
-  g.addEventListener('dragleave', () => g.classList.remove('over'));
-  g.addEventListener('drop', () => {
-    g.classList.remove('over');
-    if (g.classList.contains('dis')) return;
-    state.targetId = g.dataset.target; state.activePreset = null; state.autoRun = true;
-    document.querySelectorAll('.preset').forEach(x => x.classList.remove('active'));
-    // dosyaları pencere düzeyindeki bırakma işleyicisi ekler; sonra renderTargets/updateAction çalışır.
-    setTimeout(() => { renderTargets(); renderItems(); updateAction(); }, 0);
+
+function showTab(k, focus = true) {
+  state.tab = k;
+  document.querySelectorAll('#studio-photo .tab').forEach(t => {
+    const on = t.dataset.tab === k;
+    t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
   });
-});
-$('#donutGo')?.addEventListener('click', () => { if (!$('#go').disabled) convertAll(); });
-$('#donutGo')?.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !$('#go').disabled) { e.preventDefault(); convertAll(); } });
+  document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+}
+
+function initStudios() {
+  document.querySelectorAll('.donut .seg').forEach(g => {
+    const open = () => showStudio(g.dataset.studio);
+    g.addEventListener('click', open);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    // Dosya çarkın üstüne bırakılırsa uygun stüdyo açılır (dosyaları pencere düzeyindeki işleyici ekler).
+    g.addEventListener('dragover', e => { e.preventDefault(); g.classList.add('over'); });
+    g.addEventListener('dragleave', () => g.classList.remove('over'));
+    g.addEventListener('drop', () => g.classList.remove('over'));
+  });
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]'); if (go) showStudio(go.dataset.go);
+  });
+  $('#studioBack')?.addEventListener('click', () => showStudio(null));
+  $('#hubHistory')?.addEventListener('click', () => $('#historyTop')?.click());
+  // Araç sekmeleri (klavye: ok tuşları, Home, End)
+  const tabs = [...document.querySelectorAll('#studio-photo .tab')];
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => showTab(t.dataset.tab));
+    t.addEventListener('keydown', e => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n == null) return;
+      e.preventDefault(); showTab(tabs[(n + tabs.length) % tabs.length].dataset.tab);
+    });
+  });
+  // Araç panelleri sekme içeriği olduğu için başlığı kapanmaz.
+  document.querySelectorAll('details.tool > summary').forEach(sm => sm.addEventListener('click', e => e.preventDefault()));
+  // Tarayıcı geri/ileri ve doğrudan bağlantı (#photo, #video, #pdf, #audio, #hub)
+  const fromHash = () => showStudio(location.hash.slice(1), { push: false, focus: false });
+  window.addEventListener('popstate', fromHash);
+  window.addEventListener('hashchange', fromHash);
+  return fromHash;
+}
 
 function updateAction() {
   const t = byId[state.targetId];
@@ -1039,7 +1058,6 @@ function updateAction() {
   $('#zipAll').hidden = done.length === 0;
   $('#zipAll').textContent = done.length > 1 ? `Hepsini ZIP indir (${done.length})` : 'ZIP olarak indir';
   $('#clear').hidden = state.items.length === 0 || state.running;
-  updateDonutCenter();
   // Halkadaki bir biçimin üstüne bırakılan dosyalar çözümlenince kendiliğinden dönüştürülür.
   if (state.autoRun && state.ready && !state.running && state.items.length && !state.items.some(i => i.status === 'probing' || i.status === 'queued')) {
     state.autoRun = false;
@@ -1071,6 +1089,14 @@ async function downloadAll() {
   } catch (e) {
     alert('ZIP oluşturulamadı: ' + (e.message || e) + ' Dosyaları tek tek indirin.');
   }
+}
+
+// Dosya türü açık stüdyoya uymuyorsa (ya da çarktayken dosya geldiyse) ilgili stüdyoya geçilir.
+function routeForFiles(files) {
+  const kinds = new Set([...files].map(studioOfFile));
+  if (kinds.size !== 1) { if (!state.studio) showStudio('photo'); return; }
+  const target = [...kinds][0];
+  if (state.studio !== target && state.studio !== 'hub') showStudio(target, { focus: false });
 }
 
 const drop = $('#drop'), input = $('#file');
@@ -1146,4 +1172,5 @@ initPdfTools();
 initPhotoEdit();
 initQueueTools();
 $('#warmEngine')?.addEventListener('click', () => ensureEngine());
-renderTargets(); renderItems(); updateAction(); pwa(); initOfflineHint();
+const applyStudioHash = initStudios();
+renderTargets(); renderItems(); updateAction(); applyStudioHash(); pwa(); initOfflineHint();
