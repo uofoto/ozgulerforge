@@ -27,23 +27,27 @@ const fmtDur = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed
 const KIND_TR = { image: 'Resim', video: 'Video', animated: 'Hareketli resim', audio: 'Ses', unknown: 'Bilinmiyor' };
 const isHeicFile = f => /\.(heic|heif)$/i.test(f?.name || '') || /^image\/(heic|heif)/i.test(f?.type || '');
 const isVideoFile = f => /^video\//i.test(f?.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts)$/i.test(f?.name || '');
-const videoPreviewDialog = $('#videoPreviewModal');
+const videoPreviewPanel = $('#videoPreviewPanel');
+let videoPreviewUrl = null;
 const closeVideoPreview = () => {
   const player = $('#queueVideoPreview');
   player.pause(); player.removeAttribute('src'); player.load();
-  if (videoPreviewDialog?.dataset.url) URL.revokeObjectURL(videoPreviewDialog.dataset.url);
-  if (videoPreviewDialog) delete videoPreviewDialog.dataset.url;
+  if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+  videoPreviewUrl = null;
+  if (videoPreviewPanel) { videoPreviewPanel.hidden = true; delete videoPreviewPanel.dataset.itemId; }
 };
-$('#closeVideoPreview')?.addEventListener('click', () => videoPreviewDialog?.close());
-videoPreviewDialog?.addEventListener('close', closeVideoPreview);
-videoPreviewDialog?.addEventListener('click', e => { if (e.target === videoPreviewDialog) videoPreviewDialog.close(); });
+$('#closeVideoPreview')?.addEventListener('click', closeVideoPreview);
+$('#clear')?.addEventListener('click', closeVideoPreview);
 function openVideoPreview(item) {
-  if (!videoPreviewDialog || !isVideoFile(item.file)) return;
-  const url = URL.createObjectURL(item.file);
-  videoPreviewDialog.dataset.url = url;
+  if (!videoPreviewPanel || !isVideoFile(item.file)) return;
+  closeVideoPreview();
+  videoPreviewUrl = URL.createObjectURL(item.file);
+  videoPreviewPanel.dataset.itemId = String(item.id);
   $('#videoPreviewTitle').textContent = `Önizleme · ${item.origName || item.file.name}`;
-  $('#queueVideoPreview').src = url;
-  videoPreviewDialog.showModal();
+  const player = $('#queueVideoPreview');
+  player.src = videoPreviewUrl; player.load();
+  videoPreviewPanel.hidden = false;
+  videoPreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 const PRESETS = {
@@ -852,6 +856,7 @@ function renderItems() {
           disabled: it.status === 'running',
           onclick: () => {
             if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
+            if (videoPreviewPanel?.dataset.itemId === String(it.id)) closeVideoPreview();
             releaseItemResources(it);
             state.items = state.items.filter(i => i !== it);
             renderItems(); renderTargets(); updateAction();

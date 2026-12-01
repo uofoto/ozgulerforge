@@ -106,6 +106,10 @@
 
   <p id="empty" class="empty">Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.</p>
   <ul id="list" class="list"></ul>
+  <section id="videoPreviewPanel" class="queue-video-preview-panel" aria-label="Video önizlemesi" hidden>
+    <header><h3 id="videoPreviewTitle">Video önizleme</h3><button type="button" id="closeVideoPreview" class="btn ghost small">Önizlemeyi kapat</button></header>
+    <video id="queueVideoPreview" controls playsinline preload="metadata"></video>
+  </section>
 
   <section class="actions">
     <button id="go" class="btn primary big" disabled>Dönüştür</button>
@@ -840,13 +844,6 @@
     <footer class="modal-foot">
       <button type="button" id="closeModalBtn" class="btn primary small">Kapat</button>
     </footer>
-  </div>
-</dialog>
-
-<dialog id="videoPreviewModal" class="modal video-preview-modal" aria-labelledby="videoPreviewTitle">
-  <div class="modal-box">
-    <header class="modal-head"><h2 id="videoPreviewTitle">Video önizleme</h2><button type="button" id="closeVideoPreview" class="x" aria-label="Video önizlemesini kapat">×</button></header>
-    <div class="modal-body"><video id="queueVideoPreview" controls playsinline preload="metadata"></video></div>
   </div>
 </dialog>
 
