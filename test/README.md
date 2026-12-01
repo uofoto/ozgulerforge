@@ -2,10 +2,20 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.12.0`
+Sürüm: `v2.13.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.13.0 — Stüdyo çarkı
+- **Yeni ana ekran:** Format seçen halka, beş stüdyodan oluşan çarka dönüştü: Fotoğraf, Video, PDF, Ses, İşlem Merkezi. Çarkın içindeki biçim etiketleri, ortadaki “Dönüştür” düğmesi ve alt açıklama kaldırıldı. Bir dilime dokununca (ya da klavyede Enter) o stüdyoya girilir; dosya çarkın üstüne bırakılırsa türüne uygun stüdyo kendiliğinden açılır.
+- **Fotoğraf Stüdyosu:** Fotoğrafla ilgili tüm araçlar tek yerde, sekmeler halinde: Dönüştür · Boyutlandır ve sıkıştır · Düzenle · Yüz ve plaka gizleme · Metadata. Ayrı bir fotoğraf özelliği kalmadı.
+- **Video Stüdyosu:** Video dönüştürme, kare ayıklama ve hareketli resim hedefleri.
+- **PDF Stüdyosu:** Birleştir, Böl, PDF → JPG, JPG → PDF, PDF Düzenle.
+- **İşlem Merkezi:** Bütün dosyalar, işlem kuyruğu denetimleri (duraklat, iptal, yeniden dene, ZIP), çıktı klasörleme, işlem raporu ve geçmiş.
+- **Ses Stüdyosu:** Uygulamada henüz ses aracı olmadığı için şimdilik bilgilendirme sayfası gösterir.
+- Stüdyolar `#photo`, `#video`, `#pdf`, `#audio`, `#hub` bağlantılarıyla açılır; tarayıcı geri tuşu çarka döner. Hedef biçim listesi ve hızlı profiller bulunulan stüdyoya göre süzülür.
+- Dönüştürme motoru, biçim mantığı ve araç modülleri değişmedi. Değişen: `index.html`, `styles.css`, `js/app.js`, `sw.js`. Service Worker önbellek sürümü `2.13.0`.
 
 ## v2.12.0 — Bellek yönetimi
 Hepsi tarayıcıda çalıştığı için bellek ana kısıttır. Bu sürüm, bellek kullanımını **azaltır, önceden tahmin eder ve kritik seviyede uyarır**. Tahminler ve eşikler ölçüm değil kaba sezgisel hesaptır (aşağıdaki “Sınırlar”a bak).
