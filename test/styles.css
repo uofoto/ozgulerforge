@@ -961,3 +961,13 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
 .audio-info p { margin:0; overflow-wrap:anywhere; }
 .audio-studio > .note { margin:0; color:var(--mute); }
 @media(max-width:600px) { .audio-grid,.audio-info { grid-template-columns:1fr; } .audio-wide { grid-column:auto; } }
+.audio-preview { display:grid; gap:10px; padding:14px; border:1px solid var(--line); border-radius:var(--r); background:var(--card-2); min-width:0; }
+.audio-preview-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.audio-preview-head span { color:var(--mute); font-size:.86rem; }
+.audio-preview audio { width:100%; height:42px; }
+#audioWaveform { display:block; width:100%; height:110px; border-radius:9px; cursor:crosshair; touch-action:manipulation; }
+.audio-markers { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.audio-markers label { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; color:var(--mute); font-size:.85rem; font-weight:600; }
+.audio-markers input { width:100%; accent-color:var(--accent); }
+.audio-markers output { color:var(--ink); font:600 .8rem var(--mono); }
+@media(max-width:600px) { .audio-markers { grid-template-columns:1fr; } }
