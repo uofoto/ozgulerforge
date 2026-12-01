@@ -93,6 +93,9 @@ body {
 }
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand-titles { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-home { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.brand-home:hover strong { color: var(--accent-strong); }
+.brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .brand-titles strong { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
 .brand-titles small { font-size: 0.7rem; font-weight: 600; color: var(--mute); letter-spacing: 0.06em; text-transform: uppercase; }
 
