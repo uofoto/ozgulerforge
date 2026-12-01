@@ -724,8 +724,14 @@
         <label class="audio-field" data-show="metadata">Sanatçı <input id="audioArtist" type="text" maxlength="200"></label>
         <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
       </div>
-      <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">İşlemi uygula</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
-      <div id="audioInfo" class="audio-info" hidden></div><div id="audioDownloads" class="audio-downloads"></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a><button type="button" class="btn small" id="audioZip" hidden>Ses çıktılarını ZIP olarak indir</button>
+      <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">Önizleme oluştur</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
+      <div id="audioInfo" class="audio-info" hidden></div>
+      <section id="audioResultStage" class="audio-result-stage" aria-label="İşlenmiş ses önizlemesi" hidden>
+        <div class="audio-stage-title"><h3>Sonuç önizlemesi</h3><p>Çıktıyı dinleyip kontrol edin. Kaynak dosya henüz değiştirilmedi.</p></div>
+        <div id="audioResultPreviews" class="audio-result-previews"></div>
+        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="audioApply">Uygula ve indirme seçeneklerini aç</button><button type="button" class="btn ghost small" id="audioDiscard">Vazgeç, ayarlara dön</button></div>
+      </section>
+      <div id="audioDownloads" class="audio-downloads" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a><button type="button" class="btn small" id="audioZip" hidden>Ses çıktılarını ZIP olarak indir</button>
       <p class="note">Ses işlemleri cihazında yerel olarak yapılır. Birden fazla dosya seçerek toplu dönüştürme yapabilir, hazır çıktıları tek tek veya ZIP olarak indirebilirsin.</p>
     </div>
   </section>

@@ -992,3 +992,11 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
 .audio-action-state { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
 .audio-file-field { max-width:100%; }
 @media(max-width:560px) { .audio-category-card { min-height:115px; padding:12px; } .audio-category-card strong { font-size:.95rem; } .audio-tool-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.audio-result-stage { display:grid; gap:14px; padding:16px; border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line)); border-radius:var(--r); background:var(--accent-soft); }
+.audio-stage-title h3 { margin:0 0 3px; font-size:1.05rem; }
+.audio-stage-title p { margin:0; color:var(--mute); font-size:.9rem; }
+.audio-result-previews { display:grid; gap:10px; }
+.audio-result-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--card); min-width:0; }
+.audio-result-preview strong { overflow-wrap:anywhere; }
+.audio-result-preview audio { width:100%; min-height:40px; }
+.audio-stage-actions { display:flex; flex-wrap:wrap; gap:8px; }
