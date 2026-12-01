@@ -1000,3 +1000,24 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
 .audio-result-preview strong { overflow-wrap:anywhere; }
 .audio-result-preview audio { width:100%; min-height:40px; }
 .audio-stage-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.audio-record-panel { display:grid; gap:14px; padding:18px; border:1px solid var(--line); border-radius:var(--r); background:var(--card); }
+.audio-record-panel h3 { margin:0 0 4px; font-size:1.1rem; }
+.audio-record-panel p { margin:0; color:var(--mute); }
+.audio-record-controls { display:flex; flex-wrap:wrap; align-items:end; gap:18px; }
+.audio-record-controls .audio-field { width:min(100%,260px); }
+.audio-record-check { display:flex; align-items:center; gap:8px; min-height:42px; color:var(--ink); font-size:.9rem; }
+.audio-record-check input { accent-color:var(--accent); }
+.audio-record-panel audio { width:100%; }
+.audio-transcript { display:grid; gap:8px; }
+.audio-transcript textarea { width:100%; min-height:130px; resize:vertical; padding:12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--card-2); color:var(--ink); font:inherit; }
+.audio-studio.audio-recording-mode .audio-file-field,
+.audio-studio.audio-recording-mode .audio-preview,
+.audio-studio.audio-recording-mode .audio-grid,
+.audio-studio.audio-recording-mode .audio-actions,
+.audio-studio.audio-recording-mode #audioResultStage,
+.audio-studio.audio-recording-mode #audioDownloads,
+.audio-studio.audio-recording-mode #audioZip,
+.audio-studio.audio-recording-mode #audioInfo { display:none!important; }
+#audioClear { white-space:nowrap; }
+.audio-head-row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+@media(max-width:480px) { .audio-head-row { align-items:flex-start; } }

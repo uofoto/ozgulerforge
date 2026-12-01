@@ -672,7 +672,7 @@
   </section>
   <section class="studio" id="studio-audio" data-studio="audio" hidden>
     <div class="audio-studio">
-      <div class="audio-intro"><h2>Ses Stüdyosu</h2><p>Ses dosyalarınızı kolayca dönüştürün ve düzenleyin.</p></div>
+      <div class="audio-head-row"><div class="audio-intro"><h2>Ses Stüdyosu</h2><p>Ses dosyalarınızı kolayca dönüştürün ve düzenleyin.</p></div><button type="button" class="btn ghost" id="audioClear">Temizle</button></div>
       <div class="audio-category-cards" role="group" aria-label="Ses aracı kategorileri">
         <button type="button" class="pdf-card audio-category-card audio-cat-convert on" data-audio-category="convert" aria-pressed="true"><span class="audio-cat-icon" aria-hidden="true">♫</span><strong>Ses Dönüştürme</strong><span>Format değiştir, sıkıştır.</span></button>
         <button type="button" class="pdf-card audio-category-card audio-cat-edit" data-audio-category="edit" aria-pressed="false"><span class="audio-cat-icon" aria-hidden="true">✂</span><strong>Ses Düzenleme</strong><span>Kes, birleştir, hızlandır.</span></button>
@@ -697,14 +697,24 @@
           <button type="button" class="pdf-card" data-audio-action="silence" aria-pressed="false"><strong>Sessizlik kaldır</strong><span>Baş ve sondaki sessizliği kes</span></button>
           <button type="button" class="pdf-card" data-audio-action="fade" aria-pressed="false"><strong>Fade In / Fade Out</strong><span>Ses giriş ve çıkışını yumuşat</span></button>
           <button type="button" class="pdf-card" data-audio-action="channels" aria-pressed="false"><strong>Mono / Stereo</strong><span>Kanal yapısını değiştir</span></button>
+          <button type="button" class="pdf-card" data-audio-action="recording" aria-pressed="false"><strong>Ses kaydı ve metne çeviri</strong><span>Mikrofondan kaydet, destekleniyorsa cihaz içinde yazıya çevir</span></button>
         </div>
         <div class="audio-tool-cards" data-audio-tools="info" role="group" aria-label="Ses bilgileri araçları" hidden>
           <button type="button" class="pdf-card" data-audio-action="info" aria-pressed="false"><strong>Ses bilgilerini görüntüle</strong><span>Format, süre, bitrate, codec ve kanallar</span></button>
           <button type="button" class="pdf-card" data-audio-action="metadata" aria-pressed="false"><strong>Metadata düzenle</strong><span>Şarkı adı, sanatçı ve albüm</span></button>
         </div>
       </div>
-      <select id="audioAction" class="audio-action-state" aria-hidden="true" tabindex="-1"><option value="convert" selected>Ses dönüştürme</option><option value="batchConvert">Toplu format dönüştürme</option><option value="extract">Videodan ses çıkarma</option><option value="trim">Ses kesme</option><option value="exportSection">Bölümü dışa aktar</option><option value="merge">Ses birleştirme</option><option value="speed">Hız</option><option value="reverse">Ters çevir</option><option value="volume">Ses seviyesi</option><option value="silence">Sessizlik</option><option value="fade">Fade</option><option value="channels">Mono / Stereo</option><option value="info">Ses bilgileri</option><option value="metadata">Metadata</option></select>
+      <select id="audioAction" class="audio-action-state" aria-hidden="true" tabindex="-1"><option value="convert" selected>Ses dönüştürme</option><option value="batchConvert">Toplu format dönüştürme</option><option value="extract">Videodan ses çıkarma</option><option value="trim">Ses kesme</option><option value="exportSection">Bölümü dışa aktar</option><option value="merge">Ses birleştirme</option><option value="speed">Hız</option><option value="reverse">Ters çevir</option><option value="volume">Ses seviyesi</option><option value="silence">Sessizlik</option><option value="fade">Fade</option><option value="channels">Mono / Stereo</option><option value="recording">Ses kaydı ve konuşmayı metne çevirme</option><option value="info">Ses bilgileri</option><option value="metadata">Metadata</option></select>
       <label class="audio-field audio-file-field">Ses veya video dosyası seçin <input id="audioFiles" type="file" multiple accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.aac,.m4a,.mp4,.webm,.mov,.mkv"></label>
+      <section id="audioRecordPanel" class="audio-record-panel" hidden aria-label="Ses kaydı ve konuşmayı metne çevirme">
+        <div><h3>Ses kaydı ve otomatik konuşma metne çevirme</h3><p>Mikrofon kaydı cihazında oluşturulur. Metne çeviri yalnızca tarayıcı cihaz içi tanımayı destekliyorsa başlar; uzak tanımaya geçiş yapılmaz.</p></div>
+        <div class="audio-record-controls"><label class="audio-field">Konuşma dili <select id="recordLanguage"><option value="tr-TR">Türkçe</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="de-DE">Deutsch</option><option value="fr-FR">Français</option><option value="es-ES">Español</option></select></label><label class="audio-record-check"><input id="recordTranscribe" type="checkbox" checked> Kayıt sırasında metne çevir (yalnız cihaz içi)</label></div>
+        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="recordStart">Kaydı başlat</button><button type="button" class="btn small" id="recordStop" disabled>Kaydı durdur</button></div>
+        <p id="recordStatus" class="note" role="status">Mikrofon izni kayıt başlatıldığında istenir.</p>
+        <audio id="recordPlayback" controls hidden></audio>
+        <a id="recordDownload" class="btn small" hidden>Kaydı indir</a>
+        <div class="audio-transcript"><strong>Konuşma metni</strong><textarea id="recordTranscript" rows="7" readonly placeholder="Kayıt sırasında tanınan konuşma burada görünür. Desteklenmiyorsa bu alan boş kalır."></textarea><button type="button" class="btn small" id="transcriptDownload" disabled>Metni indir (.txt)</button></div>
+      </section>
       <div class="audio-preview audio-wide" id="audioPreview" hidden>
         <div class="audio-preview-head"><strong id="audioPreviewName">Ses önizlemesi</strong><span id="audioDuration">—</span></div>
         <audio id="audioPlayer" controls preload="metadata"></audio><canvas id="audioWaveform" height="110" aria-label="Ses dalga biçimi önizlemesi; tıklayarak dinleme konumunu değiştirin"></canvas>
@@ -977,5 +987,6 @@
 </script>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/audio-studio.js"></script>
+<script type="module" src="js/audio-recording.js"></script>
 </body>
 </html>
