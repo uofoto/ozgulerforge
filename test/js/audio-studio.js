@@ -8,6 +8,10 @@ const extOf = f => (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || 'dat').toLowerCase()
 const safe = s => (s || 'ses').replace(/[^\p{L}\p{N}._-]+/gu,'_').slice(0,80);
 function setStatus(t, error=false) { const n=$('audioStatus'); n.textContent=t; n.classList.toggle('audio-error',error); }
 function showAction() { const a=$('audioAction').value; document.querySelectorAll('#studio-audio [data-show]').forEach(x=>x.hidden=!x.dataset.show.split(' ').includes(a)); $('audioFiles').multiple=true; }
+const actionGroup={convert:'convert',batchConvert:'convert',extract:'convert',trim:'edit',exportSection:'edit',merge:'edit',speed:'edit',reverse:'edit',volume:'tools',silence:'tools',fade:'tools',channels:'tools',info:'info',metadata:'info'};
+function selectCategory(group) { document.querySelectorAll('[data-audio-category]').forEach(b=>{const on=b.dataset.audioCategory===group;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}); document.querySelectorAll('[data-audio-tools]').forEach(panel=>panel.hidden=panel.dataset.audioTools!==group); }
+document.querySelectorAll('[data-audio-category]').forEach(b=>b.addEventListener('click',()=>{selectCategory(b.dataset.audioCategory);document.querySelector(`[data-audio-tools="${b.dataset.audioCategory}"] [data-audio-action]`)?.click();}));
+document.querySelectorAll('[data-audio-action]').forEach(b=>b.addEventListener('click',()=>{const action=b.dataset.audioAction;$('audioAction').value=action;selectCategory(actionGroup[action]);document.querySelectorAll('[data-audio-action]').forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on));});showAction();}));
 $('audioAction').addEventListener('change',showAction); showAction();
 $('audioRun').addEventListener('click', run);
 $('audioZip').addEventListener('click', downloadZip);
