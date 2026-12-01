@@ -100,7 +100,7 @@
     </div>
   <section class="studio" id="studio-photo" data-studio="photo" hidden>
     <header class="studio-heading"><h2>Fotoğraf Stüdyosu</h2><p>Fotoğrafları dönüştürün, düzenleyin ve bilgilerini yönetin.</p></header>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" id="tab-convert" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" id="tab-resize" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" id="tab-edit" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" id="tab-redact" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" id="tab-advanced" data-tab="advanced" aria-pressed="false" aria-controls="pane-advanced"><strong>Gelişmiş araçlar</strong><span>Fotoğraf metadata bilgilerini incele ve temizle</span></button></div>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Fotoğraf araçları"><button type="button" class="pdf-card" id="tab-convert" data-tab="convert" aria-pressed="true" aria-controls="pane-convert"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Dönüştür</strong><span>Biçim değiştir, kayıpsız çıktı al</span></button><button type="button" class="pdf-card" id="tab-resize" data-tab="resize" aria-pressed="false" aria-controls="pane-resize"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>Boyutlandır ve sıkıştır</strong><span>Hedef dosya boyutuna göre küçült</span></button><button type="button" class="pdf-card" id="tab-edit" data-tab="edit" aria-pressed="false" aria-controls="pane-edit"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>Düzenle</strong><span>Kırp, döndür, toplu boyutlandır</span></button><button type="button" class="pdf-card" id="tab-redact" data-tab="redact" aria-pressed="false" aria-controls="pane-redact"><span class="studio-card-icon" aria-hidden="true">◉</span><strong>Yüz ve plaka gizleme</strong><span>Bulanıklaştır ya da sansürle</span></button><button type="button" class="pdf-card" id="tab-advanced" data-tab="advanced" aria-pressed="false" aria-controls="pane-advanced"><span class="studio-card-icon" aria-hidden="true">⚙</span><strong>Gelişmiş araçlar</strong><span>Fotoğraf metadata bilgilerini incele ve temizle</span></button></div>
     <div class="tabpane" role="tabpanel" id="pane-convert" aria-labelledby="tab-convert" data-pane="convert">
 <div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
@@ -420,10 +420,10 @@
   </details>
 </div>
     <div class="tabpane" role="tabpanel" id="pane-advanced" aria-labelledby="tab-advanced" data-pane="advanced" hidden>
-<details class="panel fold tool" id="metadataPanel" open>
+<details class="panel fold tool" id="metadataPanel">
     <summary class="fold-sum">
       <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-2.4v-.09a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.09a1.7 1.7 0 0 0 1.56-1.03 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 11.92 6V5h2.4v1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.15 12H21v2.4h-.85a1.7 1.7 0 0 0-.75.6z"/></svg></span>
-      <span class="fold-t"><strong>Fotoğraf Metadata Stüdyosu</strong><small>EXIF, çekim bilgileri ve konum verisini incele; metadata içermeyen kopya oluştur</small></span>
+      <span class="fold-t"><strong>Gelişmiş araçlar</strong><small>Fotoğraf metadata bilgilerini incele ve temizlenmiş kopya oluştur</small></span>
       <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
     </summary>
     <div class="fold-body">
@@ -445,7 +445,7 @@
   </section>
   <section class="studio" id="studio-video" data-studio="video" hidden>
     <header class="studio-heading"><h2>Video Stüdyosu</h2><p>Videoları dönüştürün, kare çıkarın ve düzenleyin.</p></header>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▶</span><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">✂</span><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
     <section id="videoToolsPanel" class="video-tools-panel" hidden aria-label="Video düzenleme araçları">
       <p class="note">Video eklediğinizde burada görünür. Araç veya ayar seçince kısa örnek otomatik güncellenir; tüm videoyu işleyip indirmek için alttaki düğmeye basın. Orijinal dosya korunur.</p>
       <label class="audio-field video-source-field" id="videoToolSourceLabel" hidden>Önizlenecek video <select id="videoToolSource"></select></label>
@@ -486,16 +486,15 @@
       <h3>PDF</h3>
       <div class="pdf-body">
         <div class="pdf-cards" role="group" aria-label="PDF araçları">
-          <button type="button" class="pdf-card" data-pdf-tool="merge" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Birleştir</strong><span>Birden fazla PDF’i tek dosya yap</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="split" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Böl</strong><span>Sayfa seç, ayır ya da sil</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="tojpg" aria-pressed="false" aria-controls="pdfWork"><strong>PDF → JPG</strong><span>Sayfaları görsele çevir</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="fromjpg" aria-pressed="false" aria-controls="pdfWork"><strong>JPG → PDF</strong><span>Fotoğraflardan PDF üret</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button>
-          <button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="merge" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⊕</span><strong>PDF Birleştir</strong><span>Birden fazla PDF’i tek dosya yap</span></button><button type="button" class="pdf-card" data-pdf-tool="split" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>PDF Böl</strong><span>Sayfa seç, ayır ya da sil</span></button><button type="button" class="pdf-card" data-pdf-tool="tojpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▧</span><strong>PDF → JPG</strong><span>Sayfaları görsele çevir</span></button><button type="button" class="pdf-card" data-pdf-tool="fromjpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▣</span><strong>JPG → PDF</strong><span>Fotoğraflardan PDF üret</span></button>
         </div>
+        <details class="studio-advanced-tools pdf-advanced-tools">
+          <summary>Gelişmiş araçlar</summary>
+          <p class="note">Daha seyrek kullanılan PDF araçları.</p>
+          <div class="pdf-cards" role="group" aria-label="Gelişmiş PDF araçları">
+          <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button><button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⌕</span><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button><button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▤</span><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⇩</span><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button><button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
+          </div>
+        </details>
 
         <div class="pdf-work" id="pdfWork" hidden>
 
@@ -813,12 +812,13 @@
           <button type="button" class="pdf-card" data-audio-action="volume" aria-pressed="false"><strong>Ses seviyesi</strong><span>Sesi yükselt veya azalt</span></button>
           <button type="button" class="pdf-card" data-audio-action="silence" aria-pressed="false"><strong>Sessizlik kaldır</strong><span>Baş ve sondaki sessizliği kes</span></button>
         </div>
-        <div class="audio-tool-cards" data-audio-tools="advanced" role="group" aria-label="Gelişmiş ses araçları" hidden>
+        <details class="studio-advanced-tools audio-advanced-tools" data-audio-tools="advanced" hidden><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan ses araçları.</p><div class="audio-tool-cards" role="group" aria-label="Gelişmiş ses araçları">
           <button type="button" class="pdf-card" data-audio-action="fade" aria-pressed="false"><strong>Fade In / Fade Out</strong><span>Ses giriş ve çıkışını yumuşat</span></button>
           <button type="button" class="pdf-card" data-audio-action="channels" aria-pressed="false"><strong>Mono / Stereo</strong><span>Kanal yapısını değiştir</span></button>
           <button type="button" class="pdf-card" data-audio-action="metadata" aria-pressed="false"><strong>Metadata düzenle</strong><span>Şarkı adı, sanatçı ve albüm</span></button>
           <button type="button" class="pdf-card" data-audio-action="recording" aria-pressed="false"><strong>Ses kaydı ve metne çeviri</strong><span>Mikrofondan kaydet, konuşmayı cihaz içinde yazıya çevir</span></button>
-        </div>
+          </div>
+        </details>
         <div class="audio-tool-cards" data-audio-tools="info" role="group" aria-label="Ses bilgileri araçları" hidden>
           <button type="button" class="pdf-card" data-audio-action="info" aria-pressed="false"><strong>Ses bilgilerini görüntüle</strong><span>Format, süre, bitrate, codec ve kanallar</span></button>
         </div>
