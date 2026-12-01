@@ -971,3 +971,5 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
 .audio-markers input { width:100%; accent-color:var(--accent); }
 .audio-markers output { color:var(--ink); font:600 .8rem var(--mono); }
 @media(max-width:600px) { .audio-markers { grid-template-columns:1fr; } }
+.audio-downloads { display:flex; flex-wrap:wrap; gap:8px; }
+.audio-downloads a { max-width:100%; overflow-wrap:anywhere; }

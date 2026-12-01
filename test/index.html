@@ -682,10 +682,12 @@
           <div class="audio-markers"><label>Başlangıç <input id="visualStart" type="range" min="0" max="100" value="0" step="0.1"><output id="visualStartLabel">0:00</output></label><label>Bitiş <input id="visualEnd" type="range" min="0" max="100" value="100" step="0.1"><output id="visualEndLabel">—</output></label></div>
           <p class="note">Dalga biçimine tıklayarak dinleme konumunu seçin. İşlem menüsünde “Ses kesme” seçiliyken başlangıç ve bitiş tutamaçları çıktıyı belirler.</p>
         </div>
-        <label class="audio-field">İşlem <select id="audioAction"><optgroup label="Ses Düzenleme"><option value="convert">Ses dönüştürme / sıkıştırma</option><option value="trim">Ses kesme</option><option value="merge">Ses birleştirme</option><option value="extract">Videodan ses çıkarma</option></optgroup><optgroup label="Ses Araçları"><option value="volume">Ses seviyesi</option><option value="silence">Baştaki/sondaki sessizliği kaldır</option><option value="speed">Hızlandırma / yavaşlatma</option><option value="channels">Mono / Stereo dönüştürme</option></optgroup><option value="info">Ses bilgileri</option><option value="metadata">Metadata düzenleme</option></select></label>
-        <label class="audio-field" data-show="convert">Çıktı formatı <select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC (M4A)</option></select></label>
+        <label class="audio-field">İşlem <select id="audioAction"><optgroup label="Ses Düzenleme"><option value="convert">Ses dönüştürme / sıkıştırma</option><option value="batchConvert">Toplu format dönüştürme</option><option value="trim">Ses kesme</option><option value="exportSection">Bölümü dışa aktar</option><option value="fade">Fade In / Fade Out</option><option value="reverse">Sesi ters çevir</option><option value="merge">Ses birleştirme</option><option value="extract">Videodan ses çıkarma</option></optgroup><optgroup label="Ses Araçları"><option value="volume">Ses seviyesi</option><option value="silence">Baştaki/sondaki sessizliği kaldır</option><option value="speed">Hızlandırma / yavaşlatma</option><option value="channels">Mono / Stereo dönüştürme</option></optgroup><option value="info">Ses bilgileri</option><option value="metadata">Metadata düzenleme</option></select></label>
+        <label class="audio-field" data-show="convert batchConvert">Çıktı formatı <select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC (M4A)</option></select></label>
         <label class="audio-field" data-show="trim">Başlangıç (saniye) <input id="audioStart" type="number" min="0" step="0.1" value="0"></label>
-        <label class="audio-field" data-show="trim">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
+        <label class="audio-field" data-show="trim exportSection">Bitiş (saniye) <input id="audioEnd" type="number" min="0" step="0.1" placeholder="Dosyanın sonu"></label>
+        <label class="audio-field" data-show="fade">Fade In süresi (saniye) <input id="audioFadeIn" type="number" min="0" step="0.1" value="1"></label>
+        <label class="audio-field" data-show="fade">Fade Out süresi (saniye) <input id="audioFadeOut" type="number" min="0" step="0.1" value="1"></label>
         <label class="audio-field" data-show="volume">Ses seviyesi (dB) <input id="audioGain" type="number" min="-30" max="30" step="1" value="0"></label>
         <label class="audio-field" data-show="speed">Hız (0.5–2×) <input id="audioSpeed" type="number" min="0.5" max="2" step="0.1" value="1"></label>
         <label class="audio-field" data-show="channels">Kanal yapısı <select id="audioChannels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
@@ -694,8 +696,8 @@
         <label class="audio-field" data-show="metadata">Albüm <input id="audioAlbum" type="text" maxlength="200"></label>
       </div>
       <div class="audio-actions"><button type="button" class="btn primary" id="audioRun">İşlemi uygula</button><span id="audioStatus" role="status" class="note">Dosya seçin. Büyük dosyalarda işlem biraz sürebilir.</span></div>
-      <div id="audioInfo" class="audio-info" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a>
-      <p class="note">Dönüştürme, kesme, birleştirme, sıkıştırma, ses seviyesi, sessizlik kaldırma, video ses çıkarma, hız, kanal ve metadata araçları FFmpeg ile tarayıcıda çalışır. Metadata desteği hedef formata göre değişebilir.</p>
+      <div id="audioInfo" class="audio-info" hidden></div><div id="audioDownloads" class="audio-downloads"></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a><button type="button" class="btn small" id="audioZip" hidden>Ses çıktılarını ZIP olarak indir</button>
+      <p class="note">Ses düzenleme ve dönüştürme tarayıcıda yerel FFmpeg motoruyla yapılır. Birden fazla dosya seçerek toplu dönüştürme yapabilir ve hazırlanmış çıktıları ZIP olarak indirebilirsiniz.</p>
     </div>
   </section>
   <section class="studio" id="studio-hub" data-studio="hub" hidden>
