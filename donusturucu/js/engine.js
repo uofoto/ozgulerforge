@@ -6,14 +6,22 @@ const WASM = new URL('../vendor/core/ffmpeg-core.wasm', import.meta.url).href;
 // Yerel wasm yoksa (32 MB, GitHub web yüklemesi 25 MB'ı geçemez) aynı sürümün CDN kopyası kullanılır.
 const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core.wasm';
 
+// Önce Cache Storage'a bakılır (çevrimdışıyken ağ denemesi yapılmaz). Yoksa yerel dosya, o da yoksa CDN.
 // Sunucu eksik dosya için 200 + HTML döndürebilir (SPA yedeği). Başlık sorgusuyla gerçek wasm olup olmadığına bakılır.
 export async function pickWasm() {
+  if ('caches' in self) {
+    for (const [url, source] of [[WASM, 'yerel'], [WASM_CDN, 'cdn']]) {
+      try { if (await caches.match(url, { ignoreVary: true })) return { url, source, cached: true }; } catch {}
+    }
+  }
   try {
     const r = await fetch(WASM, { method: 'HEAD', cache: 'no-cache' });
     if (r.ok && !/text\/html/i.test(r.headers.get('content-type') || '')) return { url: WASM, source: 'yerel' };
   } catch {}
   return { url: WASM_CDN, source: 'cdn' };
 }
+
+export const CORE_WASM_URLS = { local: WASM, cdn: WASM_CDN };
 
 export class Engine {
   constructor() {
@@ -22,7 +30,12 @@ export class Engine {
 
   async boot(wasmURL) {
     this.ff = new FFmpeg();
-    this.ff.on('log', e => { if (this.sink) this.sink.push(e); });
+    this.ff.on('log', e => {
+      if (!this.sink) return;
+      this.sink.push(e);
+      // Uzun videolarda ffmpeg binlerce uyarı satırı basabilir; yalnızca son satırlar tutulur (sinkMax verildiyse).
+      if (this.sinkMax && this.sink.length > this.sinkMax * 1.5) this.sink.splice(0, this.sink.length - this.sinkMax);
+    });
     this.ff.on('progress', p => { if (this.onProgress) this.onProgress(Math.max(0, Math.min(1, p.progress))); });
     await this.ff.load({ coreURL: CORE, wasmURL });
   }
@@ -65,12 +78,12 @@ export class Engine {
     return this._resetting;
   }
 
-  async run(args) {
-    const lines = []; this.sink = lines;
+  async run(args, opts = {}) {
+    const lines = []; this.sink = lines; this.sinkMax = opts.maxLog || 0;
     let code;
     try { code = await this.ff.exec(args); }
     catch (e) { const err = new Error(e?.message || String(e) || 'ffmpeg çöktü'); err.fault = true; throw err; }
-    finally { this.sink = null; }
+    finally { this.sink = null; this.sinkMax = 0; }
     return { code, log: lines.map(l => l.message).join('\n') };
   }
 
@@ -138,11 +151,12 @@ export class Engine {
     try { j = JSON.parse(out); } catch { throw new Error('Dosya çözümlenemedi (desteklenmeyen veya bozuk format).'); }
     const info = {
       format: (j.format?.format_name || '').split(',')[0],
-      formatLong: j.format?.format_long_name || '',
+      formatLong: j.format?.format_long_name || '', tags: j.format?.tags || {}, bitrate: parseInt(j.format?.bit_rate) || 0,
       duration: parseFloat(j.format?.duration) || 0,
       streams: (j.streams || []).map(s => ({
         index: s.index, type: s.codec_type, codec: s.codec_name, pixFmt: s.pix_fmt, width: s.width, height: s.height,
         fps: s.avg_frame_rate, sampleFmt: s.sample_fmt, channels: s.channels, rate: s.sample_rate,
+        bitrate: parseInt(s.bit_rate) || 0, tags: s.tags || {},
         bits: parseInt(s.bits_per_raw_sample || s.bits_per_sample) || 0, attached: s.disposition?.attached_pic === 1,
       })),
     };

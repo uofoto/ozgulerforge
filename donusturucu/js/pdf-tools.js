@@ -2,6 +2,8 @@
 // Her şey tarayıcıda çalışır. pdf-lib (birleştir/böl/oluştur) ve pdf.js (sayfa → görsel)
 // yalnızca ilgili araç ilk kullanıldığında yüklenir; açılış hızı etkilenmez.
 import { makeZip } from './zip.js';
+import { initPdfAdvancedTools } from './pdf-advanced.js';
+import { initPdfExtras } from './pdf-extras.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,7 +58,7 @@ function loadPdfJs() {
   }
   return pdfJsPromise;
 }
-async function openWithPdfJs(buffer) {
+export async function openWithPdfJs(buffer) {
   const pdfjs = await loadPdfJs();
   return pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -111,11 +113,64 @@ async function withBusy(btn, label, fn) {
 function bindDrop(section, accept, onFiles) {
   const drop = $('.pt-drop', section);
   const input = $('input[type=file]', section);
+  const preview = el('div', { class: 'pdf-upload-preview', hidden: true, 'aria-label': 'Yüklenen dosya önizlemesi' });
+  drop.after(preview);
+  let previewToken = 0;
+  const renderPreview = async files => {
+    const token = ++previewToken;
+    preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
+    preview.replaceChildren(); preview.hidden = !files.length;
+    if (!files.length) return;
+    preview.append(el('strong', { class: 'pdf-upload-preview-title' }, 'Yüklenen dosya önizlemesi'));
+    const shown = files.slice(0, 4);
+    for (const file of shown) {
+      if (token !== previewToken) return;
+      const card = el('article', { class: 'pdf-upload-preview-card' }, el('strong', { class: 'pdf-upload-preview-name' }, file.name));
+      preview.append(card);
+      if (isPdf(file)) {
+        try {
+          const doc = await openWithPdfJs(await file.arrayBuffer());
+          if (token !== previewToken) return;
+          const canvas = el('canvas', { class: 'pdf-upload-page' });
+          const label = el('span', { class: 'meta' }, `Sayfa 1 / ${doc.numPages}`);
+          const prev = el('button', { type: 'button', class: 'btn ghost small', disabled: true, 'aria-label': 'Önceki sayfa' }, '‹');
+          const next = el('button', { type: 'button', class: 'btn ghost small', disabled: doc.numPages < 2, 'aria-label': 'Sonraki sayfa' }, '›');
+          const controls = el('div', { class: 'pdf-upload-page-controls' }, prev, label, next);
+          card.append(canvas, controls);
+          let pageNo = 1, renderId = 0, renderTask = null;
+          const paint = async () => {
+            const id = ++renderId;
+            if (renderTask) { try { renderTask.cancel(); } catch {} }
+            const page = await doc.getPage(pageNo);
+            const viewport = page.getViewport({ scale: Math.min(1.15, 420 / page.getViewport({ scale: 1 }).width) });
+            canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+            renderTask = page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport });
+            await renderTask.promise;
+            if (id === renderId) { label.textContent = `Sayfa ${pageNo} / ${doc.numPages}`; prev.disabled = pageNo <= 1; next.disabled = pageNo >= doc.numPages; }
+          };
+          prev.addEventListener('click', () => { if (pageNo > 1) { pageNo--; paint().catch(() => {}); } });
+          next.addEventListener('click', () => { if (pageNo < doc.numPages) { pageNo++; paint().catch(() => {}); } });
+          await paint();
+        } catch (e) { card.append(el('span', { class: 'meta' }, friendlyPdfError(e))); }
+      } else if (isImg(file)) {
+        const url = URL.createObjectURL(file);
+        const img = el('img', { class: 'pdf-upload-image', src: url, alt: `${file.name} önizlemesi`, loading: 'lazy' });
+        card.append(img);
+      }
+    }
+    if (files.length > shown.length) preview.append(el('p', { class: 'meta' }, `Diğer ${files.length - shown.length} dosya seçildi.`));
+  };
+  $('[data-act=clear]', section)?.addEventListener('click', () => {
+    previewToken++;
+    preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
+    preview.replaceChildren(); preview.hidden = true;
+  });
   const handle = list => {
     const all = [...(list || [])];
     const ok = all.filter(accept);
     if (all.length > ok.length) setStatus(section, `${all.length - ok.length} dosya bu araca uygun olmadığı için atlandı.`, true);
     else setStatus(section, '');
+    renderPreview(ok);
     if (ok.length) onFiles(ok);
   };
   input.addEventListener('change', () => { handle(input.files); input.value = ''; });
@@ -634,6 +689,94 @@ function initFromJpg(section) {
   render();
 }
 
+/* ==========================================================================\n   5. PDF DÜZENLE (döndürme · sayfa numarası · filigran)\n   ========================================================================== */
+function initPdfEdit(section) {
+  let file = null, pageCount = 0;
+  const info = $('.pdf-fileinfo', section);
+  const opts = $('.pdf-opts', section);
+  const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
+  const result = makeResult($('.pdf-result', section));
+  const rotation = $('[data-opt=rotation]', section);
+  const numbers = $('[data-opt=pageNumbers]', section);
+  const numberPosition = $('[data-opt=numberPosition]', section);
+  const watermark = $('[data-opt=watermark]', section);
+  const opacity = $('[data-opt=opacity]', section);
+
+  const reset = () => {
+    file = null; pageCount = 0; info.hidden = true; info.textContent = '';
+    opts.hidden = true; runBtn.disabled = true; clearBtn.disabled = true;
+    rotation.value = '0'; numbers.checked = false; numberPosition.value = 'bottom';
+    watermark.value = ''; opacity.value = '0.22'; result.clear(); setStatus(section, '');
+  };
+  bindDrop(section, isPdf, async files => {
+    const selected = files[0];
+    if (files.length > 1) setStatus(section, 'Bu araç tek PDF ile çalışır; ilk dosya seçildi.');
+    file = selected; result.clear(); setStatus(section, 'PDF inceleniyor…');
+    try {
+      const { PDFDocument } = await loadPdfLib();
+      const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+      pageCount = doc.getPageCount();
+      info.hidden = false; info.textContent = `${file.name} · ${pageCount} sayfa · ${fmtSize(file.size)}`;
+      opts.hidden = false; runBtn.disabled = false; clearBtn.disabled = false;
+      setStatus(section, 'PDF hazır. İstediğiniz düzenlemeleri seçebilirsiniz.');
+    } catch (e) {
+      reset(); setStatus(section, 'PDF açılamadı: ' + friendlyPdfError(e), true);
+    }
+  });
+
+  clearBtn.addEventListener('click', reset);
+  runBtn.addEventListener('click', async () => {
+    if (!file || !pageCount) return;
+    const turn = Number(rotation.value) || 0;
+    const addNumbers = numbers.checked;
+    const mark = watermark.value.trim();
+    if (!turn && !addNumbers && !mark) {
+      setStatus(section, 'Önce en az bir düzenleme seçin veya filigran metni yazın.', true);
+      return;
+    }
+    result.clear(); setStatus(section, '');
+    try {
+      await withBusy(runBtn, 'PDF düzenleniyor…', async setLabel => {
+        const { PDFDocument, StandardFonts, rgb, degrees } = await loadPdfLib();
+        const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+        const pages = doc.getPages();
+        let font = null;
+        if (addNumbers || mark) font = await doc.embedFont(StandardFonts.Helvetica);
+        for (let i = 0; i < pages.length; i++) {
+          setLabel(`Düzenleniyor… ${i + 1}/${pages.length}`);
+          const page = pages[i];
+          if (turn) {
+            const current = page.getRotation().angle || 0;
+            page.setRotation(degrees(((current + turn) % 360 + 360) % 360));
+          }
+          const { width, height } = page.getSize();
+          if (addNumbers) {
+            const label = `${i + 1} / ${pages.length}`;
+            const size = Math.max(8, Math.min(11, width / 45));
+            const textWidth = font.widthOfTextAtSize(label, size);
+            const y = numberPosition.value === 'top' ? height - size - 18 : 18;
+            page.drawText(label, { x: Math.max(12, (width - textWidth) / 2), y, size, font, color: rgb(0.28, 0.28, 0.32) });
+          }
+          if (mark) {
+            const size = Math.max(24, Math.min(58, width / 8));
+            const textWidth = font.widthOfTextAtSize(mark, size);
+            page.drawText(mark, {
+              x: Math.max(12, (width - textWidth) / 2), y: height / 2,
+              size, font, color: rgb(0.42, 0.42, 0.46), opacity: Number(opacity.value) || 0.22,
+              rotate: degrees(-35),
+            });
+          }
+        }
+        doc.setProducer('Kontak Studio'); doc.setCreator('Kontak Studio');
+        const bytes = await doc.save();
+        const stem = stemOf(file.name);
+        result.show([{ name: `${stem}-duzenlendi.pdf`, blob: new Blob([bytes], { type: 'application/pdf' }) }], 'kontak-duzenlenmis-pdf.zip');
+        setStatus(section, `${pages.length} sayfa başarıyla düzenlendi. Orijinal dosyanız değiştirilmedi.`);
+      });
+    } catch (e) { setStatus(section, 'PDF düzenlenemedi: ' + friendlyPdfError(e), true); }
+  });
+}
+
 /* ==========================================================================
    Giriş: kart seçimi + araçların bağlanması
    ========================================================================== */
@@ -643,12 +786,14 @@ export function initPdfTools() {
   if (!group || !work) return;
 
   const tools = {
-    merge: initMerge, split: initSplit, tojpg: initToJpg, fromjpg: initFromJpg,
+    merge: initMerge, split: initSplit, tojpg: initToJpg, fromjpg: initFromJpg, edit: initPdfEdit,
   };
   for (const [id, init] of Object.entries(tools)) {
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (section) init(section);
   }
+  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
+  initPdfAdvancedTools(openWithPdfJs);
 
   const cards = $$('.pdf-card', group);
   const show = id => {

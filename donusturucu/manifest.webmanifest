@@ -2,7 +2,7 @@
   "id": "/donusturucu/",
   "name": "Kontak Studio — Kayıpsız Medya Dönüştürücü",
   "short_name": "Kontak",
-  "description": "Ozguler Forge tarafından geliştirilen Kontak Studio; resim ve videoları cihazınızdan çıkarmadan kayıpsız dönüştürür ve bit-bit doğrular.",
+  "description": "Ozguler Forge tarafından geliştirilen Kontak Studio; resim ve videoları cihazınızdan çıkarmadan dönüştürür ve dönüşüm sonuçlarını doğrular.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./",

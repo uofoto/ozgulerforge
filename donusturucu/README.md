@@ -2,15 +2,109 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.6.1`
+Sürüm: `v2.13.0`
 
-Tamamen tarayıcıda çalışır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`). Dosyalar cihazdan çıkmaz, ilk açılıştan sonra çevrimdışı çalışır.
-Her dönüşümden sonra kaynak ve çıktının her karesi yeniden çözülüp özetleri (MD5) karşılaştırılır; ses de aynı şekilde doğrulanır.
+Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
+Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.13.0 — Stüdyo çarkı
+- **Yeni ana ekran:** Format seçen halka, beş stüdyodan oluşan çarka dönüştü: Fotoğraf, Video, PDF, Ses, İşlem Merkezi. Çarkın içindeki biçim etiketleri, ortadaki “Dönüştür” düğmesi ve alt açıklama kaldırıldı. Bir dilime dokununca (ya da klavyede Enter) o stüdyoya girilir; dosya çarkın üstüne bırakılırsa türüne uygun stüdyo kendiliğinden açılır.
+- **Fotoğraf Stüdyosu:** Fotoğrafla ilgili tüm araçlar tek yerde, sekmeler halinde: Dönüştür · Boyutlandır ve sıkıştır · Düzenle · Yüz ve plaka gizleme · Metadata. Ayrı bir fotoğraf özelliği kalmadı.
+- **Video Stüdyosu:** Video dönüştürme, kare ayıklama ve hareketli resim hedefleri.
+- **PDF Stüdyosu:** Birleştir, Böl, PDF → JPG, JPG → PDF, PDF Düzenle.
+- **İşlem Merkezi:** Bütün dosyalar, işlem kuyruğu denetimleri (duraklat, iptal, yeniden dene, ZIP), çıktı klasörleme, işlem raporu ve geçmiş.
+- **Ses Stüdyosu:** Uygulamada henüz ses aracı olmadığı için şimdilik bilgilendirme sayfası gösterir.
+- Stüdyolar `#photo`, `#video`, `#pdf`, `#audio`, `#hub` bağlantılarıyla açılır; tarayıcı geri tuşu çarka döner. Hedef biçim listesi ve hızlı profiller bulunulan stüdyoya göre süzülür.
+- Dönüştürme motoru, biçim mantığı ve araç modülleri değişmedi. Değişen: `index.html`, `styles.css`, `js/app.js`, `sw.js`. Service Worker önbellek sürümü `2.13.0`.
+
+## v2.12.0 — Bellek yönetimi
+Hepsi tarayıcıda çalıştığı için bellek ana kısıttır. Bu sürüm, bellek kullanımını **azaltır, önceden tahmin eder ve kritik seviyede uyarır**. Tahminler ve eşikler ölçüm değil kaba sezgisel hesaptır (aşağıdaki “Sınırlar”a bak).
+
+- **İşlem öncesi tahmini bellek (`js/memory.js`):** Hazır her dosya kartında “Tahmini bellek ≈ …” görünür (piksel sayısı × piksel biçimi × hedef kodlayıcı çarpanı; videoda kare tamponları + çıktı boyutu). Yüksek ise renkli uyarı çıkar. Tahmin, o an seçili hedef biçime göredir.
+- **Büyük dosyalarda bellek kontrolü:** “Dönüştür”e basınca tahmini ihtiyaç cihaz bütçesini aşan dosyalar ya da bellekte tutulan çıktılarla birlikte bütçeyi dolduracak toplu işler için onay sorulur; iptal edersen işlem başlamaz. Bütçe `navigator.deviceMemory` varsa ondan (≈ %30), yoksa telefon için 1 GB / masaüstü için ffmpeg.wasm tavanından türetilir.
+- **İşlem sonrası geçici veri temizliği:**
+  - Ağır bir işten sonra (tahmini wasm belleği ≥ 256 MB) ya da her 20 dosyada bir ffmpeg çekirdeği yeniden başlatılır; wasm yığını kendiliğinden küçülmediği için tek yol budur. Bedeli: her yeniden başlatmada birkaç saniye.
+  - Kare dizisi çıktısında kareler okunur okunmaz Blob'a alınır ve (doğrulama kapalıysa) wasm belleğinden hemen silinir; tüm kareler aynı anda JS yığınında tutulmaz.
+  - ffmpeg günlüğü işlem başına son 400 satırla sınırlandı (uzun videolarda binlerce uyarı satırı birikmesin).
+- **Object URL / Blob serbest bırakma:**
+  - Çıktılar için kalıcı Object URL tutulmaz; indirme düğmesi geçici URL üretir (60 sn sonra bırakılır).
+  - Küçük önizlemeler artık tam boyutlu dosyadan değil, sırayla üretilen ~224 px'lik kopyadan çizilir (50 MP bir JPEG'i her kartta tam çözünürlükte çözdürmez). Tam çözünürlük yalnızca “Önce / Sonra” penceresi açıkken, geçici URL ile kullanılır; pencere kapanınca URL'ler bırakılır ve DOM temizlenir.
+  - Kuyruktan kaldırma (×) ve Temizle, önizleme URL'lerini bırakır ve çıktı Blob referanslarını düşürür.
+  - Yeni **“İndirilenleri bellekten bırak”**: indirilmiş çıktıların Blob'unu serbest bırakır; kartta “indirildi, bellekten bırakıldı” yazar. Bırakılan çıktı tekrar indirilemez/ZIP'e girmez (yeniden dönüştürmen gerekir).
+- **Parçalı ZIP:** Blob girdileri artık tümüyle belleğe okunmaz; CRC 4 MB'lık parçalarla hesaplanır ve Blob arşive referansla eklenir (tepe bellek arşiv boyutu değil, tek parça kadardır). Bu, fotoğraf/PDF araçlarındaki ZIP'leri de kapsar. Ana kuyrukta “Hepsini ZIP indir”, çıktılar toplamı bütçeye göre büyükse (ZIP64 yok, 4 GB sınırı) sırayla birden çok bağımsız ZIP'e (`…-1-of-3.zip`) bölünür; rapor dosyaları ilk cilde girer.
+- **Kritik bellek uyarısı:** Her 3 saniyede bellekte tutulan çıktılar, (Chromium'da) JS yığını ve depolama kotası izlenir; eşik aşılınca “Bellek doluyor / kritik seviyede” çubuğu çıkar ve “İndirilenleri bellekten bırak”, “Hepsini ZIP indir” eylemlerini sunar. Sarı uyarı kapatılabilir; kritik uyarı yeniden gösterilir.
+- Yeni dosya: `js/memory.js` (Service Worker kabuğuna eklendi). Değişen: `js/app.js`, `js/zip.js`, `js/engine.js`, `js/queue-tools.js`, `index.html`, `styles.css`, `sw.js`. Önbellek sürümü `2.12.0`.
+
+**Sınırlar (dürüst not)**
+- ffmpeg.wasm tavanı olarak ~2 GB **varsayılmıştır** (çekirdek derlemesine bağlı; doğrulanmadı). Tahmin katsayıları (kodlayıcı çarpanları, ileri bakış kare sayısı, çıktı/ham oranı) kaba sezgiseldir; gerçek kullanım iki yöne de sapabilir.
+- Tarayıcı, wasm çalışan Worker'ın gerçek bellek kullanımını sayfaya bildirmez; “kritik” uyarısı gerçek RSS değil, tutulan çıktı + (varsa) JS yığını + depolama kotası üzerinden dolaylı bir göstergedir. Chromium dışında JS yığını bilgisi yoktur. Chromium büyük Blob'ları diske taşıyabilir; Safari genelde bellekte tutar, bu yüzden uyarı muhafazakârdır.
+- Kayıpsız büyük videolar (örn. 1080p, birkaç dakika) çıktısı birkaç GB olacağı için ffmpeg.wasm'a sığmaz; tahmin bunu işlem başlamadan gösterir, ama çözüm kısa parçalara bölmektir (uygulama bölme yapmaz).
+- **Kapsam dışı kaldı:** Fotoğraf Düzenle'nin kıyaslama için tuttuğu tam çözünürlüklü referans PNG'leri, PDF birleştirme/bölme bellek kullanımı ve File System Access API ile ZIP'i doğrudan diske akıtma. Bu araçlar yalnızca paylaşılan ZIP iyileştirmesinden yararlanır.
+- Test: mantık Node'da, arayüz akışı jsdom'da sahte motorla denendi (ZIP bütünlüğü `unzip`/Python ile doğrulandı). Gerçek tarayıcıda gerçek ffmpeg.wasm ile bellek ölçümü yapılmadı.
+
+## v2.11.0 — FFmpeg tembel yükleme (lazy loading)
+- **Sorun:** `boot()` sayfa açılır açılmaz çağrıldığı için kullanıcı hiçbir dosya seçmeden ~32 MB FFmpeg motoru yükleniyordu; yalnızca PDF veya fotoğraf aracı kullananlar da bekliyor, mobil veri harcıyordu.
+- **Çözüm:** FFmpeg artık yalnızca ana dönüştürme kuyruğuna dosya eklenince (seçme, sürükle-bırak, yapıştırma) yüklenir. Açılışta motor indirilmez ve başlatılmaz.
+- **Araçlar bağımsız:** PDF araçları (`pdf-lib`/`pdfjs`, ilk kullanımda), Fotoğraf Düzenle ve Fotoğraf Metadata araçları FFmpeg'e hiç ihtiyaç duymaz; tarayıcı kodlayıcısı/canvas ile çalışır ve motoru beklemez.
+- **Çevrimdışı hazırlık (isteğe bağlı):** Alt bilgide “Çevrimdışı kullanım için motoru şimdi indir (~32 MB)” düğmesi eklendi; motor yüklenmemişken görünür, başarısız yüklemede yeniden deneme işlevi görür. Motor daha önce önbelleğe alındıysa alt bilgi, ağ kullanmadan Cache Storage'a bakarak “çevrimdışı hazır ✓” gösterir.
+- **Hata sonrası yeniden deneme:** Yükleme başarısız olursa sonraki dosya eklemede ya da düğmeyle yeniden denenir; sayfayı yenilemek gerekmez.
+- **Takas:** Motor artık ilk dosya eklendiği anda yüklenmeye başlar; ilk dönüştürme için kısa bir bekleme olur (önbellekte ise ağ gerekmez, yalnızca başlatma süresi). Küçük bir FFmpeg sarmalayıcı JS'i (~17 KB) açılışta yine yüklenir; 32 MB'lık WASM yüklenmez.
+- Değişen dosyalar: `js/app.js`, `index.html`, `styles.css`, `sw.js`, `README.md`. Service Worker önbellek sürümü `2.11.0`.
+
+## v2.10.1 — FFmpeg çekirdeğinin çevrimdışı önbelleği düzeltildi
+- **Sorun:** Yerel WASM yokken motor CDN'den yükleniyordu, ancak Service Worker yalnızca kendi sunucusundaki WASM'ı önbelleğe almaya çalışıyordu (o da 404 dönüyordu). Arayüz ise çekirdeğin önbelleğe alınacağını söylüyordu.
+- **Çözüm:** Service Worker artık kullanılan çekirdeği (yerel ya da sabitlenmiş jsDelivr adresi `@ffmpeg/core@0.12.9`) `kontak-core-ffmpeg-0.12.9` önbelleğine yazar ve sonraki istekleri önce oradan karşılar. Yalnızca bu iki bilinen adres kabul edilir; HTML/boş/kesik yanıtlar önbelleğe girmez.
+- **Sürümden bağımsız önbellek:** Çekirdek, uygulama sürüm önbelleğinden ayrı tutulur; uygulama güncellenince 32 MB yeniden indirilmez.
+- **Motor seçimi:** `pickWasm()` önce Cache Storage'a bakar; çevrimdışıyken gereksiz ağ denemesi yapılmaz.
+- **Dürüst durum göstergesi:** Alt bilgide “çevrimdışı hazır ✓” yalnızca `caches.match` ile doğrulandıktan sonra görünür; başarısızsa “önbelleğe alınamadı” yazar. “Nasıl kullanılır” metni buna göre düzeltildi.
+- **Kalan sınırlar:** İlk indirme için internet şarttır. `heic2any` (yalnızca tarayıcı HEIC'i çözemiyorsa) hâlâ CDN'den yüklenir ve önbelleğe alınmaz. Tarayıcı depolama kotası dolarsa veya kullanıcı site verilerini silerse çekirdek yeniden indirilmelidir.
+- **İsteğe bağlı (aynı sunucudan servis):** WASM'ı kendi sunucunuza koymak için `curl -L -o vendor/core/ffmpeg-core.wasm https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core.wasm` yeterlidir; uygulama yerel dosyayı CDN'e tercih eder (sunucu `.wasm` için `application/wasm` döndürmeli).
+- Değişen dosyalar: `sw.js`, `js/engine.js`, `js/app.js`, `index.html`, `README.md`. Service Worker önbellek sürümü `2.10.1`.
+
+## v2.10.0 — Fotoğraf Düzenle
+- Yeni **Fotoğraf Düzenle** paneli (`js/photo-edit.js`): çok dosyalı, aynı ayarlarla toplu işlem; canlı önizleme.
+- **Döndür/çevir:** 90° sola/sağa, 180°, yatay/dikey çevirme (serbest açı yok).
+- **Oranla kırp:** 1:1, 4:3, 3:2, 16:9, 4:5, 2:3, 3:4, 9:16; kırpma penceresinin yatay/dikey konumu kaydırıcıyla ayarlanır (tüm dosyalara aynı oran uygulanır; dosya başına elle kırpma yok).
+- **En-boy oranı koruyan toplu boyutlandırma:** uzun kenar, genişlik, yükseklik, yüzde veya genişlik×yükseklik (oran kilidi açıkken kutuya sığdırır, kapalıyken esnetir); “küçükleri büyütme” seçeneği.
+- **EXIF/GPS:** yeniden kodlama nedeniyle çıktıda EXIF ve GPS bulunmaz.
+- **Renk profili (ICC):** JPG ve PNG çıktılarda kaynak profil korunur. WebP çıktısına yazılamaz; bu durumda renkler sRGB’ye çevrilir ve sonuç satırında belirtilir. Profil kapatılırsa renkler sRGB’ye çevrilir.
+- **Kalite karşılaştırma:** her çıktı için PSNR ve yaklaşık SSIM (8×8 blok, parlaklık) ile önce/sonra kaydırıcısı. Ölçüm yalnızca kodlama kaybını (düzenlenmiş görüntü ↔ çıktı) kapsar.
+- Mevcut araçlar ve dönüştürme motoru değişmedi. Service Worker önbellek sürümü `2.10.0`.
+
+## v2.9.0 — Kuyruk denetimi, geçmiş ve rapor
+- **Duraklat / Devam et:** Dönüştürme sırasında “⏸ Duraklat”. ffmpeg çalışan dosyayı yarıda askıya alamaz; mevcut dosya bitince sıra bekler, “▶ Devam et” ile sürer. Duraklama süresi rapor süresine dahil edilmez.
+- **Sıradakini iptal et:** Çalışan dosyaya dokunmadan sıradaki dosya (veya kartındaki “Sırayı iptal et”) iptal edilir. “Hepsini iptal et” eski iptal davranışıdır.
+- **Başarısız işlemi yeniden dene:** Hatalı/iptal kartında “Yeniden dene” ve toplu “Başarısızları yeniden dene (n)”. Her dosya, başarısız olduğu hedefle denenir; deneme sayısı raporda görünür.
+- **İşlem geçmişi:** Üst menüdeki düğme. Her işlem (dosya adı, boyut, sonuç, süre, doğrulama) yalnızca bu cihazın localStorage alanında tutulur (en fazla 60 işlem); dosyaların kendisi saklanmaz. TXT/CSV/JSON dışa aktarma, süzme ve silme vardır.
+- **Toplu çıktı klasörleme:** “Çıktı klasörleme ve rapor” bölümü: klasörsüz, hedef biçime / dosya türüne / tarihe / kaynak dosyaya göre klasörler, isteğe bağlı ana klasör ve ZIP’e rapor.txt + rapor.csv ekleme. Yalnızca “Hepsini ZIP indir”i etkiler; varsayılan eski düz düzendir.
+- **Ayrıntılı işlem raporu:** Her toplu işlem sonunda panel: başarılı/başarısız/iptal sayıları, boyut farkı, süre, doğrulama özeti, dosya başına ayrıntı; kopyala, TXT, CSV, JSON.
+- Kapsam: bu özellikler ana dönüştürme kuyruğu içindir; PDF ve fotoğraf araçları değişmedi.
+- Yeni dosya `js/queue-tools.js`; `app.js`, `index.html`, `styles.css`, `sw.js` küçük eklemelerle güncellendi, motor ve biçim mantığı aynı. Service Worker önbellek sürümü `2.9.0`.
+- Gizlilik notu: geçmiş yalnızca cihazda kalır; tarayıcı verisini temizlemek onu siler.
+
+## v2.8.0 — Fotoğraf Metadata Stüdyosu
+- Fotoğrafların dosya türü, boyutu, piksel ölçüleri ve değişiklik tarihi incelenebilir; JPEG dosyalarında EXIF içindeki kamera, çekim tarihi, pozlama, ISO, odak uzaklığı ve GPS alanları okunabildiği ölçüde gösterilir.
+- Metadata temizlenmiş kopya oluşturma, görseli tarayıcıda yeniden kodlar ve bir ZIP arşivi olarak indirir. Orijinal dosya değiştirilmez; çıktı dosyası yeni bir dosya olarak indirilir.
+- Metadata okuma ve temizleme cihaz üzerinde yapılır. EXIF dışındaki tüm biçimlere ait metadata alanlarının eksiksiz listelendiği iddia edilmez. Yeniden kodlama piksel sıkıştırmasını etkileyebilir; hareketli görseller tek kareye dönüşebilir.
+- Araç mevcut `js/photo-tools.js` modülüne eklendi; ana dönüştürme motoruna ve mevcut araçların işleyişine müdahale edilmedi.
+- Service Worker önbellek sürümü `2.8.0` olarak artırıldı.
+
+## v2.7.0 — PDF düzenleme araçları
+- PDF araçlarına yeni **PDF Düzenle** aracı eklendi: tüm sayfaları 90°/180°/270° döndürme, sayfa numarası ekleme (üst/alt orta) ve metin filigranı ekleme (ayarlanabilir saydamlık).
+- Kaynak PDF değiştirilmez; düzenlenmiş kopya indirilir. İşlem tarayıcıda `pdf-lib` ile yapılır.
+- Yeni özellik mevcut PDF araçlarına bağımsız bir modül olarak eklendi; ana dönüştürme motoru ve fotoğraf/video araçları değiştirilmedi.
+- Service Worker önbellek sürümü `2.7.0` olarak artırıldı.
+
+## v2.6.2 — PWA önbellek düzeltmesi
+- `js/photo-tools.js` uygulamanın ana modülü tarafından içe aktarılmasına rağmen Service Worker SHELL listesinde eksikti; çevrimdışı açılışta modülün bulunamaması riski giderildi.
+- `icons/maskable-512.png` SHELL önbelleğine eklendi.
+- Service Worker ve manifest sürümü `2.6.2` olarak eşitlendi.
+- ZIP içinde bulunmayan FFmpeg WASM dosyası ve CDN gereksinimi README içinde açıkça belirtildi; tam çevrimdışı çalışma garantisi verilmedi.
 
 ## PDF grubu eklendi
-- “Hedef biçim ve profil” panelinde Resim / Video gibi yeni bir **PDF** grubu: **PDF Birleştir**, **PDF Böl** (seç · ayır · sil), **PDF → JPG** ve **JPG → PDF**. (PDF İmzala yok.)
-- Her şey tarayıcıda çalışır, dosyalar cihazdan çıkmaz. Motorlar (`vendor/pdf-lib`, `vendor/pdfjs`) ilgili araç ilk kullanıldığında yüklenir; çevrimdışı önbelleğe alınır.
-- Yeni/değişen dosyalar: `js/pdf-tools.js` (yeni), `vendor/pdf-lib/`, `vendor/pdfjs/` (yeni), `index.html`, `styles.css`, `sw.js`; `js/app.js`'te yalnızca 3 satır (içe aktarma, başlatma, grubun yerleşimi).
+- **PDF Birleştir**, **PDF Böl**, **PDF → JPG**, **JPG → PDF**, **PDF Düzenle**, **PDF Metin Tanıma (OCR)** ve **PDF → Word**.
+- PDF işlemleri tarayıcıda çalışır, dosyalar cihazdan çıkmaz. OCR, Tesseract.js ve Türkçe dil verisini ilk kullanımda yerel vendor dosyalarından alır; aynı-origin kaynaklar Service Worker tarafından istendiğinde önbelleğe alınır. PDF → Word, metin katmanını aktarır ve metinsiz/taranmış sayfalarda isteğe bağlı Türkçe OCR uygular. Karmaşık sayfa düzeni ve tablolar birebir korunmayabilir.
+- Yeni/değişen dosyalar: `js/pdf-tools.js`, `js/pdf-advanced.js`, `vendor/pdf-lib/`, `vendor/pdfjs/`, `vendor/tesseract/`, `vendor/tesseract-core/`, `vendor/tessdata/`, `index.html`, `styles.css`, `sw.js` ve `js/app.js`.
 
 ## v2.6.1 — Açılış animasyonu geri geldi
 - Logo animasyonlu açılış (netleşme, kare kare yaylanma, ışık süpürmesi, üst menü logosuna kenetlenme) lavanta temaya uyarlanarak geri eklendi.
@@ -49,4 +143,4 @@ Her dönüşümden sonra kaynak ve çıktının her karesi yeniden çözülüp �
 - **Nasıl Kullanılır Rehberi & Kurumsal Alt Bilgi:** 3 adımlı kullanım rehberi, sürüm bilgisi, Gizlilik Politikası, KVKK Aydınlatma Metni, Kullanım Koşulları ve Açık Kaynak Lisansları pencereleri eklendi.
 
 ## Kurulum / Dağıtım
-Bu ZIP paketindeki dosyaları (`index.html`, `styles.css`, `manifest.webmanifest`, `sw.js`, `README.md`) mevcut `donusturucu/` klasörünüzdeki dosyaların üzerine yazmanız yeterlidir. `js/` ve `vendor/` klasörlerindeki yeni dosyaları (`js/pdf-tools.js`, `vendor/pdf-lib/`, `vendor/pdfjs/`) ve değişen `js/app.js`'i de kopyalayın; `icons/` klasörünüz olduğu gibi korunur.
+Bu ZIP paketindeki dosyaları (`index.html`, `styles.css`, `manifest.webmanifest`, `sw.js`, `README.md`) mevcut `donusturucu/` klasörünüzdeki dosyaların üzerine yazmanız yeterlidir. `js/` ve `vendor/` klasörlerini de yeni içerikleriyle kopyalayın; PDF OCR için `vendor/tesseract/`, `vendor/tesseract-core/` ve `vendor/tessdata/` klasörleri gereklidir. `icons/` klasörü olduğu gibi korunur.

@@ -1,8 +1,12 @@
-import { Engine } from './engine.js';
+import { Engine, CORE_WASM_URLS } from './engine.js';
 import { TARGETS, GROUPS, byId, kindOf, targetAllowed, missingEncoders, plan } from './formats.js';
-import { makeZip } from './zip.js';
+import { makeZip, splitEntries } from './zip.js';
+import { MB, WASM_MAX, fmtBytes, memoryBudget, levelOf, estimateMemory, readHeap, readStorage, pressureOf, releaseResult, releaseItemResources, revokeUrl, heldBytes } from './memory.js';
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
+import { initPhotoEdit } from './photo-edit.js';
+import './video-tools.js';
+import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -23,6 +27,29 @@ const fmtSize = n => n < 1024 ? n + ' B'
 const fmtDur = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} sn`;
 const KIND_TR = { image: 'Resim', video: 'Video', animated: 'Hareketli resim', audio: 'Ses', unknown: 'Bilinmiyor' };
 const isHeicFile = f => /\.(heic|heif)$/i.test(f?.name || '') || /^image\/(heic|heif)/i.test(f?.type || '');
+const isVideoFile = f => /^video\//i.test(f?.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts)$/i.test(f?.name || '');
+const videoPreviewPanel = $('#videoPreviewPanel');
+let videoPreviewUrl = null;
+const closeVideoPreview = () => {
+  const player = $('#queueVideoPreview');
+  player.pause(); player.removeAttribute('src'); player.load();
+  if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+  videoPreviewUrl = null;
+  if (videoPreviewPanel) { videoPreviewPanel.hidden = true; delete videoPreviewPanel.dataset.itemId; }
+};
+$('#closeVideoPreview')?.addEventListener('click', closeVideoPreview);
+$('#clear')?.addEventListener('click', closeVideoPreview);
+function openVideoPreview(item, { scroll = true } = {}) {
+  if (!videoPreviewPanel || !isVideoFile(item.file)) return;
+  closeVideoPreview();
+  videoPreviewUrl = URL.createObjectURL(item.file);
+  videoPreviewPanel.dataset.itemId = String(item.id);
+  $('#videoPreviewTitle').textContent = `Önizleme · ${item.origName || item.file.name}`;
+  const player = $('#queueVideoPreview');
+  player.src = videoPreviewUrl; player.load();
+  videoPreviewPanel.hidden = false;
+  if (scroll) videoPreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
 const PRESETS = {
   archive: { target: 'png', fallbackVideo: 'mkv-ffv1', effort: 'small' },
@@ -44,33 +71,53 @@ const CARD_DESC = {
 
 const state = {
   autoRun: false,
-  engine: new Engine(), ready: false, engineStatus: 'Motor hazırlanıyor…', engineError: null, items: [], nextId: 1, targetId: 'png',
+  engine: new Engine(), ready: false, engineStatus: 'Motor ilk dosya eklenince yüklenir', engineError: null, engineLoading: false, offlineText: '',
+  memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
+  studio: null, tab: 'convert', vmode: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
+
+function renderFooterEngine() {
+  const footerInfo = $('#footerEngineInfo');
+  if (!footerInfo || !state.engine.caps?.versionText) return;
+  footerInfo.textContent = `FFmpeg ${state.engine.caps.versionText.replace('version ', '')} · WASM` + (state.offlineText ? ` · ${state.offlineText}` : '');
+}
+
+function setOffline(text) { state.offlineText = text; renderFooterEngine(); }
 
 function setEngine(text, cls) {
   state.engineStatus = text;
   state.engineError = cls === 'err' ? text : null;
-  const footerInfo = $('#footerEngineInfo');
-  if (footerInfo && cls === 'ok' && state.engine.caps?.versionText) {
-    footerInfo.textContent = `FFmpeg ${state.engine.caps.versionText.replace('version ', '')} · WASM`;
-  }
+  if (cls === 'ok') renderFooterEngine();
   updateAction();
 }
 
+// FFmpeg yalnızca ana dönüştürme kuyruğuna dosya eklenince (ya da kullanıcı isteyince) yüklenir.
+// PDF, fotoğraf düzenleme ve metadata araçları ffmpeg kullanmaz; açılışta 32 MB indirilmez.
+let bootPromise = null;
+function ensureEngine() {
+  if (state.ready) return Promise.resolve();
+  if (!bootPromise) bootPromise = boot().finally(() => { if (!state.ready) bootPromise = null; });
+  return bootPromise;
+}
+state.ensureEngine = ensureEngine;
+
 async function boot() {
-  setEngine('Motor yükleniyor… (ilk açılışta ~32 MB)', 'busy');
+  state.engineLoading = true;
+  setEngine('Motor yükleniyor… (~32 MB; internet yalnızca ilk indirmede gerekir)', 'busy');
   try {
     await state.engine.load();
     state.ready = true;
+    state.engineLoading = false;
     cacheCore();
     const c = state.engine.caps;
     setEngine(`Motor hazır · ffmpeg ${c.versionText.replace('version ', '')}`, 'ok');
   } catch (e) {
     console.error(e);
-    setEngine('Motor yüklenemedi: ' + (e.message || e), 'err');
+    state.engineLoading = false;
+    setEngine('Motor yüklenemedi: ' + (e.message || e), 'err'); // sonraki dosya ekleme / düğme yeniden dener
     return;
   }
   renderTargets(); renderItems(); updateAction();
@@ -78,30 +125,91 @@ async function boot() {
   probePending();
 }
 
-function cacheCore() {
-  if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.ready.then(r => r.active?.postMessage({ type: 'cache-core' })).catch(() => {});
+// Motor henüz yüklenmediyse, önbellekte olup olmadığını (ağ kullanmadan) altbilgide göster.
+async function initOfflineHint() {
+  if (state.ready || state.engineLoading) return;
+  const { local, cdn } = CORE_WASM_URLS;
+  const cached = ('caches' in window) && ((await coreIsCached(local)) || (await coreIsCached(cdn)));
+  if (state.ready || state.engineLoading) return;
+  const footerInfo = $('#footerEngineInfo');
+  if (footerInfo) footerInfo.textContent = 'FFmpeg 5.1.4 · WASM · ' + (cached
+    ? 'çevrimdışı hazır ✓ (cihazda önbellekte; dönüştürme için ilk dosyada belleğe alınır)'
+    : 'yalnızca video/resim dönüştürmede yüklenir');
 }
 
-function makeThumbUrl(file) {
-  if (!file) return null;
+// FFmpeg çekirdeğini (yerel ya da CDN'den gelen, hangisi kullanıldıysa) Service Worker'a önbelleğe aldırır.
+// "Çevrimdışı hazır" yalnızca dosyanın Cache Storage'da gerçekten bulunduğu doğrulanınca gösterilir.
+async function coreIsCached(url) {
+  try { return !!(await caches.match(url, { ignoreVary: true })); } catch { return false; }
+}
+
+function cacheCore() {
+  const url = state.engine.wasm?.url;
+  if (!url) return;
+  if (!('serviceWorker' in navigator) || !('caches' in window)) {
+    setOffline('çevrimdışı kullanım bu tarayıcıda desteklenmiyor'); return;
+  }
+  setOffline('çevrimdışı için önbelleğe alınıyor…');
+  let settled = false;
+  const finish = async () => {
+    if (settled) return; settled = true;
+    navigator.serviceWorker.removeEventListener('message', onMsg);
+    clearTimeout(timer);
+    setOffline(await coreIsCached(url) ? 'çevrimdışı hazır ✓' : 'çevrimdışı için önbelleğe alınamadı (ilk açılışta internet gerekir)');
+  };
+  const onMsg = ev => { if (ev.data?.type === 'core-cache' && ev.data.results?.some(r => r.url === url)) finish(); };
+  navigator.serviceWorker.addEventListener('message', onMsg);
+  const timer = setTimeout(finish, 10 * 60 * 1000); // yanıt gelmezse de gerçek durum denetlenir
+  navigator.serviceWorker.ready
+    .then(r => r.active?.postMessage({ type: 'cache-core', urls: [url] }))
+    .catch(finish);
+}
+
+// Küçük önizleme: tam boyutlu dosyayı <img> ile göstermek tarayıcıya her fotoğrafı tam çözünürlükte çözdürür
+// (50 MP bir JPEG ≈ 200 MB). Bunun yerine tek tek (sıralı) küçültülmüş bir kopya üretilir; tam çözünürlük yalnız
+// "Önce / Sonra" penceresi açılınca, geçici olarak çözülür.
+const THUMB_PX = 224;
+function isThumbable(file) {
+  if (!file) return false;
   // Tarayıcıların çoğu HEIC için doğrudan <img> önizlemesi çizemez; çözüldükten sonra PNG'den çizilecek
-  if (isHeicFile(file)) return null;
-  if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|bmp|avif|tiff?|qoi)$/i.test(file.name)) return null;
-  try { return URL.createObjectURL(file); } catch { return null; }
+  if (isHeicFile(file)) return false;
+  return file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|tiff?|qoi)$/i.test(file.name);
+}
+function queueThumb(it) {
+  if (!isThumbable(it.file)) return;
+  const file = it.file;
+  state.thumbChain = state.thumbChain.then(async () => {
+    if (!state.items.includes(it) || it.file !== file || it.thumbUrl) return;
+    let url = null;
+    try {
+      let bmp;
+      try { bmp = await createImageBitmap(file, { resizeWidth: THUMB_PX, resizeQuality: 'low' }); }
+      catch { bmp = await createImageBitmap(file); }
+      const k = Math.min(1, THUMB_PX / bmp.width);
+      const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      bmp.close();
+      url = URL.createObjectURL(await c.convertToBlob({ type: 'image/webp', quality: 0.8 }));
+    } catch { /* önizleme üretilemezse yer tutucu kalır */ }
+    if (!url) return;
+    if (state.items.includes(it) && it.file === file) { it.thumbUrl = url; renderItems(); } else revokeUrl(url);
+  }).catch(() => {});
 }
 
 function addFiles(files) {
   if (!files || !files.length) return;
+  routeForFiles(files);
   for (const f of files) {
     state.items.push({
-      id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: makeThumbUrl(f),
+      id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: null,
       status: 'queued', kind: null, info: null, error: null, result: null,
       progress: 0, phase: '', elapsedMs: 0,
     });
+    queueThumb(state.items[state.items.length - 1]);
   }
   renderItems(); updateAction();
-  if (state.ready) probePending();
+  if (state.ready) probePending(); else ensureEngine();
 }
 
 // HEIC / HEIF dosyalarını önce tarayıcının yerleşik çözücüsüyle, desteklemiyorsa (Windows Chrome/Edge gibi)
@@ -179,9 +287,9 @@ async function tryBrowserDecode(it) {
       png = await c.convertToBlob({ type: 'image/png' });
     }
     const base = (it.origName || it.file.name).replace(/\.[^.]+$/, '');
-    if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
+    revokeUrl(it.thumbUrl); it.thumbUrl = null;
     it.file = new File([png], base + '.png', { type: 'image/png' });
-    it.thumbUrl = makeThumbUrl(it.file);
+    queueThumb(it);
     it.viaBrowser = true; it.error = null; it.status = 'queued';
     const p = await state.engine.mountInput(it.id, it.file);
     it.info = await state.engine.probe(p, it.file); it.kind = kindOf(it.info);
@@ -203,7 +311,7 @@ function applyPreset(key) {
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const hasVid = kinds.has('video') || kinds.has('animated');
   let chosen = pr.target;
-  if (hasVid && pr.fallbackVideo && byId[chosen]?.group === 'image') chosen = pr.fallbackVideo;
+  if ((hasVid || state.studio === 'video') && pr.fallbackVideo && byId[chosen]?.group === 'image') chosen = pr.fallbackVideo;
   if (byId[chosen] && !byId[chosen].unstable && !(state.ready && missingEncoders(byId[chosen], state.engine.caps).length)) {
     state.targetId = chosen;
   }
@@ -211,21 +319,25 @@ function applyPreset(key) {
   renderTargets(); renderItems(); updateAction();
 }
 
-// PDF grubu #targets içine taşındığı için liste temizlenince sayfadan sökülür; referansı saklanır.
-let pdfGroupNode = null;
+// Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
+const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'], tools: [] };
+const groupsOf = () => state.studio === 'photo' ? ['image', 'anim']
+  : state.studio === 'video' ? VIDEO_MODES[state.vmode] : Object.keys(GROUPS);
+const presetsOf = () => state.studio === 'photo' ? ['archive', 'web-lossless', 'anim']
+  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'], tools: [] }[state.vmode] : null;
 
 function renderTargets() {
-  pdfGroupNode ||= $('#pdfGroup'); // replaceChildren()'dan önce alınmalı
   const box = $('#targets'); box.replaceChildren();
+  const groups = groupsOf();
   const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
   const isUsable = t => !(state.ready && missingEncoders(t, state.engine.caps).length)
     && (kinds.size === 0 || [...kinds].some(k => targetAllowed(k, t))) && !t.unstable;
   const cur = byId[state.targetId];
-  if (!cur || !isUsable(cur)) {
-    const first = TARGETS.find(isUsable);
+  if (!cur || !isUsable(cur) || !groups.includes(cur.group)) {
+    const first = TARGETS.find(t => groups.includes(t.group) && isUsable(t)) || TARGETS.find(isUsable);
     if (first) state.targetId = first.id;
   }
-  for (const g of Object.keys(GROUPS)) {
+  for (const g of groups) {
     const row = el('div', { class: 'tgroup', role: 'radiogroup', 'aria-label': GROUPS[g] });
     row.append(el('h3', {}, GROUPS[g]));
     const cards = el('div', { class: 'pdf-cards' }); // PDF grubuyla aynı kart düzeni
@@ -244,8 +356,9 @@ function renderTargets() {
     }
     row.append(cards); box.append(row);
   }
-  if (pdfGroupNode) box.append(pdfGroupNode); // PDF grubu: Resim/Video gibi grupların altında
-  renderDonut();
+  // Hızlı profiller yalnızca bulunulan stüdyoya uyanları gösterir.
+  const allowedPresets = presetsOf();
+  document.querySelectorAll('.preset').forEach(b => { b.hidden = !!allowedPresets && !allowedPresets.includes(b.dataset.preset); });
   updatePanelSummary();
 }
 
@@ -267,27 +380,129 @@ function outName(it, t, used) {
   return n;
 }
 
-async function convertAll() {
-  if (state.running) return;
-  const t = byId[state.targetId];
-  state.running = true; state.cancelled = false; updateAction();
-  const used = new Set(state.items.flatMap(i => (i.results || []).map(r => r.name.toLowerCase())));
-  const todo = state.items.filter(it => ['ready', 'error-run', 'done', 'skipped'].includes(it.status) && it.info && !it.results?.some(r => r.targetId === t.id));
-  state.runTotal = todo.length; state.runDone = 0; state.runPct = 0;
-  updateAction();
-  for (const it of todo) {
-    if (state.cancelled) break;
-    if (!['ready', 'error-run', 'done', 'skipped'].includes(it.status) || !it.info) continue;
-    await convertOne(it, t, used);
-    state.runDone++;
+const RUNNABLE = ['ready', 'error-run', 'done', 'skipped'];
+
+// opts.items verilirse yalnızca onlar yeniden denenir (her biri son başarısız olduğu hedefle).
+// İşlem başlamadan önce tahmini bellek ihtiyacını denetler; sınırı aşanlar için kullanıcıdan onay ister.
+function memoryPreflight(todo, tFor) {
+  const rows = todo.map(it => ({ it, t: tFor(it), a: assessItem(it, tFor(it)) })).filter(x => x.a);
+  const risky = rows.filter(x => x.a.level === 'high');
+  const outSum = rows.reduce((n, x) => n + x.a.outBytes, 0);
+  const projected = heldBytes(state.items) + outSum;
+  const crowded = projected >= state.memBudget.bytes * 0.8;
+  if (!risky.length && !crowded) return true;
+  const name = x => x.it.origName || x.it.file.name;
+  const parts = [`Bellek uyarısı (bütçe ≈ ${fmtBytes(state.memBudget.bytes)}; ${state.memBudget.source}). Bunlar kaba tahmindir.`];
+  if (risky.length) {
+    parts.push(`${risky.length} dosyanın tahmini bellek ihtiyacı bu cihaz için yüksek; çökebilir ya da sekmeyi yavaşlatabilir:\n` +
+      risky.slice(0, 5).map(x => `• ${name(x)} → ${x.t.label}: ≈ ${fmtBytes(x.a.total)}`).join('\n') + (risky.length > 5 ? `\n• … ve ${risky.length - 5} dosya daha` : ''));
   }
-  const finished = !state.cancelled && state.runTotal > 0;
-  state.running = false; state.current = null; state.runPct = 0; updateAction(); renderItems();
-  if (finished) {
-    state.justDone = true; updateDonutCenter();
-    setTimeout(() => { state.justDone = false; updateDonutCenter(); }, 3000);
+  if (crowded) {
+    parts.push(`Çıktılar bellekte tutulur: şu an ${fmtBytes(heldBytes(state.items))} + bu işlemden tahmini ${fmtBytes(outSum)}. Arada indirip “bellekten bırak” yapman önerilir.`);
+  }
+  parts.push('Yine de başlatılsın mı? (İptal: işlem başlamaz)');
+  return confirm(parts.join('\n\n'));
+}
+
+async function convertAll(opts = {}) {
+  if (state.running || state.videoToolBusy) return;
+  const retry = Array.isArray(opts.items);
+  const tSel = byId[state.targetId];
+  const tFor = it => (retry && byId[it.failedTarget]) || tSel;
+  const runnable = it => RUNNABLE.includes(it.status) && it.info;
+  const used = new Set(state.items.flatMap(i => (i.results || []).map(r => r.name.toLowerCase())));
+  const todo = retry
+    ? opts.items.filter(it => state.items.includes(it) && runnable(it))
+    : state.items.filter(it => runnable(it) && !it.results?.some(r => r.targetId === tSel.id));
+  if (!todo.length) { updateAction(); return; }
+  if (!opts.skipMemCheck && !memoryPreflight(todo, tFor)) return;
+  state.running = true; state.cancelled = false; state.paused = false; state.pauseReached = false;
+  const targets = [...new Map(todo.map(it => [tFor(it).id, tFor(it)])).values()];
+  const run = state.run = newRun({
+    kind: retry ? 'retry' : 'convert', targetLabel: targets.map(t => t.label).join(' + '),
+    lossless: targets.every(t => t.lossless), preset: state.activePreset, verify: state.verify,
+    engine: state.engine.caps?.versionText,
+  });
+  state.runs.push(run);
+  state.runOrder = new Map(todo.map((it, i) => [it, i]));
+  state.runTargetFor = tFor;
+  todo.forEach(it => { it.waiting = true; it.outcome = null; it.error = null; });
+  state.runTotal = todo.length; state.runDone = 0; state.runPct = 0;
+  renderRunReport(null);
+  renderItems(); updateAction();
+  try {
+    for (const it of todo) {
+      await waitIfPaused();
+      if (state.cancelled || !state.ready) break;
+      if (!it.waiting) continue; // tek tek iptal edildi
+      it.waiting = false;
+      if (!runnable(it)) { state.runTotal--; continue; }
+      const t = tFor(it);
+      it.attempts = it.attempts || {}; it.attempts[t.id] = (it.attempts[t.id] || 0) + 1;
+      const before = it.results?.find(r => r.targetId === t.id);
+      await convertOne(it, t, used);
+      const after = it.results?.find(r => r.targetId === t.id);
+      if (after && after !== before) after.doneAt = Date.now();
+      run.entries.push({ ...entryFromItem(it, t, KIND_TR), order: state.runOrder.get(it) });
+      state.runDone++;
+    }
+    // Toplu iptalde sırada kalanlar rapora “iptal” olarak yazılır.
+    for (const it of todo) if (it.waiting) markCancelled(it, 'Toplu iptal: sırada beklerken durduruldu.', true);
+  } finally {
+    run.endedAt = Date.now();
+    run.state = state.cancelled ? 'cancelled' : 'completed';
+    run.entries.sort((a, b) => a.order - b.order);
+    const finished = !state.cancelled && state.runTotal > 0;
+    state.running = false; state.current = null; state.runPct = 0; state.paused = false; state.pauseReached = false;
+    updateAction(); renderItems();
+    addRunToHistory(run);
+    renderRunReport(run, reportCtx);
+    document.getElementById('runReport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (finished) {
+    }
   }
 }
+
+// ---- Duraklat / devam: ffmpeg tek dosyayı askıya alamaz; mevcut dosya bitince sıra bekletilir ----
+async function waitIfPaused() {
+  while (state.paused && !state.cancelled) {
+    const t0 = performance.now();
+    state.pauseReached = true; updateAction();
+    await new Promise(res => { state.pauseResolve = res; });
+    if (state.run) state.run.pausedMs += performance.now() - t0;
+  }
+  state.pauseReached = false;
+}
+function setPaused(v) {
+  if (!state.running || state.paused === v) return;
+  state.paused = v;
+  if (v && state.run) state.run.pauseCount++;
+  if (!v) { const r = state.pauseResolve; state.pauseResolve = null; r?.(); }
+  updateAction();
+}
+
+// ---- Sıradaki işlemi iptal etme (çalışan dosyaya dokunmaz) ----
+function markCancelled(it, why, inBulk = false) {
+  if (!it.waiting) return;
+  it.waiting = false; it.outcome = 'cancelled'; it.error = null;
+  const t = state.runTargetFor?.(it) || byId[state.targetId];
+  it.failedTarget = t.id;
+  if (!inBulk) state.runTotal = Math.max(0, state.runTotal - 1);
+  state.run?.entries.push({ ...entryFromItem(it, t, KIND_TR, why), order: state.runOrder?.get(it) ?? 0 });
+}
+function cancelWaiting(it) {
+  markCancelled(it, 'Sırada beklerken kullanıcı iptal etti.');
+  renderItems(); updateAction();
+}
+function cancelNext() {
+  const next = state.items.filter(i => i.waiting).sort((a, b) => (state.runOrder.get(a) ?? 0) - (state.runOrder.get(b) ?? 0))[0];
+  if (next) cancelWaiting(next);
+}
+
+// ---- Başarısız / iptal edilen işlemi yeniden deneme ----
+const failedItems = () => state.items.filter(i => i.outcome === 'failed' && i.info && RUNNABLE.includes(i.status));
+const retryItems = items => { if (!state.running) convertAll({ items }); };
+const reportCtx = { retryFailed: () => retryItems(failedItems()) };
 
 // Toplu dönüşümün genel yüzdesi (dönüştürme %80, doğrulama %20 ağırlıklı); geri gitmez.
 function overallPct() {
@@ -335,18 +550,32 @@ async function browserEncode(it, t, used, t0) {
   };
 }
 
+// ---- Bellek tahmini (kaba sezgisel; bkz. js/memory.js) ----
+const HEAVY_WASM = 256 * MB; // bu kadar (tahmini) belleğe çıkan işten sonra ffmpeg motoru yeniden başlatılır
+const RESET_EVERY = 20;      // ya da bu kadar dosyada bir: wasm yığını küçülmez, parçalanma/sızıntı birikebilir
+function assessItem(it, t) {
+  if (!it?.info || !t) return null;
+  const est = estimateMemory(it, t);
+  if (!est) return null;
+  let level = levelOf(est.total, state.memBudget);
+  if (est.wasm > WASM_MAX * 0.9) level = 'high';
+  return { ...est, level };
+}
+
 async function convertOne(it, t, used) {
   const eng = state.engine;
   const t0 = performance.now();
-  it.error = null; it.progress = 0; it.phase = 'Hazırlanıyor';
+  it.error = null; it.progress = 0; it.phase = 'Hazırlanıyor'; it.outcome = null;
   if (!targetAllowed(it.kind, t)) {
+    it.outcome = 'skipped';
     it.error = `${t.label} bu dosya türü (${KIND_TR[it.kind]}) için kullanılamaz.`;
     it.status = it.results?.length ? 'done' : 'skipped'; renderItems(); return;
   }
   it.status = 'running'; state.current = it; renderItems();
   const outFile = `/out/o_${it.id}.${t.ext === 'zip' ? 'bin' : t.ext}`;
   const frameDir = `/out/f${it.id}`;
-  let inPath, ticker = null, watchdog = null;
+  let inPath, ticker = null, watchdog = null, didReset = false;
+  const est = assessItem(it, t);
   it.timedOut = false;
   try {
     inPath = await eng.mountInput(it.id, it.file);
@@ -365,10 +594,10 @@ async function convertOne(it, t, used) {
       watchdog = setTimeout(() => { it.timedOut = true; eng.reset().catch(() => {}); }, 120000);
     }
     it.phase = 'Dönüştürülüyor'; renderItems();
-    let r = await eng.run(p.args);
+    let r = await eng.run(p.args, { maxLog: 400 });
     if (r.code !== 0 && p.fallbackArgs && !state.cancelled) {
       await eng.rm(outFile);
-      r = await eng.run(p.fallbackArgs);
+      r = await eng.run(p.fallbackArgs, { maxLog: 400 });
       if (r.code === 0) p.warnings.push('Altyazı akışları aktarılamadı; altyazısız yazıldı.');
     }
     if (state.cancelled) throw new Error('İptal edildi.');
@@ -379,7 +608,13 @@ async function convertOne(it, t, used) {
       const names = (await eng.ff.listDir(frameDir)).filter(n => !n.isDir).map(n => n.name).sort();
       if (!names.length) throw new Error('Hiç kare üretilmedi.');
       const entries = [];
-      for (const n of names) entries.push({ name: n, data: await eng.readOut(`${frameDir}/${n}`) });
+      // Her kare okunur okunmaz Blob'a alınır (JS yığınında tutulmaz). Doğrulama kareleri yeniden okumayacaksa
+      // wasm belleğindeki kare de hemen silinir; böylece bellekte aynı anda tüm kareler bulunmaz.
+      const freeEarly = !(state.verify && p.verify && p.verify.v);
+      for (const n of names) {
+        entries.push({ name: n, data: new Blob([await eng.readOut(`${frameDir}/${n}`)]) });
+        if (freeEarly) await eng.rm(`${frameDir}/${n}`);
+      }
       p.frameCount = names.length;
       blob = await makeZip(entries);
     } else {
@@ -402,13 +637,14 @@ async function convertOne(it, t, used) {
     };
     it.result = resObj;
     it.results = [...(it.results || []).filter(r => r.targetId !== t.id), resObj];
-    it.status = 'done';
+    it.status = 'done'; it.outcome = 'ok'; it.failedTarget = null;
   } catch (e) {
+    it.outcome = state.cancelled ? 'cancelled' : 'failed'; it.failedTarget = t.id;
     it.elapsedMs = performance.now() - t0;
     it.status = it.results?.length ? 'done' : 'error-run';
     it.error = state.cancelled ? 'İptal edildi.' : it.timedOut ? 'ffmpeg çok uzun sürdü ve durduruldu.' : e.fault ? 'ffmpeg çöktü (' + (e.message || 'bilinmeyen hata') + '). Motor yeniden başlatıldı.' : (e.message || String(e));
     const crashed = state.cancelled || e.fault || it.timedOut || /RuntimeError|out of bounds|unreachable|terminated|abort/i.test(it.error);
-    if (crashed) { try { await eng.reset(); } catch {} }
+    if (crashed) { try { await eng.reset(); didReset = true; state.sinceReset = 0; } catch {} }
     else { await eng.rm(outFile); await eng.rmDir(frameDir); }
     // Bellek yetmedi (özellikle telefonlarda büyük fotoğraflar): resim hedeflerinde tarayıcının kendi kodlayıcısı denenir.
     if (crashed && !state.cancelled && it.kind === 'image' && BROWSER_ENCODERS[t.id]) {
@@ -416,7 +652,7 @@ async function convertOne(it, t, used) {
         const resObj = await browserEncode(it, t, used, t0);
         it.result = resObj;
         it.results = [...(it.results || []).filter(r => r.targetId !== t.id), resObj];
-        it.status = 'done'; it.error = null;
+        it.status = 'done'; it.error = null; it.outcome = 'ok'; it.failedTarget = null;
       } catch (e2) {
         it.error += ' Tarayıcı kodlayıcısı da çalışmadı: ' + (e2.message || e2);
       }
@@ -426,8 +662,23 @@ async function convertOne(it, t, used) {
     if (watchdog) clearTimeout(watchdog);
     eng.onProgress = null;
     try { await eng.unmountInput(it.id); } catch {}
+    // İşlem sonrası temizlik: wasm yığını büyüdükten sonra küçülmez. Ağır bir işten sonra (ya da her RESET_EVERY
+    // dosyada) çekirdek yeniden başlatılarak tüm geçici bellek tarayıcıya geri verilir.
+    state.sinceReset++;
+    if (!didReset && !state.cancelled && ((est && est.wasm >= HEAVY_WASM) || state.sinceReset >= RESET_EVERY)) {
+      setEngine('Bellek boşaltılıyor, motor yeniden başlatılıyor…', 'busy');
+      try {
+        await eng.reset(); state.sinceReset = 0;
+        setEngine(`Motor hazır · ffmpeg ${eng.caps.versionText.replace('version ', '')}`, 'ok');
+      } catch (e2) {
+        console.error(e2);
+        state.ready = false; bootPromise = null;
+        setEngine('Motor yeniden başlatılamadı: ' + (e2.message || e2) + ' Sayfayı yenile.', 'err');
+      }
+    }
     renderItems();
     updateAction();
+    tickMemory();
   }
 }
 
@@ -463,8 +714,11 @@ function openCompareModal(it, r) {
   const title = $('#modalTitle');
   const body = $('#modalBody');
   if (!modal || !title || !body) return;
-  const beforeUrl = it.thumbUrl || URL.createObjectURL(it.file);
-  const afterUrl = r.url || (r.url = URL.createObjectURL(r.blob));
+  if (!r.blob) return;
+  // Tam çözünürlüklü kaynak/çıktı yalnızca bu pencere açıkken bir Object URL ile tutulur; kapanınca bırakılır.
+  state.cmpUrls.forEach(revokeUrl); state.cmpUrls = [];
+  const beforeUrl = URL.createObjectURL(it.file), afterUrl = URL.createObjectURL(r.blob);
+  state.cmpUrls.push(beforeUrl, afterUrl);
   const displayName = it.origName || it.file.name;
   const displaySize = it.origSize || it.file.size;
   title.textContent = `Önce / Sonra Kıyaslama · ${displayName} → ${r.name}`;
@@ -502,12 +756,16 @@ function openCompareModal(it, r) {
   modal.showModal();
 }
 
+$('#legalModal')?.addEventListener('close', () => {
+  state.cmpUrls.forEach(revokeUrl); state.cmpUrls = [];
+  const b = $('#modalBody'); if (b) b.replaceChildren(); // çözülmüş görselleri DOM'dan da bırak
+});
+
 function paintProgress(it) {
   const n = document.querySelector(`[data-id="${it.id}"] .bar > i`);
   if (n) n.style.width = (it.progress * 100).toFixed(1) + '%';
   const s = document.querySelector(`[data-id="${it.id}"] .status`);
   if (s && it.status === 'running') s.textContent = `${it.phase} · %${itemPct(it)}`;
-  updateDonutCenter();
   const go = $('#go');
   if (go && state.running) go.textContent = `Dönüştürülüyor… %${overallPct()}`;
 }
@@ -576,16 +834,19 @@ function renderItems() {
     const vStream = it.info?.streams.find(s => s.type === 'video' && !s.attached);
     const resMeta = vStream && vStream.width && vStream.height ? `${vStream.width}×${vStream.height}${vStream.pixFmt ? ' · ' + vStream.pixFmt : ''}` : null;
     const meta = [it.kind ? KIND_TR[it.kind] : null, resMeta, fmtSize(displaySize)].filter(Boolean).join(' · ');
-    const statusText = {
+    let statusText = {
       queued: 'Sırada', probing: 'İnceleniyor…', ready: 'Hazır', running: `${it.phase} · %${itemPct(it)}`,
       done: 'Bitti', error: 'Açılamadı', 'error-run': 'Hata', skipped: 'Atlandı',
     }[it.status];
+    if (it.waiting) statusText = state.paused ? 'Duraklatıldı · sırada' : 'Sırada · bekliyor';
+    else if (it.outcome === 'cancelled' && it.status !== 'running') statusText = 'İptal edildi';
+    const retryable = !state.running && ['failed', 'cancelled'].includes(it.outcome) && it.info && RUNNABLE.includes(it.status);
 
     const thumbEl = it.thumbUrl
       ? el('img', { class: 'thumb', src: it.thumbUrl, alt: displayName, loading: 'lazy' })
       : el('div', { class: 'thumb-ph' }, (displayName.split('.').pop() || 'FILE').slice(0, 4));
 
-    const card = el('li', { class: 'card s-' + it.status, 'data-id': it.id },
+    const card = el('li', { class: 'card s-' + it.status + (it.waiting ? ' is-waiting' : '') + (it.outcome === 'cancelled' && !it.waiting ? ' is-cancelled' : ''), 'data-id': it.id },
       el('div', { class: 'row' },
         thumbEl,
         el('div', { class: 'name' },
@@ -596,25 +857,35 @@ function renderItems() {
           class: 'x', type: 'button', 'aria-label': displayName + ' dosyasını kaldır',
           disabled: it.status === 'running',
           onclick: () => {
-            if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
-            (it.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
+            if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
+            if (videoPreviewPanel?.dataset.itemId === String(it.id)) closeVideoPreview();
+            releaseItemResources(it);
             state.items = state.items.filter(i => i !== it);
             renderItems(); renderTargets(); updateAction();
           },
         }, '×')),
       it.status === 'running' ? el('div', { class: 'bar' }, el('i', { style: `width:${(it.progress * 100).toFixed(1)}%` })) : null,
+      isVideoFile(it.file) ? el('div', { class: 'card-acts video-preview-action' }, el('button', { type: 'button', class: 'btn small', onclick: () => openVideoPreview(it) }, 'Videoyu önizle')) : null,
       it.status === 'running' && it.kind === 'image' && (vStream?.width * vStream?.height) > 3e6
         ? el('p', { class: 'run-hint' }, `Büyük görsel (${((vStream.width * vStream.height) / 1e6).toFixed(1)} MP): telefonda biraz sürebilir, sayfayı kapatma.`) : null,
-      it.error ? el('p', { class: 'err' }, it.error) : null);
+      memHint(it),
+      it.error ? el('p', { class: 'err' }, it.error) : null,
+      it.waiting && state.running
+        ? el('div', { class: 'card-acts' }, el('span', { class: 'meta' }, statusText), el('button', {
+          type: 'button', class: 'btn small', 'aria-label': displayName + ' dosyasını sıradan çıkar', onclick: () => cancelWaiting(it),
+        }, 'Sırayı iptal et')) : null,
+      retryable
+        ? el('div', { class: 'card-acts' }, el('span', { class: 'meta' }, statusText), el('button', {
+          type: 'button', class: 'btn small', 'aria-label': displayName + ' dosyasını yeniden dene', onclick: () => retryItems([it]),
+        }, 'Yeniden dene')) : null);
 
     for (const r of it.results || []) {
       const box = el('div', { class: 'res' }, renderResult(r));
-      const url = r.url || (r.url = URL.createObjectURL(r.blob));
-      const dlBtn = el('a', {
-        class: 'btn primary small dl-btn',
-        href: url,
-        download: r.name,
-      }, '⬇ İndir');
+      if (!r.blob) { // indirildikten sonra bellekten bırakılmış çıktı
+        box.append(el('div', { class: 'dl' }, el('span', { class: 'meta' }, `${r.name} · ${fmtSize(r.size)} · indirildi, bellekten bırakıldı`)));
+        card.append(box); continue;
+      }
+      const dlBtn = el('button', { type: 'button', class: 'btn primary small dl-btn', onclick: () => downloadResult(r) }, '⬇ İndir');
       const dlRow = el('div', { class: 'dl' },
         dlBtn,
         el('span', { class: 'meta' }, `${r.name} · ${fmtSize(r.size)} · ${r.plan.summary}`));
@@ -630,112 +901,244 @@ function renderItems() {
     }
     list.append(card);
   }
+  updateMemoryUi();
+  if (state.studio === 'video' && state.vmode !== 'tools') {
+    const firstVideo = state.items.find(it => isVideoFile(it.file));
+    if (firstVideo && videoPreviewPanel?.dataset.itemId !== String(firstVideo.id)) openVideoPreview(firstVideo, { scroll: false });
+    else if (!firstVideo && videoPreviewPanel?.dataset.itemId) closeVideoPreview();
+  }
+  window.dispatchEvent(new Event('video-queue-updated'));
 }
 
+function memHint(it) {
+  const t = byId[state.targetId];
+  if (it.status !== 'ready' || !t || !targetAllowed(it.kind, t)) return null;
+  const a = assessItem(it, t);
+  if (!a) return null;
+  const txt = `Tahmini bellek ≈ ${fmtBytes(a.total)}` + (a.level === 'high' ? ' · bu cihaz için yüksek, çökebilir' : a.level === 'warn' ? ' · yüksek' : '');
+  return el('p', { class: 'mem-hint ' + a.level, title: `Kaba tahmin. Bütçe ≈ ${fmtBytes(state.memBudget.bytes)} (${state.memBudget.source})` },
+    txt, ...a.notes.map(n => el('span', { class: 'mem-note' }, ' ' + n)));
+}
 
-// ---- Hedef biçim halkası: biçime dokun, dosyayı bırak, ortadan dönüştür ----
-function setTarget(id) {
-  state.targetId = id; state.activePreset = null;
-  document.querySelectorAll('.preset').forEach(x => x.classList.remove('active'));
-  renderTargets(); renderItems(); updateAction();
+// ---- Çıktı indirme, bellekten bırakma, kritik bellek uyarısı ----
+function downloadResult(r) {
+  if (!r.blob) return;
+  saveBlob(r.blob, r.name); // Object URL burada oluşturulur, 60 sn sonra bırakılır
+  r.downloaded = true;
+  updateMemoryUi();
 }
-function renderDonut() {
-  const kinds = new Set(state.items.filter(i => i.kind && i.status !== 'error').map(i => i.kind));
-  document.querySelectorAll('.donut .seg').forEach(g => {
-    const t = byId[g.dataset.target];
-    const missing = t && state.ready ? missingEncoders(t, state.engine.caps).length > 0 : false;
-    const allowed = !t || kinds.size === 0 || [...kinds].some(k => targetAllowed(k, t));
-    const dis = !t || missing || !allowed || !!t.unstable;
-    g.classList.toggle('dis', dis);
-    g.classList.toggle('on', state.targetId === g.dataset.target);
-    g.setAttribute('aria-checked', String(state.targetId === g.dataset.target));
-    g.setAttribute('aria-disabled', String(dis));
-    if (t) g.setAttribute('aria-label', t.label + (t.lossless ? '' : ' (kayıplı)'));
-  });
-  const t = byId[state.targetId];
-  const hint = $('#donutHint');
-  if (hint) hint.textContent = t ? `${t.label}${t.lossless ? ' · kayıpsız' : ' · kayıplı'} — ${t.hint}` : '';
-  updateDonutCenter();
+
+function releaseDownloaded() {
+  for (const it of state.items) for (const r of it.results || []) if (r.downloaded && r.blob) releaseResult(r);
+  renderItems(); tickMemory();
 }
-function updateDonutCenter() {
-  const go = $('#donutGo'), sub = $('#donutSub'), title = $('#donutTitle'), svg = document.querySelector('.donut'), prog = $('#donutProg');
-  if (!go || !sub || !title) return;
-  const t = byId[state.targetId];
-  const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info).length;
-  const off = !state.ready || state.running || ready === 0;
-  go.classList.toggle('dis', off);
-  go.classList.toggle('ready', !off);
-  go.setAttribute('aria-disabled', String(off));
-  svg?.classList.toggle('is-running', !!state.running);
-  if (state.running) {
-    const pct = overallPct();
-    title.textContent = `%${pct}`; title.classList.add('pct'); title.setAttribute('y', '158');
-    sub.textContent = state.runTotal > 1 ? `${Math.min(state.runDone + 1, state.runTotal)} / ${state.runTotal} dosya` : 'dönüştürülüyor…';
-    sub.setAttribute('y', '180');
-    if (prog) prog.style.strokeDashoffset = String(389.6 * (1 - pct / 100));
+
+function updateMemoryUi() {
+  const bar = $('#memBar'); if (!bar) return;
+  let heldN = 0, dlN = 0, dlBytes = 0, held = 0;
+  for (const it of state.items) for (const r of it.results || []) if (r.blob) { heldN++; held += r.size; if (r.downloaded) { dlN++; dlBytes += r.size; } }
+  const p = state.memPressure;
+  if (!heldN && p.level === 'ok') { bar.hidden = true; bar._sig = ''; return; }
+  const dismissed = p.level === 'warn' && state.memDismissed === 'warn';
+  const sig = [held, heldN, dlN, dlBytes, p.level, dismissed, p.reasons.join()].join('|');
+  if (bar._sig === sig && !bar.hidden) return;
+  bar._sig = sig; bar.hidden = false;
+  bar.className = 'mem-bar ' + (dismissed ? 'ok' : p.level);
+  bar.setAttribute('role', p.level === 'critical' ? 'alert' : 'status');
+  const kids = [el('span', {}, `Bellekte tutulan çıktı: `, el('strong', {}, fmtBytes(held)), ` (${heldN} dosya) · tahmini bütçe ≈ ${fmtBytes(state.memBudget.bytes)}`)];
+  if (p.level !== 'ok' && !dismissed) {
+    kids.push(el('span', { class: 'mem-msg' }, (p.level === 'critical' ? 'Bellek kritik seviyede: ' : 'Bellek doluyor: ') + p.reasons.join(', ') +
+      '. Çökmeden önce çıktıları indirip bellekten bırak; gerekirse işlemi küçük gruplara böl.'));
+  }
+  const acts = el('span', { class: 'mem-acts' });
+  if (dlN) acts.append(el('button', { type: 'button', class: 'btn small', onclick: releaseDownloaded }, `İndirilenleri bellekten bırak (${dlN} · ${fmtBytes(dlBytes)})`));
+  if (heldN > dlN) acts.append(el('button', { type: 'button', class: 'btn small', onclick: () => downloadAll() }, 'Hepsini ZIP indir'));
+  if (p.level === 'warn' && !dismissed) acts.append(el('button', { type: 'button', class: 'btn small ghost', onclick: () => { state.memDismissed = 'warn'; updateMemoryUi(); } }, 'Kapat'));
+  kids.push(acts);
+  bar.replaceChildren(...kids);
+}
+
+let storageCache = null, tickN = 0;
+async function tickMemory() {
+  if (document.hidden) return;
+  if (tickN++ % 5 === 0) storageCache = await readStorage();
+  state.memPressure = pressureOf({ held: heldBytes(state.items), budget: state.memBudget, heap: readHeap(), storage: storageCache });
+  if (state.memPressure.level === 'critical') state.memDismissed = null; // kritik uyarı her zaman yeniden gösterilir
+  updateMemoryUi();
+}
+setInterval(tickMemory, 3000);
+
+
+// ---- Stüdyo çarkı: stüdyoya dokun, içeri gir, araçlarını kullan ----
+const STUDIOS = {
+  photo: { name: 'Fotoğraf Stüdyosu', sub: 'Dönüştür, boyutlandır ve sıkıştır, düzenle, yüz ve plakayı gizle, metadata’yı temizle' },
+  video: { name: 'Video Stüdyosu', sub: 'Dönüştür, kırp, sıkıştır, çözünürlük değiştir ve daha fazlası' },
+  pdf:   { name: 'PDF Stüdyosu', sub: 'Birleştir, böl, OCR ile metin tanı, Word’e aktar ve daha fazlası' },
+  audio: { name: 'Ses Stüdyosu', sub: 'Ses düzenleme, dönüştürme, araçlar ve bilgiler' },
+  hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
+};
+const VIDEO_EXT = /\.(mkv|avi|mov|ts|mts|m2ts|flv|wmv|mp4|m4v|webm|mpg|mpeg)$/i;
+const studioOfFile = f => (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) ? 'video' : 'photo';
+// Dosya kuyruğu (liste, düğmeler, rapor, bırakma alanı, hedef paneli) tek parça; etkin stüdyonun yuvasına taşınır.
+const coreNode = () => $('#convCore');
+const isCoreStudio = id => id === 'photo' || id === 'video' || id === 'hub';
+
+function showStudio(id, { push = true, focus = true } = {}) {
+  const home = $('#home'), shell = $('#studios');
+  if (!id || !STUDIOS[id]) {
+    state.studio = null;
+    document.body.dataset.view = 'home';
+    if (shell) shell.hidden = true; if (home) home.hidden = false;
+    if (push && location.hash) history.pushState(null, '', location.pathname + location.search);
+    renderTargets();
     return;
   }
-  title.classList.remove('pct'); title.setAttribute('y', '152'); sub.setAttribute('y', '174');
-  if (prog) prog.style.strokeDashoffset = '389.6';
-  if (state.justDone) { title.textContent = 'Bitti ✓'; sub.textContent = 'sonuçlar aşağıda'; return; }
-  title.textContent = 'Dönüştür';
-  sub.textContent = state.engineError ? 'motor yüklenemedi' : !state.ready ? 'motor hazırlanıyor…' : ready === 0 ? 'önce dosya ekle' : `${t ? t.label : ''} · ${ready} dosya`;
+  state.studio = id;
+  document.body.dataset.view = id;
+  if (home) home.hidden = true; if (shell) shell.hidden = false;
+  document.querySelectorAll('.studio').forEach(x => { x.hidden = x.dataset.studio !== id; });
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-current', c.dataset.go === id ? 'page' : 'false'));
+  $('#studioName').textContent = STUDIOS[id].name;
+  $('#studioSub').textContent = STUDIOS[id].sub;
+  document.title = `${STUDIOS[id].name} · Kontak Studio`;
+  if (isCoreStudio(id)) {
+    const slot = document.querySelector(`.slot[data-slot="${id}"]`), core = coreNode();
+    if (slot && core && core.parentElement !== slot) slot.append(core);
+    if (id === 'photo') showTab(state.tab);
+    if (id === 'video') setVideoMode(state.vmode);
+  }
+  if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+  renderTargets(); renderItems(); updateAction();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (focus) $('#studioName')?.focus({ preventScroll: true });
 }
-const donutSegs = document.querySelectorAll('.donut .seg');
-donutSegs.forEach(g => {
-  const pick = () => { if (!g.classList.contains('dis')) setTarget(g.dataset.target); };
-  g.addEventListener('click', pick);
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-  // Dosyayı doğrudan biçimin üstüne bırakınca o biçime çevrilir.
-  g.addEventListener('dragover', e => { e.preventDefault(); if (!g.classList.contains('dis')) g.classList.add('over'); });
-  g.addEventListener('dragleave', () => g.classList.remove('over'));
-  g.addEventListener('drop', () => {
-    g.classList.remove('over');
-    if (g.classList.contains('dis')) return;
-    state.targetId = g.dataset.target; state.activePreset = null; state.autoRun = true;
-    document.querySelectorAll('.preset').forEach(x => x.classList.remove('active'));
-    // dosyaları pencere düzeyindeki bırakma işleyicisi ekler; sonra renderTargets/updateAction çalışır.
-    setTimeout(() => { renderTargets(); renderItems(); updateAction(); }, 0);
+
+function showTab(k) {
+  state.tab = k;
+  document.querySelectorAll('#studio-photo [data-tab]').forEach(t => {
+    const on = t.dataset.tab === k;
+    t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
-});
-$('#donutGo')?.addEventListener('click', () => { if (!$('#go').disabled) convertAll(); });
-$('#donutGo')?.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !$('#go').disabled) { e.preventDefault(); convertAll(); } });
+  document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+}
+function setVideoMode(m) {
+  state.vmode = m;
+  if (m === 'tools') closeVideoPreview();
+  document.body.dataset.vmode = m;
+  $('#videoToolsPanel').hidden = m !== 'tools';
+  $('#panel').hidden = m === 'tools';
+  document.querySelectorAll('#studio-video [data-vmode]').forEach(t => {
+    const on = t.dataset.vmode === m;
+    t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
+  });
+  renderTargets(); renderItems(); updateAction();
+}
+
+function initStudios() {
+  document.querySelectorAll('.donut .seg').forEach(g => {
+    const open = () => showStudio(g.dataset.studio);
+    g.addEventListener('click', open);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    // Dosya çarkın üstüne bırakılırsa uygun stüdyo açılır (dosyaları pencere düzeyindeki işleyici ekler).
+    g.addEventListener('dragover', e => { e.preventDefault(); g.classList.add('over'); });
+    g.addEventListener('dragleave', () => g.classList.remove('over'));
+    g.addEventListener('drop', () => g.classList.remove('over'));
+  });
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]'); if (go) showStudio(go.dataset.go);
+  });
+  $('#studioBack')?.addEventListener('click', () => showStudio(null));
+  $('#hubHistory')?.addEventListener('click', () => $('#historyTop')?.click());
+  // Araç kartları (PDF Stüdyosu'ndaki kart düzeniyle aynı)
+  document.querySelectorAll('#studio-photo [data-tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  document.querySelectorAll('#studio-video [data-vmode]').forEach(t => t.addEventListener('click', () => setVideoMode(t.dataset.vmode)));
+  // Araç panelleri sekme içeriği olduğu için başlığı kapanmaz.
+  document.querySelectorAll('details.tool > summary').forEach(sm => sm.addEventListener('click', e => e.preventDefault()));
+  // Tarayıcı geri/ileri ve doğrudan bağlantı (#photo, #video, #pdf, #audio, #hub)
+  const fromHash = () => showStudio(location.hash.slice(1), { push: false, focus: false });
+  window.addEventListener('popstate', fromHash);
+  window.addEventListener('hashchange', fromHash);
+  return fromHash;
+}
 
 function updateAction() {
   const t = byId[state.targetId];
   const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info);
   const btn = $('#go');
-  btn.disabled = !state.ready || state.running || ready.length === 0;
+  btn.hidden = state.studio === 'video' && state.vmode === 'tools';
+  btn.disabled = !state.ready || state.running || state.videoToolBusy || ready.length === 0;
   if (!state.ready) {
-    btn.textContent = state.engineError ? state.engineError : 'Motor hazırlanıyor…';
+    btn.textContent = state.engineError ? state.engineError : state.engineLoading ? 'Motor yükleniyor…' : 'Önce dosya ekle';
+  const warm = $('#warmEngine'); if (warm) warm.hidden = state.ready || state.engineLoading;
   } else {
+    const warm = $('#warmEngine'); if (warm) warm.hidden = true;
     btn.textContent = state.running ? `Dönüştürülüyor… %${overallPct()}` : `${t ? t.label : ''} olarak dönüştür (${ready.length || 0})`;
   }
   $('#cancel').hidden = !state.running;
+  const waiting = state.items.filter(i => i.waiting).length;
+  const pauseBtn = $('#pause');
+  pauseBtn.hidden = !state.running;
+  pauseBtn.textContent = state.paused ? '▶ Devam et' : '⏸ Duraklat';
+  pauseBtn.disabled = !state.paused && waiting === 0;
+  pauseBtn.setAttribute('aria-pressed', String(state.paused));
+  $('#cancelNext').hidden = !state.running;
+  $('#cancelNext').disabled = waiting === 0;
+  const nFail = failedItems().length;
+  $('#retryFailed').hidden = state.running || nFail === 0;
+  $('#retryFailed').textContent = `Başarısızları yeniden dene (${nFail})`;
+  const note = $('#queueNote');
+  note.hidden = !state.running;
+  if (state.running) {
+    note.textContent = state.paused
+      ? (state.pauseReached
+        ? `Duraklatıldı · ${waiting} dosya bekliyor. Devam etmek için “Devam et”e bas.`
+        : 'Duraklatma istendi: ffmpeg çalışan dosyayı yarıda durduramaz, mevcut dosya bitince sıra duracak.')
+      : `${waiting} dosya sırada. Çalışan dosya bitince duraklatabilir veya sıradakileri tek tek iptal edebilirsin.`;
+  }
   const done = state.items.flatMap(i => i.results || []);
   $('#zipAll').hidden = done.length === 0;
   $('#zipAll').textContent = done.length > 1 ? `Hepsini ZIP indir (${done.length})` : 'ZIP olarak indir';
   $('#clear').hidden = state.items.length === 0 || state.running;
-  updateDonutCenter();
   // Halkadaki bir biçimin üstüne bırakılan dosyalar çözümlenince kendiliğinden dönüştürülür.
   if (state.autoRun && state.ready && !state.running && state.items.length && !state.items.some(i => i.status === 'probing' || i.status === 'queued')) {
     state.autoRun = false;
     if (ready.length) convertAll();
   }
 }
+window.addEventListener('video-tools-state', updateAction);
 
 async function downloadAll() {
   const done = state.items.flatMap(i => i.results || []);
   if (!done.length) return;
   try {
-    const zip = await makeZip(done.map(r => ({ name: r.name, data: r.blob })));
-    const url = URL.createObjectURL(zip);
-    const a = el('a', { href: url, download: 'kontak-studio-cikti.zip' });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const { entries, zipName, results } = buildZipEntries(state.items, loadPrefs(), byId, KIND_TR, state.runs);
+    if (!results.length) { alert('İndirilecek çıktı kalmadı: hepsi daha önce indirilip bellekten bırakılmış.'); return; }
+    // Parçalı işleme: çıktılar tek arşive sığmayacak kadar büyükse (ZIP64 yok, 4 GB sınırı) bağımsız ciltlere bölünür.
+    const limit = Math.max(256 * MB, Math.min(1536 * MB, state.memBudget.bytes * 0.6));
+    const isReport = e => /(^|\/)rapor\.(txt|csv)$/.test(e.name);
+    const body = entries.filter(e => !isReport(e)), reports = entries.filter(isReport);
+    const vols = splitEntries(body, limit);
+    if (!vols.length) vols.push([]);
+    vols[0] = [...reports, ...vols[0]];
+    const base = zipName.replace(/\.zip$/i, '');
+    for (let i = 0; i < vols.length; i++) {
+      saveBlob(await makeZip(vols[i]), vols.length > 1 ? `${base}-${i + 1}-of-${vols.length}.zip` : zipName);
+      if (i < vols.length - 1) await new Promise(r => setTimeout(r, 800)); // tarayıcının çoklu indirmeyi işlemesi için
+    }
+    results.forEach(r => { r.downloaded = true; });
+    if (vols.length > 1) alert(`Çıktılar büyük olduğu için ${vols.length} ayrı ZIP olarak indirildi. Tarayıcı çoklu indirme izni isterse izin ver.`);
+    updateMemoryUi();
   } catch (e) {
     alert('ZIP oluşturulamadı: ' + (e.message || e) + ' Dosyaları tek tek indirin.');
   }
+}
+
+// Dosya türü açık stüdyoya uymuyorsa (ya da çarktayken dosya geldiyse) ilgili stüdyoya geçilir.
+function routeForFiles(files) {
+  const kinds = new Set([...files].map(studioOfFile));
+  if (kinds.size !== 1) { if (!state.studio) showStudio('photo'); return; }
+  const target = [...kinds][0];
+  if (state.studio !== target && state.studio !== 'hub') showStudio(target, { focus: false });
 }
 
 const drop = $('#drop'), input = $('#file');
@@ -757,26 +1160,27 @@ document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
 });
 
-$('#go').addEventListener('click', convertAll);
+$('#go').addEventListener('click', () => convertAll());
+$('#pause').addEventListener('click', () => setPaused(!state.paused));
+$('#cancelNext').addEventListener('click', cancelNext);
+$('#retryFailed').addEventListener('click', () => retryItems(failedItems()));
 $('#cancel').addEventListener('click', async () => {
-  state.cancelled = true; $('#cancel').disabled = true;
+  state.cancelled = true; setPaused(false); $('#cancel').disabled = true;
   setEngine('İptal ediliyor, motor yeniden başlatılıyor…', 'busy');
   try {
     await state.engine.reset();
     setEngine(`Motor hazır · ffmpeg ${state.engine.caps.versionText.replace('version ', '')}`, 'ok');
   } catch (e) {
     console.error(e);
-    state.ready = false;
+    state.ready = false; bootPromise = null;
     setEngine('Motor yeniden başlatılamadı: ' + (e.message || e) + ' Sayfayı yenile.', 'err');
   } finally { $('#cancel').disabled = false; }
 });
 $('#zipAll').addEventListener('click', downloadAll);
 $('#clear').addEventListener('click', () => {
-  state.items.forEach(i => {
-    if (i.thumbUrl) URL.revokeObjectURL(i.thumbUrl);
-    (i.results || []).forEach(r => r.url && URL.revokeObjectURL(r.url));
-  });
-  state.items = [];
+  state.items.forEach(releaseItemResources);
+  state.items = []; state.runs = []; state.run = null; state.memDismissed = null;
+  renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });
 
@@ -807,4 +1211,8 @@ $('#update').addEventListener('click', () => location.reload());
 document.querySelector(`.preset[data-preset="${state.activePreset}"]`)?.classList.add('active');
 initPhotoTools();
 initPdfTools();
-renderTargets(); renderItems(); updateAction(); pwa(); boot();
+initPhotoEdit();
+initQueueTools();
+$('#warmEngine')?.addEventListener('click', () => ensureEngine());
+const applyStudioHash = initStudios();
+renderTargets(); renderItems(); updateAction(); applyStudioHash(); pwa(); initOfflineHint();
