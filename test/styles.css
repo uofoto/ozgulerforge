@@ -940,3 +940,8 @@ body[data-view="hub"] #drop, body[data-view="hub"] #panel, body[data-view="hub"]
   .chip { padding: 8px 12px; }
   .chip span { font-size: 0.82rem; }
 }
+
+/* Stüdyo araç kartları (PDF stüdyosuyla aynı kart görünümü) */
+.pdf-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.pdf-card[aria-pressed="true"] span { color: var(--ink); }
+.studio-cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
