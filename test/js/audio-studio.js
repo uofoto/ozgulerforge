@@ -20,6 +20,7 @@ $('audioApply').addEventListener('click', applyOutput);
 $('audioDiscard').addEventListener('click', discardOutput);
 $('audioFiles').addEventListener('change', loadPreview);
 $('audioPlayer').addEventListener('loadedmetadata', () => { previewDuration=$('audioPlayer').duration||0; $('audioDuration').textContent=clock(previewDuration); $('visualEnd').max=String(previewDuration); $('visualEnd').value=String(previewDuration); $('audioEnd').value=String(previewDuration.toFixed(2)); $('visualEndLabel').value=clock(previewDuration); drawWave(); });
+$('audioVideoPlayer').addEventListener('loadedmetadata', () => { previewDuration=$('audioVideoPlayer').duration||0; $('audioDuration').textContent=clock(previewDuration); $('audioEnd').value=String(previewDuration.toFixed(2)); });
 $('audioPlayer').addEventListener('timeupdate', () => { if($('audioPlayer').currentTime >= Number($('audioEnd').value || Infinity) && !$('audioPlayer').paused) $('audioPlayer').pause(); });
 $('visualStart').addEventListener('input', () => { const v=Number($('visualStart').value); $('audioStart').value=v.toFixed(2); $('visualStartLabel').value=clock(v); if(Number($('visualEnd').value)<v) $('visualEnd').value=String(v); drawWave(); });
 $('visualEnd').addEventListener('input', () => { const v=Number($('visualEnd').value); $('audioEnd').value=v.toFixed(2); $('visualEndLabel').value=clock(v); if(Number($('visualStart').value)>v) $('visualStart').value=String(v); drawWave(); });
@@ -32,8 +33,14 @@ function clock(s) { if(!Number.isFinite(s)||s<0)return '—'; const m=Math.floor
 async function loadPreview() {
  const f=$('audioFiles').files[0]; if(!f)return;
  if(previewUrl) URL.revokeObjectURL(previewUrl); previewUrl=URL.createObjectURL(f);
- $('audioPreview').hidden=false; $('audioPreviewName').textContent=f.name; $('audioPlayer').src=previewUrl; $('audioPlayer').load();
+ const isVideo=/^video\//i.test(f.type)||/\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts)$/i.test(f.name);
+ $('audioPreview').hidden=false; $('audioPreviewName').textContent=f.name+($('audioFiles').files.length>1?` · +${$('audioFiles').files.length-1} dosya`: '');
+ const audioPlayer=$('audioPlayer'), videoPlayer=$('audioVideoPlayer');
+ audioPlayer.pause(); videoPlayer.pause();
+ if(isVideo){audioPlayer.removeAttribute('src');audioPlayer.load();audioPlayer.hidden=true;videoPlayer.src=previewUrl;videoPlayer.hidden=false;$('audioWaveform').hidden=true;$('audioMarkers').hidden=true;}
+ else{videoPlayer.removeAttribute('src');videoPlayer.load();videoPlayer.hidden=true;audioPlayer.src=previewUrl;audioPlayer.hidden=false;$('audioWaveform').hidden=false;$('audioMarkers').hidden=false;}
  $('audioDuration').textContent='Süre yükleniyor…'; peaks=[]; drawWave();
+ if(isVideo){return;}
  try {
    if(f.size>120*1024*1024) throw new Error('Büyük dosyada dalga biçimi çizilmedi; oynatma yine kullanılabilir.');
    const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) throw new Error('Tarayıcınız dalga biçimi analizini desteklemiyor.');
@@ -61,7 +68,7 @@ function clearAudioStudio() {
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
  for(const u of resultUrls)URL.revokeObjectURL(u);resultUrls=[];
  if(lastUrl){URL.revokeObjectURL(lastUrl);lastUrl=null;}
- const player=$('audioPlayer');player.pause();player.removeAttribute('src');player.load();$('audioFiles').value='';$('audioPreview').hidden=true;$('audioPreviewName').textContent='Ses önizlemesi';$('audioDuration').textContent='—';previewDuration=0;peaks=[];
+ const player=$('audioPlayer'),video=$('audioVideoPlayer');player.pause();player.removeAttribute('src');player.load();video.pause();video.removeAttribute('src');video.load();player.hidden=false;video.hidden=true;$('audioWaveform').hidden=false;$('audioMarkers').hidden=false;$('audioFiles').value='';$('audioPreview').hidden=true;$('audioPreviewName').textContent='Ses önizlemesi';$('audioDuration').textContent='—';previewDuration=0;peaks=[];
  $('audioStart').value='0';$('audioEnd').value='';$('visualStart').value='0';$('visualEnd').value='100';$('visualStartLabel').value='0:00';$('visualEndLabel').value='—';
  $('audioInfo').replaceChildren();$('audioInfo').hidden=true;$('audioResultPreviews').replaceChildren();$('audioResultStage').hidden=true;$('audioDownloads').replaceChildren();$('audioDownloads').hidden=true;$('audioZip').hidden=true;$('audioDownload').hidden=true;outputBlobs=[];
  $('audioFormat').value='mp3';$('audioGain').value='0';$('audioSpeed').value='1';$('audioChannels').value='1';$('audioStart').value='0';$('audioEnd').value='';$('audioFadeIn').value='1';$('audioFadeOut').value='1';$('audioTitle').value='';$('audioArtist').value='';$('audioAlbum').value='';

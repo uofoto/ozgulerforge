@@ -26,6 +26,25 @@ const fmtSize = n => n < 1024 ? n + ' B'
 const fmtDur = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} sn`;
 const KIND_TR = { image: 'Resim', video: 'Video', animated: 'Hareketli resim', audio: 'Ses', unknown: 'Bilinmiyor' };
 const isHeicFile = f => /\.(heic|heif)$/i.test(f?.name || '') || /^image\/(heic|heif)/i.test(f?.type || '');
+const isVideoFile = f => /^video\//i.test(f?.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts)$/i.test(f?.name || '');
+const videoPreviewDialog = $('#videoPreviewModal');
+const closeVideoPreview = () => {
+  const player = $('#queueVideoPreview');
+  player.pause(); player.removeAttribute('src'); player.load();
+  if (videoPreviewDialog?.dataset.url) URL.revokeObjectURL(videoPreviewDialog.dataset.url);
+  if (videoPreviewDialog) delete videoPreviewDialog.dataset.url;
+};
+$('#closeVideoPreview')?.addEventListener('click', () => videoPreviewDialog?.close());
+videoPreviewDialog?.addEventListener('close', closeVideoPreview);
+videoPreviewDialog?.addEventListener('click', e => { if (e.target === videoPreviewDialog) videoPreviewDialog.close(); });
+function openVideoPreview(item) {
+  if (!videoPreviewDialog || !isVideoFile(item.file)) return;
+  const url = URL.createObjectURL(item.file);
+  videoPreviewDialog.dataset.url = url;
+  $('#videoPreviewTitle').textContent = `Önizleme · ${item.origName || item.file.name}`;
+  $('#queueVideoPreview').src = url;
+  videoPreviewDialog.showModal();
+}
 
 const PRESETS = {
   archive: { target: 'png', fallbackVideo: 'mkv-ffv1', effort: 'small' },
@@ -839,6 +858,7 @@ function renderItems() {
           },
         }, '×')),
       it.status === 'running' ? el('div', { class: 'bar' }, el('i', { style: `width:${(it.progress * 100).toFixed(1)}%` })) : null,
+      isVideoFile(it.file) ? el('div', { class: 'card-acts' }, el('button', { type: 'button', class: 'btn small', onclick: () => openVideoPreview(it) }, 'Videoyu önizle')) : null,
       it.status === 'running' && it.kind === 'image' && (vStream?.width * vStream?.height) > 3e6
         ? el('p', { class: 'run-hint' }, `Büyük görsel (${((vStream.width * vStream.height) / 1e6).toFixed(1)} MP): telefonda biraz sürebilir, sayfayı kapatma.`) : null,
       memHint(it),

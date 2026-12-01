@@ -111,11 +111,64 @@ async function withBusy(btn, label, fn) {
 function bindDrop(section, accept, onFiles) {
   const drop = $('.pt-drop', section);
   const input = $('input[type=file]', section);
+  const preview = el('div', { class: 'pdf-upload-preview', hidden: true, 'aria-label': 'Yüklenen dosya önizlemesi' });
+  drop.after(preview);
+  let previewToken = 0;
+  const renderPreview = async files => {
+    const token = ++previewToken;
+    preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
+    preview.replaceChildren(); preview.hidden = !files.length;
+    if (!files.length) return;
+    preview.append(el('strong', { class: 'pdf-upload-preview-title' }, 'Yüklenen dosya önizlemesi'));
+    const shown = files.slice(0, 4);
+    for (const file of shown) {
+      if (token !== previewToken) return;
+      const card = el('article', { class: 'pdf-upload-preview-card' }, el('strong', { class: 'pdf-upload-preview-name' }, file.name));
+      preview.append(card);
+      if (isPdf(file)) {
+        try {
+          const doc = await openWithPdfJs(await file.arrayBuffer());
+          if (token !== previewToken) return;
+          const canvas = el('canvas', { class: 'pdf-upload-page' });
+          const label = el('span', { class: 'meta' }, `Sayfa 1 / ${doc.numPages}`);
+          const prev = el('button', { type: 'button', class: 'btn ghost small', disabled: true, 'aria-label': 'Önceki sayfa' }, '‹');
+          const next = el('button', { type: 'button', class: 'btn ghost small', disabled: doc.numPages < 2, 'aria-label': 'Sonraki sayfa' }, '›');
+          const controls = el('div', { class: 'pdf-upload-page-controls' }, prev, label, next);
+          card.append(canvas, controls);
+          let pageNo = 1, renderId = 0, renderTask = null;
+          const paint = async () => {
+            const id = ++renderId;
+            if (renderTask) { try { renderTask.cancel(); } catch {} }
+            const page = await doc.getPage(pageNo);
+            const viewport = page.getViewport({ scale: Math.min(1.15, 420 / page.getViewport({ scale: 1 }).width) });
+            canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+            renderTask = page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport });
+            await renderTask.promise;
+            if (id === renderId) { label.textContent = `Sayfa ${pageNo} / ${doc.numPages}`; prev.disabled = pageNo <= 1; next.disabled = pageNo >= doc.numPages; }
+          };
+          prev.addEventListener('click', () => { if (pageNo > 1) { pageNo--; paint().catch(() => {}); } });
+          next.addEventListener('click', () => { if (pageNo < doc.numPages) { pageNo++; paint().catch(() => {}); } });
+          await paint();
+        } catch (e) { card.append(el('span', { class: 'meta' }, friendlyPdfError(e))); }
+      } else if (isImg(file)) {
+        const url = URL.createObjectURL(file);
+        const img = el('img', { class: 'pdf-upload-image', src: url, alt: `${file.name} önizlemesi`, loading: 'lazy' });
+        card.append(img);
+      }
+    }
+    if (files.length > shown.length) preview.append(el('p', { class: 'meta' }, `Diğer ${files.length - shown.length} dosya seçildi.`));
+  };
+  $('[data-act=clear]', section)?.addEventListener('click', () => {
+    previewToken++;
+    preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
+    preview.replaceChildren(); preview.hidden = true;
+  });
   const handle = list => {
     const all = [...(list || [])];
     const ok = all.filter(accept);
     if (all.length > ok.length) setStatus(section, `${all.length - ok.length} dosya bu araca uygun olmadığı için atlandı.`, true);
     else setStatus(section, '');
+    renderPreview(ok);
     if (ok.length) onFiles(ok);
   };
   input.addEventListener('change', () => { handle(input.files); input.value = ''; });

@@ -718,8 +718,8 @@
       </section>
       <div class="audio-preview audio-wide" id="audioPreview" hidden>
         <div class="audio-preview-head"><strong id="audioPreviewName">Ses önizlemesi</strong><span id="audioDuration">—</span></div>
-        <audio id="audioPlayer" controls preload="metadata"></audio><canvas id="audioWaveform" height="110" aria-label="Ses dalga biçimi önizlemesi; tıklayarak dinleme konumunu değiştirin"></canvas>
-        <div class="audio-markers"><label>Başlangıç <input id="visualStart" type="range" min="0" max="100" value="0" step="0.1"><output id="visualStartLabel">0:00</output></label><label>Bitiş <input id="visualEnd" type="range" min="0" max="100" value="100" step="0.1"><output id="visualEndLabel">—</output></label></div>
+        <audio id="audioPlayer" controls preload="metadata"></audio><video id="audioVideoPlayer" controls playsinline preload="metadata" hidden></video><canvas id="audioWaveform" height="110" aria-label="Ses dalga biçimi önizlemesi; tıklayarak dinleme konumunu değiştirin"></canvas>
+        <div class="audio-markers" id="audioMarkers"><label>Başlangıç <input id="visualStart" type="range" min="0" max="100" value="0" step="0.1"><output id="visualStartLabel">0:00</output></label><label>Bitiş <input id="visualEnd" type="range" min="0" max="100" value="100" step="0.1"><output id="visualEndLabel">—</output></label></div>
         <p class="note">Dalga biçimine tıklayarak dinleme konumunu seçin. Kesme veya bölüm dışa aktarmada işaretçileri kullanın.</p>
       </div>
       <div class="audio-grid">
@@ -840,6 +840,13 @@
     <footer class="modal-foot">
       <button type="button" id="closeModalBtn" class="btn primary small">Kapat</button>
     </footer>
+  </div>
+</dialog>
+
+<dialog id="videoPreviewModal" class="modal video-preview-modal" aria-labelledby="videoPreviewTitle">
+  <div class="modal-box">
+    <header class="modal-head"><h2 id="videoPreviewTitle">Video önizleme</h2><button type="button" id="closeVideoPreview" class="x" aria-label="Video önizlemesini kapat">×</button></header>
+    <div class="modal-body"><video id="queueVideoPreview" controls playsinline preload="metadata"></video></div>
   </div>
 </dialog>
 
