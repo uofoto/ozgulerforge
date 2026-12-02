@@ -32,12 +32,10 @@ export function descToCode(desc) {
   const ufrag = grab(/^a=ice-ufrag:(.+)$/m, 'ice-ufrag');
   const pwd = grab(/^a=ice-pwd:(.+)$/m, 'ice-pwd');
   const fp = grab(/^a=fingerprint:sha-256 (.+)$/m, 'parmak izi').replace(/:/g, '');
-  const all = [...sdp.matchAll(/^a=candidate:(.+)$/gm)]
+  const cands = [...sdp.matchAll(/^a=candidate:(.+)$/gm)]
     .map((m) => m[1].split(' generation')[0].trim())
-    .filter((c) => / udp /i.test(c));
-  // Sunucu-reflexive adayları öncele: yalnızca ilk host adaylarını almak,
-  // farklı ağlardaki eşleşmelerin çalışmasını gereksiz yere zorlaştırıyordu.
-  const cands = all.sort((a, b) => Number(/ typ srflx /i.test(b)) - Number(/ typ srflx /i.test(a))).slice(0, 6);
+    .filter((c) => / udp /i.test(c))
+    .slice(0, 6);
   if (!cands.length) {
     throw new Error(t('sig.noAddr'));
   }

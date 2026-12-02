@@ -1,25 +1,3 @@
-# hadiGET 1.3.6 – aktarım onayı, imzalı eşleşme ve kaynak korumaları
-
-## Bu pakette yapılan değişiklikler
-
-- Gönderici, dosya aktarımını ancak alıcı SHA-256 doğrulamasını ve depolamayı tamamlayıp `ACK` gönderdiğinde başarılı sayar. Alıcı geçersiz metadata, depolama hatası, eksik veri veya bütünlük hatasında `NACK` gönderir.
-- Yeni istemcilerde SHA-256 blok özeti zorunludur; imza/özet içermeyen eski istemci metadata'sı artık kabul edilmez. İki cihazın da 1.3.6 veya daha yeni sürümü kullanması gerekir.
-- Dosya metadata'sı, dosya adı, MIME türü, hash listesi ve toplam boyut doğrulanır. Protokol üst sınırı 10 GiB'dir. OPFS alanı önceden kontrol edilir; OPFS başarısızsa 256 MiB üzeri dosyalar RAM'e yüklenmez.
-- Güvenilen cihaz otomatik kabulü ECDSA P-256 imzalı teklif/cevap ve kayıtlı açık anahtar eşleşmesi gerektirir. Özel anahtar desteklenen tarayıcılarda dışa aktarılamaz CryptoKey olarak IndexedDB'de tutulur. Eski PID tabanlı güven kayıtları otomatik kabul sağlamaz.
-- WebRTC özel ICE sunucusu/TURN yapılandırmasını destekler; aday seçimi server-reflexive adayları önceler.
-- Discovery heartbeat zamanlayıcıları soket kimliğine bağlandı; eski soketlerin zamanlayıcıları yeni bağlantıyı çoğaltamaz.
-- Eşleştirme Worker'ında Origin allowlist zorunlu hâle geldi, bağlantı başına mesaj/sinyal hız sınırları eklendi; opsiyonel Cloudflare `RATE_LIMITER` binding desteği eklendi.
-- QR tarayıcı, BarcodeDetector'ın QR formatını gerçekten destekleyip desteklemediğini kontrol eder.
-- Gizlilik metni yerel depolama, IndexedDB, OPFS ve isteğe bağlı TURN kullanımıyla uyumlu hâle getirildi.
-- Birim testleri eklendi: `npm run test:unit` ACK, SHA-256 ve Worker sınamalarını çalıştırır.
-
-## Yayına alma notları
-
-- Cloudflare Worker ortamında `ALLOWED_ORIGINS` zorunlu olarak tanımlanmalıdır. Değer boşsa Worker WebSocket bağlantılarını 503 ile reddeder. Uygulamanın tam origin'ini yazın; birden fazla origin virgülle ayrılır.
-- IP başına kod/oda denemesi sınırlaması için Cloudflare `RATE_LIMITER` Rate Limiting binding ayrıca yapılandırılmalıdır. Binding olmadan Worker yalnızca bağlantı başına hız sınırı uygular.
-- TURN kullanılıyorsa kısa ömürlü kimlik bilgilerini `window.HADIGET_ICE_SERVERS` ile uygulamaya sağlayın; kalıcı TURN parolasını istemci koduna koymayın.
-- İmzalı eşleşme protokolü eski sürümlerle uyumlu değildir; iki cihaz da güncellenmelidir.
-
 # v1.3.5 – "Tümünü indir" düğmesi: alınan, henüz kaydedilmemiş dosyalar (2+) tek dokunuşla sırayla indirilir.
 
 # v1.3.3 – yakındaki cihaz taraması
@@ -42,7 +20,7 @@
 - Özetler aktarım başlangıç bilgisinde alıcıya iletiliyor.
 - Alıcı, gelen veriyi 4 MB bloklar halinde doğruluyor; doğrulama başarısızsa dosyayı kaydetmiyor ve aktarımı hata ile sonlandırıyor.
 - Büyük dosyanın tamamı doğrulama için belleğe alınmıyor; en fazla bir doğrulama bloğu kullanılıyor.
-- 1.3.6 itibarıyla doğrulama alanı içermeyen eski aktarım metadata'sı güvenlik nedeniyle reddedilir; eski istemcilerle dosya aktarımı uyumlu değildir.
+- Eski sürüm istemcilerden gelen ve doğrulama alanı içermeyen aktarım bilgileri geriye dönük uyumluluk için kabul ediliyor.
 - Önbellek sürümü 1.3.0'a yükseltildi.
 
 ## Mevcut kaynakta zaten bulunanlar

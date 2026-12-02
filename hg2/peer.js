@@ -19,9 +19,6 @@ const SLICE = 1024 * 1024; // diskten tek seferde okunan miktar
 const HIGH = 4 * 1024 * 1024; // gönderim tamponu bunu aşarsa bekle
 const LOW = 1024 * 1024; // tampon bunun altına inince devam et
 const OPFS_MIN = 64 * 1024 * 1024; // bundan büyük dosyalar diske yazılır
-const MEMORY_FALLBACK_MAX = 256 * 1024 * 1024;
-const MAX_FILE_SIZE = 10 * 1024 * 1024 * 1024; // metadata SDP veri kanalı sınırının altında kalsın
-const ACK_TIMEOUT = 120000;
 const VERIFY_CHUNK = 4 * 1024 * 1024; // SHA-256 doğrulama bloğu (4 MB)
 const INBOX = 'hadiget-inbox';
 const STUN = 'stun:stun.l.google.com:19302';
@@ -41,47 +38,41 @@ function memorySink(type) {
 async function opfsSink(type, id) {
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle(INBOX, { create: true });
-  const fname = `${id}-${Math.random().toString(36).slice(2)}`;
+  const fname = `resume-${id}`;
   const fh = await dir.getFileHandle(fname, { create: true });
-  const w = await fh.createWritable(); // eski Safari'de yok → çağıran belleğe düşer
+  const old = await fh.getFile();
+  // SHA doğrulama bloklarıyla hizala; yarım kalan son blok yeniden alınır.
+  const offset = Math.floor(old.size / VERIFY_CHUNK) * VERIFY_CHUNK;
+  let writer = await fh.createWritable({ keepExistingData: true });
+  if (offset !== old.size) await writer.truncate(offset);
+  await writer.seek(offset);
   const rm = async () => { try { await dir.removeEntry(fname); } catch {} };
   return {
-    write: (b) => w.write(b),
+    offset,
+    write: (b) => writer.write(b),
+    pause: async () => { try { await writer.close(); } catch {} },
     finish: async () => {
-      await w.close();
+      await writer.close();
       const f = await fh.getFile();
-      return f.slice(0, f.size, type); // diske dayalı Blob, belleğe yüklenmez
+      return f.slice(0, f.size, type);
     },
-    abort: async () => { try { await w.abort(); } catch {} await rm(); },
+    abort: async () => { try { await writer.close(); } catch {} await rm(); },
     cleanup: rm,
   };
 }
 
 async function makeSink(meta) {
-  if (meta.size >= OPFS_MIN) {
-    if (navigator.storage?.getDirectory) {
-      try {
-        const estimate = await navigator.storage.estimate?.();
-        if (Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage) &&
-            estimate.quota - estimate.usage < meta.size * 1.05) {
-          throw new Error(t('err.disk'));
-        }
-        return await opfsSink(meta.type, meta.id);
-      } catch (err) {
-        if (err?.message === t('err.disk')) throw err;
-      }
-    }
-    if (meta.size > MEMORY_FALLBACK_MAX) throw new Error(t('err.disk'));
+  if (navigator.storage?.getDirectory) {
+    try { return await opfsSink(meta.type, meta.id); } catch {}
   }
-  return memorySink(meta.type);
+  return { ...memorySink(meta.type), offset: 0, pause: async () => {} };
 }
 
 // WebCrypto tek seferde hash aldığı için dosyayı 1 MB bloklarla doğrula.
 // Böylece GB boyutundaki dosyanın tamamını belleğe almak gerekmez.
-async function hashFileChunks(file, isCancelled = () => false) {
+async function hashFileChunks(file) {
   const hashes = [];
   for (let off = 0; off < file.size; off += VERIFY_CHUNK) {
-    if (isCancelled()) { const e = new Error('cancelled'); e.cancelled = true; throw e; }
     const bytes = await file.slice(off, off + VERIFY_CHUNK).arrayBuffer();
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     hashes.push([...digest].map((b) => b.toString(16).padStart(2, '0')).join(''));
@@ -115,13 +106,10 @@ export class Peer {
     this.chain = Promise.resolve();
     this.seq = 0;
     this.cur = null; // şu an gönderilen aktarım
-    this.pendingAcks = new Map();
     this.closed = false;
     this.lossTimer = null;
-    const configuredIce = Array.isArray(opts.iceServers) ? opts.iceServers : [];
     this.pc = new RTCPeerConnection({
-      iceServers: [...(opts.stun ? [{ urls: STUN }] : []), ...configuredIce],
-      ...(opts.iceTransportPolicy === 'relay' ? { iceTransportPolicy: 'relay' } : {}),
+      iceServers: opts.stun ? [{ urls: STUN }] : [],
     });
     this.pc.onconnectionstatechange = () => {
       const s = this.pc.connectionState;
@@ -165,7 +153,7 @@ export class Peer {
       const onChange = () => {
         if (this.pc.iceGatheringState === 'complete') done();
       };
-      const timer = setTimeout(done, 8000);
+      const timer = setTimeout(done, 4000);
       this.pc.addEventListener('icegatheringstatechange', onChange);
     });
   }
@@ -199,16 +187,14 @@ export class Peer {
     if (this.closed) return;
     this._clearLossTimer();
     this.closed = true;
-    for (const [, p] of this.pendingAcks) { clearTimeout(p.timer); p.reject(new Error(t('err.closed'))); }
-    this.pendingAcks.clear();
+    if (this.cur?._resumeReject) this.cur._resumeReject();
+    if (this.incoming?.sink) this.incoming.q.then(() => this.incoming?.sink?.pause?.());
     this.o.onClose?.();
   }
 
   close() {
     this._clearLossTimer();
     this.closed = true;
-    for (const [id, p] of this.pendingAcks) { clearTimeout(p.timer); p.reject(new Error(t('err.closed'))); }
-    this.pendingAcks.clear();
     try { this.dc?.close(); } catch {}
     try { this.pc.close(); } catch {}
   }
@@ -222,16 +208,14 @@ export class Peer {
 
   // Dosyalar sırayla gider; aynı anda iki dosya birbirine karışmaz.
   // Dönen nesne: { id, cancel(), done: Promise }. İptalde done, .cancelled alanlı bir hatayla biter.
-  sendFile(file, onProgress) {
-    const tr = { id: String(++this.seq), cancelled: false, byPeer: false };
+  sendFile(file, onProgress, transferId) {
+    const tr = { id: transferId || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`), cancelled: false, byPeer: false };
     tr.cancel = () => {
       if (tr.cancelled) return;
       tr.cancelled = true;
       if (this.cur === tr) {
         try { this.dc.send(JSON.stringify({ t: 'cancel-send', id: tr.id })); } catch {}
       }
-      const pending = this.pendingAcks.get(tr.id);
-      if (pending) { clearTimeout(pending.timer); this.pendingAcks.delete(tr.id); pending.reject(Object.assign(new Error('cancelled'), { cancelled: true, byPeer: tr.byPeer })); }
     };
     const run = () => this._sendFile(tr, file, onProgress);
     tr.done = this.chain.then(run, run);
@@ -247,40 +231,38 @@ export class Peer {
       return e;
     };
     if (tr.cancelled) throw stop();
-    if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > MAX_FILE_SIZE) throw new Error(t('err.disk'));
     this._need();
     const dc = this.dc;
     this.cur = tr;
+    tr.fileSize = file.size;
     try {
       // Aktarım başlamadan önce blok özetlerini hesapla; alıcı her bloğu
       // diske yazmadan önce doğrulayabilir.
-      const hashes = await hashFileChunks(file, () => tr.cancelled);
+      const hashes = await hashFileChunks(file);
       if (tr.cancelled) throw stop();
-      const ack = this._waitForAck(tr);
-      ack.catch((err) => { tr.remoteError = err; });
       dc.send(JSON.stringify({ t: 'meta', id: tr.id, name: file.name, size: file.size, type: file.type, verifyChunk: VERIFY_CHUNK, hashes }));
+      const resume = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('resume-timeout')), 15000);
+        tr._resume = (offset) => { clearTimeout(timer); resolve(offset); };
+        tr._resumeReject = () => { clearTimeout(timer); reject(new Error(t('err.closed'))); };
+      });
       tr.onStart?.();
-      let off = 0;
+      let off = resume;
       while (off < file.size) {
         if (tr.cancelled) throw stop();
         const buf = await file.slice(off, off + SLICE).arrayBuffer();
         for (let i = 0; i < buf.byteLength; i += CHUNK) {
           await this._drain();
           if (tr.cancelled) throw stop();
-          if (tr.remoteError) throw tr.remoteError;
           dc.send(new Uint8Array(buf, i, Math.min(CHUNK, buf.byteLength - i)));
         }
         off += buf.byteLength;
         onProgress?.(off / file.size);
       }
       if (tr.cancelled) throw stop();
-      if (tr.remoteError) throw tr.remoteError;
       dc.send(JSON.stringify({ t: 'end', id: tr.id }));
       if (file.size === 0) onProgress?.(1);
-      await ack;
     } finally {
-      const pending = this.pendingAcks.get(tr.id);
-      if (pending) { clearTimeout(pending.timer); this.pendingAcks.delete(tr.id); pending.reject(new Error(t('err.closed'))); }
       if (this.cur === tr) this.cur = null;
     }
   }
@@ -298,30 +280,17 @@ export class Peer {
     if (!this.dc || this.dc.readyState !== 'open') throw new Error(t('err.closed'));
   }
 
-  _waitForAck(tr) {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pendingAcks.delete(tr.id);
-        reject(new Error(t('err.ack')));
-      }, ACK_TIMEOUT);
-      this.pendingAcks.set(tr.id, { resolve, reject, timer });
-    });
-  }
-
   async _drain() {
     const dc = this.dc;
     while (dc.bufferedAmount > HIGH) {
       this._need();
       await new Promise((resolve) => {
-        let timer;
-        const cleanup = () => {
-          clearTimeout(timer);
-          if (dc.onbufferedamountlow === done) dc.onbufferedamountlow = null;
+        dc.onbufferedamountlow = () => {
+          dc.onbufferedamountlow = null;
+          resolve();
         };
-        const done = () => { cleanup(); resolve(); };
-        dc.onbufferedamountlow = done;
-        // Kanal kapanırsa veya tarayıcı olayı kaçırırsa sonsuza kadar bekleme.
-        timer = setTimeout(() => { cleanup(); reject(new Error(t('err.closed'))); }, 10000);
+        // tampon beklenmedik şekilde boşalmışsa takılı kalma
+        setTimeout(resolve, 500);
       });
     }
   }
@@ -330,43 +299,39 @@ export class Peer {
 
   _onMessage(e) {
     if (typeof e.data === 'string') {
-      if (e.data.length > 220 * 1024) return;
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'meta') {
-        const size = Number(m.size);
-        const id = String(m.id ?? '');
-        const hashes = Array.isArray(m.hashes) ? m.hashes : [];
-        const valid = /^[0-9]{1,12}$/.test(id) && Number.isSafeInteger(size) && size >= 0 && size <= MAX_FILE_SIZE &&
-          typeof m.name === 'string' && m.name.length <= 255 && !/[\u0000-\u001f\u007f]/.test(m.name) &&
-          typeof m.type === 'string' && m.type.length <= 127 && Number(m.verifyChunk) === VERIFY_CHUNK &&
-          hashes.length === Math.ceil(size / VERIFY_CHUNK) && hashes.length <= Math.ceil(MAX_FILE_SIZE / VERIFY_CHUNK) &&
-          hashes.every((h) => typeof h === 'string' && /^[a-f0-9]{64}$/i.test(h));
-        if (!valid || this.incoming) {
-          try { this.dc.send(JSON.stringify({ t: 'nack', id, reason: 'invalid-or-busy' })); } catch {}
-          return;
-        }
-        const f = { id, name: m.name || t('tr.fileDefault'), size, type: m.type, got: 0, dead: false, sink: null,
+        const f = { id: String(m.id ?? ''), name: String(m.name || t('tr.fileDefault')), size: +m.size || 0, type: String(m.type || ''), got: 0, dead: false, sink: null,
           verifyChunk: Number(m.verifyChunk) === VERIFY_CHUNK ? VERIFY_CHUNK : 0,
-          hashes, verifyBuffer: new Uint8Array(VERIFY_CHUNK), verifyUsed: 0, verifyIndex: 0, verifyFailed: false };
-        // Yeni istemcilerde SHA-256 blok doğrulaması zorunlu.
-        if (!f.verifyChunk || f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
-        this.incoming = f;
-        f.q = makeSink(f).then((sink) => { f.sink = sink; }).catch((err) => {
-          f.dead = true;
-          if (this.incoming === f) this.incoming = null;
-          try { this.dc.send(JSON.stringify({ t: 'nack', id: f.id, reason: 'storage' })); } catch {}
-          this.o.onError?.(f, err);
+          hashes: Array.isArray(m.hashes) ? m.hashes : [], verifyBuffer: new Uint8Array(VERIFY_CHUNK), verifyUsed: 0, verifyIndex: 0, verifyFailed: false };
+        // Yeni istemcilerde SHA-256 blok doğrulaması zorunlu; eski sürümle
+        // geriye dönük bağlantı için doğrulama alanları yoksa aktarım sürer.
+        if (f.verifyChunk && f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
+        f.q = makeSink(f).then((s) => {
+          f.sink = s;
+          f.got = s.offset || 0;
+          f.verifyIndex = Math.floor(f.got / VERIFY_CHUNK);
+          if (f.verifyChunk && f.verifyIndex) {
+            // Önceden diske yazılmış blokların doğrulama durumunu meta özetleriyle yeniden kur.
+            return (async () => {
+              const root = await navigator.storage.getDirectory();
+              const dir = await root.getDirectoryHandle(INBOX);
+              const fh = await dir.getFileHandle(`resume-${f.id}`);
+              const file = await fh.getFile();
+              for (let i = 0; i < f.verifyIndex; i++) {
+                const bytes = await file.slice(i * VERIFY_CHUNK, (i + 1) * VERIFY_CHUNK).arrayBuffer();
+                const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+                if (hexDigest(digest) !== f.hashes[i]) f.verifyFailed = true;
+              }
+            })();
+          }
         });
+        this.incoming = f;
+        f.q.then(() => { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ t: 'ready', id: f.id, offset: f.got })); });
         this.o.onIncoming?.(f);
-      } else if (m.t === 'ack' || m.t === 'nack') {
-        const pending = this.pendingAcks.get(String(m.id));
-        if (pending) {
-          clearTimeout(pending.timer);
-          this.pendingAcks.delete(String(m.id));
-          if (m.t === 'ack') pending.resolve();
-          else pending.reject(new Error(m.reason === 'integrity' ? t('err.integrity') : m.reason === 'incomplete' ? t('err.incomplete') : t('err.disk')));
-        }
+      } else if (m.t === 'ready') {
+        if (this.cur && this.cur.id === String(m.id)) this.cur._resume?.(Math.max(0, Math.min(Number(m.offset) || 0, this.cur.fileSize || Infinity)));
       } else if (m.t === 'end') {
         const f = this.incoming;
         if (!f || (m.id !== undefined && String(m.id) !== f.id)) return;
@@ -374,7 +339,6 @@ export class Peer {
         if (f.got !== f.size) {
           f.q.then(() => f.sink?.abort());
           this.o.onError?.(f, new Error(t('err.incomplete')));
-          try { this.dc.send(JSON.stringify({ t: 'nack', id: f.id, reason: 'incomplete' })); } catch {}
           return;
         }
         f.q = f.q.then(async () => {
@@ -389,16 +353,13 @@ export class Peer {
             if (f.verifyChunk && (f.verifyFailed || f.verifyIndex !== f.hashes.length)) {
               await f.sink.abort();
               this.o.onError?.(f, new Error(t('err.integrity')));
-              try { this.dc.send(JSON.stringify({ t: 'nack', id: f.id, reason: 'integrity' })); } catch {}
               return;
             }
             const blob = await f.sink.finish();
             f.cleanup = f.sink.cleanup;
             this.o.onFile?.(f, blob);
-            try { this.dc.send(JSON.stringify({ t: 'ack', id: f.id })); } catch {}
           } catch (err) {
             this.o.onError?.(f, new Error(t('err.disk')));
-            try { this.dc.send(JSON.stringify({ t: 'nack', id: f.id, reason: 'storage' })); } catch {}
           }
         });
       } else if (m.t === 'cancel-send') {
@@ -413,8 +374,6 @@ export class Peer {
         if (this.cur && this.cur.id === String(m.id)) {
           this.cur.byPeer = true;
           this.cur.cancelled = true;
-          const pending = this.pendingAcks.get(this.cur.id);
-          if (pending) { clearTimeout(pending.timer); this.pendingAcks.delete(this.cur.id); pending.reject(Object.assign(new Error('cancelled'), { cancelled: true, byPeer: true })); }
         }
       } else if (m.t === 'text') {
         this.o.onText?.(String(m.v));
@@ -423,13 +382,6 @@ export class Peer {
       const f = this.incoming;
       f.got += e.data.byteLength;
       const buf = e.data;
-      if (f.got > f.size) {
-        f.dead = true; this.incoming = null;
-        f.q.then(() => f.sink?.abort());
-        try { this.dc.send(JSON.stringify({ t: 'nack', id: f.id, reason: 'size' })); } catch {}
-        this.o.onError?.(f, new Error(t('err.incomplete')));
-        return;
-      }
       f.q = f.q.then(async () => {
         if (f.dead) return;
         try {

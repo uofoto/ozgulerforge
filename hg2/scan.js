@@ -23,13 +23,7 @@ function loadJsQR() {
 
 export async function scanAvailable() {
   if (!navigator.mediaDevices?.getUserMedia) return false;
-  if ('BarcodeDetector' in window) {
-    try {
-      const formats = typeof BarcodeDetector.getSupportedFormats === 'function'
-        ? await BarcodeDetector.getSupportedFormats() : ['qr_code'];
-      if (formats.includes('qr_code')) { new BarcodeDetector({ formats: ['qr_code'] }); return true; }
-    } catch {}
-  }
+  if ('BarcodeDetector' in window) return true;
   return !!(await loadJsQR());
 }
 
@@ -41,11 +35,7 @@ export async function startScan(video, onCode) {
   let detector = null;
   let jsqr = null;
   if ('BarcodeDetector' in window) {
-    try {
-      const formats = typeof BarcodeDetector.getSupportedFormats === 'function'
-        ? await BarcodeDetector.getSupportedFormats() : ['qr_code'];
-      if (formats.includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] });
-    } catch {}
+    try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch {}
   }
   if (!detector) {
     jsqr = await loadJsQR();
