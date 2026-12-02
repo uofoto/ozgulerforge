@@ -25,18 +25,26 @@ Cihaz listede görünmüyorsa (farklı ağ, misafir Wi-Fi, bir cihazın IPv6, di
 
 Ayrıntılı kılavuz, ana ekrana ekleme adımları ve sorun giderme tablosu uygulamanın içinde: [`nasil-kullanilir.html`](nasil-kullanilir.html).
 
-## Özellikler (v1.2)
+## Özellikler (v1.3.6)
 
 - **Paylaş menüsünden gönder:** uygulama kurulunca galeri/dosya yöneticisinden *Paylaş ▸ hadiGET* (Web Share Target; hizmet çalışanı gerekir, yani HTTPS'te yayında çalışır).
 - **Yapıştır ve fotoğraf çek:** bilgisayarda Ctrl+V ile görsel, telefonda doğrudan kamera.
 - **Önizleme:** gelen/giden görsel, video, ses ve metin dosyaları listede görünür.
 - **Çizim editörü:** görselde *Düzenle*: kalem, fosforlu, ok, kutu, metin; sonra *Kaydet* ya da *Karşıya gönder*.
 - **Hız ve kalan süre, iptal:** iki taraf da sürmekte olan aktarımı iptal edebilir.
-- **Büyük dosya:** 64 MB üstü dosyalar belleğe değil tarayıcının özel disk alanına (OPFS) yazılır. Dosyalar 16 KB ağ parçalarıyla aktarılır; 4 MB bloklar SHA-256 ile doğrulanır.
+- **Büyük dosya:** 64 MB ve üzeri dosyalar tarayıcı destekliyorsa OPFS alanına yazılır. OPFS kullanılamazsa 256 MB üzerindeki dosyalar bellek taşmasını önlemek için reddedilir. Protokolün güvenli üst sınırı 10 GiB'dir. Dosyalar 16 KB ağ parçalarıyla aktarılır; 4 MB bloklar SHA-256 ile doğrulanır ve alıcı doğrulama/depolama tamamlanınca göndericiye ACK verir.
 - **Klasör / çoklu seçim → zip** (sıkıştırmasız, 4 GB'a kadar).
-- **Güvenilen cihaz** (isteğe bağlı otomatik kabul), **cihaz adı**, **ses/titreşim/bildirim**, **oturum geçmişi** (yalnızca bellekte), **Türkçe/İngilizce** arayüz.
+- **Güvenilen cihaz** (isteğe bağlı otomatik kabul; ECDSA P-256 imzalı eşleşme kimliğiyle), **cihaz adı**, **ses/titreşim/bildirim**, **oturum geçmişi** (yalnızca bellekte), **Türkçe/İngilizce** arayüz.
 
 Sürüm numarası tek yerde: `version.js`. Yayında değişiklik yaptığında onu artır (önbellek adı ondan türetilir).
+
+### Ağ geçişi ve TURN
+
+WebRTC varsayılan olarak doğrudan bağlantı kurar; STUN tek başına her NAT/güvenlik duvarı kombinasyonunu aşamaz. Yayın ortamında TURN hizmeti kullanıyorsan, kısa ömürlü kimlik bilgileriyle sayfa yüklenmeden önce `window.HADIGET_ICE_SERVERS` dizisini tanımla. Örnek: `[{ urls: 'turn:turn.example.com:3478', username: 'kısa-ömürlü-kullanıcı', credential: 'kısa-ömürlü-parola' }]`. TURN hizmeti sağlayıcısı bağlantı IP'lerini ve trafik metaverisini görebilir; WebRTC DTLS içerik şifrelemesini korur. Kalıcı TURN parolasını istemci koduna koyma.
+
+### Eşleştirme Worker güvenliği
+
+Cloudflare Worker ortamında `ALLOWED_ORIGINS` değişkenini uygulamanın tam origin adresleriyle (virgülle ayrılmış) tanımlamak zorunludur; boşsa Worker WebSocket bağlantısını reddeder. Örn. `https://ozgulerforge.com.tr,https://www.ozgulerforge.com.tr`. Worker ayrıca bağlantı başına genel ileti ve sinyal ileti hız sınırları uygular. IP başına odalara/kodlara erişim denemelerini de sınırlamak için Cloudflare panelinden `RATE_LIMITER` adlı Rate Limiting binding ekle; binding tanımlı değilse bu ek koruma devreye girmez. IP tabanlı sınırlama etkinleştirildiğinde Cloudflare IP adresini hız sınırı anahtarı olarak işler. Yeni sürümün imzalı eşleşme iletileri için her iki cihazın da güncel sürümü kullanması gerekir.
 
 ## Bağlantı kararlılığı (v1.3.1)
 
@@ -55,7 +63,7 @@ Sürüm numarası tek yerde: `version.js`. Yayında değişiklik yaptığında o
 
 - Dosyalar hiçbir sunucuya yüklenmez; iki cihaz arasında şifreli (DTLS) bir kanaldan geçer.
 - Cihazların birbirini bulması için `worker/` klasöründeki küçük bir Cloudflare Worker kullanılır. Yalnızca "kim var" listesini ve kısa bağlantı kodlarını iletir, kalıcı hiçbir şey saklamaz; bağlantı kurulunca devreden çıkar. Aynı ağdaki cihazlar IP adresinin tek yönlü özetiyle aynı odaya konur. Dosyalar ve metinler oradan geçmez. QR yedek yolunda bu sunucuya hiç başvurulmaz.
-- Gelen bağlantı isteği, sen **Kabul et**'e basmadan kurulmaz.
+- Gelen bağlantı isteği, sen **Kabul et**'e basmadan kurulmaz (yalnızca açık anahtarı daha önce güvenilir olarak kaydedilmiş cihazlar otomatik kabul edilebilir). Eşleşme teklifleri ECDSA P-256 ile imzalanır; eski sürüm cihazlarıyla imzalı eşleşme protokolü uyumlu değildir.
 - Hesap, reklam, analiz ya da izleme aracı yoktur.
 - Eşleştirme sunucusu dışında sayfa yüklendikten sonra **hiçbir dış hizmete** başvurulmaz. Yalnızca "Farklı ağlardayız" kutusunu işaretlersen ya da "Kodla bağlan"ı kullanırsan, genel adresini öğrenmek için Google'ın STUN sunucusuna (`stun.l.google.com`) küçük bir istek gider; dosya içeriği oraya gitmez.
 
@@ -107,7 +115,7 @@ npx wrangler deploy
 
 Sonra `https://<worker-adın>.<hesabın>.workers.dev/saglik` adresini aç; "çalışıyor" yazmalı. Adres `discover.js` içindeki `SERVER` ile aynı olmalı (başında `wss://`, sonunda `/ws`). Worker'ın adı `worker/wrangler.jsonc` içindeki `name` ile aynı olmalı.
 
-Yalnızca kendi sayfandan bağlanılsın istersen `worker/src/index.js` içindeki `ALLOWED_ORIGINS` listesine sayfa adresini yaz (örn. `https://kullanici.github.io`).
+Yalnızca kendi sayfandan bağlanılsın diye Cloudflare Worker ortamındaki `ALLOWED_ORIGINS` değişkenine tam origin adresini yaz (örn. `https://kullanici.github.io`). Birden fazla origin virgülle ayrılır.
 
 ## Geliştirme
 

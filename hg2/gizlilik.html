@@ -25,7 +25,7 @@
   <!-- ============================== TÜRKÇE ============================== -->
   <article id="tr" lang="tr">
     <h2>Gizlilik Politikası ve KVKK Aydınlatma Metni</h2>
-    <p class="meta">Son güncelleme: 21 Kasım 2026</p>
+    <p class="meta">Son güncelleme: 2 Aralık 2026</p>
 
     <h3>1. Kısaca</h3>
     <ul>
@@ -43,7 +43,7 @@
       <tr><th>Konu</th><th>Ne olur</th></tr>
       <tr>
         <td>Aktardığınız dosya ve metinler</td>
-        <td>Yalnızca iki cihaz arasında, WebRTC'nin DTLS ile şifrelediği doğrudan bir kanaldan geçer. Özgüler Forge bunlara erişemez, kopyasını almaz. Alınan dosya, siz “Kaydet” diyene kadar tarayıcı belleğinde geçici durur; sekmeyi kapatınca silinir.</td>
+        <td>Yalnızca iki cihaz arasında, WebRTC'nin DTLS ile şifrelediği doğrudan bir kanaldan geçer. Özgüler Forge bunlara erişemez, kopyasını almaz. Küçük alınan dosyalar sekme belleğinde tutulur. 64 MB ve üzerindeki dosyalar destekleniyorsa tarayıcının özel disk alanı (OPFS) kullanılarak alınır; uygulama bu geçici dosyaları altı saatten eski olduklarında temizler. Dosyayı indirmek için “Kaydet”e basmanız gerekir.</td>
       </tr>
       <tr>
         <td>Bağlantı kodları (QR)</td>
@@ -51,7 +51,7 @@
       </tr>
       <tr>
         <td>Yakındaki cihazlar ve eşleştirme sunucusu</td>
-        <td>Uygulamanın ana ekranı açıkken, aynı ağdaki cihazları listelemek için bir eşleştirme sunucusuna (Cloudflare Workers üzerinde çalışır) bağlanır. Sunucuya şunlar gider: sekmeye özgü rastgele bir cihaz kimliği, cihaz adı (örn. “Android telefon · K3F”; tarayıcıdan türetilir, kişisel bilgi içermez), bağlantı adresiniz (IP) ve bağlanırken karşı cihaza ileteceğiniz kısa bağlantı kodları. IP adresiniz yalnızca aynı ağdaki cihazları aynı odaya koymak için o anda, tek yönlü bir özet (hash) hâlinde oda adı olarak kullanılır; sunucu kodumuz bunu ve diğer bilgileri kalıcı olarak kaydetmez. Dosyalarınız ve metinleriniz bu sunucudan geçmez. İki cihaz bağlanınca ya da ana ekrandan ayrılınca sunucu bağlantısı kapanır. Aynı ağdaki başka kullanıcılar (örn. ortak Wi-Fi ya da operatörün ortak IP adresi) cihaz adınızı listelerinde görebilir; bağlantı kurulması için sizin “Kabul et”e basmanız gerekir. “Kodla bağlan”da aynı 6 haneli kodu giren cihazlar birbirini görür.</td>
+        <td>Uygulamanın ana ekranı açıkken, aynı ağdaki cihazları listelemek için bir eşleştirme sunucusuna (Cloudflare Workers üzerinde çalışır) bağlanır. Sunucuya şunlar gider: sekmeye özgü rastgele bir cihaz kimliği, cihaz adı (örn. “Android telefon · K3F”; tarayıcıdan türetilir, kişisel bilgi içermez), bağlantı adresiniz (IP), kısa bağlantı kodları ve imzalı cihaz açık anahtarı bilgileri. IP adresiniz yalnızca aynı ağdaki cihazları aynı odaya koymak için o anda, tek yönlü bir özet (hash) hâlinde oda adı olarak kullanılır; sunucu kodumuz bunu ve diğer bilgileri kalıcı olarak kaydetmez. Dosyalarınız ve metinleriniz bu sunucudan geçmez. İki cihaz bağlanınca ya da ana ekrandan ayrılınca sunucu bağlantısı kapanır. Aynı ağdaki başka kullanıcılar (örn. ortak Wi-Fi ya da operatörün ortak IP adresi) cihaz adınızı listelerinde görebilir; bağlantı kurulması için sizin “Kabul et”e basmanız gerekir. “Kodla bağlan”da aynı 6 haneli kodu giren cihazlar birbirini görür.</td>
       </tr>
       <tr>
         <td>Kamera</td>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td>Cihazınızda saklananlar</td>
-        <td>Tarayıcı deposunda yalnızca “Farklı ağlardayız” tercihiniz, sekme kapanınca silinen rastgele bir cihaz kimliği ve uygulamanın çevrimdışı açılabilmesi için uygulama dosyalarının önbelleği tutulur. Tarayıcı ayarlarından silebilirsiniz.</td>
+        <td>Tarayıcı deposunda dil, cihaz adı ve uygulama tercihleri; otomatik kabul tercihi; güvenilen cihazların açık anahtar kayıtları ve kalıcı cihaz kimliği tutulabilir. İmza için kullanılan özel anahtar, desteklenen tarayıcılarda dışa aktarılamaz biçimde IndexedDB'de saklanır. Sekmeye özgü rastgele kimlik sessionStorage'da tutulur ve sekme oturumu sona erdiğinde silinir. Büyük alınan dosyalar geçici olarak OPFS alanında tutulur ve uygulama altı saatten eski dosyaları temizler. Uygulamanın çevrimdışı açılması için dosyalar Service Worker önbelleğinde tutulur. Bunlar cihazınızdan hadiGET sunucusuna gönderilmez; tarayıcı ayarlarından silebilirsiniz.</td>
       </tr>
       <tr>
         <td>Çerez ve izleme</td>
@@ -76,11 +76,12 @@
       <li><b>Barındırma hizmeti.</b> hadiGET bir barındırma hizmetinden sunulur. Sayfaları ve uygulama dosyalarını yüklerken bu hizmet, tüm web sitelerinde olduğu gibi IP adresiniz ve tarayıcı bilginiz gibi standart sunucu kayıtları tutabilir. Bu kayıtların dosyalarınızla ilgisi yoktur. Yayın yeri değişirse bu metin güncellenir.</li>
       <li><b>Eşleştirme sunucusu (Cloudflare).</b> Cihazların birbirini bulması için kullandığımız küçük sunucu Cloudflare, Inc.'in Workers hizmetinde çalışır. Cloudflare, tüm altyapı sağlayıcıları gibi, bağlantı adresiniz gibi standart teknik kayıtlar tutabilir; bunlara Cloudflare'in gizlilik politikası uygulanır. Bu kayıtlarda dosyalarınız ya da metinleriniz yer almaz. Bu sunucuya yalnızca uygulamanın ana ekranı açıkken bağlanılır. QR ile bağlanıyorsanız ya da internet yoksa sunucuya hiç başvurulmaz.</li>
       <li><b>Google STUN (isteğe bağlı).</b> Yalnızca “Farklı ağlardayız” kutusunu işaretlerseniz ya da “Kodla bağlan”ı kullanırsanız, cihazınız genel IP adresini öğrenmek için Google'ın <code>stun.l.google.com</code> sunucusuna küçük bir istek gönderir. Google bu isteği ve IP adresinizi görür; dosyalarınız ya da kodlarınız oraya gitmez. Bu isteğe Google'ın gizlilik politikası uygulanır. Kutuyu işaretlemez ve kodla bağlanmazsanız, STUN için hiçbir dış hizmete başvurulmaz.</li>
+      <li><b>TURN (yalnızca yapılandırılırsa).</b> Uygulama sahibi TURN sunucusu yapılandırırsa bağlantı kurulamayan ağlarda şifreli WebRTC paketleri bu hizmet üzerinden aktarılabilir. TURN sağlayıcısı IP adresinizi ve trafik metaverisini görebilir; DTLS içerik şifrelemesini korur.</li>
       <li><b>Paylaşım yok.</b> Verilerinizi satmayız, reklam amacıyla kimseyle paylaşmayız.</li>
     </ul>
 
     <h3>5. KVKK Aydınlatma Metni</h3>
-    <p>6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (“KVKK”) 10. maddesi uyarınca bilgilendiriyoruz: hadiGET'i kullanırken Özgüler Forge hiçbir kişisel veriyi kaydetmez ya da saklamaz. Tek istisna, “Yakındaki cihazlar” özelliğinde eşleştirme sunucusunun IP adresinizi cihazları aynı odaya koymak için o bağlantı süresince bellekte anlık olarak kullanmasıdır; bu veri kaydedilmez ve bağlantı kapanınca yok olur. 3. ve 4. bölümde anlatılan diğer durumlar sizin cihazınızda ya da ilgili hizmet sağlayıcıda gerçekleşir. Verileriniz bunun dışında yalnızca bize e-posta ile yazarsanız işlenir:</p>
+    <p>6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (“KVKK”) 10. maddesi uyarınca bilgilendiriyoruz: hadiGET'i kullanırken Özgüler Forge hiçbir kişisel veriyi kaydetmez ya da saklamaz. Tek istisna, “Yakındaki cihazlar” özelliğinde eşleştirme sunucusunun IP adresinizi cihazları aynı odaya koymak için tek yönlü özet olarak kullanmasıdır. Ayrıca cihazlar arasında teklif/cevap kodları ve imzalı açık anahtar bilgileri aktarılır; dosyalar ve metinler eşleştirme sunucusundan geçmez. 3. ve 4. bölümde anlatılan diğer durumlar sizin cihazınızda ya da ilgili hizmet sağlayıcıda gerçekleşir. Verileriniz bunun dışında yalnızca bize e-posta ile yazarsanız işlenir:</p>
     <table>
       <tr><th>Başlık</th><th>Açıklama</th></tr>
       <tr><td>Veri sorumlusu</td><td>Özgüler Forge · <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></td></tr>
@@ -124,7 +125,7 @@
   <!-- ============================== ENGLISH ============================== -->
   <article id="en" lang="en">
     <h2>Privacy Policy</h2>
-    <p class="meta">Last updated: 21 November 2026</p>
+    <p class="meta">Last updated: 2 December 2026</p>
 
     <h3>1. In short</h3>
     <ul>
@@ -142,7 +143,7 @@
       <tr><th>Topic</th><th>What happens</th></tr>
       <tr>
         <td>Files and text you transfer</td>
-        <td>They pass only between your two devices, over a direct channel encrypted by WebRTC (DTLS). We cannot access them and keep no copy. A received file waits temporarily in browser memory until you press “Kaydet” (Save); it is discarded when you close the tab.</td>
+        <td>They pass only between your two devices, over a direct channel encrypted by WebRTC (DTLS). We cannot access them and keep no copy. Small received files stay temporarily in tab memory. Files of 64 MB or more use the browser's private disk storage (OPFS) when supported; hadiGET cleans temporary files older than six hours. Press “Kaydet” (Save) to download the file.</td>
       </tr>
       <tr>
         <td>Connection codes (QR)</td>
@@ -150,7 +151,7 @@
       </tr>
       <tr>
         <td>Nearby devices and the pairing server</td>
-        <td>While the app's home screen is open, it connects to a pairing server (running on Cloudflare Workers) to list devices on the same network. The server receives: a random per-tab device ID, a device name (e.g. “Android telefon · K3F”, derived from the browser, no personal information), your connection address (IP) and the short connection codes you pass to the other device. Your IP address is used only at that moment, as a one-way hash, to name the room that puts devices from the same network together; our server code does not permanently record it or anything else. Your files and text never pass through this server. The server connection is closed once two devices connect or you leave the home screen. Other users on the same network (e.g. shared Wi-Fi or a carrier's shared IP address) may see your device name in their list; a connection is only made if you press “Kabul et” (Accept). With “Kodla bağlan” (connect by code), devices that enter the same 6-digit code see each other.</td>
+        <td>While the app's home screen is open, it connects to a pairing server (running on Cloudflare Workers) to list devices on the same network. The server receives: a random per-tab device ID, a device name (e.g. “Android telefon · K3F”, derived from the browser, no personal information), your connection address (IP), short connection codes and signed device public-key information. Your IP address is used only at that moment, as a one-way hash, to name the room that puts devices from the same network together; our server code does not permanently record it or anything else. Your files and text never pass through this server. The server connection is closed once two devices connect or you leave the home screen. Other users on the same network (e.g. shared Wi-Fi or a carrier's shared IP address) may see your device name in their list; a connection is only made if you press “Kabul et” (Accept). With “Kodla bağlan” (connect by code), devices that enter the same 6-digit code see each other.</td>
       </tr>
       <tr>
         <td>Camera</td>
@@ -158,7 +159,7 @@
       </tr>
       <tr>
         <td>Stored on your device</td>
-        <td>Only your “different networks” preference, a random device ID that is deleted when you close the tab, and a cache of the app files so it can open offline. You can clear them in your browser settings.</td>
+        <td>The browser may store your language, device name and app preferences; the auto-accept setting; trusted-device public keys and this device's persistent ID. The private signing key is stored as a non-extractable CryptoKey in IndexedDB where supported. A per-tab random ID is kept in sessionStorage and expires with that tab session. Large received files may be kept temporarily in OPFS; hadiGET cleans files older than six hours. App files are cached by the Service Worker for offline use. This information is not sent to hadiGET's file-transfer servers. You can clear it in your browser settings.</td>
       </tr>
       <tr>
         <td>Cookies and tracking</td>
@@ -175,11 +176,12 @@
       <li><b>Hosting.</b> hadiGET is served from a hosting provider. When you load the pages and app files, that provider may keep standard server logs such as your IP address and browser details, as any website does. These logs are unrelated to your files. If the hosting location changes, this text will be updated.</li>
       <li><b>Pairing server (Cloudflare).</b> The small server that helps devices find each other runs on Cloudflare, Inc.'s Workers service. Like any infrastructure provider, Cloudflare may keep standard technical logs such as your connection address; Cloudflare's privacy policy applies to those. Those logs contain no files or text from your transfers. The app contacts this server only while its home screen is open. If you pair by QR, or you are offline, the server is not contacted at all.</li>
       <li><b>Google STUN (optional).</b> Only if you tick “different networks” or use “connect by code”, your device sends a small request to Google's <code>stun.l.google.com</code> server to discover its public IP address. Google sees that request and your IP address; your files and codes are not sent there. Google's privacy policy applies to that request. If you leave the box unticked and do not connect by code, no outside service is contacted for STUN.</li>
+      <li><b>TURN (only if configured).</b> If the app operator configures a TURN server, encrypted WebRTC packets may be relayed through that service when a direct connection cannot be established. The TURN provider can see your IP address and traffic metadata; DTLS content encryption remains in place.</li>
       <li><b>No sharing.</b> We do not sell your data or share it for advertising.</li>
     </ul>
 
     <h3>5. If you contact us (data protection notice)</h3>
-    <p>Using hadiGET does not involve us recording or storing personal data. The one exception is that, for “Nearby devices”, the pairing server uses your IP address momentarily in memory, only for the length of that connection, to put devices from the same network in one room; it is not recorded and disappears when the connection closes. If you email us, we process the data you send (your name if you give it, your email address, and your message) to answer your request and improve the app, based on our legitimate interests. We do not pass it on to third parties except where required by law or requested by a competent authority; your message travels through email infrastructure providers. We keep it for as long as needed to resolve your request and for any retention or limitation periods required by law, then delete or anonymise it.</p>
+    <p>Using hadiGET does not involve Özgüler Forge collecting or retaining your files, messages, device signing keys or local preferences. For “Nearby devices”, the pairing server processes your IP address to place devices from the same network in a room; the room name is a one-way hash. The server also relays signed connection descriptions and public-key information between devices. Files and messages do not pass through the pairing server. If you email us, we process the data you send (your name if you give it, your email address, and your message) to answer your request and improve the app, based on our legitimate interests. We do not pass it on to third parties except where required by law or requested by a competent authority; your message travels through email infrastructure providers. We keep it for as long as needed to resolve your request and for any retention or limitation periods required by law, then delete or anonymise it.</p>
     <p>Under Turkish Personal Data Protection Law No. 6698 (KVKK, Art. 11) you may ask whether your data is processed, request information about it, learn its purpose and recipients, request correction, deletion or destruction, request that such actions be notified to recipients, object to an adverse result produced solely by automated analysis, and claim compensation for damage caused by unlawful processing. Send requests to <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a>. We answer within thirty days at the latest. You also have the right to complain to the Turkish Personal Data Protection Board (Kişisel Verileri Koruma Kurulu).</p>
 
     <h3>6. Security</h3>

@@ -57,10 +57,11 @@ export class Discovery {
       if (this.closed || document.visibilityState !== 'visible') return;
       if (this.ws?.readyState !== 1) this._open();
       else {
-        // Uykudan dönüşte soket açık görünse de ölü olabilir: hemen yokla.
+        // Uykudan dönüşte soket açık görünse de ölü olabilir: yalnızca bu soketi yokla.
+        const ws = this.ws;
         const before = this.lastRx;
-        this.ws.send('ping');
-        this._later(() => { if (this.lastRx === before) this.reconnect(); }, 3000);
+        try { ws.send('ping'); } catch { this.reconnect(); return; }
+        this._later(() => { if (this.ws === ws && this.lastRx === before) this.reconnect(); }, 3000);
       }
     };
     document.addEventListener('visibilitychange', this._onVis);
@@ -93,7 +94,7 @@ export class Discovery {
       this.retry = 0;
       this.lastRx = Date.now();
       this.o.onStatus?.('online');
-      this._beat();
+      this._beat(ws);
     };
     ws.onmessage = (e) => {
       this.lastRx = Date.now();
@@ -122,14 +123,10 @@ export class Discovery {
       if (this.ws?.readyState !== 1) return;
       this.ws.send('ping');
       this._later(() => this._checkAlive(), 8000);
-      this._beat();
+      this._beat(ws);
     }, 25000);
   }
 
-  _checkAlive() {
-    if (this.closed || this.ws?.readyState !== 1) return;
-    if (Date.now() - this.lastRx > 30000) this.reconnect();
-  }
 
   // Soketi tazele (elle "yenile"nin yaptığı şey).
   reconnect() {

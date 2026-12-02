@@ -8,7 +8,7 @@ globalThis.WebSocketPair = class {
     const mk = () => {
       const w = { readyState: 1, sent: [], att: null,
         send(m) { this.sent.push(JSON.parse(m)); },
-        close() { this.readyState = 3; },
+        close(code, reason) { this.readyState = 3; this.closeCode = code; this.closeReason = reason; },
         serializeAttachment(a) { this.att = a; },
         deserializeAttachment() { return this.att; } };
       return w;
@@ -40,12 +40,12 @@ assert.deepEqual(B.sent.at(-1).peers.map((p) => p.name), ['Telefon', 'Bilgisayar
 assert.equal(A.sent[0].t, 'hello');
 
 // sinyal iletilir, kaynağı sunucu yazar (sahte "from" işe yaramaz)
-room.webSocketMessage(A, JSON.stringify({ t: 'sig', to: 'bbbbbb', from: 'zzzz', data: { k: 'offer', code: 'o.x' } }));
+room.webSocketMessage(A, JSON.stringify({ t: 'sig', to: 'bbbbbb', from: 'zzzz', data: { k: 'offer', code: 'o.x', pid: 'a'.repeat(24), pub: { kty: 'EC', crv: 'P-256', x: 'A'.repeat(43), y: 'B'.repeat(43) }, sig: 'C'.repeat(86) } }));
 const got = B.sent.at(-1);
 assert.equal(got.t, 'sig'); assert.equal(got.from, 'aaaaaa'); assert.equal(got.data.code, 'o.x');
 
 // olmayan hedefe gönderince gönderen "gone" alır
-room.webSocketMessage(A, JSON.stringify({ t: 'sig', to: 'yokyok', data: { k: 'offer' } }));
+room.webSocketMessage(A, JSON.stringify({ t: 'sig', to: 'yokyok', data: { k: 'offer', code: 'o.x', pid: 'b'.repeat(24), pub: { kty: 'EC', crv: 'P-256', x: 'A'.repeat(43), y: 'B'.repeat(43) }, sig: 'C'.repeat(86) } }));
 assert.equal(A.sent.at(-1).t, 'gone');
 
 // bozuk / büyük ileti sessizce yok sayılır
@@ -77,8 +77,8 @@ assert.equal(ipKey('85.100.1.2'), '85.100.1.2');
 
 // --- yönlendirme: oda seçimi ve doğrulama ---
 const seen = [];
-const env = { ROOMS: { idFromName: (n) => n, get: (n) => ({ fetch: async () => { seen.push(n); return { status: 101 }; } }) } };
-const ws = (path, h = {}) => new Request('https://w.dev' + path, { headers: { Upgrade: 'websocket', ...h } });
+const env = { ALLOWED_ORIGINS: 'https://app.example', ROOMS: { idFromName: (n) => n, get: (n) => ({ fetch: async () => { seen.push(n); return { status: 101 }; } }) } };
+const ws = (path, h = {}) => new Request('https://w.dev' + path, { headers: { Upgrade: 'websocket', Origin: 'https://app.example', ...h } });
 await worker.fetch(ws('/ws?id=abcdef', { 'CF-Connecting-IP': '85.1.2.3' }), env);
 await worker.fetch(ws('/ws?id=abcdef', { 'CF-Connecting-IP': '85.1.2.3' }), env);
 await worker.fetch(ws('/ws?id=abcdef', { 'CF-Connecting-IP': '85.1.2.4' }), env);
@@ -91,5 +91,19 @@ assert.equal((await worker.fetch(ws('/ws?id=abcdef&code=12ab'), env)).status, 40
 assert.equal((await worker.fetch(new Request('https://w.dev/ws'), env)).status, 426);
 assert.equal((await worker.fetch(new Request('https://w.dev/baska'), env)).status, 404);
 assert.equal((await worker.fetch(new Request('https://w.dev/saglik'), env)).status, 200);
+
+
+// Origin izin listesi zorunludur (fail-closed) ve opsiyonel IP hız sınırlayıcı.
+assert.equal((await worker.fetch(ws('/ws?id=abcdef'), { ...env, ALLOWED_ORIGINS: '' })).status, 503);
+assert.equal((await worker.fetch(ws('/ws?id=abcdef', { Origin: 'https://bad.example' }), env)).status, 403);
+assert.equal((await worker.fetch(ws('/ws?id=abcdef'), { ...env, RATE_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+
+// Tek sokette genel ileti hız sınırı.
+const limitedCtx = { setWebSocketAutoResponse() {}, acceptWebSocket(w) { this.list.push(w); }, getWebSockets() { return this.list; }, list: [] };
+const limitedRoom = new Room(limitedCtx);
+await limitedRoom.fetch(req('limit01', 'Sınır'));
+const limitedSocket = limitedCtx.list[0];
+for (let i = 0; i < 121; i++) limitedRoom.webSocketMessage(limitedSocket, JSON.stringify({ t: 'list' }));
+assert.equal(limitedSocket.readyState, 3, 'genel ileti hız sınırı aşılınca soket kapatılır');
 
 console.log('Worker mantığı: tüm sınamalar geçti');

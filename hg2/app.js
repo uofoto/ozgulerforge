@@ -20,6 +20,7 @@ let outgoing = null; // cevap beklediğimiz cihaz {id, name}
 let incomingReq = null; // onay bekleyen istek {from, name, code, pid}
 let peerName = null; // bağlandığımız cihazın adı (biliniyorsa)
 let peerPid = null; // karşı cihazın kalıcı kimliği (güvenilen cihaz için)
+let peerPublicKey = null; // ECDSA P-256 açık anahtarı
 let waitTimer = null;
 let pendingShare = null; // paylaşım menüsünden gelen, gönderilmeyi bekleyen öğeler {files, text}
 let pendingFiles = []; // bağlantı koparsa yeniden eşleşme için bellekte korunan dosyalar
@@ -59,6 +60,70 @@ const myPid = (() => {
   }
   return p;
 })();
+
+// Güvenilen cihaz eşleşmelerinde PID tek başına kimlik kanıtı değildir.
+// Her cihaz, kalıcı ECDSA anahtarıyla teklif/cevap kodunu imzalar.
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64url = (value) => {
+  const s = value.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s + '='.repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
+};
+async function getDeviceIdentity() {
+  let db = null;
+  try {
+    db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('hadiget-identity', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('keys');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const req = db.transaction('keys', 'readonly').objectStore('keys').get('device');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    if (stored?.privateKey && stored?.publicKey) { db.close(); return stored; }
+  } catch { db?.close?.(); db = null; }
+
+  // Anahtar çifti oluşturulurken dışa aktarılabilir geçici anahtar kullanılır;
+  // özel anahtar hemen dışa aktarılamaz hâle getirilip yalnızca IndexedDB'de saklanır.
+  const generated = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const publicKey = await crypto.subtle.exportKey('jwk', generated.publicKey);
+  const privateJwk = await crypto.subtle.exportKey('jwk', generated.privateKey);
+  const privateKey = await crypto.subtle.importKey('jwk', privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const identity = { privateKey, publicKey };
+  if (db) {
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('keys', 'readwrite');
+        tx.objectStore('keys').put(identity, 'device');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } catch {} finally { db.close(); }
+  }
+  return identity;
+}
+const identityPromise = getDeviceIdentity();
+async function signedPairing(k, code) {
+  const identity = await identityPromise;
+  const payload = new TextEncoder().encode(`${k}|${code}|${myPid}`);
+  const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, identity.privateKey, payload);
+  return { pid: myPid, pub: identity.publicKey, sig: b64url(signature) };
+}
+async function verifyPairing(data, k, code) {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(data.pid) || data.pub?.kty !== 'EC' || data.pub?.crv !== 'P-256' ||
+        typeof data.pub.x !== 'string' || typeof data.pub.y !== 'string' || typeof data.sig !== 'string' || data.sig.length > 120) return false;
+    const key = await crypto.subtle.importKey('jwk', data.pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const payload = new TextEncoder().encode(`${k}|${code}|${data.pid}`);
+    return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, fromB64url(data.sig), payload);
+  } catch { return false; }
+}
+function samePublicKey(a, b) { return !!a && !!b && a.kty === 'EC' && b.kty === 'EC' && a.crv === b.crv && a.x === b.x && a.y === b.y; }
+function trustedEntry(pid) { const entry = trusted[pid]; return entry && typeof entry === 'object' && entry.pub ? entry : null; }
 
 setLang(settings.lang);
 
@@ -141,6 +206,9 @@ function qrPayload(code) {
 function makePeer() {
   return new Peer({
     stun: settings.stun || !!roomCode,
+    // Barındıran kişi isterse geçici kimlik bilgili TURN sunucularını
+    // uygulamayı yeniden derlemeden sayfaya enjekte edebilir.
+    iceServers: Array.isArray(window.HADIGET_ICE_SERVERS) ? window.HADIGET_ICE_SERVERS : [],
     onOpen: goLive,
     onClose: onLost,
     onIncoming: onIncoming,
@@ -158,6 +226,7 @@ function dropPeer() {
   outgoing = null;
   peerName = null;
   peerPid = null;
+  peerPublicKey = null;
   clearTimeout(waitTimer);
 }
 
@@ -219,7 +288,8 @@ function renderTrusted() {
   for (const pid of ids) {
     const li = document.createElement('li');
     const n = document.createElement('span');
-    n.textContent = trusted[pid];
+    const entry = trustedEntry(pid);
+    n.textContent = entry ? entry.name : `${String(trusted[pid])} · eski kayıt (yeniden güven ver)`;
     const b = document.createElement('button');
     b.className = 'link';
     b.textContent = t('set.forget');
@@ -391,7 +461,9 @@ async function requestPeer(p) {
   try {
     const code = await mine.createOffer();
     if (peer !== mine) return; // bu arada vazgeçildi
-    if (!disc?.send(p.id, { k: 'offer', code, pid: myPid })) throw new Error(t('err.server'));
+    const proof = await signedPairing('offer', code);
+    if (peer !== mine) return;
+    if (!disc?.send(p.id, { k: 'offer', code, ...proof })) throw new Error(t('err.server'));
     $('#wait-text').textContent = t('wait.accept', { name: p.name });
     clearTimeout(waitTimer);
     waitTimer = setTimeout(() => {
@@ -421,15 +493,16 @@ async function onSignal(from, name, data) {
   const k = data && data.k;
   if (k === 'offer') {
     const c = parseCode(data.code);
-    if (!c || c.kind !== 'o') return;
+    if (!c || c.kind !== 'o' || !(await verifyPairing(data, 'offer', c.code))) return;
     const busy = peer || incomingReq || $('#v-home').hidden;
     if (busy) {
       disc?.send(from, { k: 'decline', why: 'busy' });
       return;
     }
-    const pid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : null;
-    incomingReq = { from, name: String(name || t('dev.someone')), code: c.code, pid };
-    if (settings.auto && pid && trusted[pid]) {
+    const pid = data.pid;
+    incomingReq = { from, name: String(name || t('dev.someone')), code: c.code, pid, pub: data.pub };
+    const known = trustedEntry(pid);
+    if (settings.auto && known && samePublicKey(known.pub, data.pub)) {
       notifyUser(t('notif.autoAccepted', { name: incomingReq.name }), '');
       acceptIncoming();
       return;
@@ -441,8 +514,11 @@ async function onSignal(from, name, data) {
   } else if (k === 'answer') {
     if (!outgoing || outgoing.id !== from || !peer) return;
     const c = parseCode(data.code);
-    if (!c || c.kind !== 'a') return;
-    peerPid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : null;
+    if (!c || c.kind !== 'a' || !(await verifyPairing(data, 'answer', c.code))) {
+      cancelWait(false); showError(t('err.integrity')); return;
+    }
+    peerPid = data.pid;
+    peerPublicKey = data.pub;
     clearTimeout(waitTimer);
     $('#wait-text').textContent = t('wait.connecting');
     try {
@@ -489,6 +565,7 @@ async function acceptIncoming() {
   dropPeer();
   peerName = r.name;
   peerPid = r.pid;
+  peerPublicKey = r.pub;
   show('wait');
   $('#wait-text').textContent = t('wait.connecting');
   peer = makePeer();
@@ -496,7 +573,9 @@ async function acceptIncoming() {
   try {
     const answer = await mine.acceptOffer(r.code);
     if (peer !== mine) return;
-    if (!disc?.send(r.from, { k: 'answer', code: answer, pid: myPid })) throw new Error(t('err.server'));
+    const proof = await signedPairing('answer', answer);
+    if (peer !== mine) return;
+    if (!disc?.send(r.from, { k: 'answer', code: answer, ...proof })) throw new Error(t('err.server'));
     armTimeout();
   } catch (e) {
     if (peer !== mine) return;
@@ -887,15 +966,17 @@ $('#btn-disconnect').onclick = () => {
 
 function updateTrustBtn() {
   const b = $('#btn-trust');
-  b.hidden = !peerPid;
-  if (!peerPid) return;
-  b.textContent = trusted[peerPid] ? t('live.trusted') : t('live.trust');
+  b.hidden = !peerPid || !peerPublicKey;
+  if (!peerPid || !peerPublicKey) return;
+  const known = trustedEntry(peerPid);
+  b.textContent = known && samePublicKey(known.pub, peerPublicKey) ? t('live.trusted') : t('live.trust');
 }
 
 $('#btn-trust').onclick = () => {
   if (!peerPid) return;
-  if (trusted[peerPid]) delete trusted[peerPid];
-  else trusted[peerPid] = peerName || t('dev.someone');
+  const known = trustedEntry(peerPid);
+  if (known && samePublicKey(known.pub, peerPublicKey)) delete trusted[peerPid];
+  else trusted[peerPid] = { name: peerName || t('dev.someone'), pub: peerPublicKey };
   save('hg.trusted', trusted);
   renderTrusted();
   updateTrustBtn();
