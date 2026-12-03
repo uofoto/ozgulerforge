@@ -413,3 +413,8 @@ body.has-player .app-shell{padding-bottom:0}
  .player-button.vinyl-play-button{width:58px;height:58px}
 }
 @media(prefers-reduced-motion:reduce){.vinyl-record.is-spinning{animation-duration:30s}}
+
+/* Opening vinyl screen and archive entry */
+.player.visible{left:0!important;right:0!important;top:0!important;bottom:0!important;width:100%!important}
+.vinyl-library-link{display:block;margin:4px auto 12px;padding:10px 16px;border:1px solid rgba(213,195,156,.38);border-radius:999px;background:rgba(213,195,156,.08);color:#e1d2b2;font-size:10px;letter-spacing:.14em;font-weight:700}
+.vinyl-library-link:active{background:rgba(213,195,156,.18)}

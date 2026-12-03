@@ -262,6 +262,7 @@ app.innerHTML = `
             <button class="player-button small" id="forward-button" type="button" aria-label="10 saniye ileri">${icons.forward}</button>
           </div>
         </div>
+        <button class="vinyl-library-link" id="vinyl-library-button" type="button">KÜTÜPHANEDEKİ KAYITLARIMA GİT</button>
         <div class="vinyl-bottom">
           <div class="player-volume" id="player-volume">
             <button class="player-button small" id="mute-button" type="button" aria-label="Sesi kapat / aç"><svg id="mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z"/><path id="vol-wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
@@ -619,10 +620,21 @@ const songList = get('song-list');
 const emptyState = get('empty-state');
 const libraryCount = get('library-count');
 const player = get('player');
+// Vinyl player is the app's opening screen; users can enter the archive from its dedicated link.
+player.classList.add('visible');
+document.body.classList.add('has-player');
+
 const vinylOptionsButton = document.getElementById('vinyl-options-button');
 if (vinylOptionsButton) vinylOptionsButton.addEventListener('click', () => {
     const details = document.getElementById('vinyl-more');
     if (details) { details.open = !details.open; details.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+});
+const vinylLibraryButton = document.getElementById('vinyl-library-button');
+if (vinylLibraryButton) vinylLibraryButton.addEventListener('click', () => {
+    if (activeSong) audio.pause();
+    player.classList.remove('visible');
+    document.body.classList.remove('has-player');
+    document.querySelector('[data-screen="library"]')?.click();
 });
 
 const playerTitle = get('player-title');
@@ -3218,7 +3230,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '44';
+const APP_VERSION = '45';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
