@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.4.1 (sürüm 39)
+- Kişisel çalma listeleri oluşturma, yeniden açma ve arşivden seçilen şarkıları sırayla çalma; listeler ZIP yedeğine dahildir.
+- Tek parçada varsayılan davranış bitince durmaktır; “Sürekli çal” aynı parçayı baştan tekrarlar. Çoklu seçim sırayla ilerler.
+- Oynatıcıyı kapatma düğmesi ve seçili şarkılar için sayı/ad özeti.
+- Spotify, YouTube ve web arama kısayolları kaldırıldı.
+- Kaynak temizliği: kullanılmayan CSS varyantları, eski `public/` kopyaları, `cloud_sync_js.js` ve kökte yinelenen `build.mjs`, `check.mjs`, `server.mjs` kaldırıldı. Etkin betikler `scripts/` altında; MP3 kodlayıcı `lame.min.js` korundu.
+
 ## 0.4.1 (sürüm 36)
 - Bağlantı alanları: alana dokununca eski bağlantı tümüyle seçilir (yapıştırmak eskisini değiştirir); X bağlantısı yapıştırılınca eski sonuçlar kalkar; × düğmesi bağlantıyı, durumu ve sonuçları siler; sesi arşive ekledikten sonra X alanı kendiliğinden boşalır.
 - Ayarlar → Bulut: “⬇ Bulut yedeğini indir” buluttaki favori/dinleme yedeğini JSON dosyası olarak indirir.
@@ -45,4 +52,4 @@
 - Unicode simgeler yerine tutarlı SVG simgeler.
 
 **Temizlik**
-- Silinen: kullanılmayan CSS sürümleri, `download.zip`, `download`, `public/` kopyası, `vite.config.js`, `tsconfig.json`, `app.config.ts`, eski TODO/ARCHITECTURE dosyaları.
+- Önceki nottaki silme listesi bu kaynak paketiyle uyuşmuyordu. Bu sürümde doğrulanıp kaldırılan dosyalar, yukarıdaki sürüm 39 kaydında belirtilenlerle sınırlıdır.

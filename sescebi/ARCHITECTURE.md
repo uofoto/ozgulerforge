@@ -1,6 +1,6 @@
 # Proje mimarisi
 
-Çalışan uygulamanın giriş noktaları kökteki `index.html` ve `main.js` dosyalarıdır. Etkin stil dosyası `app.css`; PWA manifesti `manifest.webmanifest`, Service Worker ise `sw.js` dosyasıdır. `scripts/build.mjs`, bu dosyaları `dist/` içine kopyalar ve giriş HTML'indeki yerel kaynakların build listesinde bulunduğunu doğrular. ZIP içindeki diğer eski/alternatif CSS dosyaları `index.html` tarafından çağrılmaz ve dağıtım build'ine alınmaz; bunları silmeden önce kaynak paketinde ne amaçla bulunduğu ayrıca değerlendirilmelidir.
+Çalışan uygulamanın giriş noktaları kökteki `index.html` ve `main.js` dosyalarıdır. Tek etkin stil dosyası `app.css`; PWA manifesti `manifest.webmanifest`, Service Worker ise `sw.js` dosyasıdır. `scripts/build.mjs`, bu dosyaları `dist/` içine kopyalar ve giriş HTML'indeki yerel kaynakların build listesinde bulunduğunu doğrular. Eski CSS denemeleri ve `public/` altındaki kullanılmayan kopyalar kaynak paketinden temizlenmiştir. Build, kontrol ve geliştirme sunucusu betiklerinin tek etkin kopyası `scripts/` altındadır.
 
 Ses dosyaları IndexedDB'de, çalma listeleri ise `sescebi-playlists-v1` anahtarıyla tarayıcı `localStorage` alanında tutulur. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. Eski ZIP dosyalarında çalma listesi alanı bulunmayabilir; bu dosyalar yine desteklenir. Bulut eşitleme şu an ses dosyalarını ve çalma listelerini eşitlemez.
 

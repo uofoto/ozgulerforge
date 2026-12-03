@@ -1,4 +1,4 @@
-# Ses Cebi 0.4.1 (uygulama sürümü 36)
+# Ses Cebi 0.4.1 (uygulama sürümü 39)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
@@ -7,6 +7,8 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - IndexedDB üzerinde yerel arşiv: arama, favoriler, sıralama
 - Klasörler: Şiir, Müzik, Hayata dair. Sesler eklenirken ya da sonradan (⋯ → Klasöre taşı) etiketlenir; arşivde klasör çubuğundan süzülür, ZIP yedekte klasör klasör saklanır
 - Tümünü dinle: görünen liste (klasör, arama, favori, sıralama) baştan sona sırayla çalınır
+- Kişisel çalma listeleri oluşturma, yeniden açma ve arşivden seçilen şarkıları sırayla çalma; listeler ZIP yedeğine dahildir
+- Tek şarkıda varsayılan davranış parça bitince durmaktır; “Sürekli çal” aynı parçayı baştan tekrarlar
 - X ve bağlantı alanlarında tek dokunuşla temizleme (×)
 - Oynatma: önceki/sonraki, tekrar/karıştırma, hız, uyku zamanlayıcısı
 - Stüdyo: dalga formunda kesme, yakınlaştırma, fade-in/out, bas/tiz, WAV dışa aktarma
@@ -37,6 +39,7 @@ HTTPS üzerinden yayınlayın (Service Worker için gerekir).
 | `lame.min.js` | MP3 kodlayıcı |
 | `manifest.webmanifest`, `icons/` | PWA kimliği |
 | `manus-routes.json` | Manus barındırma yönlendirmesi (başka yerde yayınlıyorsanız silinebilir) |
+| `scripts/` | Tek etkin build, kontrol ve geliştirme sunucusu betikleri |
 
 ## Sürüm yayınlama
 1. `main.js` içindeki `APP_VERSION` ve `sw.js` içindeki `VERSION` değerini birlikte artırın (`npm run check` farkı yakalar).
