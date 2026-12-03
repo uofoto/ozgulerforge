@@ -32,6 +32,10 @@ if (!main.includes("let playMode = 'once'")) fail('Oynatma modu varsayılan olar
 if (!main.includes('id="playlist-name-form"') || !main.includes("get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog)")) fail('Uygulama içi çalma listesi adlandırma formu bulunamadı.');
 if (main.includes("window.prompt('Çalma listesine bir ad ver:')")) fail('Çalma listesi adlandırması tarayıcı prompt penceresine geri dönmüş.');
 if (!main.includes('id="play-mode-select"') || !main.includes('<option value="one">Bu sesi tekrarla</option>')) fail('Açık çalma düzeni seçenekleri bulunamadı.');
+if (!main.includes('data-mobile-action="search"') || !main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
+if (!main.includes("switchScreen('library','search')") || !main.includes("get('library-search')?.focus")) fail('Ara sekmesi arama alanına odaklanmıyor.');
+if (!main.includes('data-screen="studio"') || !main.includes("get('mobile-studio-shortcut')")) fail('Mobil Stüdyo kısayolu bulunamadı.');
+if (!main.includes('Ayarlar</span>') || !main.includes('Kütüphane</span>') || !main.includes('Ana Sayfa</span>')) fail('Mobil sekme etiketleri eksik veya değişmiş.');
 if (!main.includes("audio.loop = playMode === 'one'")) fail('Bu sesi tekrarla modu yerel ses döngüsüne bağlanmamış.');
 if (!main.includes("if (mode === 'once' || mode === 'one')")) fail('Tek sefer ve aynı sesi tekrarlama modları sıradaki parçaya geçmemeli.');
 

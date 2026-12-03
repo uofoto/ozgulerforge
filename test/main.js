@@ -63,6 +63,8 @@ const app = document.querySelector('#app');
 if (!app)
     throw new Error('Uygulama kökü bulunamadı.');
 const icons = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>',
+    library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M8 4v16M13 4v16M17 4v16M21 4v16"/><path d="M2 4h4M6 20h4M11 4h4M15 20h4M19 4h3"/></svg>',
     cassette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="12" r="2.1"/><circle cx="16" cy="12" r="2.1"/><path d="M6 16.5h12M7 5V3.5M17 5V3.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
@@ -94,14 +96,19 @@ function persistPlaylists() { try { localStorage.setItem(PLAYLISTS_KEY, JSON.str
 app.innerHTML = `
   <div class="app-shell">
     <nav class="main-nav" aria-label="Ana gezinme">
-      <button class="nav-item active" type="button" data-screen="library">${icons.list}<span>Sesler</span><span class="nav-count" id="nav-count">0</span></button>
-      <button class="nav-item" type="button" data-screen="home">${icons.plus}<span>Ekle</span></button>
-      <button class="nav-item" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
+      <button class="nav-item" type="button" data-screen="home">${icons.home}<span class="desktop-nav-label">Ekle</span><span class="mobile-nav-label">Ana Sayfa</span></button>
+      <button class="nav-item mobile-tab-search" type="button" data-mobile-action="search">${icons.search}<span>Ara</span></button>
+      <button class="nav-item active" type="button" data-screen="library">${icons.library}<span class="desktop-nav-label">Sesler</span><span class="mobile-nav-label">Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
+      <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
+      <button class="nav-item desktop-studio-nav" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
     </nav>
 
     <header class="topbar">
       <h1 class="brand-name" id="topbar-title">Ses arşivi</h1>
-      <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
+      <div class="topbar-actions">
+        <button class="icon-button mobile-studio-shortcut" type="button" id="mobile-studio-shortcut" aria-label="Stüdyoyu aç" title="Stüdyo">${icons.studio}</button>
+        <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
+      </div>
     </header>
 
     <main>
@@ -142,6 +149,12 @@ app.innerHTML = `
       </section>
 
       <section class="screen-view" id="screen-home">
+        <section class="mobile-home-welcome" aria-label="Ses Cebi ana sayfa">
+          <div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="welcome-eyebrow">SES CEBİNE HOŞ GELDİN</p>
+          <h2>Kendi ses arşivin,<br>hep yanında.</h2>
+          <div class="welcome-actions"><button type="button" class="welcome-library" data-mobile-action="library">${icons.library}<span>Arşive göz at</span></button><button type="button" class="welcome-studio" data-screen="studio">${icons.studio}<span>Stüdyo</span></button></div>
+        </section>
         <div class="clean-page-head">
           <h1>Ses ekle</h1>
           <p>Dosya seç, bağlantı yapıştır veya izinli bir X videosundan sesi al.</p>
@@ -2633,21 +2646,35 @@ get('sleep-button').addEventListener('click', () => {
     sleepTimerId = window.setTimeout(() => { audio.pause(); sleepTimerId = 0; toast('Uyku zamanlayıcısı sesi durdurdu.'); }, minutes * 60000);
     toast(`Ses ${minutes} dakika sonra duracak.`);
 });
-const screenTitles = { library: 'Ses arşivi', home: 'Ses ekle', studio: 'Stüdyo' };
-function switchScreen(target) {
+const screenTitles = { library: 'Ses arşivi', home: 'Ana Sayfa', studio: 'Stüdyo' };
+let activeMobileTab = 'library';
+function syncMobileNav(tab) {
+  document.querySelectorAll('.main-nav [data-mobile-action], .main-nav [data-screen="home"], .main-nav [data-screen="library"]').forEach((item) => {
+    item.classList.toggle('active', item.dataset.mobileAction === tab || item.dataset.screen === tab);
+  });
+}
+function switchScreen(target, mobileTab = target) {
   if (target !== 'library' && studioSelectionMode) { studioSelectionMode = false; get('studio-picker-banner').hidden = true; renderLibrary(); }
+  activeMobileTab = mobileTab;
   document.querySelectorAll('.screen-view').forEach((view) => view.classList.toggle('active', view.id === `screen-${target}`));
   document.querySelectorAll('[data-screen]').forEach((item) => item.classList.toggle('active', item.dataset.screen === target));
+  syncMobileNav(mobileTab);
   const titleEl = get('topbar-title');
-  if (titleEl) titleEl.textContent = screenTitles[target] || 'Ses arşivi';
+  if (titleEl) titleEl.textContent = mobileTab === 'search' ? 'Ara' : mobileTab === 'library' ? 'Kütüphane' : (screenTitles[target] || 'Ses arşivi');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (mobileTab === 'search') window.setTimeout(() => get('library-search')?.focus({ preventScroll: true }), 180);
 }
 document.querySelectorAll('[data-screen]').forEach((button) => button.addEventListener('click', () => switchScreen(button.dataset.screen)));
+document.querySelectorAll('[data-mobile-action="library"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','library')));
+document.querySelectorAll('.main-nav [data-mobile-action="search"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','search')));
+document.querySelectorAll('.main-nav [data-mobile-action="settings"]').forEach((button) => button.addEventListener('click', () => openProfile()));
+get('mobile-studio-shortcut')?.addEventListener('click', () => switchScreen('studio'));
+if (window.matchMedia('(max-width: 899px)').matches) switchScreen('home');
 
 const profileOverlay = get('profile-overlay');
 const legalOverlay = get('legal-overlay');
-const openProfile = () => { if (profileOverlay) { profileOverlay.hidden = false; document.body.classList.add('modal-open'); } };
-const closeProfile = () => { if (profileOverlay) { profileOverlay.hidden = true; document.body.classList.remove('modal-open'); } };
+const openProfile = () => { if (profileOverlay) { profileOverlay.hidden = false; document.body.classList.add('modal-open'); } syncMobileNav('settings'); };
+const closeProfile = () => { if (profileOverlay) { profileOverlay.hidden = true; document.body.classList.remove('modal-open'); } syncMobileNav(activeMobileTab); };
 const openLegal = () => { if (legalOverlay) { legalOverlay.hidden = false; document.body.classList.add('modal-open'); } };
 const closeLegal = () => { if (legalOverlay) { legalOverlay.hidden = true; document.body.classList.remove('modal-open'); } };
 
@@ -3152,7 +3179,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '42';
+const APP_VERSION = '43';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

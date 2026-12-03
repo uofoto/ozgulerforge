@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.4.3 (sürüm 43)
+- Mobil alt gezinme, istenen dört sekmeye dönüştürüldü: Ana Sayfa, Ara, Kütüphane ve Ayarlar. Ara doğrudan arama alanını odaklar; Ayarlar mevcut çekmeceyi açar. Stüdyo mobil üst çubuk ve Ana Sayfa kısayoluyla erişilebilir kaldı.
+- Mobilde sıcak krem, kahve ve terracotta paleti ile serif başlık vurguları uygulandı; masaüstü navigasyonu ve mevcut oynatma, arşiv, ekleme ve ayar akışları korundu.
+- Service Worker önbelleği sürüm 43’e yükseltildi.
+
 ## 0.4.2 (sürüm 42)
 - Çalma listesi kaydetme adımı tarayıcıya ait bloklayıcı `prompt()` penceresinden uygulama içi, mobil uyumlu ve klavye ile kullanılabilen adlandırma çekmecesine taşındı. Vazgeçme, kapatma, Enter ile kaydetme ve boş ad doğrulaması eklendi; mevcut seçim/kayıt akışı korunuyor.
 - Service Worker önbelleği yeni arayüzü alması için sürüm 42'ye çıkarıldı.
