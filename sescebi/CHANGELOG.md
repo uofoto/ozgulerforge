@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.4.1 (sürüm 40)
+- Çalma modu artık döngüsel bir düğme değil, açık bir seçim alanı: “Tek sefer çal”, “Bu sesi tekrarla”, “Sırayla çal”, “Sırayı tekrarla” ve “Karıştır”.
+- “Bu sesi tekrarla” tarayıcının yerel ses döngüsünü kullanır; parça bitince başka kayda geçmez. Tek seferlik mod parça sonunda durur; sırayla çalma yalnızca seçildiğinde sonraki kayda ilerler.
+- Oynatma modu ve Service Worker sürümü 40'a yükseltildi; eski yüklemelerin yeni düzeltmeyi alması sağlandı.
+
 ## 0.4.1 (sürüm 39)
 - Kişisel çalma listeleri oluşturma, yeniden açma ve arşivden seçilen şarkıları sırayla çalma; listeler ZIP yedeğine dahildir.
 - Tek parçada varsayılan davranış bitince durmaktır; “Sürekli çal” aynı parçayı baştan tekrarlar. Çoklu seçim sırayla ilerler.

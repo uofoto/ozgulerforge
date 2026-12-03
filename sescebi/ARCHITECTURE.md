@@ -4,6 +4,6 @@
 
 Ses dosyaları IndexedDB'de, çalma listeleri ise `sescebi-playlists-v1` anahtarıyla tarayıcı `localStorage` alanında tutulur. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. Eski ZIP dosyalarında çalma listesi alanı bulunmayabilir; bu dosyalar yine desteklenir. Bulut eşitleme şu an ses dosyalarını ve çalma listelerini eşitlemez.
 
-Tek bir ses varsayılan olarak bitince durur. `Sürekli çal` modu aynı sesi başa sarıp tekrar eder; `Sırayla çal` ve çoklu liste oynatımı kuyrukta sonraki kayda geçebilir. Uygulamada Spotify/YouTube/web arama kısayolu bulunmaz.
+Tek bir ses varsayılan olarak bitince durur. Oynatıcıdaki açık çalma düzeni seçicisinde `Bu sesi tekrarla` aynı sesi tarayıcının yerel döngüsüyle tekrar eder; `Sırayla çal` kuyruktaki sonraki kayda geçer; `Sırayı tekrarla` son parçadan sonra başa döner. Çoklu liste oynatımı varsayılan olarak seçilen kayıtları sırayla çalar. Uygulamada Spotify/YouTube/web arama kısayolu bulunmaz.
 
 `npm run check` JavaScript sözdizimini, uygulama ile Service Worker sürüm uyuşmasını ve şablon ID'lerini denetler. `npm run build` kontrolün ardından dağıtım paketini `dist/` içine hazırlar.

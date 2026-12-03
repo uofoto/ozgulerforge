@@ -236,7 +236,7 @@ app.innerHTML = `
           <div class="player-extra">
             <button class="chip" id="prev-button" type="button">Önceki</button>
             <button class="chip" id="next-button" type="button">Sonraki</button>
-            <button class="chip" id="mode-button" type="button">Sırayla</button>
+            <label class="mode-control">Çalma düzeni <select id="play-mode-select" aria-label="Çalma düzeni"><option value="once">Tek sefer çal</option><option value="one">Bu sesi tekrarla</option><option value="seq">Sırayla çal</option><option value="loop">Sırayı tekrarla</option><option value="shuffle">Karıştır</option></select></label>
             <label class="speed-control">Hız <select id="playback-speed" aria-label="Oynatma hızı"><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
             <button class="chip" id="sleep-button" type="button">Uyku</button>
           </div>
@@ -2428,12 +2428,12 @@ syncClearButtons();
 // ---- v15: sıradaki ses, tekrar, kilit ekranı kontrolleri ----
 const prevButton = get('prev-button');
 const nextButton = get('next-button');
-const modeButton = get('mode-button');
+const playModeSelect = get('play-mode-select');
 const PLAY_MODES = [
-    { id: 'once', label: 'Tek seferlik' },
-    { id: 'one', label: 'Sürekli çal' },
+    { id: 'once', label: 'Tek sefer çal' },
+    { id: 'one', label: 'Bu sesi tekrarla' },
     { id: 'seq', label: 'Sırayla çal' },
-    { id: 'loop', label: 'Hepsini tekrarla' },
+    { id: 'loop', label: 'Sırayı tekrarla' },
     { id: 'shuffle', label: 'Karıştır' },
 ];
 let playMode = 'once';
@@ -2443,10 +2443,10 @@ try {
         playMode = saved;
 }
 catch { /* depolama kapalı olabilir; varsayılan düzen kullanılır */ }
-function refreshModeButton() {
-    const mode = PLAY_MODES.find((item) => item.id === playMode) || PLAY_MODES[0];
-    modeButton.textContent = mode.label;
-    modeButton.setAttribute('aria-label', `Çalma düzeni: ${mode.label}. Değiştirmek için dokun.`);
+function refreshPlayMode() {
+    playModeSelect.value = playMode;
+    // Tek parça tekrarı tarayıcının yerel döngüsüyle yapılır; bitiş olayıyla sıradaki parçaya geçmez.
+    audio.loop = playMode === 'one';
 }
 function neighborSong(step, wrap) {
     const list = queueSongs();
@@ -2489,27 +2489,22 @@ async function playSong(song) {
 async function handleEnded() {
     // Tek parçada varsayılan olarak dur. Çoklu listeyi başlatan kullanıcı listenAll ile listedeki kayıtları sırayla dinler.
     const mode = listenAll && playMode === 'once' && queueSongs().length > 1 ? 'seq' : playMode;
-    if (mode === 'once')
+    if (mode === 'once' || mode === 'one')
         return;
-    if (mode === 'one') {
-        audio.currentTime = 0;
-        await audio.play().catch(() => undefined);
-        return;
-    }
     const next = mode === 'shuffle' ? randomOther(queueSongs()) : neighborSong(1, mode === 'loop');
     if (next)
         await playSong(next);
     else
         listenAll = false;
 }
-modeButton.addEventListener('click', () => {
-    const index = PLAY_MODES.findIndex((mode) => mode.id === playMode);
-    playMode = PLAY_MODES[(index + 1) % PLAY_MODES.length].id;
+playModeSelect.addEventListener('change', () => {
+    if (!PLAY_MODES.some((mode) => mode.id === playModeSelect.value)) return;
+    playMode = playModeSelect.value;
     try {
         window.localStorage.setItem('sescebi-mode', playMode);
     }
     catch { /* kaydedilemese de düzen bu oturumda geçerli */ }
-    refreshModeButton();
+    refreshPlayMode();
 });
 nextButton.addEventListener('click', () => {
     if (!activeSong) {
@@ -2533,7 +2528,7 @@ prevButton.addEventListener('click', () => {
     else
         audio.currentTime = 0;
 });
-refreshModeButton();
+refreshPlayMode();
 get('stat-top-track').addEventListener('click', jumpToTopTrack);
 get('library-search').addEventListener('input', (event) => { searchQuery = event.target.value; renderLibrary(); });
 get('library-sort').addEventListener('change', (event) => { sortMode = event.target.value; renderLibrary(); });
@@ -3115,7 +3110,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '39';
+const APP_VERSION = '40';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

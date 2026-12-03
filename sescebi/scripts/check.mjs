@@ -29,7 +29,9 @@ for (const shortcut of ['search-spotify-row', 'search-youtube-row', 'search-web-
 }
 if (!main.includes("get('player-dismiss')")) fail('Oynatıcı kapatma kontrolü bulunamadı.');
 if (!main.includes("let playMode = 'once'")) fail('Oynatma modu varsayılan olarak tek seferlik olmalı.');
-if (!main.includes("{ id: 'one', label: 'Sürekli çal' }")) fail('Sürekli çal modu bulunamadı.');
+if (!main.includes('id="play-mode-select"') || !main.includes('<option value="one">Bu sesi tekrarla</option>')) fail('Açık çalma düzeni seçenekleri bulunamadı.');
+if (!main.includes("audio.loop = playMode === 'one'")) fail('Bu sesi tekrarla modu yerel ses döngüsüne bağlanmamış.');
+if (!main.includes("if (mode === 'once' || mode === 'one')")) fail('Tek sefer ve aynı sesi tekrarlama modları sıradaki parçaya geçmemeli.');
 
 if (failed) process.exit(1);
 console.log(`Kontroller geçti (sürüm ${appVersion}).`);
