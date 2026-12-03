@@ -112,6 +112,7 @@ app.innerHTML = `
         </div>
         <section class="playlist-panel" aria-label="Kişisel çalma listeleri">
           <div class="playlist-heading"><div><strong>Çalma listelerim</strong><small id="playlist-hint">İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.</small></div><button class="ghost-button" id="playlist-pick" type="button">Şarkı seç &amp; çal</button><button class="ghost-button" id="playlist-create" type="button">＋ Yeni liste</button><button class="primary-button" id="playlist-play-selected" type="button" hidden>Seçilenleri çal</button><button class="primary-button" id="playlist-save" type="button" hidden>Liste olarak kaydet</button><button class="ghost-button" id="playlist-cancel" type="button" hidden>Vazgeç</button></div>
+          <div class="playlist-selection-summary" id="playlist-selection-summary" aria-live="polite" hidden></div>
           <div id="playlist-items" class="playlist-items"></div>
         </section>
         <div class="filter-bar">
@@ -216,6 +217,7 @@ app.innerHTML = `
         <div class="player-top">
           <div class="player-title"><strong id="player-title">—</strong><span id="player-subtitle">Çalmaya hazır</span></div>
           <div class="player-equalizer" id="player-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <button class="player-dismiss" id="player-dismiss" type="button" aria-label="Oynatıcıyı kapat" title="Oynatıcıyı kapat">${icons.close}</button>
         </div>
         <div class="player-controls">
           <button class="player-button small" id="back-button" type="button" aria-label="10 saniye geri">${icons.rewind}</button>
@@ -1264,6 +1266,7 @@ function renderLibrary() {
     let visibleSongs = songs.filter((song) => (!favoritesOnly || song.favorite) && inFolder(song) && (!search || song.name.toLocaleLowerCase('tr').includes(search)));
     visibleSongs = [...visibleSongs].sort((a, b) => sortMode === 'oldest' ? a.createdAt - b.createdAt : sortMode === 'az' ? a.name.localeCompare(b.name, 'tr') : sortMode === 'duration' ? (b.duration || 0) - (a.duration || 0) : b.createdAt - a.createdAt);
     lastVisibleSongs = visibleSongs;
+    renderPlaylistSelectionSummary();
     renderFolderBar();
     listenAllButton.hidden = visibleSongs.length === 0 || studioSelectionMode;
     listenAllButton.setAttribute('aria-label', `Görünen ${visibleSongs.length} kaydı sırayla dinle`);
@@ -1322,7 +1325,7 @@ function renderLibrary() {
         row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode; });
         const playlistSelect = row.querySelector('.playlist-select');
         if (playlistSelect) playlistSelect.hidden = !playlistSelectionMode;
-        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => { event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id); });
+        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => { event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id); renderPlaylistSelectionSummary(); });
         if (studioButton) studioButton.hidden = !studioSelectionMode;
         studioButton?.addEventListener('click', () => void chooseStudioSong(song));
         row.querySelector('.favorite-row')?.addEventListener('click', () => void toggleFavorite(song));
@@ -2027,6 +2030,19 @@ playButton.addEventListener('click', async () => {
     updatePlayerUI();
     renderLibrary();
 });
+get('player-dismiss').addEventListener('click', () => {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = ''; }
+    activeSong = null;
+    queueIds = null;
+    queueName = '';
+    listenAll = false;
+    player.classList.remove('visible');
+    document.body.classList.remove('has-player');
+    renderLibrary();
+});
 get('back-button').addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
 get('forward-button').addEventListener('click', () => { audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 10); });
 seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); updatePlayerUI(); });
@@ -2340,6 +2356,14 @@ function renderPlaylists() {
         if (persistPlaylists()) { renderPlaylists(); toast('Çalma listesi silindi; arşivdeki ses dosyaları korundu.'); }
     }));
 }
+function renderPlaylistSelectionSummary() {
+    const summary = get('playlist-selection-summary');
+    summary.hidden = !playlistSelectionMode;
+    if (!playlistSelectionMode) { summary.replaceChildren(); return; }
+    const chosen = [...selectedPlaylistSongIds].map(id => songs.find(song => song.id === id)).filter(Boolean);
+    const names = chosen.map(song => `<span>${escapeHtml(song.name)}</span>`).join('');
+    summary.innerHTML = `<strong>${chosen.length} şarkı seçildi</strong>${names ? `<div class="playlist-selected-names">${names}</div>` : '<small>Henüz şarkı seçmedin.</small>'}`;
+}
 function beginPlaylistSelection(intent) {
     playlistSelectionIntent = intent;
     playlistSelectionMode = true; selectedPlaylistSongIds = new Set();
@@ -2350,7 +2374,7 @@ function beginPlaylistSelection(intent) {
 function endPlaylistSelection() {
     playlistSelectionMode = false; selectedPlaylistSongIds.clear();
     get('playlist-pick').hidden = false; get('playlist-create').hidden = false; get('playlist-play-selected').hidden = true; get('playlist-save').hidden = true; get('playlist-cancel').hidden = true;
-    get('playlist-hint').textContent = 'İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.'; renderLibrary();
+    get('playlist-hint').textContent = 'İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.'; renderPlaylistSelectionSummary(); renderLibrary();
 }
 get('playlist-pick').addEventListener('click', () => beginPlaylistSelection('play'));
 get('playlist-create').addEventListener('click', () => beginPlaylistSelection('save'));
