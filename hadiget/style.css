@@ -144,6 +144,13 @@ video { width: 100%; border-radius: 12px; background: #000; max-height: 50vh; ob
 .peers .pname { font-weight: 600; overflow-wrap: anywhere; }
 .peers .go { color: var(--accent); font-size: 0.9rem; white-space: nowrap; }
 .peers:empty { display: none; }
+.scan { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; color: var(--muted); font-size: 0.95rem; }
+.scan[hidden] { display: none; }
+.scan .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); display: none; }
+.scan.busy .spin { display: inline-block; animation: scan-spin 0.9s linear infinite; }
+.scan button.link { color: var(--accent); padding: 4px 0; font-weight: 600; }
+@keyframes scan-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .scan.busy .spin { animation-duration: 3s; } }
 input#code-input {
   font: inherit; font-size: 1.3rem; letter-spacing: 0.25em; text-align: center; padding: 12px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; width: 100%;
@@ -220,12 +227,11 @@ input#code-input {
 .transfers a.dl, .transfers button { min-height: 40px; display: inline-flex; align-items: center; }
 .transfers button.danger { border-color: var(--err); color: var(--err); }
 .transfers button.edit { border-color: var(--line); color: var(--text); }
-.transfers button.save-file.saved {
+.transfers a.save-file.saved {
   border-color: #16845f;
   color: #16845f;
   background: color-mix(in srgb, #16845f 9%, var(--card));
   opacity: 1;
-  cursor: default;
   font-weight: 600;
 }
 
@@ -251,3 +257,6 @@ dialog.editor::backdrop { background: #000; }
 .ed-textrow input { flex: 1; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .ed-hint { margin: 0; padding: 0 12px 4px; text-align: center; color: var(--muted); font-size: 0.9rem; }
 button:disabled { opacity: 0.45; }
+
+.resume-prompt { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--card); color: var(--text); }
+.resume-prompt button { justify-self: start; }

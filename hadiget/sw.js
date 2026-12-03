@@ -32,7 +32,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => Promise.all(ASSETS.map((a) => c.add(a).catch(() => {}))))
+      .then((c) => Promise.all(ASSETS.map((a) => c.add(new Request(a, { cache: 'reload' })).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });

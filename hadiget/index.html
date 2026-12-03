@@ -34,6 +34,11 @@
       <div class="card nearby">
         <h2 data-i18n="nearby.title">Yakındaki cihazlar</h2>
         <p id="nearby-status" class="status" aria-live="polite">…</p>
+        <div id="scan-row" class="scan" hidden>
+          <span class="spin" aria-hidden="true"></span>
+          <span id="scan-text" class="scan-text" aria-live="polite"></span>
+          <button id="scan-btn" class="link" type="button" data-i18n="scan.again">Yakındaki cihazları tara</button>
+        </div>
         <ul id="peer-list" class="peers" aria-live="polite"></ul>
         <p id="me-name" class="hint"></p>
       </div>
@@ -199,6 +204,7 @@
         <button id="text-send" data-i18n="live.textSend"></button>
       </div>
 
+      <button id="save-all" class="btn" type="button" hidden></button>
       <ul id="transfers" class="transfers" aria-live="polite"></ul>
 
       <button id="btn-disconnect" class="link" data-i18n="live.disconnect"></button>

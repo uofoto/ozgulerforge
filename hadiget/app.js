@@ -24,6 +24,12 @@ let waitTimer = null;
 let pendingShare = null; // paylaşım menüsünden gelen, gönderilmeyi bekleyen öğeler {files, text}
 let pendingFiles = []; // bağlantı koparsa yeniden eşleşme için bellekte korunan dosyalar
 const pendingFileSet = new Set();
+const transferIds = new WeakMap();
+function transferIdFor(file) {
+  let id = transferIds.get(file);
+  if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; transferIds.set(file, id); }
+  return id;
+}
 
 // --- ayarlar (yalnızca bu cihazda, localStorage) ------------------------
 
@@ -235,6 +241,7 @@ function renderTrusted() {
 }
 
 function refreshDynamicText() {
+  updateSaveAll();
   updateNearby();
   renderTrusted();
   renderHistory();
@@ -265,6 +272,9 @@ document.querySelectorAll('.back').forEach((b) => {
 
 function startDisc() {
   if (disc) return;
+  // Önceki bağlantıdan kalan listeyi gösterme (cihaz artık orada olmayabilir).
+  peerCount = 0;
+  $('#peer-list').innerHTML = '';
   disc = new Discovery(
     {
       onStatus: setNearbyStatus,
@@ -281,6 +291,8 @@ function startDisc() {
 function stopDisc() {
   disc?.stop();
   disc = null;
+  scanning = false;
+  scanClear();
 }
 
 function restartDisc() {
@@ -294,8 +306,37 @@ let peerCount = 0;
 
 function setNearbyStatus(st) {
   discState = st;
+  if (st === 'online' && !peerCount && !scanning) scanNow();
   updateNearby();
 }
+
+// "Yakındaki cihazları tara": liste boşken kısa aralıklarla listeyi yeniden ister,
+// gerekirse bağlantıyı tazeler (eskiden elle "yenile" demek gerekiyordu).
+let scanning = false;
+const scanTimers = [];
+
+function scanClear() {
+  scanTimers.splice(0).forEach(clearTimeout);
+}
+
+function scanNow() {
+  scanClear();
+  scanning = true;
+  disc?.rescan();
+  scanTimers.push(setTimeout(() => disc?.rescan(), 2500));
+  scanTimers.push(setTimeout(() => { if (!peerCount) disc?.reconnect(); }, 5500));
+  scanTimers.push(setTimeout(() => { scanning = false; updateNearby(); }, 9000));
+  updateNearby();
+}
+
+$('#scan-btn').onclick = () => {
+  if (disc) scanNow();
+  else startDisc();
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && disc && !$('#v-home').hidden && !peerCount && !scanning) scanNow();
+});
 
 function updateNearby() {
   const el = $('#nearby-status');
@@ -304,10 +345,21 @@ function updateNearby() {
   else if (peerCount) el.textContent = roomCode ? t('nearby.tapRoom', { code: roomCode }) : t('nearby.tap');
   else if (roomCode) el.textContent = t('nearby.inRoom', { code: roomCode });
   else el.textContent = t('nearby.empty');
+
+  const row = $('#scan-row');
+  const idle = !peerCount && discState !== 'offline';
+  row.hidden = !idle;
+  row.classList.toggle('busy', scanning);
+  $('#scan-text').textContent = scanning ? t('scan.running') : t('scan.none');
+  $('#scan-btn').hidden = scanning;
 }
 
 function renderPeers(list) {
   peerCount = list.length;
+  if (peerCount) {
+    scanning = false;
+    scanClear();
+  }
   const ul = $('#peer-list');
   ul.innerHTML = '';
   for (const p of list) {
@@ -812,9 +864,23 @@ async function goLive() {
     sendSelection(p.files);
   }
   if (pendingFiles.length && peer) {
-    const retry = pendingFiles.splice(0);
-    retry.forEach((f) => pendingFileSet.delete(f));
-    sendSelection(retry, { folder: retry.some((f) => !!f.webkitRelativePath) });
+    const retry = [...pendingFiles];
+    const box = document.createElement('div');
+    box.className = 'resume-prompt';
+    const note = document.createElement('span');
+    note.textContent = t('tr.pendingReconnect', { n: retry.length });
+    const resume = document.createElement('button');
+    resume.className = 'primary';
+    resume.textContent = t('tr.resume');
+    resume.onclick = () => {
+      resume.disabled = true;
+      pendingFiles.splice(0);
+      retry.forEach((f) => pendingFileSet.delete(f));
+      box.remove();
+      sendSelection(retry, { folder: retry.some((f) => !!f.webkitRelativePath) });
+    };
+    box.append(note, resume);
+    $('#transfers').prepend(box);
   }
 }
 
@@ -963,6 +1029,29 @@ $('#text-send').onclick = () => {
 
 const items = new Set();
 
+// "Tümünü indir": henüz kaydedilmemiş alınan dosyaların hepsini sırayla indirir.
+function unsavedLinks() {
+  return [...document.querySelectorAll('#transfers a.save-file:not(.saved)')];
+}
+
+function updateSaveAll() {
+  const n = unsavedLinks().length;
+  const b = $('#save-all');
+  b.hidden = n < 2;
+  if (n >= 2) b.textContent = t('tr.saveAll', { n });
+}
+
+$('#save-all').onclick = async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  for (const a of unsavedLinks()) {
+    a.click();
+    await new Promise((r) => setTimeout(r, 600)); // tarayıcı çoklu indirmeyi engellemesin
+  }
+  btn.disabled = false;
+  updateSaveAll();
+};
+
 function clearItems() {
   for (const it of items) {
     it.urls.forEach((u) => URL.revokeObjectURL(u));
@@ -970,6 +1059,7 @@ function clearItems() {
   }
   items.clear();
   $('#transfers').innerHTML = '';
+  updateSaveAll();
 }
 
 function url(item, blob) {
@@ -1169,7 +1259,7 @@ function sendFiles(files) {
     const item = addItem(t('tr.queued'), file.name, file.size);
     let tr;
     try {
-      tr = p.sendFile(file, (pr) => setProgress(item, pr));
+      tr = p.sendFile(file, (pr) => setProgress(item, pr), transferIdFor(file));
     } catch (e) {
       endItem(item, t('tr.failed'));
       showError(e.message);
@@ -1217,29 +1307,23 @@ function onFile(f, blob) {
   setProgress(item, 1, true);
   endItem(item, t('tr.received'));
   item.cleanup = f.cleanup || null;
-  const saveButton = document.createElement('button');
+  const saveButton = document.createElement('a');
   saveButton.className = 'dl save-file';
-  saveButton.type = 'button';
+  saveButton.href = url(item, blob);
+  saveButton.download = safeName(f.name);
   saveButton.textContent = t('tr.save');
   saveButton.setAttribute('aria-label', `${t('tr.save')}: ${f.name}`);
+  // Tarayıcı indirmenin bittiğini bildirmez; bu işaret yalnızca indirmenin başlatıldığını
+  // gösterir. Bağlantı açık kalır: indirme iptal edilirse tekrar kaydedilebilir.
   saveButton.addEventListener('click', () => {
-    if (saveButton.disabled) return;
-    try {
-      // Tarayıcının indirmesini kullanıcı hareketi içinde başlat.
-      download(blob, f.name);
-      // Tarayıcı indirme işleminin diske tamamen yazıldığını web sayfasına
-      // bildirmez. Bu işaret, indirme komutunun başlatıldığını gösterir.
-      saveButton.disabled = true;
-      saveButton.classList.add('saved');
-      saveButton.textContent = t('tr.saved');
-      saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
-      saveButton.title = t('tr.savedHint');
-      saveButton.setAttribute('aria-live', 'polite');
-    } catch (err) {
-      showError(err?.message || String(err));
-    }
+    saveButton.classList.add('saved');
+    saveButton.textContent = t('tr.saved');
+    saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
+    saveButton.title = t('tr.savedHint');
+    updateSaveAll();
   });
   item.actions.append(saveButton);
+  updateSaveAll();
   addPreview(item, blob, f.name);
   addEdit(item, blob, f.name);
   record('recv', f.name, f.size);

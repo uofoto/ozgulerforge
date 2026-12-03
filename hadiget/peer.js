@@ -38,27 +38,34 @@ function memorySink(type) {
 async function opfsSink(type, id) {
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle(INBOX, { create: true });
-  const fname = `${id}-${Math.random().toString(36).slice(2)}`;
+  const fname = `resume-${id}`;
   const fh = await dir.getFileHandle(fname, { create: true });
-  const w = await fh.createWritable(); // eski Safari'de yok → çağıran belleğe düşer
+  const old = await fh.getFile();
+  // SHA doğrulama bloklarıyla hizala; yarım kalan son blok yeniden alınır.
+  const offset = Math.floor(old.size / VERIFY_CHUNK) * VERIFY_CHUNK;
+  let writer = await fh.createWritable({ keepExistingData: true });
+  if (offset !== old.size) await writer.truncate(offset);
+  await writer.seek(offset);
   const rm = async () => { try { await dir.removeEntry(fname); } catch {} };
   return {
-    write: (b) => w.write(b),
+    offset,
+    write: (b) => writer.write(b),
+    pause: async () => { try { await writer.close(); } catch {} },
     finish: async () => {
-      await w.close();
+      await writer.close();
       const f = await fh.getFile();
-      return f.slice(0, f.size, type); // diske dayalı Blob, belleğe yüklenmez
+      return f.slice(0, f.size, type);
     },
-    abort: async () => { try { await w.abort(); } catch {} await rm(); },
+    abort: async () => { try { await writer.close(); } catch {} await rm(); },
     cleanup: rm,
   };
 }
 
 async function makeSink(meta) {
-  if (meta.size >= OPFS_MIN && navigator.storage?.getDirectory) {
+  if (navigator.storage?.getDirectory) {
     try { return await opfsSink(meta.type, meta.id); } catch {}
   }
-  return memorySink(meta.type);
+  return { ...memorySink(meta.type), offset: 0, pause: async () => {} };
 }
 
 // WebCrypto tek seferde hash aldığı için dosyayı 1 MB bloklarla doğrula.
@@ -180,6 +187,8 @@ export class Peer {
     if (this.closed) return;
     this._clearLossTimer();
     this.closed = true;
+    if (this.cur?._resumeReject) this.cur._resumeReject();
+    if (this.incoming?.sink) this.incoming.q.then(() => this.incoming?.sink?.pause?.());
     this.o.onClose?.();
   }
 
@@ -199,8 +208,8 @@ export class Peer {
 
   // Dosyalar sırayla gider; aynı anda iki dosya birbirine karışmaz.
   // Dönen nesne: { id, cancel(), done: Promise }. İptalde done, .cancelled alanlı bir hatayla biter.
-  sendFile(file, onProgress) {
-    const tr = { id: String(++this.seq), cancelled: false, byPeer: false };
+  sendFile(file, onProgress, transferId) {
+    const tr = { id: transferId || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`), cancelled: false, byPeer: false };
     tr.cancel = () => {
       if (tr.cancelled) return;
       tr.cancelled = true;
@@ -225,14 +234,20 @@ export class Peer {
     this._need();
     const dc = this.dc;
     this.cur = tr;
+    tr.fileSize = file.size;
     try {
       // Aktarım başlamadan önce blok özetlerini hesapla; alıcı her bloğu
       // diske yazmadan önce doğrulayabilir.
       const hashes = await hashFileChunks(file);
       if (tr.cancelled) throw stop();
       dc.send(JSON.stringify({ t: 'meta', id: tr.id, name: file.name, size: file.size, type: file.type, verifyChunk: VERIFY_CHUNK, hashes }));
+      const resume = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('resume-timeout')), 15000);
+        tr._resume = (offset) => { clearTimeout(timer); resolve(offset); };
+        tr._resumeReject = () => { clearTimeout(timer); reject(new Error(t('err.closed'))); };
+      });
       tr.onStart?.();
-      let off = 0;
+      let off = resume;
       while (off < file.size) {
         if (tr.cancelled) throw stop();
         const buf = await file.slice(off, off + SLICE).arrayBuffer();
@@ -293,9 +308,30 @@ export class Peer {
         // Yeni istemcilerde SHA-256 blok doğrulaması zorunlu; eski sürümle
         // geriye dönük bağlantı için doğrulama alanları yoksa aktarım sürer.
         if (f.verifyChunk && f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
-        f.q = makeSink(f).then((s) => { f.sink = s; });
+        f.q = makeSink(f).then((s) => {
+          f.sink = s;
+          f.got = s.offset || 0;
+          f.verifyIndex = Math.floor(f.got / VERIFY_CHUNK);
+          if (f.verifyChunk && f.verifyIndex) {
+            // Önceden diske yazılmış blokların doğrulama durumunu meta özetleriyle yeniden kur.
+            return (async () => {
+              const root = await navigator.storage.getDirectory();
+              const dir = await root.getDirectoryHandle(INBOX);
+              const fh = await dir.getFileHandle(`resume-${f.id}`);
+              const file = await fh.getFile();
+              for (let i = 0; i < f.verifyIndex; i++) {
+                const bytes = await file.slice(i * VERIFY_CHUNK, (i + 1) * VERIFY_CHUNK).arrayBuffer();
+                const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+                if (hexDigest(digest) !== f.hashes[i]) f.verifyFailed = true;
+              }
+            })();
+          }
+        });
         this.incoming = f;
+        f.q.then(() => { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ t: 'ready', id: f.id, offset: f.got })); });
         this.o.onIncoming?.(f);
+      } else if (m.t === 'ready') {
+        if (this.cur && this.cur.id === String(m.id)) this.cur._resume?.(Math.max(0, Math.min(Number(m.offset) || 0, this.cur.fileSize || Infinity)));
       } else if (m.t === 'end') {
         const f = this.incoming;
         if (!f || (m.id !== undefined && String(m.id) !== f.id)) return;

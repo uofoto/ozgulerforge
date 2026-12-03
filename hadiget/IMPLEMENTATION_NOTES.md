@@ -1,3 +1,16 @@
+# v1.3.5 – "Tümünü indir" düğmesi: alınan, henüz kaydedilmemiş dosyalar (2+) tek dokunuşla sırayla indirilir.
+
+# v1.3.3 – yakındaki cihaz taraması
+
+- Ana ekranda cihaz yokken "Yakındaki cihazlar taranıyor…" göstergesi (dönen simge) çıkar; liste 2,5 sn'de yeniden istenir, 5,5 sn'de bağlantı tazelenir (eskiden elle "yenile" gerekiyordu), 9 sn sonra "Yakındaki cihazları tara" düğmesi görünür.
+- Sunucuya `{t:'list'}` mesajı eklendi (worker yeniden yayınlanmalı: `cd worker && npx wrangler deploy`). Eski worker ile de istemci bağlantı tazelemesiyle çalışır.
+- Sessizce ölen soket (uyku/ağ değişimi) artık yoklanıyor: pong gelmezse bağlantı yenilenir; böylece "çevrimiçi görünüp kimseyi görmeme" ve listede hayalet cihaz kalması azalır.
+- Ana ekrana dönüşte eski cihaz listesi gösterilmiyor.
+- "Kaydet" yeniden gerçek bir indirme bağlantısı; kaydedildi işareti kalır ama tekrar kaydedilebilir.
+- Servis çalışanı yeni dosyaları HTTP önbelleğini atlayarak alır (sürüm karışması olmasın).
+- Testler güncellendi (Kaydet bağlantısı, dil metni); yeni test: test/e2e-tarama.mjs.
+- Uygulamaya geri dönülünce (sekme/uygulama öne gelince) liste boşsa tarama otomatik başlar.
+
 # hadiGET 1.3.0 – güvenli, geriye dönük uyumlu iyileştirme
 
 ## Bu pakette yapılan değişiklik

@@ -13,8 +13,20 @@ const MAX_PEERS = 20; // bir odada en fazla cihaz
 const MAX_MSG = 16 * 1024; // bir ileti en fazla bu kadar bayt
 
 // Boş bırakırsan her adresten bağlanılabilir. Doldurursan yalnızca bu
-// adreslerdeki uygulama bağlanabilir. Örn: ['https://kullanici.github.io']
+// adreslerdeki uygulama bağlanabilir. Cloudflare panelinde veya wrangler
+// vars içinde ALLOWED_ORIGINS tanımlıysa (ör. "https://ozgulerforge.com.tr"
+// veya virgülle ayrılmış liste) o değer kullanılır.
 const ALLOWED_ORIGINS = [];
+
+function getAllowedOrigins(env) {
+  if (typeof env?.ALLOWED_ORIGINS === 'string' && env.ALLOWED_ORIGINS.trim()) {
+    return env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  if (Array.isArray(env?.ALLOWED_ORIGINS)) {
+    return env.ALLOWED_ORIGINS.map((s) => String(s).trim()).filter(Boolean);
+  }
+  return ALLOWED_ORIGINS;
+}
 
 // IPv6'da aynı ağdaki cihazlar çoğu zaman yalnızca son 64 bitte ayrılır
 // (gizlilik adresleri). Bu yüzden ilk 4 öbeği (/64) oda anahtarı sayarız.
@@ -48,8 +60,9 @@ export default {
       return new Response('WebSocket gerekli', { status: 426 });
     }
 
+    const allowedOrigins = getAllowedOrigins(env);
     const origin = request.headers.get('Origin');
-    if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) {
+    if (allowedOrigins.length && !allowedOrigins.includes(origin)) {
       return new Response('İzin yok', { status: 403 });
     }
 
@@ -126,6 +139,12 @@ export class Room {
     try { m = JSON.parse(data); } catch { return; }
     const me = ws.deserializeAttachment();
     if (!me) return;
+
+    if (m.t === 'list') {
+      // İstemci listeyi yeniden istiyor (ilk liste kaçmış olabilir).
+      try { ws.send(JSON.stringify({ t: 'peers', peers: this._peers() })); } catch {}
+      return;
+    }
 
     if (m.t === 'sig' && typeof m.to === 'string' && m.data && typeof m.data === 'object') {
       const target = this._open().find((w) => w.deserializeAttachment()?.id === m.to);
