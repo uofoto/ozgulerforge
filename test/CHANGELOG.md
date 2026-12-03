@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.2 (sürüm 42)
+- Çalma listesi kaydetme adımı tarayıcıya ait bloklayıcı `prompt()` penceresinden uygulama içi, mobil uyumlu ve klavye ile kullanılabilen adlandırma çekmecesine taşındı. Vazgeçme, kapatma, Enter ile kaydetme ve boş ad doğrulaması eklendi; mevcut seçim/kayıt akışı korunuyor.
+- Service Worker önbelleği yeni arayüzü alması için sürüm 42'ye çıkarıldı.
+
 ## 0.4.1 (sürüm 41)
 - Arşiv, çalma listeleri, ekleme/Stüdyo ekranları ve sabit oynatıcı için mobil öncelikli görsel yenileme: daha net başlık hiyerarşisi, yumuşak yeşil renk paleti, daha geniş dokunma alanları, düzenlenmiş kartlar ve daha okunaklı boş durum.
 - Var olan özellikler, veri modeli ve akışlar korunmuştur; Service Worker önbelleği güncelleme için sürüm 41'e çıkarılmıştır.

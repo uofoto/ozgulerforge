@@ -525,6 +525,18 @@ app.innerHTML = `
     </div>
   </div>
 
+  <div class="overlay" id="playlist-name-overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="playlist-name-title">
+      <div class="sheet-head"><h2 id="playlist-name-title">Çalma listesine ad ver</h2><button class="icon-button" id="playlist-name-close" type="button" aria-label="Kapat">${icons.close}</button></div>
+      <p class="sheet-sub">Seçtiğin şarkılar sırasıyla bu listeye kaydedilecek.</p>
+      <form id="playlist-name-form">
+        <label class="sr-only" for="playlist-name-input">Çalma listesi adı</label>
+        <input class="text-input" id="playlist-name-input" type="text" maxlength="60" autocomplete="off" placeholder="Örn. Akşam dinleme listem" required />
+        <div class="sheet-actions"><button class="ghost-button" id="playlist-name-cancel" type="button">Vazgeç</button><button class="primary-button" type="submit">Listeyi kaydet</button></div>
+      </form>
+    </div>
+  </div>
+
   <!-- ======================== ÇEKMECE 6: KLASÖRE TAŞI ======================== -->
   <div class="overlay" id="category-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="category-title">
@@ -588,6 +600,8 @@ const trimKeep = get('trim-keep');
 const trimPreviewButton = get('trim-preview');
 const trimSaveButton = get('trim-save');
 const infoOverlay = get('info-overlay');
+const playlistNameOverlay = get('playlist-name-overlay');
+const playlistNameInput = get('playlist-name-input');
 const categoryOverlay = get('category-overlay');
 const folderBar = get('folder-bar');
 const listenAllButton = get('listen-all');
@@ -1520,7 +1534,7 @@ function openOverlay(node) {
 }
 function closeOverlay(node) {
     node.hidden = true;
-    if (trimOverlay.hidden && infoOverlay.hidden && renameOverlay.hidden && categoryOverlay.hidden && foldersOverlay.hidden)
+    if (trimOverlay.hidden && infoOverlay.hidden && renameOverlay.hidden && playlistNameOverlay.hidden && categoryOverlay.hidden && foldersOverlay.hidden)
         document.body.classList.remove('modal-open');
 }
 let infoFile = null;
@@ -1954,13 +1968,17 @@ infoOverlay.addEventListener('click', (event) => { if (event.target === infoOver
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape')
         return;
-    if (!renameOverlay.hidden)
+    if (!playlistNameOverlay.hidden)
+        closePlaylistNameDialog();
+    else if (!renameOverlay.hidden)
         closeRename();
     else if (!infoOverlay.hidden)
         closeInfo();
     else if (!trimOverlay.hidden)
         closeTrim();
 });
+playlistNameOverlay.addEventListener('click', (event) => { if (event.target === playlistNameOverlay)
+    closePlaylistNameDialog(); });
 window.addEventListener('resize', drawWave);
 async function deleteSong(song) {
     if (!window.confirm(`“${song.name}” arşivden silinsin mi?`))
@@ -2376,6 +2394,32 @@ function endPlaylistSelection() {
     get('playlist-pick').hidden = false; get('playlist-create').hidden = false; get('playlist-play-selected').hidden = true; get('playlist-save').hidden = true; get('playlist-cancel').hidden = true;
     get('playlist-hint').textContent = 'İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.'; renderPlaylistSelectionSummary(); renderLibrary();
 }
+let pendingPlaylistSongIds = [];
+function openPlaylistNameDialog() {
+    pendingPlaylistSongIds = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id)).map(song => song.id);
+    if (!pendingPlaylistSongIds.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    playlistNameInput.value = '';
+    openOverlay(playlistNameOverlay);
+    playlistNameInput.focus();
+}
+function closePlaylistNameDialog() {
+    closeOverlay(playlistNameOverlay);
+    pendingPlaylistSongIds = [];
+    get('playlist-save').focus();
+}
+function savePlaylistFromDialog(event) {
+    event.preventDefault();
+    const name = playlistNameInput.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) { toast('Çalma listesi için bir ad yaz.', true); playlistNameInput.focus(); return; }
+    const playlist = { id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name, songIds: [...pendingPlaylistSongIds] };
+    playlists.push(playlist);
+    if (!persistPlaylists()) { playlists.pop(); return; }
+    closeOverlay(playlistNameOverlay);
+    pendingPlaylistSongIds = [];
+    endPlaylistSelection();
+    renderPlaylists();
+    toast('Çalma listesi kaydedildi.');
+}
 get('playlist-pick').addEventListener('click', () => beginPlaylistSelection('play'));
 get('playlist-create').addEventListener('click', () => beginPlaylistSelection('save'));
 get('playlist-cancel').addEventListener('click', endPlaylistSelection);
@@ -2385,12 +2429,10 @@ get('playlist-play-selected').addEventListener('click', async () => {
     queueIds = tracks.map(song => song.id); queueName = 'Seçtiklerim'; listenAll = true;
     endPlaylistSelection(); toast(`${tracks.length} şarkı seçtiğin sırayla çalacak.`); await playSong(tracks[0]);
 });
-get('playlist-save').addEventListener('click', () => {
-    const chosen = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id)).map(song => song.id); if (!chosen.length) { toast('Önce en az bir kayıt seç.', true); return; }
-    const name = window.prompt('Çalma listesine bir ad ver:'); if (!name || !name.trim()) return;
-    playlists.push({ id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: name.trim().slice(0, 60), songIds: chosen });
-    if (persistPlaylists()) { endPlaylistSelection(); renderPlaylists(); toast('Çalma listesi kaydedildi.'); }
-});
+get('playlist-save').addEventListener('click', openPlaylistNameDialog);
+get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog);
+get('playlist-name-close').addEventListener('click', closePlaylistNameDialog);
+get('playlist-name-cancel').addEventListener('click', closePlaylistNameDialog);
 
 
 // Bağlantı alanlarında tek dokunuşla temizleme
@@ -3110,7 +3152,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '41';
+const APP_VERSION = '42';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

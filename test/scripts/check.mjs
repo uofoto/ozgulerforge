@@ -29,6 +29,8 @@ for (const shortcut of ['search-spotify-row', 'search-youtube-row', 'search-web-
 }
 if (!main.includes("get('player-dismiss')")) fail('Oynatıcı kapatma kontrolü bulunamadı.');
 if (!main.includes("let playMode = 'once'")) fail('Oynatma modu varsayılan olarak tek seferlik olmalı.');
+if (!main.includes('id="playlist-name-form"') || !main.includes("get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog)")) fail('Uygulama içi çalma listesi adlandırma formu bulunamadı.');
+if (main.includes("window.prompt('Çalma listesine bir ad ver:')")) fail('Çalma listesi adlandırması tarayıcı prompt penceresine geri dönmüş.');
 if (!main.includes('id="play-mode-select"') || !main.includes('<option value="one">Bu sesi tekrarla</option>')) fail('Açık çalma düzeni seçenekleri bulunamadı.');
 if (!main.includes("audio.loop = playMode === 'one'")) fail('Bu sesi tekrarla modu yerel ses döngüsüne bağlanmamış.');
 if (!main.includes("if (mode === 'once' || mode === 'one')")) fail('Tek sefer ve aynı sesi tekrarlama modları sıradaki parçaya geçmemeli.');

@@ -1,4 +1,4 @@
-# Ses Cebi 0.4.1 (uygulama sürümü 41)
+# Ses Cebi 0.4.2 (uygulama sürümü 42)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
@@ -8,6 +8,7 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - Klasörler: Şiir, Müzik, Hayata dair. Sesler eklenirken ya da sonradan (⋯ → Klasöre taşı) etiketlenir; arşivde klasör çubuğundan süzülür, ZIP yedekte klasör klasör saklanır
 - Tümünü dinle: görünen liste (klasör, arama, favori, sıralama) baştan sona sırayla çalınır
 - Kişisel çalma listeleri oluşturma, yeniden açma ve arşivden seçilen şarkıları sırayla çalma; listeler ZIP yedeğine dahildir
+- Çalma listesi adlandırması uygulama içi pencerede yapılır; kaydetme, vazgeçme ve klavye kullanımı desteklenir
 - Çalma düzeni açıkça seçilir: tek sefer çal, bu sesi tekrarla, sırayla çal, sırayı tekrarla veya karıştır. Tek parçada varsayılan davranış bitince durmaktır.
 - X ve bağlantı alanlarında tek dokunuşla temizleme (×)
 - Oynatma: önceki/sonraki, tekrar/karıştırma, hız, uyku zamanlayıcısı
