@@ -274,7 +274,7 @@ app.innerHTML = `
 
       <div class="sheet-block">
         <h3>ZIP Yedekleme &amp; Bulut Eşitleme</h3>
-        <p class="sheet-sub">Kayıtların yalnızca bu cihazda tutulur. Dilediğinde tek dosya halinde yedek alabilirsin. “Yedeği yükle” hem ZIP yedeğini (sesler) hem de bulut yedeği JSON dosyasını (favoriler ve dinleme verisi) kabul eder.</p>
+        <p class="sheet-sub">Kayıtların yalnızca bu cihazda tutulur. Dilediğinde tek dosya halinde yedek alabilirsin. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. “Yedeği yükle” ayrıca bulut yedeği JSON dosyasını (favoriler ve dinleme verisi) kabul eder.</p>
         <div class="backup-row">
           <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
           <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
@@ -354,7 +354,7 @@ app.innerHTML = `
 
         <details class="legal-section">
           <summary>6. Yedekleme (önemli)</summary>
-          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → ZIP yedek al</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve favorilerin de yedeğe girer. Silinirse <strong>Yedeği yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
+          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → ZIP yedek al</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve çalma listelerin de yedeğe girer. Silinirse <strong>Yedeği yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
           <h3>Bulut yedeği (isteğe bağlı)</h3>
           <p>Google ile giriş yaparsan favorilerin ve dinleme istatistiklerin buluta eşitlenir. <strong>Ses dosyaları buluta gitmez.</strong> Ayarlar'daki “Bulut yedeğini indir” bu veriyi dosya olarak indirir, “Bulut verimi sil” kalıcı olarak siler. İndirdiğin JSON dosyasını geri yüklemek için <strong>Yedeği yükle</strong>'ye bas ve o dosyayı seç. Önce ZIP yedeğini yükleyip sesleri geri getir, çünkü favoriler yalnızca arşivdeki seslerle eşleşir.</p>
         </details>
@@ -2431,12 +2431,12 @@ const nextButton = get('next-button');
 const modeButton = get('mode-button');
 const PLAY_MODES = [
     { id: 'once', label: 'Tek seferlik' },
+    { id: 'one', label: 'Sürekli çal' },
     { id: 'seq', label: 'Sırayla çal' },
     { id: 'loop', label: 'Hepsini tekrarla' },
-    { id: 'one', label: 'Bunu tekrarla' },
     { id: 'shuffle', label: 'Karıştır' },
 ];
-let playMode = 'seq';
+let playMode = 'once';
 try {
     const saved = window.localStorage.getItem('sescebi-mode');
     if (PLAY_MODES.some((mode) => mode.id === saved))
@@ -2444,7 +2444,7 @@ try {
 }
 catch { /* depolama kapalı olabilir; varsayılan düzen kullanılır */ }
 function refreshModeButton() {
-    const mode = PLAY_MODES.find((item) => item.id === playMode) || PLAY_MODES[1];
+    const mode = PLAY_MODES.find((item) => item.id === playMode) || PLAY_MODES[0];
     modeButton.textContent = mode.label;
     modeButton.setAttribute('aria-label', `Çalma düzeni: ${mode.label}. Değiştirmek için dokun.`);
 }
@@ -2487,8 +2487,8 @@ async function playSong(song) {
     updatePlayerUI();
 }
 async function handleEnded() {
-    // "Tümünü dinle" sırasında tek seferlik / tek tekrar düzenleri sırayı durdurmasın (kayıtlı çalma düzeni değişmez).
-    const mode = listenAll && (playMode === 'once' || playMode === 'one') ? 'seq' : playMode;
+    // Tek parçada varsayılan olarak dur. Çoklu listeyi başlatan kullanıcı listenAll ile listedeki kayıtları sırayla dinler.
+    const mode = listenAll && playMode === 'once' && queueSongs().length > 1 ? 'seq' : playMode;
     if (mode === 'once')
         return;
     if (mode === 'one') {
@@ -2827,7 +2827,7 @@ async function createBackup() {
     setBackupBusy(true, 'backup', 'Hazırlanıyor…');
     try {
         const entries = [];
-        const manifest = { app: 'sescebi', version: 1, created: new Date().toISOString(), folders: CATEGORIES.map(({ id, label, dir }) => ({ id, label, dir })), songs: [] };
+        const manifest = { app: 'sescebi', version: 2, created: new Date().toISOString(), folders: CATEGORIES.map(({ id, label, dir }) => ({ id, label, dir })), playlists: playlists.map(({ id, name, songIds }) => ({ id, name, songIds: [...songIds] })), songs: [] };
         for (let i = 0; i < songs.length; i++) {
             const song = songs[i];
             const format = await detectFormat(song.blob, song.type);
@@ -2909,9 +2909,25 @@ async function restoreBackup(file) {
             known.add(id);
             added++;
         }
+        const availableSongIds = new Set(songs.map(song => song.id));
+        const knownPlaylistIds = new Set(playlists.map(list => list.id));
+        let restoredPlaylists = 0;
+        if (Array.isArray(manifest.playlists)) {
+            for (const item of manifest.playlists.slice(0, 500)) {
+                if (!item || typeof item.name !== 'string' || !Array.isArray(item.songIds)) continue;
+                const id = typeof item.id === 'string' && item.id ? item.id.slice(0, 80) : `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                if (knownPlaylistIds.has(id)) continue;
+                const songIds = [...new Set(item.songIds.filter(songId => typeof songId === 'string' && availableSongIds.has(songId)))];
+                if (!songIds.length) continue;
+                playlists.push({ id, name: item.name.trim().slice(0, 60) || 'İçe aktarılan liste', songIds });
+                knownPlaylistIds.add(id);
+                restoredPlaylists++;
+            }
+            persistPlaylists();
+        }
         songs.sort((a, b) => b.createdAt - a.createdAt);
         renderLibrary();
-        toast(`${added} ses geri yüklendi${skipped ? `, ${skipped} tanesi zaten vardı` : ''}.`);
+        toast(`${added} ses ve ${restoredPlaylists} çalma listesi geri yüklendi${skipped ? `, ${skipped} ses zaten vardı` : ''}.`);
     }
     catch (error) {
         toast(error instanceof Error ? error.message : 'Yedek yüklenemedi.', true);
@@ -3099,7 +3115,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '37';
+const APP_VERSION = '39';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

@@ -11,6 +11,7 @@ for (const file of ['main.js', 'cloud-sync.js', 'sw.js', 'scripts/build.mjs', 's
 
 const main = await readFile('main.js', 'utf8');
 const sw = await readFile('sw.js', 'utf8');
+const html = await readFile('index.html', 'utf8');
 const appVersion = main.match(/const APP_VERSION = '([^']+)'/)?.[1];
 const swVersion = sw.match(/const VERSION = '([^']+)'/)?.[1];
 if (!appVersion || !swVersion) fail('APP_VERSION (main.js) veya VERSION (sw.js) bulunamadı.');
@@ -20,6 +21,15 @@ else if (appVersion !== swVersion) fail(`Sürüm uyuşmuyor: main.js=${appVersio
 const ids = new Set([...main.matchAll(/\bid="([^"$]+)"/g)].map((m) => m[1]));
 const missing = [...new Set([...main.matchAll(/\bget\('([^']+)'\)/g)].map((m) => m[1]))].filter((id) => !ids.has(id) && !['content-length', 'content-type', 'x-file-name'].includes(id));
 if (missing.length) fail(`Şablonda olmayan id'ler: ${missing.join(', ')}`);
+
+if (!/playlists:\s*playlists\.map/.test(main) || !/Array\.isArray\(manifest\.playlists\)/.test(main)) fail('ZIP yedeği çalma listelerini dışa/içe aktarmıyor.');
+if (!html.includes('href="app.css"') || html.includes('href="styles.css"')) fail('Etkin CSS girişi index.html ile uyuşmuyor.');
+for (const shortcut of ['search-spotify-row', 'search-youtube-row', 'search-web-row']) {
+  if (main.includes(shortcut)) fail(`Kaldırılması istenen harici arama kısayolu hâlâ var: ${shortcut}`);
+}
+if (!main.includes("get('player-dismiss')")) fail('Oynatıcı kapatma kontrolü bulunamadı.');
+if (!main.includes("let playMode = 'once'")) fail('Oynatma modu varsayılan olarak tek seferlik olmalı.');
+if (!main.includes("{ id: 'one', label: 'Sürekli çal' }")) fail('Sürekli çal modu bulunamadı.');
 
 if (failed) process.exit(1);
 console.log(`Kontroller geçti (sürüm ${appVersion}).`);
