@@ -78,7 +78,7 @@ const icons = {
     scissors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-    studio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13.5c2.2 0 2.2-5 4.4-5s2.2 7 4.4 7 2.2-9 4.4-9S19.4 13.5 21 13.5"/><path d="M4 18.5h16"/></svg>',
+    studio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 7v10M12 7v10M16 7v10"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -99,6 +99,7 @@ app.innerHTML = `
       <button class="nav-item" type="button" data-screen="home">${icons.home}<span class="desktop-nav-label">Ekle</span><span class="mobile-nav-label">Ana Sayfa</span></button>
       <button class="nav-item mobile-tab-search" type="button" data-mobile-action="search">${icons.search}<span>Ara</span></button>
       <button class="nav-item active" type="button" data-screen="library">${icons.library}<span class="desktop-nav-label">Sesler</span><span class="mobile-nav-label">Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
+      <button class="nav-item mobile-studio-tab" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
       <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
       <button class="nav-item desktop-studio-nav" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
     </nav>
@@ -106,7 +107,6 @@ app.innerHTML = `
     <header class="topbar">
       <h1 class="brand-name" id="topbar-title">Ses arşivi</h1>
       <div class="topbar-actions">
-        <button class="icon-button mobile-studio-shortcut" type="button" id="mobile-studio-shortcut" aria-label="Stüdyoyu aç" title="Stüdyo">${icons.studio}</button>
         <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
       </div>
     </header>
@@ -2649,7 +2649,7 @@ get('sleep-button').addEventListener('click', () => {
 const screenTitles = { library: 'Ses arşivi', home: 'Ana Sayfa', studio: 'Stüdyo' };
 let activeMobileTab = 'library';
 function syncMobileNav(tab) {
-  document.querySelectorAll('.main-nav [data-mobile-action], .main-nav [data-screen="home"], .main-nav [data-screen="library"]').forEach((item) => {
+  document.querySelectorAll('.main-nav [data-mobile-action], .main-nav [data-screen="home"], .main-nav [data-screen="library"], .main-nav .mobile-studio-tab').forEach((item) => {
     item.classList.toggle('active', item.dataset.mobileAction === tab || item.dataset.screen === tab);
   });
 }
@@ -2668,7 +2668,6 @@ document.querySelectorAll('[data-screen]').forEach((button) => button.addEventLi
 document.querySelectorAll('[data-mobile-action="library"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','library')));
 document.querySelectorAll('.main-nav [data-mobile-action="search"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','search')));
 document.querySelectorAll('.main-nav [data-mobile-action="settings"]').forEach((button) => button.addEventListener('click', () => openProfile()));
-get('mobile-studio-shortcut')?.addEventListener('click', () => switchScreen('studio'));
 if (window.matchMedia('(max-width: 899px)').matches) switchScreen('home');
 
 const profileOverlay = get('profile-overlay');
@@ -3179,7 +3178,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '43';
+const APP_VERSION = '44';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.4 (sürüm 44)
+- Mobil alt çubuk beş eşit sekmeye çıkarıldı: Ana Sayfa, Ara, Kütüphane, Stüdyo ve Ayarlar. Stüdyo mikser/ekolayzır görünümünde yeni bir ikonla alt menüye alındı; mobil üstteki yinelenen Ayarlar düğmesi kaldırıldı.
+- Masaüstü navigasyonu ve ayar çekmecesinin mevcut davranışı korundu; Service Worker önbelleği sürüm 44’e çıkarıldı.
+
 ## 0.4.3 (sürüm 43)
 - Mobil alt gezinme, istenen dört sekmeye dönüştürüldü: Ana Sayfa, Ara, Kütüphane ve Ayarlar. Ara doğrudan arama alanını odaklar; Ayarlar mevcut çekmeceyi açar. Stüdyo mobil üst çubuk ve Ana Sayfa kısayoluyla erişilebilir kaldı.
 - Mobilde sıcak krem, kahve ve terracotta paleti ile serif başlık vurguları uygulandı; masaüstü navigasyonu ve mevcut oynatma, arşiv, ekleme ve ayar akışları korundu.

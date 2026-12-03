@@ -12,6 +12,7 @@ for (const file of ['main.js', 'cloud-sync.js', 'sw.js', 'scripts/build.mjs', 's
 const main = await readFile('main.js', 'utf8');
 const sw = await readFile('sw.js', 'utf8');
 const html = await readFile('index.html', 'utf8');
+const css = await readFile('app.css', 'utf8');
 const appVersion = main.match(/const APP_VERSION = '([^']+)'/)?.[1];
 const swVersion = sw.match(/const VERSION = '([^']+)'/)?.[1];
 if (!appVersion || !swVersion) fail('APP_VERSION (main.js) veya VERSION (sw.js) bulunamadı.');
@@ -34,7 +35,8 @@ if (main.includes("window.prompt('Çalma listesine bir ad ver:')")) fail('Çalma
 if (!main.includes('id="play-mode-select"') || !main.includes('<option value="one">Bu sesi tekrarla</option>')) fail('Açık çalma düzeni seçenekleri bulunamadı.');
 if (!main.includes('data-mobile-action="search"') || !main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
 if (!main.includes("switchScreen('library','search')") || !main.includes("get('library-search')?.focus")) fail('Ara sekmesi arama alanına odaklanmıyor.');
-if (!main.includes('data-screen="studio"') || !main.includes("get('mobile-studio-shortcut')")) fail('Mobil Stüdyo kısayolu bulunamadı.');
+if (!main.includes('class="nav-item mobile-studio-tab"') || !main.includes('mobile-studio-tab')) fail('Mobil Stüdyo alt sekmesi bulunamadı.');
+if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav .mobile-studio-tab{order:4}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:5}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
 if (!main.includes('Ayarlar</span>') || !main.includes('Kütüphane</span>') || !main.includes('Ana Sayfa</span>')) fail('Mobil sekme etiketleri eksik veya değişmiş.');
 if (!main.includes("audio.loop = playMode === 'one'")) fail('Bu sesi tekrarla modu yerel ses döngüsüne bağlanmamış.');
 if (!main.includes("if (mode === 'once' || mode === 'one')")) fail('Tek sefer ve aynı sesi tekrarlama modları sıradaki parçaya geçmemeli.');
