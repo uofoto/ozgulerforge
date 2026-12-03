@@ -275,3 +275,7 @@ body.has-player .toast{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px
 .player-volume .volume-slider{flex:1;min-width:0;max-width:260px}
 .player-volume output{min-width:40px;text-align:right;font-size:13px;color:var(--muted)}
 .player-volume .player-button svg{width:20px;height:20px}
+
+/* Kişisel çalma listeleri: oynatıcı ve arşiv depolamasından bağımsız */
+.playlist-panel{margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.playlist-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.playlist-heading>div{display:grid;gap:2px;flex:1;min-width:150px}.playlist-heading small,.playlist-item small,.playlist-empty{color:var(--muted);font-size:13px;margin:0}.playlist-items{display:grid;gap:6px;margin-top:8px}.playlist-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}.playlist-play{display:grid;gap:2px;flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--text);cursor:pointer}.playlist-delete{border:0;background:none;color:var(--danger);padding:8px;cursor:pointer}.playlist-select{display:inline-flex;align-items:center;padding:0 6px}.playlist-select[hidden]{display:none}.playlist-select input{width:18px;height:18px;accent-color:var(--accent)}

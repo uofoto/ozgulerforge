@@ -53,6 +53,11 @@ let lastVisibleSongs = [];  // arşivde şu an listelenenler (arama/favori/klas�
 let queueIds = null;        // null: tüm arşiv (eski davranış); dizi: klasör/liste sırası
 let queueName = '';
 let listenAll = false;      // "Tümünü dinle" oturumu
+const PLAYLISTS_KEY = 'sescebi-playlists-v1';
+let playlists = readPlaylists();
+let playlistSelectionMode = false;
+let selectedPlaylistSongIds = new Set();
+let playlistSelectionIntent = 'save';
 let categoryTarget = null;
 const app = document.querySelector('#app');
 if (!app)
@@ -81,6 +86,11 @@ const icons = {
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
 };
+function readPlaylists() {
+    try { const data = JSON.parse(localStorage.getItem(PLAYLISTS_KEY) || '[]'); return Array.isArray(data) ? data.filter(p => p && typeof p.name === 'string' && Array.isArray(p.songIds)).map(p => ({ id: String(p.id), name: p.name.slice(0, 60), songIds: p.songIds.filter(id => typeof id === 'string') })) : []; }
+    catch { return []; }
+}
+function persistPlaylists() { try { localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists)); return true; } catch { toast('Liste kaydedilemedi; depolama alanını kontrol et.', true); return false; } }
 app.innerHTML = `
   <div class="app-shell">
     <nav class="main-nav" aria-label="Ana gezinme">
@@ -100,6 +110,10 @@ app.innerHTML = `
           <div><strong>Stüdyo için bir kayıt seç</strong><span>Düzenlemek istediğin kayda dokun.</span></div>
           <button class="ghost-button" id="studio-picker-cancel" type="button">Vazgeç</button>
         </div>
+        <section class="playlist-panel" aria-label="Kişisel çalma listeleri">
+          <div class="playlist-heading"><div><strong>Çalma listelerim</strong><small id="playlist-hint">İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.</small></div><button class="ghost-button" id="playlist-pick" type="button">Şarkı seç &amp; çal</button><button class="ghost-button" id="playlist-create" type="button">＋ Yeni liste</button><button class="primary-button" id="playlist-play-selected" type="button" hidden>Seçilenleri çal</button><button class="primary-button" id="playlist-save" type="button" hidden>Liste olarak kaydet</button><button class="ghost-button" id="playlist-cancel" type="button" hidden>Vazgeç</button></div>
+          <div id="playlist-items" class="playlist-items"></div>
+        </section>
         <div class="filter-bar">
           <label class="search-wrap">
             ${icons.search}
@@ -1243,6 +1257,7 @@ document.addEventListener('pointerdown', (event) => { if (!event.target.closest?
 window.addEventListener('scroll', closeSongMenus, { capture: true, passive: true });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSongMenus(); });
 function renderLibrary() {
+    renderPlaylists();
     cloudSync?.libraryRendered();
     document.querySelectorAll('.song-more-actions.menu-portal').forEach((menu) => menu.remove());
     const search = searchQuery.trim().toLocaleLowerCase('tr');
@@ -1280,6 +1295,7 @@ function renderLibrary() {
       const metaLine = `${dateText} · ${formatTime(song.duration)} · ${formatSize(song.size)}${folderLabel ? ` · ${escapeHtml(folderLabel)}` : ''}`;
       return `
       <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}" data-song-id="${song.id}">
+        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${song.id}" ${selectedPlaylistSongIds.has(song.id) ? 'checked' : ''} aria-label="${escapeHtml(song.name)} listesinin parçası"><span></span></label>
         <button class="compact-thumb play-row" type="button" aria-label="${isPlayingThis ? 'Duraklat' : 'Dinle'}: ${escapeHtml(song.name)}">
           ${isPlayingThis ? icons.pause : icons.play}
         </button>
@@ -1303,7 +1319,10 @@ function renderLibrary() {
         const rowActions = row.querySelector('.song-actions');
         const actionMenu = row.querySelector('.song-more-actions');
         rowActions?.classList.toggle('studio-picking', studioSelectionMode);
-        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode; });
+        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode; });
+        const playlistSelect = row.querySelector('.playlist-select');
+        if (playlistSelect) playlistSelect.hidden = !playlistSelectionMode;
+        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => { event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id); });
         if (studioButton) studioButton.hidden = !studioSelectionMode;
         studioButton?.addEventListener('click', () => void chooseStudioSong(song));
         row.querySelector('.favorite-row')?.addEventListener('click', () => void toggleFavorite(song));
@@ -2307,6 +2326,48 @@ async function listenAllVisible() {
     await playSong(first);
 }
 listenAllButton.addEventListener('click', () => void listenAllVisible());
+function renderPlaylists() {
+    const container = get('playlist-items');
+    container.innerHTML = playlists.map(list => `<div class="playlist-item"><button type="button" class="playlist-play" data-playlist-play="${escapeHtml(list.id)}"><strong>${escapeHtml(list.name)}</strong><small>${list.songIds.filter(id => songs.some(song => song.id === id)).length} kayıt · sırayla çal</small></button><button type="button" class="playlist-delete" data-playlist-delete="${escapeHtml(list.id)}" aria-label="${escapeHtml(list.name)} listesini sil">Sil</button></div>`).join('') || '<p class="playlist-empty">Henüz liste yok.</p>';
+    container.querySelectorAll('[data-playlist-play]').forEach(button => button.addEventListener('click', async () => {
+        const list = playlists.find(p => p.id === button.dataset.playlistPlay); if (!list) return;
+        const tracks = list.songIds.map(id => songs.find(song => song.id === id)).filter(Boolean);
+        if (!tracks.length) { toast('Bu listedeki kayıtlar arşivde bulunamadı.', true); return; }
+        queueIds = tracks.map(song => song.id); queueName = list.name; listenAll = true; toast(`“${list.name}” sırayla çalınıyor.`); await playSong(tracks[0]);
+    }));
+    container.querySelectorAll('[data-playlist-delete]').forEach(button => button.addEventListener('click', () => {
+        playlists = playlists.filter(p => p.id !== button.dataset.playlistDelete);
+        if (persistPlaylists()) { renderPlaylists(); toast('Çalma listesi silindi; arşivdeki ses dosyaları korundu.'); }
+    }));
+}
+function beginPlaylistSelection(intent) {
+    playlistSelectionIntent = intent;
+    playlistSelectionMode = true; selectedPlaylistSongIds = new Set();
+    get('playlist-pick').hidden = true; get('playlist-create').hidden = true;
+    get('playlist-play-selected').hidden = intent !== 'play'; get('playlist-save').hidden = intent !== 'save'; get('playlist-cancel').hidden = false;
+    get('playlist-hint').textContent = 'İstediğin şarkıları işaretle; seçim ekranda görünen sırayla işlenir.'; renderLibrary();
+}
+function endPlaylistSelection() {
+    playlistSelectionMode = false; selectedPlaylistSongIds.clear();
+    get('playlist-pick').hidden = false; get('playlist-create').hidden = false; get('playlist-play-selected').hidden = true; get('playlist-save').hidden = true; get('playlist-cancel').hidden = true;
+    get('playlist-hint').textContent = 'İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.'; renderLibrary();
+}
+get('playlist-pick').addEventListener('click', () => beginPlaylistSelection('play'));
+get('playlist-create').addEventListener('click', () => beginPlaylistSelection('save'));
+get('playlist-cancel').addEventListener('click', endPlaylistSelection);
+get('playlist-play-selected').addEventListener('click', async () => {
+    const tracks = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id));
+    if (!tracks.length) { toast('Önce en az bir şarkı seç.', true); return; }
+    queueIds = tracks.map(song => song.id); queueName = 'Seçtiklerim'; listenAll = true;
+    endPlaylistSelection(); toast(`${tracks.length} şarkı seçtiğin sırayla çalacak.`); await playSong(tracks[0]);
+});
+get('playlist-save').addEventListener('click', () => {
+    const chosen = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id)).map(song => song.id); if (!chosen.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    const name = window.prompt('Çalma listesine bir ad ver:'); if (!name || !name.trim()) return;
+    playlists.push({ id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: name.trim().slice(0, 60), songIds: chosen });
+    if (persistPlaylists()) { endPlaylistSelection(); renderPlaylists(); toast('Çalma listesi kaydedildi.'); }
+});
+
 
 // Bağlantı alanlarında tek dokunuşla temizleme
 function syncClearButtons() {
@@ -3014,7 +3075,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
