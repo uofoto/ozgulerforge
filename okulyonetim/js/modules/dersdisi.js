@@ -25,6 +25,7 @@ const addBtn=(id,extra)=>`<button type="button" ${extra||`data-add="${id}"`} cla
 const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 const fitAll=()=>setTimeout(()=>document.querySelectorAll('#view .dd-ta').forEach(fit),0);
 
+A.ddT=T;A.ddAdd=addBtn;A.ddFit=fitAll;A.ddO=o;A.ddTa=ta;
 /* --- sayaçlar --- */
 const turSaat=t=>A.rows('ddg').reduce((a,r)=>a+(r[1]===t?P(r[5]):0),0);
 const F=A.fx;

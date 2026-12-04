@@ -1,5 +1,5 @@
 (async()=>{
-  App.VERSION='v18';App.BUILD='05.12.2026';
+  App.VERSION='v19';App.BUILD='05.12.2026';
   document.getElementById('ver').textContent='Sürüm '+App.VERSION+' ('+App.BUILD+')';
   document.getElementById('current-date').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
   try{await Store.init()}catch(e){App.toast('Depolama açılamadı')}
