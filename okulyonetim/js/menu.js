@@ -11,7 +11,9 @@ App.CARDS=[
  K('kurul','Kurul ve Komisyonlar','Karar tutanakları','gavel','bg-indigo-100 text-indigo-600'),
  K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-pink-100 text-pink-600'),
  K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-600'),
- K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600')];
+ K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600'),
+ K('dersdisi','Ders Dışı Eğitim','İYEP, Egzersiz, Destek Eğitim','chalkboard-teacher','bg-lime-100 text-lime-600'),
+ K('projeler','Projeler','Okul proje takibi','project-diagram','bg-violet-100 text-violet-600')];
 App.SPECIAL=[['calisma','İdarecilerin Yıllık Çalışma Programı','border-sky-400'],['ders','Branş Haftalık Ders Programı','border-emerald-400'],['bahce','Bahçe Planlaması (Beden Eğt.)','border-amber-400']];
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 App.homeHTML=()=>`<div class="mb-8 bg-sky-500 rounded-3xl p-8 shadow-lg"><h3 class="text-2xl font-bold text-white mb-2">Hoş Geldiniz, Sayın İdareci</h3><p class="text-sky-100 max-w-md">Tüm kayıt ve takiplerinizi buradan yönetebilirsiniz. Veriler cihazınızda saklanır, internet olmadan da çalışır.</p></div>

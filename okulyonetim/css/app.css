@@ -140,3 +140,9 @@ table input{font:inherit}
 .rn:hover{color:#0284c7;background:#e0f2fe;opacity:1}
 .card-gradient,.sp-card,.svc{position:relative}
 .card-gradient>.rn,.sp-card>.rn,.svc>.rn{position:absolute;top:8px;right:8px;margin:0}
+/* Ders dışı eğitim / projeler */
+.bg-lime-100{background:#ecfccb}.text-lime-600{color:#65a30d}.bg-violet-100{background:#ede9fe}.text-violet-600{color:#7c3aed}.bg-yellow-200{background:#fef08a}.bg-gray-200{background:#e5e7eb}
+.dd-in{width:100%;min-width:90px;padding:6px 8px;background:transparent;border:0;outline:0;font:inherit}.dd-in:focus{background:#f0f9ff}
+.dd-wrap td:nth-child(2) .dd-in{min-width:170px}.dd-ta{min-width:220px;resize:none;overflow:hidden;line-height:1.35}
+.dd-flt{margin-bottom:.6rem;font-size:12px}.dd-flt select{border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;background:#fff}
+@media print{.dd-flt{display:none!important}}
