@@ -15,7 +15,7 @@ const Store=(()=>{
       navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
     }),
     get:(k,seed)=>cache[k]??(cache[k]=clone(seed??[])),
-    save(k){clearTimeout(timers[k]);say('kaydediliyor…');
-      timers[k]=setTimeout(()=>{tx('readwrite').put(cache[k],k).transaction.oncomplete=()=>say('kaydedildi ✓')},400)},
+    save(k,opts={}){clearTimeout(timers[k]);say('kaydediliyor…');
+      timers[k]=setTimeout(()=>{const t=tx('readwrite').put(cache[k],k).transaction;t.oncomplete=()=>{say('kaydedildi ✓');if(opts.audit!==false&&!['mni_audit_log','mni_backup_history'].includes(k)&&typeof App!=='undefined'&&App.audit)App.audit('Kayıt güncellendi',k)}},400)},
     async restore(obj){for(const k in obj){cache[k]=obj[k];await new Promise(r=>{tx('readwrite').put(obj[k],k).transaction.oncomplete=r})}}
   }})();

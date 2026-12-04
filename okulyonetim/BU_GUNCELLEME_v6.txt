@@ -1,0 +1,37 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM BİLGİ SİSTEMİ – GÜNCELLEME v6
+
+Bu paket v5 sürümünün devamıdır. Mevcut tasarım, renkler ve IndexedDB veri deposu korunmuştur.
+
+BU SÜRÜMDE EKLENENLER
+1. Veri Yönetimi modülü
+   - Sürümlü JSON yedek formatı (formatVersion 2)
+   - Yedek tarihi, okul ve veri grubu bilgileri
+   - Uygun tarayıcı/HTTPS ortamında SHA-256 doğrulama kodu
+   - Eski biçimli JSON yedekleriyle geriye dönük uyumluluk
+   - Geri yükleme öncesinde mevcut verinin otomatik yedeğini indirme
+   - Yedek dosyası boyut ve temel veri yapısı kontrolleri
+   - Son 30 yedeğin yerel geçmişi
+2. Yerel işlem günlüğü
+   - Uygulama veri gruplarına yapılan kaydetme işlemlerinin tarihçesi
+   - Son 200 kaydın cihazda tutulması
+   - İşlem günlüğünü JSON olarak dışa aktarma
+3. Sol menüden yedek al / geri yükle işlemleri yeni doğrulama akışına bağlandı.
+4. Service Worker önbellek sürümü artırıldı ve yeni modül çevrimdışı listeye eklendi.
+
+ÖNEMLİ SINIRLAR
+- İşlem günlüğü aynı tarayıcıdaki yerel kayıtlara dayanır; değiştirilemez denetim kaydı değildir.
+- Bu sürüm kullanıcı girişi, gerçek rol bazlı erişim kontrolü veya merkezi sunucu senkronizasyonu sağlamaz.
+- İstemci tarafındaki HTML/JavaScript kilidi güvenli kimlik doğrulama yerine geçmez. Gerçek kullanıcı/rol sistemi için sunucu, kimlik doğrulama ve sunucu tarafı yetki kontrolleri kurulmalıdır.
+- Hassas öğrenci/veli verileri bu yerel sürümde tutulmamalıdır.
+- SHA-256 kontrolü yalnızca tarayıcı Web Crypto API erişimi varsa oluşturulur/doğrulanır.
+
+KURULUM VE YEDEK
+- Kurulumdan önce mevcut uygulama klasörünü ve JSON yedeğini saklayın.
+- ZIP içeriğini klasör yapısını koruyarak çıkarın ve web sunucusu üzerinden açın.
+- Eski yedek yükleme desteği korunmuştur. Geri yükleme sırasında mevcut verinin yedeği otomatik indirilir.
+
+DOĞRULAMA
+- JavaScript sözdizimi kontrol edildi.
+- HTML script referansları ve Service Worker önbellek yolları kontrol edildi.
+- ZIP bütünlüğü doğrulandı.
+- Gerçek tarayıcıda uçtan uca kullanım testi bu teslim ortamında yapılmamıştır; önce kopya ortamda örnek kayıtlarla test edin.
