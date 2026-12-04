@@ -18,5 +18,4 @@ App.genel=()=>`<section class="bg-white rounded-2xl border border-gray-100 shado
 <p class="text-[10px] text-gray-400 mt-2">Aynı para iki kalemde görünüyorsa tekrar saymamak için ilgili kaynağın işaretini kaldırın.</p></div></section>`;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-gc]'))return;const v=document.getElementById('view'),y=v.scrollTop;st().c=col()?0:1;Store.save('gnl');App.render();v.scrollTop=y});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.gn;if(!k)return;st()[k]=e.target.checked?1:0;Store.save('gnl');App.render()});
-const old=App.homeHTML;App.homeHTML=()=>old().replace('</p></div>','</p></div><div class="mb-4">'+App.bar()+'</div>'+App.genel());
 })();
