@@ -108,3 +108,28 @@ table input{font:inherit}
  .svc-foot{flex-wrap:wrap}
  .svinfo{gap:.5rem 1rem}
 }
+/* İdarecilerin Yıllık Çalışma Programı */
+.cl-title{background:#ffff00;color:#111;font-weight:800;text-align:center;padding:.55rem;font-size:1.05rem;letter-spacing:.03em;border:1px solid #d4d400;border-radius:.6rem .6rem 0 0}
+.cl-tools{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.75rem 0 1rem}
+.cl-btn{display:inline-flex;align-items:center;font-size:12px;padding:7px 12px;border-radius:8px;background:#0ea5e9;color:#fff;border:0;cursor:pointer}
+.cl-btn:hover{filter:brightness(.92)}
+.cl-nm{display:inline-flex;gap:.4rem;align-items:center}.cl-nm select{font-size:12px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;background:#fff}
+.cl-card{border:1px solid #cbd5e1;border-radius:.8rem;margin-bottom:1.25rem;overflow:hidden;background:#fff;break-inside:avoid}
+.cl-hd{display:flex;align-items:stretch;background:#00b0f0;color:#111;font-weight:700;font-size:12px}
+.cl-ay{background:#ffff00;padding:.7rem 1.2rem;font-size:1rem;font-weight:800;display:flex;align-items:center;min-width:7.5rem;justify-content:center}
+.cl-g{display:flex;align-items:center;gap:.5rem;padding:0 1rem;flex:1}
+.cl-g input{width:4rem;text-align:center;font-weight:700;border-radius:6px;border:0;padding:4px;background:#fff}
+.cl-dm{padding:0 1rem;color:#0b4a6b;background:transparent;border:0;cursor:pointer}.cl-dm:hover{color:#be123c}
+.cl-sec{padding:.6rem .8rem}
+.cl-sh{font-weight:800;font-size:11px;text-align:center;padding:.35rem;margin-bottom:.4rem;border-radius:6px;background:#e0f2fe;color:#075985}
+.cl-s0 .cl-sh{background:#00b0f0;color:#111}.cl-s1 .cl-sh,.cl-s2 .cl-sh{background:#f1f5f9;color:#111}
+.cl-two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e2e8f0}
+.cl-two>.cl-sec:first-child{border-right:1px solid #e2e8f0}
+@media(max-width:768px){.cl-two{grid-template-columns:1fr}.cl-two>.cl-sec:first-child{border-right:0;border-bottom:1px solid #e2e8f0}.cl-hd{flex-wrap:wrap}}
+.cl-it{display:flex;align-items:flex-start;gap:.35rem;border-bottom:1px solid #e5e7eb;padding:.2rem 0}
+.cl-no{color:#dc2626;font-weight:700;font-size:12px;padding-top:.45rem;min-width:1.4rem}
+.cl-ta{flex:1;resize:none;overflow:hidden;border:0;outline:0;background:transparent;font:inherit;font-size:12.5px;line-height:1.35;padding:.35rem .3rem;border-radius:6px}
+.cl-ta:focus{background:#f0f9ff}
+.cl-x{color:#fb7185;background:transparent;border:0;cursor:pointer;padding:.4rem}.cl-x:hover{color:#e11d48}
+.cl-add{margin-top:.4rem;font-size:11px;color:#0284c7;background:transparent;border:0;cursor:pointer}.cl-add:hover{text-decoration:underline}
+@media print{.cl-tools{display:none!important}.cl-card{margin-bottom:8px}.cl-g input{border:0}.cl-hd,.cl-ay,.cl-sh{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

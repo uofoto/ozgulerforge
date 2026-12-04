@@ -113,13 +113,13 @@ A.bar=()=>`<div class="tbar" data-bar="1"><button data-exp="xlsx" class="tb tb-x
 
 // Yazdırırken giriş kutularını düz metne çevir (uzun açıklamalar kesilmesin)
 window.addEventListener('beforeprint',()=>{
-  document.querySelectorAll('#view input[data-t]').forEach(i=>{
-    const s=document.createElement('span');s.className='pv '+i.className;s.textContent=i.value;s.style.display='block';s.style.padding='2px 6px';
+  document.querySelectorAll('#view input[data-t],#view textarea[data-t]').forEach(i=>{
+    const s=document.createElement('span');s.className='pv '+i.className;s.textContent=i.value;s.style.display='block';s.style.padding='2px 6px';s.style.whiteSpace='pre-wrap';s.style.height='auto';
     i.style.display='none';i.after(s)});
 });
 window.addEventListener('afterprint',()=>{
   document.querySelectorAll('#view .pv').forEach(s=>s.remove());
-  document.querySelectorAll('#view input[data-t]').forEach(i=>i.style.display='');
+  document.querySelectorAll('#view input[data-t],#view textarea[data-t]').forEach(i=>i.style.display='');
 });
 
 document.addEventListener('click',e=>{
