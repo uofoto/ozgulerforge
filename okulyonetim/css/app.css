@@ -133,3 +133,5 @@ table input{font:inherit}
 .cl-x{color:#fb7185;background:transparent;border:0;cursor:pointer;padding:.4rem}.cl-x:hover{color:#e11d48}
 .cl-add{margin-top:.4rem;font-size:11px;color:#0284c7;background:transparent;border:0;cursor:pointer}.cl-add:hover{text-decoration:underline}
 @media print{.cl-tools{display:none!important}.cl-card{margin-bottom:8px}.cl-g input{border:0}.cl-hd,.cl-ay,.cl-sh{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Rehberlik tedbir listesi: geniş sütunlar */
+.rh-wrap td input{min-width:130px}.rh-wrap td:nth-child(6) input,.rh-wrap td:nth-child(8) input{min-width:200px}.rh-wrap td:nth-child(10) input{min-width:340px}
