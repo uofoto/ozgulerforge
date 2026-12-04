@@ -1,0 +1,28 @@
+/* Görev ve iş takibi: cihazdaki IndexedDB'de saklanır, çevrimdışı çalışır. */
+(()=>{
+  const KEY='mni_tasks';
+  const rows=()=>Store.get(KEY,[]);
+  const esc=App.esc;
+  const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+  const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('tr-TR'):'Tarih belirtilmedi';
+  const save=()=>Store.save(KEY);
+  const open=()=>rows().filter(x=>x.status!=='Tamamlandı');
+  const overdue=()=>open().filter(x=>x.due&&x.due<today());
+  App.taskStats={open:()=>open().length,overdue:()=>overdue().length,today:()=>open().filter(x=>x.due===today()).length};
+  App.checkTaskReminders=()=>{if(!('Notification'in window)||Notification.permission!=='granted')return;const day=today(),last=Store.get('mni_task_notice_day','');if(last===day)return;const due=open().filter(x=>x.due&&x.due<=day);if(due.length){new Notification('Okul görev hatırlatması',{body:`${due.length} açık görevin son tarihi bugün veya geçmiş. Görev listesini kontrol edin.`,icon:'icons/icon-192.png'});Store.cache().mni_task_notice_day=day;Store.save('mni_task_notice_day')}};
+  App.mods.gorev=()=>{
+    const list=rows().slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+    const card=x=>`<article class="task-card ${x.status==='Tamamlandı'?'task-done':''}"><div class="flex items-start gap-3"><button type="button" class="task-check" data-task-toggle="${esc(x.id)}" aria-label="Görev durumunu değiştir"><i class="fas ${x.status==='Tamamlandı'?'fa-check-circle':'fa-circle'}"></i></button><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><strong>${esc(x.title)}</strong><span class="task-priority p-${esc(x.priority||'Normal').toLowerCase()}">${esc(x.priority||'Normal')}</span></div><p class="text-xs text-gray-500 mt-1">${esc(x.owner||'Sorumlu belirtilmedi')} · Son tarih: ${fmt(x.due)}</p>${x.note?`<p class="text-sm text-gray-600 mt-2">${esc(x.note)}</p>`:''}<span class="task-status">${esc(x.status||'Bekliyor')}</span></div><button type="button" data-task-delete="${esc(x.id)}" class="text-rose-400 hover:text-rose-600 px-2" aria-label="Görevi sil"><i class="fas fa-trash"></i></button></div></article>`;
+    return App.head('Görev ve İş Takibi','gorev')+
+      `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">${App.stat('Açık görev','task_open_n','bg-sky-50 border-sky-200 text-sky-800')}${App.stat('Bugün teslim','task_today_n','bg-amber-50 border-amber-200 text-amber-800')}${App.stat('Süresi geçmiş','task_late_n','bg-rose-50 border-rose-200 text-rose-800')}</div>`+
+      `<section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6"><h4 class="font-bold text-gray-800 mb-4 text-sm"><i class="fas fa-plus-circle text-sky-500 mr-2"></i>Yeni Görev Oluştur</h4><form id="task-form" class="task-form"><label>Görev başlığı<input name="title" required maxlength="120" placeholder="Örn. Bahçe düzenlemesini kontrol et"></label><label>Sorumlu kişi<input name="owner" maxlength="80" placeholder="Ad Soyad / Birim"></label><label>Son tarih<input name="due" type="date"></label><label>Öncelik<select name="priority"><option>Normal</option><option>Yüksek</option><option>Düşük</option></select></label><label class="task-note">Açıklama<textarea name="note" rows="2" maxlength="500" placeholder="Görevle ilgili kısa not"></textarea></label><div class="task-actions"><button class="tb tb-m" type="submit"><i class="fas fa-save"></i> Görevi Kaydet</button></div></form></section>`+
+      `<section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-4"><h4 class="font-bold text-gray-800 text-sm">Görev Listesi <span class="text-gray-400 font-normal">(${list.length})</span></h4><button type="button" class="tb tb-s" id="task-notify"><i class="fas fa-bell"></i> Bildirim izni</button></div>${list.length?list.map(card).join(''):'<p class="text-sm text-gray-400 py-6 text-center">Henüz görev eklenmedi. İlk görevinizi yukarıdaki formdan oluşturabilirsiniz.</p>'}</section>`;
+  };
+  App.fx.task_open_n=()=>open().length;App.fx.task_today_n=()=>App.taskStats.today();App.fx.task_late_n=()=>overdue().length;
+  document.addEventListener('submit',e=>{if(e.target.id!=='task-form')return;e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')||'').trim();if(!title)return;rows().push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),title,owner:String(f.get('owner')||'').trim(),due:String(f.get('due')||''),priority:String(f.get('priority')||'Normal'),note:String(f.get('note')||'').trim(),status:'Bekliyor',created:new Date().toISOString()});save();App.render();App.toast('Görev kaydedildi')});
+  document.addEventListener('click',async e=>{
+    const t=e.target.closest('[data-task-toggle]');if(t){const x=rows().find(r=>r.id===t.dataset.taskToggle);if(x){x.status=x.status==='Tamamlandı'?'Bekliyor':'Tamamlandı';x.completed=x.status==='Tamamlandı'?new Date().toISOString():'';save();App.render()}return}
+    const d=e.target.closest('[data-task-delete]');if(d){if(confirm('Bu görev kalıcı olarak silinsin mi?')){const a=rows(),i=a.findIndex(r=>r.id===d.dataset.taskDelete);if(i>=0)a.splice(i,1);save();App.render();App.toast('Görev silindi')}return}
+    if(e.target.closest('#task-notify')){if(!('Notification'in window)){App.toast('Bu tarayıcı bildirimleri desteklemiyor');return}const p=await Notification.requestPermission();App.toast(p==='granted'?'Bildirim izni verildi': 'Bildirim izni verilmedi')}
+  });
+})();
