@@ -1,5 +1,6 @@
 (async()=>{
   document.getElementById('current-date').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+  if(window.AuthGate){await AuthGate.requireUnlock()}
   try{await Store.init()}catch(e){App.toast('Depolama açılamadı')}
   window.addEventListener('hashchange',App.render);App.render();
   document.getElementById('menu').onclick=()=>{const s=document.getElementById('side');s.classList.toggle('hidden');s.classList.add('fixed','inset-y-0','left-0','z-40')};
