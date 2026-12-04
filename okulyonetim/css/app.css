@@ -135,3 +135,8 @@ table input{font:inherit}
 @media print{.cl-tools{display:none!important}.cl-card{margin-bottom:8px}.cl-g input{border:0}.cl-hd,.cl-ay,.cl-sh{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Rehberlik tedbir listesi: geniş sütunlar */
 .rh-wrap td input{min-width:130px}.rh-wrap td:nth-child(6) input,.rh-wrap td:nth-child(8) input{min-width:200px}.rh-wrap td:nth-child(10) input{min-width:340px}
+/* Ad değiştirme (kalem) düğmesi */
+.rn{background:transparent;border:0;color:#94a3b8;cursor:pointer;font-size:11px;padding:3px 5px;border-radius:6px;margin-left:.4rem;opacity:.75}
+.rn:hover{color:#0284c7;background:#e0f2fe;opacity:1}
+.card-gradient,.sp-card,.svc{position:relative}
+.card-gradient>.rn,.sp-card>.rn,.svc>.rn{position:absolute;top:8px;right:8px;margin:0}

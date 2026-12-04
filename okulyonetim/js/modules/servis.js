@@ -18,7 +18,7 @@ if(editing===i)return `<div class="svc svc-edit" ${info} style="--c:${COL[i-1]}"
 <label>Telefon<input id="svtel" type="tel" value="${esc(k.tel)}" placeholder="05xx xxx xx xx" autocomplete="off"></label>
 <div class="svbtns"><button type="button" class="svc-save" data-sv-save="${i}"><i class="fas fa-check"></i> Kaydet</button><button type="button" class="svc-cancel" data-sv-cancel="1">Vazgeç</button></div></div></div>`;
 return `<div class="svc" ${info} data-go="servis${i}" role="link" tabindex="0" style="--c:${COL[i-1]}">
-<div class="svc-top"><span class="svc-ic"><i class="fas fa-bus"></i></span><span class="svc-t">Servis-${i}</span><span class="svc-n"><i class="fas fa-user-graduate"></i> <b data-f="sv${i}_n"></b> öğrenci</span></div>
+<div class="svc-top"><span class="svc-ic"><i class="fas fa-bus"></i></span><span class="svc-t">${App.name('servis'+i,'Servis-'+i)}</span><span class="svc-n"><i class="fas fa-user-graduate"></i> <b data-f="sv${i}_n"></b> öğrenci</span></div>
 <div class="svc-plaka">${k.plaka?esc(k.plaka):'PLAKA GİRİLMEDİ'}</div>
 <p class="svc-ad">${k.ad?esc(k.ad):'<span class="svc-bos">Kaptan adı girilmedi</span>'}</p>
 <p class="svc-tel"><i class="fas fa-phone"></i> ${k.tel?esc(k.tel):'<span class="svc-bos">Telefon girilmedi</span>'}</p>

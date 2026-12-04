@@ -1,4 +1,6 @@
 (async()=>{
+  App.VERSION='v17';App.BUILD='05.12.2026';
+  document.getElementById('ver').textContent='Sürüm '+App.VERSION+' ('+App.BUILD+')';
   document.getElementById('current-date').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
   try{await Store.init()}catch(e){App.toast('Depolama açılamadı')}
   window.addEventListener('hashchange',App.render);App.render();
