@@ -1,5 +1,0 @@
-(()=>{const C=App.C;
-App.defTable('ag',[C('tur','GELİR TÜRÜ'),C('tarih','TARİH'),C('tutar','GELİR MİKTARI (TL)','money',1),C('no','TUTANAK NO'),C('acik','AÇIKLAMA')],[]);
-App.defTable('ad',[C('tur','HARCAMA TÜRÜ'),C('tarih','TARİH'),C('tutar','HARCAMA MİKTARI (TL)','money',1),C('kime','KİME ÖDENDİ'),C('kay','HANGİ GELİRDEN HARCANDI')],[]);
-Object.assign(App.fx,{a_gelir:()=>App.sum('ag','tutar'),a_gider:()=>App.sum('ad','tutar'),a_fark:()=>App.sum('ag','tutar')-App.sum('ad','tutar')});
-App.mods.acik5=()=>App.head('Açık Hesap Gelir-Gider Durumu','acik','parasal')+`<div class="grid grid-cols-3 gap-4 mb-6">${App.stat('Toplam Gelir','a_gelir','bg-emerald-50 border-emerald-200 text-emerald-800')}${App.stat('Toplam Gider','a_gider','bg-rose-50 border-rose-200 text-rose-800')}${App.stat('Gelir/Gider İşlem Farkı','a_fark','bg-amber-50 border-amber-200 text-amber-800')}</div><div class="grid xl:grid-cols-2 gap-6">${App.box('GELİR',App.tbl('ag','bg-yellow-200'))}${App.box('GİDER',App.tbl('ad','bg-sky-200'))}</div>`;})();
