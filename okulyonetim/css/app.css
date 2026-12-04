@@ -40,3 +40,16 @@ table input{font:inherit}
 .svc-go{font-size:11px;color:var(--c);font-weight:600;margin-top:.7rem;text-align:right}
 .svinfo{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem;background:#fff;border:1px solid #e5e7eb;border-left:4px solid var(--c);border-radius:.75rem;padding:.6rem 1rem;margin-bottom:1rem;font-size:.9rem;color:#334155}
 .svinfo .svc-plaka{margin:0}
+
+.svc-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.75rem}
+.svc-foot .svc-go{margin-top:0}
+.svc-ed{font-size:11px;color:#334155;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:5px 9px;cursor:pointer}
+.svc-ed:hover{background:#e2e8f0}
+.svc-edit{cursor:default}.svc-edit:hover{transform:none}
+.svform label{display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:.5rem}
+.svform input{display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;margin-top:3px;font-size:.9rem;background:#fff;outline:none}
+.svform input:focus{border-color:var(--c);box-shadow:0 0 0 2px rgba(14,165,233,.15)}
+.svbtns{display:flex;gap:.5rem;margin-top:.25rem}
+.svc-save{background:#059669;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.svc-save:hover{background:#047857}
+.svc-cancel{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}

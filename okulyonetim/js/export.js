@@ -20,7 +20,8 @@ function collect(){
     return{name:(lab||td[0]).textContent.trim(),on:!!(tr.querySelector('input')||{}).checked,i:val(td[1].dataset.f),o:val(td[2].dataset.f),k:val(td[3].dataset.f)}});
   const tables=[...v.querySelectorAll('[data-add]')].map(b=>{const id=b.dataset.add,sec=b.closest('section');
     return{id,cols:A.cfg[id],rows:A.rows(id),title:sec?sec.querySelector('h4').textContent.trim():id}});
-  return{title:title(),stats,genel,tables};
+  const info=[...v.querySelectorAll('[data-info]')].map(e=>e.dataset.info.split('|'));
+  return{title:title(),stats,genel,tables,info};
 }
 
 function buildWb(){
@@ -29,6 +30,10 @@ function buildWb(){
     const rows=[[d.title],[],['Kalem','Değer']];
     d.stats.forEach(s=>rows.push([s.l,{t:'n',v:s.v,z:s.f.endsWith('_n')?'0':'#,##0.00 "₺"'}]));
     const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:44},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,sheetName('Özet',used));
+  }
+  if(d.info.length){
+    const rows=[['Servis Kaptanları'],['Servis','Plaka','Kaptan Adı Soyadı','Telefon'],...d.info.map(a=>a.map(x=>x||null))];
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:14},{wch:16},{wch:28},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,sheetName('Servis Kaptanları',used));
   }
   if(d.genel.length){
     const n=z=>({t:'n',v:z,z:'#,##0.00 "₺"'});
@@ -74,6 +79,7 @@ function pdf(){
 function text(max){
   const d=collect(),L=[`${d.title.toUpperCase()}`,`Mustafa Necati İlkokulu - ${new Date().toLocaleDateString('tr-TR')}`,''];
   d.stats.forEach(s=>L.push(`${s.l}: ${fmt(s.f,s.v)}`));
+  if(d.info.length){L.push('','Servis kaptanları (plaka | kaptan | telefon):');d.info.forEach(a=>L.push(`${a[0]}: ${a[1]||'-'} | ${a[2]||'-'} | ${a[3]||'-'}`))}
   if(d.genel.length){L.push('','Kaynaklar (girdi | çıktı | kalan):');d.genel.forEach(g=>L.push(`${g.on?'':'(toplam dışı) '}${g.name}: ${A.TR(g.i)} | ${A.TR(g.o)} | ${A.TR(g.k)}`))}
   d.tables.forEach(t=>{L.push('','■ '+t.title);
     const tot=t.cols.map(c=>c.s?`${c.l}: ${c.t==='money'?A.TR(A.sum(t.id,c.k)):A.sum(t.id,c.k)}`:null).filter(Boolean);
