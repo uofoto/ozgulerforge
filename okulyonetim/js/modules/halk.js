@@ -1,7 +1,16 @@
 (()=>{const C=App.C;
 const CLS=["3-B İsmail Doğan","4-B Mehmet Tırnaksız","4-C Onur Çelikkaya","4-F Hakan Alkılınç","4-E Fatma Özdemir","4-D Erkan Şeşen","3-C Serap Işık","3-E Nefise Ayhan"];
 const AY=["Kasım","Aralık","Ocak","Şubat","Mart","Nisan"];
-CLS.forEach((n,i)=>App.defTable('h'+i,[C('ay','AY'),C('ogr','TOPLAM ÖĞRENCİ SAYISI','num',1),C('say','ÖDEME YAPAN ÖĞRENCİ SAYISI','num',1),C('top','TOPLANAN MİKTAR (TL)','money',1),C('okul','OKUL PAYI (TL)','money',1),C('cal','ÇALIŞTIRICIYA VERİLECEK (TL)','money',1),C('acik','AÇIKLAMA')],AY.map(a=>[a,"","","","","",""])));
+const KASIM=[
+["Kasım","","20","6.000,00","2.000,00","4.000,00",""],
+["Kasım","16","16","4.800,00","1.600,00","3.200,00","9600 TL toplandı. Diğer aylara eklenecek."],
+["Kasım","19","16","4.800,00","","",""],
+["Kasım","12","7","2.100,00","","",""],
+["Kasım","25","24","7.200,00","2.400,00","4.800,00",""],
+["Kasım","18","","","","",""],
+["Kasım","14","13","3.900,00","1.300,00","2.600,00",""],
+["Kasım","19","19","5.700,00","1.900,00","3.800,00",""]];
+CLS.forEach((n,i)=>App.defTable('h'+i,[C('ay','AY'),C('ogr','TOPLAM ÖĞRENCİ SAYISI','num',1),C('say','ÖDEME YAPAN ÖĞRENCİ SAYISI','num',1),C('top','TOPLANAN MİKTAR (TL)','money',1),C('okul','OKUL PAYI (TL)','money',1),C('cal','ÇALIŞTIRICIYA VERİLECEK (TL)','money',1),C('acik','AÇIKLAMA')],AY.map((a,j)=>j===0?(KASIM[i]||[a,"","","","","",""]):[a,"","","","","",""])));
 App.defTable('hc',[C('tarih','TARİH'),C('tutar','MİKTAR','money',1),C('acik','AÇIKLAMA')]);
 const HS=k=>CLS.reduce((a,_,i)=>a+App.sum('h'+i,k),0);
 Object.assign(App.fx,{h_n:()=>HS('say'),h_top:()=>HS('top'),h_okul:()=>HS('okul'),h_cal:()=>HS('cal'),h_ode:()=>App.sum('hc','tutar'),h_kalan:()=>HS('cal')-App.sum('hc','tutar')});
