@@ -1,156 +1,83 @@
-/**
- * Saf Web Crypto API Tabanlı RFC 6238 TOTP (Google Authenticator) ve AES-GCM Şifreleme Modülü
- */
-const TOTPAuth = (() => {
-  const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/* AES-256-GCM + PBKDF2. TOTP doğrulaması Supabase MFA sunucusunda yapılır. */
+const VaultCrypto = (() => {
+  const FORMAT = 'mni-okul-aesgcm-v1';
+  const ITERATIONS = 600000;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
 
-  function generateSecret(byteLength = 20) {
-    const randomBytes = new Uint8Array(byteLength);
-    crypto.getRandomValues(randomBytes);
-    return base32Encode(randomBytes);
-  }
-
-  function base32Encode(bytes) {
-    let bits = 0;
-    let value = 0;
-    let output = "";
-    for (let i = 0; i < bytes.length; i++) {
-      value = (value << 8) | bytes[i];
-      bits += 8;
-      while (bits >= 5) {
-        output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
-        bits -= 5;
-      }
+  function toBase64(bytes) {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
     }
-    if (bits > 0) {
-      output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
-    }
-    return output;
+    return btoa(binary);
   }
 
-  function base32Decode(base32Str) {
-    const cleaned = base32Str.toUpperCase().replace(/[^A-Z2-7]/g, "");
-    let bits = 0;
-    let value = 0;
-    const output = [];
-    for (let i = 0; i < cleaned.length; i++) {
-      const idx = BASE32_ALPHABET.indexOf(cleaned[i]);
-      if (idx === -1) continue;
-      value = (value << 5) | idx;
-      bits += 5;
-      if (bits >= 8) {
-        output.push((value >>> (bits - 8)) & 255);
-        bits -= 8;
-      }
-    }
-    return new Uint8Array(output);
+  function fromBase64(value) {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
   }
 
-  async function generateTOTP(secretBase32, counter) {
-    const keyBytes = base32Decode(secretBase32);
-    const counterBuffer = new ArrayBuffer(8);
-    const view = new DataView(counterBuffer);
-    view.setUint32(0, Math.floor(counter / 0x100000000), false);
-    view.setUint32(4, counter >>> 0, false);
-
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      keyBytes,
-      { name: "HMAC", hash: "SHA-1" },
-      false,
-      ["sign"]
-    );
-
-    const signature = await crypto.subtle.sign("HMAC", cryptoKey, counterBuffer);
-    const hmac = new Uint8Array(signature);
-    const offset = hmac[hmac.length - 1] & 0x0f;
-    const binary =
-      ((hmac[offset] & 0x7f) << 24) |
-      ((hmac[offset + 1] & 0xff) << 16) |
-      ((hmac[offset + 2] & 0xff) << 8) |
-      (hmac[offset + 3] & 0xff);
-
-    return (binary % 1000000).toString().padStart(6, "0");
-  }
-
-  async function verifyTOTP(secretBase32, userCode, windowStep = 1) {
-    const cleanCode = String(userCode || "").trim();
-    if (!/^\d{6}$/.test(cleanCode)) return false;
-
-    const currentStep = Math.floor(Date.now() / 1000 / 30);
-    for (let i = -windowStep; i <= windowStep; i++) {
-      const expected = await generateTOTP(secretBase32, currentStep + i);
-      if (expected === cleanCode) return true;
-    }
-    return false;
-  }
-
-  function buildOtpAuthURI({ secret, accountName, issuer }) {
-    const encIssuer = encodeURIComponent((issuer || "MustafaNecati").trim());
-    const encAccount = encodeURIComponent((accountName || "Yonetim").trim());
-    return `otpauth://totp/${encIssuer}:${encAccount}?secret=${secret}&issuer=${encIssuer}&algorithm=SHA1&digits=6&period=30`;
-  }
-
-  async function deriveKey(password, salt) {
-    const enc = new TextEncoder();
-    const keyMaterial = await crypto.subtle.importKey(
-      "raw",
-      enc.encode(password),
-      "PBKDF2",
-      false,
-      ["deriveKey"]
+  async function deriveKey(password, salt, iterations) {
+    const material = await crypto.subtle.importKey(
+      'raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']
     );
     return crypto.subtle.deriveKey(
-      {
-        name: "PBKDF2",
-        salt: salt,
-        iterations: 150000,
-        hash: "SHA-256"
-      },
-      keyMaterial,
-      { name: "AES-GCM", length: 256 },
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+      material,
+      { name: 'AES-GCM', length: 256 },
       false,
-      ["encrypt", "decrypt"]
+      ['encrypt', 'decrypt']
     );
   }
 
-  async function encryptData(plainObj, password) {
+  async function encryptData(value, password) {
+    if (typeof password !== 'string' || password.length < 8) {
+      throw new Error('Şifreleme parolası geçersiz.');
+    }
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const aesKey = await deriveKey(password, salt);
-    const enc = new TextEncoder();
-    const ciphertext = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv: iv },
-      aesKey,
-      enc.encode(JSON.stringify(plainObj))
-    );
+    const key = await deriveKey(password, salt, ITERATIONS);
+    const plaintext = encoder.encode(JSON.stringify(value));
+    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
     return {
-      v: 1,
-      salt: btoa(String.fromCharCode(...salt)),
-      iv: btoa(String.fromCharCode(...iv)),
-      data: btoa(String.fromCharCode(...new Uint8Array(ciphertext)))
+      format: FORMAT,
+      version: 1,
+      kdf: 'PBKDF2-SHA256',
+      iterations: ITERATIONS,
+      cipher: 'AES-256-GCM',
+      salt: toBase64(salt),
+      iv: toBase64(iv),
+      data: toBase64(new Uint8Array(ciphertext))
     };
   }
 
-  async function decryptData(encryptedBundle, password) {
-    const salt = Uint8Array.from(atob(encryptedBundle.salt), c => c.charCodeAt(0));
-    const iv = Uint8Array.from(atob(encryptedBundle.iv), c => c.charCodeAt(0));
-    const data = Uint8Array.from(atob(encryptedBundle.data), c => c.charCodeAt(0));
-    const aesKey = await deriveKey(password, salt);
-    const decryptedBuffer = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: iv },
-      aesKey,
-      data
-    );
-    const dec = new TextDecoder();
-    return JSON.parse(dec.decode(decryptedBuffer));
+  async function decryptData(bundle, password) {
+    if (!bundle || bundle.format !== FORMAT || bundle.version !== 1 ||
+        bundle.kdf !== 'PBKDF2-SHA256' || bundle.cipher !== 'AES-256-GCM') {
+      throw new Error('Şifreli dosya biçimi tanınmadı.');
+    }
+    const rounds = Number(bundle.iterations);
+    if (!Number.isInteger(rounds) || rounds < 100000 || rounds > 1000000) {
+      throw new Error('Şifreleme parametresi geçersiz.');
+    }
+    const salt = fromBase64(bundle.salt);
+    const iv = fromBase64(bundle.iv);
+    const ciphertext = fromBase64(bundle.data);
+    if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+      throw new Error('Şifreli dosya eksik veya bozuk.');
+    }
+    const key = await deriveKey(password, salt, rounds);
+    try {
+      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+      return JSON.parse(decoder.decode(plaintext));
+    } catch (_) {
+      throw new Error('Veri kasası parolası yanlış veya şifreli dosya bozuk.');
+    }
   }
 
-  return {
-    generateSecret,
-    verifyTOTP,
-    buildOtpAuthURI,
-    encryptData,
-    decryptData
-  };
+  return { encryptData, decryptData };
 })();

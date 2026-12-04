@@ -1,273 +1,229 @@
-/**
- * Okul Yönetim Sistemi — Şifreli Giriş ve Google Authenticator (2FA) Kapısı
- */
-const AuthGate = (() => {
-  const VAULT_KEY = "mni_totp_auth_vault_v1";
-  const SESSION_KEY = "mni_totp_session_unlocked_v1";
+/* Supabase Auth + sunucu taraflı TOTP MFA. Oturum tarayıcıda kalıcı tutulmaz. */
+window.AuthGate = (() => {
+  let client = null;
+  let factorId = '';
+  let verifiedSession = null;
+  let resolveLogin = null;
+  let busy = false;
 
-  let pendingSecret = null;
-  let unlockResolver = null;
+  const $ = id => document.getElementById(id);
+  const config = () => window.APP_CONFIG || {};
 
-  function showMsg(text, type = "error") {
-    const el = document.getElementById("authMsg");
-    if (!el) return;
-    el.textContent = text;
-    el.className = "mb-4 text-xs px-3 py-2.5 rounded-lg border " + (
-      type === "success"
-        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-        : "bg-rose-50 text-rose-800 border-rose-200"
-    );
-    el.classList.remove("hidden");
+  function message(text, kind = 'error') {
+    const box = $('authMessage');
+    if (!box) return;
+    box.textContent = text;
+    box.className = `mt-4 rounded-xl border px-4 py-3 text-sm ${kind === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`;
+    box.classList.remove('hidden');
   }
 
-  function hideMsg() {
-    const el = document.getElementById("authMsg");
-    if (el) el.classList.add("hidden");
+  function clearMessage() {
+    const box = $('authMessage');
+    if (box) { box.textContent = ''; box.classList.add('hidden'); }
   }
 
-  function setGateVisible(visible) {
-    const gate = document.getElementById("authGate");
-    if (!gate) return;
-    if (visible) {
-      gate.classList.remove("hidden");
-      syncViews();
-    } else {
-      gate.classList.add("hidden");
-      hideMsg();
+  function showPanel(name) {
+    ['authLoginPanel', 'authTotpPanel', 'authEnrollPanel', 'authVaultPanel'].forEach(id => $(id)?.classList.add('hidden'));
+    $(name)?.classList.remove('hidden');
+  }
+
+  function setBusy(value, buttonId) {
+    busy = value;
+    ['authLoginBtn', 'authTotpBtn', 'authEnrollBtn'].forEach(id => {
+      const button = $(id);
+      if (button) button.disabled = value;
+    });
+    const button = buttonId && $(buttonId);
+    if (button && value) button.dataset.oldText = button.textContent;
+    if (button) button.textContent = value ? 'Doğrulanıyor…' : (button.dataset.oldText || button.textContent);
+  }
+
+  function configured() {
+    const c = config();
+    return typeof c.supabaseUrl === 'string' && /^https:\/\//.test(c.supabaseUrl) &&
+      !c.supabaseUrl.includes('YOUR-PROJECT') &&
+      typeof c.supabaseAnonKey === 'string' && c.supabaseAnonKey.length > 20 &&
+      !c.supabaseAnonKey.includes('YOUR_SUPABASE');
+  }
+
+  function getClient() {
+    if (client) return client;
+    if (!configured()) throw new Error('Kurulum tamamlanmamış: js/config.js içindeki Supabase Project URL ve publishable/anon key değerlerini girin.');
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      throw new Error('Supabase istemcisi yüklenemedi. Sayfayı yenileyip internet bağlantısını kontrol edin.');
     }
+    client = window.supabase.createClient(config().supabaseUrl, config().supabaseAnonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      }
+    });
+    return client;
   }
 
-  function syncViews() {
-    const setupView = document.getElementById("authSetupView");
-    const loginView = document.getElementById("authLoginView");
-    const raw = localStorage.getItem(VAULT_KEY);
-
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      setupView.classList.add("hidden");
-      loginView.classList.remove("hidden");
-      document.getElementById("authActiveAccount").textContent = parsed.account || "Yönetim Hesabı";
-      document.getElementById("authLoginPass").value = "";
-      document.getElementById("authLoginCode").value = "";
-      document.getElementById("authLoginPass").focus();
-    } else {
-      loginView.classList.add("hidden");
-      setupView.classList.remove("hidden");
-      document.getElementById("authQrBox").classList.add("hidden");
-      document.getElementById("authSetupPass").focus();
-    }
+  function handleError(error) {
+    const text = String(error?.message || error || 'Bilinmeyen hata');
+    if (/invalid login credentials/i.test(text)) return 'E-posta veya parola doğru değil.';
+    if (/mfa|factor|totp|challenge/i.test(text)) return `Authenticator doğrulaması tamamlanamadı: ${text}`;
+    if (/fetch|network/i.test(text)) return 'Supabase sunucusuna ulaşılamadı. İnternet bağlantısını ve proje ayarlarını kontrol edin.';
+    return text;
   }
 
-  function downloadAuthBackup() {
-    const raw = localStorage.getItem(VAULT_KEY);
-    if (!raw) {
-      if (window.App && App.toast) App.toast("Henüz 2FA kasası oluşturulmamış");
+  async function signIn() {
+    if (busy) return;
+    clearMessage();
+    const c = config();
+    const email = String($('authEmail')?.value || '').trim().toLowerCase();
+    const password = String($('authPassword')?.value || '');
+    if (email !== String(c.ownerEmail || '').toLowerCase()) {
+      message('Bu uygulama yalnızca tanımlı yönetici e-posta hesabına açıktır.');
       return;
     }
-    const blob = new Blob([raw], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "mni-2fa-anahtar-yedegi.json";
-    a.click();
-    URL.revokeObjectURL(a.href);
-    if (window.App && App.toast) App.toast("2FA anahtar yedeği indirildi");
-  }
+    if (!password) { message('Supabase hesap parolanızı girin.'); return; }
 
-  function lockNow() {
-    sessionStorage.removeItem(SESSION_KEY);
-    setGateVisible(true);
-  }
-
-  function bindEvents() {
-    // 30 sn geri sayım
-    setInterval(() => {
-      const secEl = document.getElementById("authTimerSec");
-      if (secEl) {
-        const rem = 30 - (Math.floor(Date.now() / 1000) % 30);
-        secEl.textContent = rem;
+    setBusy(true, 'authLoginBtn');
+    try {
+      const supa = getClient();
+      const { data, error } = await supa.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.user || String(data.user.email || '').toLowerCase() !== String(c.ownerEmail).toLowerCase()) {
+        await supa.auth.signOut({ scope: 'local' });
+        throw new Error('Bu hesap uygulama yöneticisi olarak yetkilendirilmemiş.');
       }
-    }, 500);
-
-    // Yeni anahtar ve QR kod üret
-    document.getElementById("authGenBtn").addEventListener("click", () => {
-      hideMsg();
-      const pass = document.getElementById("authSetupPass").value;
-      if (!pass || pass.length < 6) {
-        showMsg("Lütfen en az 6 karakterli bir ana parola belirleyin.", "error");
-        return;
-      }
-
-      const account = (document.getElementById("authAccountInput").value || "mudurluk@mustafanecati.meb").trim();
-      pendingSecret = TOTPAuth.generateSecret(20);
-      const uri = TOTPAuth.buildOtpAuthURI({
-        secret: pendingSecret,
-        accountName: account,
-        issuer: "MustafaNecatiOkul"
-      });
-
-      document.getElementById("authSecretText").textContent = pendingSecret.match(/.{1,4}/g).join(" ");
-      const qrCanvas = document.getElementById("authQrCanvas");
-      const qrFallback = document.getElementById("authQrFallback");
-      qrCanvas.innerHTML = "";
-
-      if (typeof QRCode !== "undefined") {
-        qrFallback.classList.add("hidden");
-        new QRCode(qrCanvas, {
-          text: uri,
-          width: 176,
-          height: 176,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+      $('authPassword').value = '';
+      const listed = await supa.auth.mfa.listFactors();
+      if (listed.error) throw listed.error;
+      const verified = (listed.data?.totp || []).find(f => f.status === 'verified');
+      if (verified) {
+        factorId = verified.id;
+        showPanel('authTotpPanel');
+        $('authTotpCode').value = '';
+        $('authTotpCode').focus();
       } else {
-        qrFallback.classList.remove("hidden");
-      }
-
-      document.getElementById("authQrBox").classList.remove("hidden");
-      document.getElementById("authSetupCode").focus();
-    });
-
-    // Manuel anahtarı kopyala
-    document.getElementById("authCopySecretBtn").addEventListener("click", async () => {
-      if (!pendingSecret) return;
-      try {
-        await navigator.clipboard.writeText(pendingSecret);
-        showMsg("Manuel kurulum anahtarı panoya kopyalandı.", "success");
-      } catch (e) {
-        showMsg("Anahtar: " + pendingSecret, "success");
-      }
-    });
-
-    // Kurulum doğrulama ve şifreli kayıt
-    document.getElementById("authConfirmBtn").addEventListener("click", async () => {
-      hideMsg();
-      if (!pendingSecret) return;
-
-      const code = document.getElementById("authSetupCode").value;
-      const pass = document.getElementById("authSetupPass").value;
-      const account = (document.getElementById("authAccountInput").value || "mudurluk@mustafanecati.meb").trim();
-
-      const valid = await TOTPAuth.verifyTOTP(pendingSecret, code);
-      if (!valid) {
-        showMsg("6 haneli kod eşleşmedi. Telefonunuzdaki Google Authenticator kodunu ve saat ayarını kontrol edin.", "error");
-        return;
-      }
-
-      const encrypted = await TOTPAuth.encryptData({ secret: pendingSecret }, pass);
-      localStorage.setItem(VAULT_KEY, JSON.stringify({
-        account,
-        createdAt: new Date().toISOString(),
-        vault: encrypted
-      }));
-
-      pendingSecret = null;
-      sessionStorage.setItem(SESSION_KEY, "1");
-      setGateVisible(false);
-      if (window.App && App.toast) {
-        App.toast("2FA kuruldu! Başka bilgisayar için '2FA Anahtar Yedeği' almayı unutmayın.");
-      }
-      if (unlockResolver) {
-        unlockResolver();
-        unlockResolver = null;
-      }
-    });
-
-    // Giriş doğrulama (Ana Parola + 6 Haneli TOTP Kodu)
-    document.getElementById("authLoginBtn").addEventListener("click", async () => {
-      hideMsg();
-      const raw = localStorage.getItem(VAULT_KEY);
-      if (!raw) return;
-
-      const pass = document.getElementById("authLoginPass").value;
-      const code = document.getElementById("authLoginCode").value;
-
-      if (!pass) {
-        showMsg("Lütfen ana parolanızı girin.", "error");
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(raw);
-        const decrypted = await TOTPAuth.decryptData(parsed.vault, pass);
-        const codeOk = await TOTPAuth.verifyTOTP(decrypted.secret, code);
-
-        if (!codeOk) {
-          showMsg("Parola doğru ancak Google Authenticator kodu hatalı veya süresi dolmuş.", "error");
-          return;
+        for (const pending of (listed.data?.all || listed.data?.totp || []).filter(f => f.status !== 'verified')) {
+          try { await supa.auth.mfa.unenroll({ factorId: pending.id }); } catch (_) {}
         }
-
-        sessionStorage.setItem(SESSION_KEY, "1");
-        setGateVisible(false);
-        if (window.App && App.toast) App.toast("Güvenli giriş yapıldı");
-        if (unlockResolver) {
-          unlockResolver();
-          unlockResolver = null;
-        }
-      } catch (err) {
-        showMsg("Ana parola hatalı! Şifreli kasa açılamadı.", "error");
+        await startEnrollment(supa);
       }
-    });
-
-    // Başka bilgisayardan 2FA yedeği yükleme
-    document.getElementById("authImportFile").addEventListener("change", async (e) => {
-      hideMsg();
-      const file = e.target.files[0];
-      if (!file) return;
-
-      try {
-        const data = JSON.parse(await file.text());
-        if (!data.vault || !data.vault.data) throw new Error("Format");
-        localStorage.setItem(VAULT_KEY, JSON.stringify(data));
-        showMsg("2FA yedeği yüklendi. Şimdi ana parolanızı ve telefonunuzdaki 6 haneli kodu girin.", "success");
-        syncViews();
-      } catch (err) {
-        showMsg("Geçersiz 2FA yedek dosyası.", "error");
-      } finally {
-        e.target.value = "";
-      }
-    });
-
-    // 2FA kurulumunu sıfırlama
-    document.getElementById("authResetVaultBtn").addEventListener("click", () => {
-      if (confirm("Kayıtlı 2FA anahtarını silip yeniden kurmak istiyor musunuz?")) {
-        localStorage.removeItem(VAULT_KEY);
-        sessionStorage.removeItem(SESSION_KEY);
-        pendingSecret = null;
-        hideMsg();
-        syncViews();
-      }
-    });
-
-    // Panel içi butonlar
-    const expBtn = document.getElementById("authExportBtn");
-    const lockBtn = document.getElementById("authLockBtn");
-    if (expBtn) expBtn.onclick = downloadAuthBackup;
-    if (lockBtn) lockBtn.onclick = lockNow;
+    } catch (error) {
+      try { if (client) await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+      showPanel('authLoginPanel');
+      message(handleError(error));
+    } finally {
+      setBusy(false, 'authLoginBtn');
+    }
   }
 
-  let eventsBound = false;
+  async function startEnrollment(supa) {
+    const { data, error } = await supa.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Okul Yönetim Authenticator' });
+    if (error) throw error;
+    factorId = data.id;
+    const qr = $('authQr');
+    qr.src = data.totp.qr_code;
+    qr.alt = 'Google Authenticator veya uyumlu uygulamayla taranacak TOTP QR kodu';
+    $('authSecret').textContent = data.totp.secret;
+    $('authEnrollCode').value = '';
+    showPanel('authEnrollPanel');
+    $('authEnrollCode').focus();
+    message('İlk girişte Authenticator kaydı gerekli. QR kodu uygulamayla tarayın, ardından üretilen 6 haneli kodu girin.', 'success');
+  }
 
-  async function requireUnlock() {
-    if (!eventsBound) {
-      bindEvents();
-      eventsBound = true;
+  async function verifyCode(code, enrolling) {
+    if (busy) return;
+    clearMessage();
+    const clean = String(code || '').replace(/\s/g, '');
+    if (!/^\d{6}$/.test(clean)) { message('Authenticator kodu 6 rakam olmalıdır.'); return; }
+    setBusy(true, enrolling ? 'authEnrollBtn' : 'authTotpBtn');
+    try {
+      const supa = getClient();
+      const challenge = await supa.auth.mfa.challenge({ factorId });
+      if (challenge.error) throw challenge.error;
+      const verified = await supa.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code: clean });
+      if (verified.error) throw verified.error;
+      const aal = await supa.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal.error) throw aal.error;
+      if (aal.data?.currentLevel !== 'aal2') throw new Error('Supabase oturumu AAL2 seviyesine yükselmedi; giriş reddedildi.');
+      const { data: sessionData } = await supa.auth.getSession();
+      if (!sessionData.session) throw new Error('Doğrulanmış Supabase oturumu bulunamadı.');
+      verifiedSession = sessionData.session;
+      $('authTotpCode').value = '';
+      $('authEnrollCode').value = '';
+      $('authSecret').textContent = '';
+      const localVault = await Store.localVaultPresent().catch(() => false);
+      $('authVaultExisting').checked = localVault;
+      $('authVaultConfirmWrap').classList.toggle('hidden', localVault);
+      $('authVaultPassword').value = '';
+      $('authVaultConfirm').value = '';
+      showPanel('authVaultPanel');
+      message('TOTP doğrulandı. Şimdi şifreli veri kasanızı açın veya ilk kullanımda yeni bir kasa parolası belirleyin.', 'success');
+    } catch (error) {
+      message(handleError(error));
+    } finally {
+      setBusy(false, enrolling ? 'authEnrollBtn' : 'authTotpBtn');
     }
+  }
 
-    if (sessionStorage.getItem(SESSION_KEY) === "1" && localStorage.getItem(VAULT_KEY)) {
-      setGateVisible(false);
+  function submitVault(event) {
+    event.preventDefault();
+    clearMessage();
+    const password = String($('authVaultPassword').value || '');
+    const existing = $('authVaultExisting').checked;
+    if (password.length < 12) { message('Veri kasası parolası en az 12 karakter olmalıdır.'); return; }
+    if (!existing && password !== String($('authVaultConfirm').value || '')) {
+      message('İki veri kasası parolası eşleşmiyor.');
       return;
     }
+    if (!verifiedSession) { message('Önce Supabase ve Authenticator doğrulamasını tamamlayın.'); return; }
+    const session = verifiedSession;
+    verifiedSession = null;
+    $('authVaultPassword').value = '';
+    $('authVaultConfirm').value = '';
+    resolveLogin?.({ client: getClient(), vaultPassword: password, useExistingVault: existing, session });
+    resolveLogin = null;
+  }
 
-    setGateVisible(true);
-    return new Promise((resolve) => {
-      unlockResolver = resolve;
+  async function backToLogin(cancelEnrollment = false) {
+    verifiedSession = null;
+    const pendingFactorId = factorId;
+    if (cancelEnrollment && client && pendingFactorId) {
+      try { await client.auth.mfa.unenroll({ factorId: pendingFactorId }); } catch (_) {}
+    }
+    factorId = '';
+    try { if (client) await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+    showPanel('authLoginPanel');
+    clearMessage();
+  }
+
+  function begin() {
+    verifiedSession = null;
+    showPanel('authLoginPanel');
+    clearMessage();
+    $('authEmail').value = config().ownerEmail || 'mektepidare@gmail.com';
+    $('authEmail').readOnly = true;
+    $('authLoginBtn').onclick = signIn;
+    $('authTotpBtn').onclick = () => verifyCode($('authTotpCode').value, false);
+    $('authEnrollBtn').onclick = () => verifyCode($('authEnrollCode').value, true);
+    $('authLoginForm').onsubmit = event => { event.preventDefault(); signIn(); };
+    $('authTotpForm').onsubmit = event => { event.preventDefault(); verifyCode($('authTotpCode').value, false); };
+    $('authEnrollForm').onsubmit = event => { event.preventDefault(); verifyCode($('authEnrollCode').value, true); };
+    $('authVaultForm').onsubmit = submitVault;
+    $('authVaultExisting').onchange = event => $('authVaultConfirmWrap').classList.toggle('hidden', event.target.checked);
+    $('authBackBtn').onclick = () => backToLogin(false);
+    $('authEnrollBackBtn').onclick = () => backToLogin(true);
+    $('authVaultBackBtn').onclick = () => backToLogin(false);
+
+    return new Promise(resolve => {
+      resolveLogin = resolve;
+      if (!configured()) message('Henüz aktif değil: önce Kurulum Rehberi’ndeki Supabase ayarlarını js/config.js dosyasına girin.');
     });
   }
 
-  return {
-    requireUnlock,
-    lockNow,
-    downloadAuthBackup
-  };
+  async function lock() {
+    factorId = '';
+    try { if (client) await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+    location.reload();
+  }
+
+  return { begin, lock };
 })();
