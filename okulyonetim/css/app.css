@@ -150,3 +150,17 @@ table input{font:inherit}
 .ft-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .75rem}
 .ft-dev{font-size:10px;color:#94a3b8;margin-top:2px}.ft-dev b{color:#64748b;font-weight:600}.ft-dev .ft-brand{color:#0284c7;font-weight:700;letter-spacing:.03em}
 .ft-dev a{color:#0284c7;text-decoration:none}.ft-dev a:hover{text-decoration:underline}
+/* Dosyadan aktar penceresi */
+.imp-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
+.imp-box{background:#fff;border-radius:16px;max-width:880px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.imp-hd{padding:14px 18px;border-bottom:1px solid #e5e7eb;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.imp-hd span{font-size:12px;color:#64748b}
+.imp-bd{padding:14px 18px;overflow:auto;font-size:12px}.imp-l{display:block;margin-bottom:8px;font-weight:600;color:#334155}
+.imp-l select,.imp-r select{display:block;width:100%;margin-top:3px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;background:#fff;font-weight:400}
+.imp-c{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.imp-mh{font-weight:700;color:#334155;margin-bottom:6px}.imp-r{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center;margin-bottom:4px}.imp-r span{font-weight:600;color:#475569}.imp-r select{margin:0}
+.imp-s{margin:12px 0 4px;font-weight:700;color:#334155}.imp-pv{overflow:auto;border:1px solid #e5e7eb;border-radius:8px}.imp-pv table{border-collapse:collapse;width:100%;font-size:11px}.imp-pv th,.imp-pv td{border:1px solid #e5e7eb;padding:4px 6px;text-align:left;white-space:nowrap}.imp-pv th{background:#f1f5f9}
+.imp-mode{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}.imp-mode label{display:flex;gap:6px;align-items:center}
+.imp-ft{padding:12px 18px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px}
+.imp-ok{background:#059669;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer}.imp-ok:disabled{opacity:.4;cursor:default}.imp-no{background:#e2e8f0;border:0;border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer}
+@media print{.imp-ov{display:none!important}}
+.bg-emerald-600{background:#059669}.hover\:bg-emerald-700:hover{background:#047857}
