@@ -4,8 +4,8 @@
  */
 window.APP_CONFIG = Object.freeze({
   ownerEmail: 'mektepidare@gmail.com',
-  supabaseUrl: 'https://YOUR-PROJECT-REF.supabase.co',
-  supabaseAnonKey: 'YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY',
+  supabaseUrl: 'https://dzemaqubrewpdjyjnjw.supabase.co',
+  supabaseAnonKey: 'sb_publishable_q00zn83L7OSzNxUYOgJYiw_WcnpIU_O',
   googleClientId: 'YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com',
   driveFileName: 'okulyonetim-secure-v1.json'
 });
