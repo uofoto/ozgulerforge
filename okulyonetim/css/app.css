@@ -24,3 +24,4 @@ table input{font:inherit}
 .tb{display:inline-flex;align-items:center;gap:.4rem;font-size:12px;line-height:1;padding:8px 12px;border-radius:8px;color:#fff;border:0;cursor:pointer;transition:filter .15s}
 .tb:hover{filter:brightness(.9)}
 .tb-x{background:#059669}.tb-p{background:#e11d48}.tb-w{background:#16a34a}.tb-m{background:#0284c7}.tb-s{background:#475569}
+.bg-cyan-50{background:#ecfeff}.border-cyan-200{border-color:#a5f3fc}.text-cyan-800{color:#155e75}
