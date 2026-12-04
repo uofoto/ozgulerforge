@@ -53,3 +53,58 @@ table input{font:inherit}
 .svc-save{background:#059669;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
 .svc-save:hover{background:#047857}
 .svc-cancel{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+/* Açılır-kapanır genel özet kartı */
+.gc{display:flex;align-items:center;gap:.6rem;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.gc-t{flex:1;font-weight:700;font-size:.875rem;color:#1f2937}
+.gc-s{font-size:12px;color:#475569;background:#f1f5f9;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.gc-i{color:#94a3b8;font-size:.8rem}
+.scrim{display:none}
+/* ===== Mobil uyum: otomatik algılanır (ekran genişliği < 768px) ===== */
+@media screen and (max-width:767.98px){
+ html,body{overflow-x:hidden;max-width:100%}
+ body{display:block!important}
+ main{min-width:0;max-width:100%}
+ #side{display:flex!important;position:fixed!important;top:0;left:0;bottom:0;height:100%!important;z-index:50;transform:translateX(-105%);transition:transform .25s ease;box-shadow:none}
+ #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}
+ #side.open+.scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:45}
+ header{padding:0 12px!important}
+ header h2{font-size:13px}
+ header>div{min-width:0}
+ header>div:last-child{gap:8px!important;flex-shrink:0}
+ #current-date{font-size:11px!important;white-space:nowrap}
+ #view{padding:12px!important}
+ .p-8{padding:1.25rem}.text-2xl{font-size:1.25rem;line-height:1.75rem}
+ section.bg-white{padding:12px!important}
+ .hd{flex-direction:column;align-items:stretch!important;gap:.75rem}
+ .tbar{justify-content:flex-start}
+ .tb{flex:1 1 calc(50% - .5rem);justify-content:center}
+ .text-xl{font-size:1.05rem;line-height:1.5rem}
+ /* üçlü özet kartları: tek sütun, etiket solda - değer sağda */
+ .grid-cols-3{grid-template-columns:minmax(0,1fr)!important}
+ .grid-cols-3>div:has(>p[data-f]){display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+ .grid-cols-3>div:has(>p[data-f]) p{margin:0}
+ .md\:grid-cols-5,.md\:grid-cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* tablolar: satır = kart, yana taşma yok */
+ .rt{display:block;width:100%}
+ .rt thead{display:none}
+ .rt tbody,.rt tfoot,.rt tr,.rt td{display:block;width:100%}
+ .rt tr{position:relative;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;padding:4px 0 6px}
+ .rt td{border:0!important;display:flex;align-items:center;gap:8px;padding:3px 10px!important;text-align:left!important}
+ .rt td[data-label]::before{content:attr(data-label);flex:0 0 38%;max-width:38%;font-size:11px;font-weight:600;color:#64748b;line-height:1.2}
+ .rt td input{flex:1;min-width:0!important;width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px!important;font-size:16px;background:#fff!important;text-align:left!important}
+ .rt td.sn{background:#f1f5f9;font-weight:700;color:#334155;padding:5px 10px!important;margin-bottom:3px}
+ .rt td.dl{position:absolute;top:0;right:0;width:auto;background:none}
+ .rt td.dl button{padding:4px 10px;font-size:15px}
+ .rt tfoot tr{background:#fef3c7;border-color:#fde68a}
+ .rt tfoot td:empty{display:none}
+ .rt tfoot td[data-f]{justify-content:space-between}
+ .rt tfoot td[data-f]::before{flex:0 1 auto;max-width:60%}
+ .overflow-x-auto{overflow-x:visible}
+ /* genel durum tablosu telefona sığar */
+ .gt th,.gt td{padding:4px 5px!important;font-size:11px}
+ .gt td:first-child{word-break:break-word}
+ .gt input[type=checkbox]{flex:0 0 auto}
+ /* servis kartları */
+ .svc-foot{flex-wrap:wrap}
+ .svinfo{gap:.5rem 1rem}
+}
