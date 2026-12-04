@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0ea5e9">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/tailwind.css">
+<link rel="stylesheet" href="css/fa.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="flex min-h-screen bg-slate-50">
+<aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
+  <div class="p-6 border-b border-gray-100 flex flex-col items-center">
+    <img src="assets/logo.png" alt="Mustafa Necati İlkokulu Logo" class="w-24 h-24 object-contain mb-3">
+    <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
+    <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
+  </div>
+  <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
+  <div class="p-4 border-t border-gray-100 space-y-2">
+    <button id="bk" class="w-full text-xs text-left px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50"><i class="fas fa-download w-5"></i>Yedek Al (JSON)</button>
+    <label class="block w-full text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50 cursor-pointer"><i class="fas fa-upload w-5"></i>Yedeği Yükle<input id="rs" type="file" accept=".json" class="hidden"></label>
+  </div>
+</aside>
+<main class="flex-1 flex flex-col min-w-0">
+  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
+    <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
+    <div class="flex items-center space-x-4"><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+  </header>
+  <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
+  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
+    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım</p>
+    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  </footer>
+</main>
+<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
+<script src="js/store.js"></script>
+<script src="js/core.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/modules/etkinlik.js"></script>
+<script src="js/modules/acik5.js"></script>
+<script src="js/modules/halk.js"></script>
+<script src="js/modules/parasal.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
