@@ -122,3 +122,14 @@ table input{font:inherit}
 .task-priority.p-yüksek{background:#fee2e2;color:#b91c1c}.task-priority.p-düşük{background:#dcfce7;color:#166534}
 .task-status{margin-top:7px;background:#e0f2fe;color:#075985}
 @media(max-width:640px){.task-form{grid-template-columns:1fr}.task-form .task-note,.task-actions{grid-column:auto}}
+
+/* Demirbaş ve bakım modülü */
+.asset-card{border:1px solid #e5e7eb;border-radius:12px;padding:13px;background:#fff}
+.asset-state{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;background:#f1f5f9;color:#475569}
+.asset-state.as-ok{background:#dcfce7;color:#166534}.asset-state.as-warn{background:#fef3c7;color:#92400e}.asset-state.as-off{background:#fee2e2;color:#991b1b}
+.asset-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:11px;color:#64748b}
+.asset-meta b{color:#334155}.asset-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:10px;padding-top:9px;border-top:1px solid #f1f5f9}
+.asset-actions select{margin-left:5px;border:1px solid #cbd5e1;border-radius:7px;padding:5px 8px;background:#fff;color:#334155}
+.asset-delete{font-size:11px;color:#e11d48;padding:5px 8px;border-radius:7px}.asset-delete:hover{background:#fff1f2}
+.asset-stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:13px;display:flex;justify-content:space-between;align-items:center;color:#64748b;font-size:12px}.asset-stat b{font-size:22px;color:#0f172a}
+@media(max-width:640px){.asset-actions{align-items:flex-start;flex-wrap:wrap;justify-content:space-between}.asset-actions label{max-width:100%}}

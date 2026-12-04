@@ -1,0 +1,27 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM BİLGİ SİSTEMİ – GÜNCELLEME v5
+
+Bu paket v4 sürümünün devamıdır. Mevcut renkler, arayüz düzeni ve IndexedDB veri deposu korunmuştur.
+
+BU SÜRÜMDE EKLENEN MODÜL
+1. Demirbaş ve Bakım Takibi
+   - Demirbaş adı, kodu, kategori, bulunduğu yer ve adet kaydı
+   - Fiziksel durum ve kullanım/bakım/hurda durumu
+   - Son kontrol tarihi ve açıklama
+   - Envanterde arama ve durum güncelleme
+   - Bakım/onarım talebi, öncelik ve işlem durumu takibi
+   - Kayıt silme onayı ve özet sayaçları
+
+YEDEKLEME VE GÜVENLİK NOTLARI
+- Mevcut JSON yedekleme ve geri yükleme işlevi korunmuştur.
+- Uygulama hâlâ tarayıcıdaki IndexedDB alanında çalışır; merkezi sunucu, kullanıcı girişi ve rol bazlı gerçek erişim kontrolü yoktur.
+- Bu nedenle bu sürüm güvenli çok kullanıcılı sistem olarak değerlendirilmemelidir. Öğrenci/veli kimlik ve iletişim bilgileri veya hassas kişisel veriler eklenmemelidir.
+- Demirbaş modülü resmî taşınır mal kayıt sistemi yerine geçmez; kurumun resmî kayıtlarıyla ayrıca karşılaştırılmalıdır.
+- Düzenli JSON yedeği alın ve sürüm geçişinden önce mevcut klasörü saklayın.
+
+KURULUM
+ZIP içeriğini mevcut uygulama klasör yapısını koruyarak çıkarın. Önceki sürümün kopyasını saklayın. Web sunucusu üzerinden açın. Service Worker önbellek sürümü yenilenmiştir; ilk açılışta sayfayı yenileyin.
+
+DOĞRULAMA
+- JavaScript sözdizimi ve HTML script referansları kontrol edilmelidir.
+- Service Worker önbellek yolları ve ZIP bütünlüğü kontrol edilmelidir.
+- Bu teslim ortamında gerçek tarayıcı uçtan uca testi yapılamamıştır; okulda örnek kayıtlarla test ederek kullanıma alın.
