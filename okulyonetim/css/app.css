@@ -146,3 +146,7 @@ table input{font:inherit}
 .dd-wrap td:nth-child(2) .dd-in{min-width:170px}.dd-ta{min-width:220px;resize:none;overflow:hidden;line-height:1.35}
 .dd-flt{margin-bottom:.6rem;font-size:12px}.dd-flt select{border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;background:#fff}
 @media print{.dd-flt{display:none!important}}
+/* Alt bilgi */
+.ft-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .75rem}
+.ft-dev{font-size:10px;color:#94a3b8;margin-top:2px}.ft-dev b{color:#64748b;font-weight:600}.ft-dev .ft-brand{color:#0284c7;font-weight:700;letter-spacing:.03em}
+.ft-dev a{color:#0284c7;text-decoration:none}.ft-dev a:hover{text-decoration:underline}
