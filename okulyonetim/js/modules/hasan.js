@@ -1,0 +1,28 @@
+(()=>{const C=App.C;
+/* HASAN ÖZTİMUR ORTAK HARCAMALAR İÇİN OKULUMUZUN YAPTIĞI KATKI */
+App.defTable('hz',[C('acik','HARCAMA AÇIKLAMASI'),C('tutar','HARCANAN MİKTAR (TL)','money',1),C('hesap','HARCAMA HESABI'),C('tarih','ÖDEME TARİHİ'),C('fatura','FATURA TARİHİ-TUTANAK NO'),C('oab','OAB KARAR NO')],
+[["TUGAY ÖZCAN (EYLÜL AYI İÇİN)","8.000,00","AÇIK HESAP","18.09.2025","TUTANAK",""],
+["DIŞ DUVAR ETEK FAYANSLARI","70.000,00","OAB BANKA HESABI","05.08.2025","28.07.2025-ZN42025-24","92"],
+["ÇATI ONARIMI (1.SINIFLARIN ETEK KAPLANMASI)","70.000,00","OAB BANKA HESABI","23.09.2025","22.09.2025-GIB2025-12","97"],
+["TURGAY ÖZCAN (EKİM AYI İÇİN)","8.000,00","AÇIK HESAP","22.10.2025","TUTANAK",""],
+["TURGAY ÖZCAN (KASIM AYI İÇİN)","8.000,00","AÇIK HESAP","20.11.2025","TUTANAK",""],
+["TURGAY ÖZCAN (ARALIK AYI İÇİN)","8.000,00","AÇIK HESAP","18.12.2025","TUTANAK",""],
+["TURGAY ÖZCAN (OCAK AYI İÇİN)","10.000,00","AÇIK HESAP","20.01.2026","TUTANAK",""],
+["10 M. YOLLUK","4.000,00","TEMİZLİK MALZEMESİNDEN DÜŞÜLDÜ-DOĞAN DOĞRU","","",""],
+["10 ADET MUSLUK BAŞLIĞI","1.500,00","AÇIK HESAP","16.01.2026","",""],
+["20 ADET 60X60 ERKLED 40 W.LED ARMATUR","6.000,00","AÇIK HESAP","30.01.2026","",""],
+["ASANSÖR YILLIK BAKIM","25.000,00","AÇIK HESAP","20.02.2026","11.02.2026-ARC2026000000571","107"],
+["DOĞALGAZ KAÇAĞI TAMİRİ","2.000,00","KIRMIZI BAŞ.KIZ ETK.","20.02.2026","",""],
+["TURGAY ÖZCAN (ŞUBAT AYI İÇİN)","10.000,00","AÇIK HESAP","23.02.2026","TUTANAK",""],
+["TURGAY ÖZCAN (MART AYI İÇİN)","10.000,00","AÇIK HESAP","27.03.2026","TUTANAK",""],
+["TURGAY ÖZCAN (NİSAN AYI İÇİN)","10.000,00","AÇIK HESAP","22.04.2026","TUTANAK",""],
+["OKULA EK KAMERA TAKILMASI","19.379,27","AÇIK HESAP","05.05.2026","29.04.2026-DPL2026000000014","114"],
+["TURGAY ÖZCAN (MAYIS AYI İÇİN)","10.000,00","AÇIK HESAP","21.05.2026","TUTANAK",""],
+["TURGAY ÖZCAN (HAZİRAN AYI İÇİN)","10.000,00","AÇIK HESAP","18.06.2026","TUTANAK",""],
+["TURGAY ÖZCAN (EYLÜL 2026)","30.000,00","OAB+AÇIK HESAP","22.10.2026","BANKA MAKBUSU+TUTANAK",""],
+["TURGAY OZACAN (EKİM 2026)","30.181,17","OAB","30.10.2026","BANKA MAKBUSU",""],
+["TURGAY OZACAN (KASIM 2126)","30.181,17","OAB","01.12.2026","BANKA MAKBUSU",""]]);
+App.fx.hz_top=()=>App.sum('hz','tutar');
+App.mods.hasan=()=>App.head('Hasan Öztimur Ortak Harcamaları','hasan','parasal')
++`<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">${App.stat('Okulun Yaptığı Toplam Katkı','hz_top','bg-rose-50 border-rose-200 text-rose-800')}</div>`
++App.box('Hasan Öztimur Ortak Harcamalar İçin Okulumuzun Yaptığı Katkı',App.tbl('hz','bg-red-200'));})();
