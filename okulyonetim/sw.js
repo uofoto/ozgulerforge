@@ -1,4 +1,4 @@
-const V = 'mni-v4-secure';
+const V = 'mni-v5-secure';
 const ASSETS = [
   './', 'assets/logo.png',
   'css/app.css', 'css/fa.css', 'css/tailwind.css', 'icons/icon-192.png', 'icons/icon-512.png', 'index.html',
