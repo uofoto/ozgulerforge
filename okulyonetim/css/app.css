@@ -1,0 +1,16 @@
+.card-gradient{background:linear-gradient(135deg,#fff,#f1f5f9);transition:all .3s}
+.card-gradient:hover{transform:translateY(-4px);box-shadow:0 10px 25px -5px rgba(0,0,0,.1);border-color:#38bdf8}
+.sidebar-link{transition:all .2s}.sidebar-link:hover{background:rgba(56,189,248,.1);color:#0284c7}
+.sidebar-link.active{background:#f0f9ff;color:#0369a1;font-weight:600}
+table input{font:inherit}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+ aside,header,footer,button,#toast,#refbox,#view a[href^="#"]{display:none!important}
+ body{display:block!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ main{display:block!important}#view{overflow:visible!important;padding:0!important}
+ section{break-inside:avoid;box-shadow:none!important;margin-bottom:12px!important}
+ .overflow-x-auto{overflow:visible!important}
+ table{font-size:10px!important}
+ table th:last-child,table td:last-child{display:none}
+ .grid{break-inside:avoid}
+}
