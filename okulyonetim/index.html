@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0ea5e9">
@@ -13,117 +12,31 @@
 <link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="min-h-screen bg-slate-50">
-<div id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 px-4 py-8">
-  <section class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
-    <div class="mb-6 flex flex-col items-center text-center">
-      <img src="assets/logo.png" alt="Okul logosu" class="mb-3 h-16 w-16 object-contain">
-      <p class="text-xs font-semibold uppercase tracking-[.2em] text-sky-700">Özel erişim</p>
-      <h1 class="mt-2 text-xl font-bold text-slate-900">Okul Yönetim Sistemi</h1>
-      <p class="mt-2 text-sm text-slate-500">Devam etmek için yönetici hesabı ve Authenticator kodu gerekir.</p>
-    </div>
-
-    <div id="authLoginPanel">
-      <form id="authLoginForm" class="space-y-4">
-        <label class="block text-sm font-medium text-slate-700">Yönetici e-postası
-          <input id="authEmail" type="email" autocomplete="username" readonly class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
-        </label>
-        <label class="block text-sm font-medium text-slate-700">Supabase hesap parolası
-          <input id="authPassword" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
-        </label>
-        <button id="authLoginBtn" type="submit" class="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">Giriş yap</button>
-      </form>
-      <p class="mt-4 text-xs leading-5 text-slate-500">Her sayfa oturumunda parola ve Supabase tarafından doğrulanan yeni bir TOTP kodu istenir. Uygulama oturumu tarayıcıda kalıcı saklanmaz.</p>
-    </div>
-
-    <div id="authTotpPanel" class="hidden">
-      <form id="authTotpForm" class="space-y-4">
-        <p class="text-sm text-slate-600">Google Authenticator veya uyumlu uygulamadaki güncel 6 haneli kodu girin.</p>
-        <input id="authTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" class="w-full rounded-xl border border-slate-300 px-4 py-4 text-center text-2xl tracking-[.5em] outline-none focus:border-sky-500" required>
-        <button id="authTotpBtn" type="submit" class="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">Authenticator kodunu doğrula</button>
-        <button id="authBackBtn" type="button" class="w-full rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Geri dön</button>
-      </form>
-    </div>
-
-    <div id="authEnrollPanel" class="hidden">
-      <form id="authEnrollForm" class="space-y-4">
-        <p class="text-sm leading-5 text-slate-600">İlk kullanımda bu hesabın Authenticator kaydı Supabase'e eklenir. QR kodunu tarayın; tarayamıyorsanız aşağıdaki anahtarı uygulamaya elle girin.</p>
-        <div class="flex justify-center rounded-xl border bg-slate-50 p-3"><img id="authQr" alt="Authenticator QR kodu" class="h-44 w-44"></div>
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <p class="text-xs font-semibold text-amber-900">Gizli kurulum anahtarı — kimseyle paylaşmayın</p>
-          <code id="authSecret" class="mt-1 block break-all text-xs text-amber-950"></code>
-        </div>
-        <input id="authEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 haneli doğrulama kodu" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg tracking-[.4em] outline-none focus:border-sky-500" required>
-        <button id="authEnrollBtn" type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Authenticator kaydını doğrula</button>
-        <button id="authEnrollBackBtn" type="button" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Giriş ekranına dön</button>
-      </form>
-    </div>
-
-    <div id="authVaultPanel" class="hidden">
-      <form id="authVaultForm" class="space-y-4">
-        <p class="text-sm leading-5 text-slate-600">Veriler Drive'a ve bu cihaza bu ayrı parola ile şifrelenerek kaydedilir. Aynı kasayı açmak için bütün cihazlarda aynı parolayı kullanın. Bu parola Supabase'e veya Google'a gönderilmez.</p>
-        <label class="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs leading-5 text-sky-900"><input id="authVaultExisting" type="checkbox" class="mt-1"><span>Var olan veri kasasını açıyorum (başka cihazda ilk kez kullanıyorsam veya bu cihazda zaten kasa varsa)</span></label>
-        <label class="block text-sm font-medium text-slate-700">Veri kasası parolası
-          <input id="authVaultPassword" type="password" autocomplete="current-password" minlength="12" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500">
-        </label>
-        <label id="authVaultConfirmWrap" class="block text-sm font-medium text-slate-700">Parolayı tekrar girin
-          <input id="authVaultConfirm" type="password" autocomplete="new-password" minlength="12" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500">
-        </label>
-        <button id="authVaultBtn" type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700">Kasayı aç</button>
-        <button id="authVaultBackBtn" type="button" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Giriş ekranına dön</button>
-        <p class="text-xs leading-5 text-rose-700">Kasayı açma parolasını unutursanız, şifreli Drive dosyası ve yedekler kurtarılamaz. Parolayı güvenli parola yöneticinizde saklayın.</p>
-      </form>
-    </div>
-
-    <div id="authMessage" role="status" aria-live="polite" class="hidden"></div>
-    <p class="mt-5 border-t pt-4 text-[11px] leading-5 text-slate-400">TOTP doğrulaması Supabase'te yapılır. Veri kasası parolası bundan ayrıdır ve yalnızca şifreleme/açma için kullanılır.</p>
-  </section>
-</div>
-
-<div id="appShell" class="hidden min-h-screen flex bg-slate-50">
-  <aside id="side" class="w-64 shrink-0 flex-col border-r border-gray-200 bg-white md:sticky md:top-0 md:flex md:h-screen">
-    <div class="flex flex-col items-center border-b border-gray-100 p-6">
-      <img src="assets/logo.png" alt="Mustafa Necati İlkokulu Logo" class="mb-3 h-24 w-24 object-contain">
-      <h1 class="text-center text-xs font-bold uppercase leading-tight tracking-widest text-gray-800">Mustafa Necati<br>İlkokulu</h1>
-      <p class="mt-2 text-[10px] font-medium text-gray-400">Yönetim Bilgi Sistemi</p>
-    </div>
-    <nav id="nav" class="flex-1 space-y-1 overflow-y-auto p-4"></nav>
-    <div class="space-y-2 border-t border-gray-100 p-4">
-      <button id="bk" class="w-full rounded-lg bg-gray-50 px-3 py-2 text-left text-xs hover:bg-sky-50"><i class="fas fa-download w-5"></i>Şifreli yedek indir</button>
-      <label class="block w-full cursor-pointer rounded-lg bg-gray-50 px-3 py-2 text-xs hover:bg-sky-50"><i class="fas fa-upload w-5"></i>Yedeği içe aktar<input id="rs" type="file" accept=".json,application/json" class="hidden"></label>
-    </div>
-  </aside>
-  <main class="flex min-w-0 flex-1 flex-col">
-    <header class="flex h-16 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 md:px-6">
-      <div class="flex items-center space-x-3"><button id="menu" class="text-gray-600 md:hidden" aria-label="Menüyü aç"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
-      <div class="flex items-center space-x-2 md:space-x-4"><span id="sync" class="max-w-40 truncate text-[10px] text-gray-500 md:max-w-none"></span><span class="hidden text-xs font-medium text-gray-500 sm:inline" id="current-date"></span><button id="driveSyncBtn" class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-60">Drive ile eşitle</button><button id="secureLockBtn" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Kilitle</button></div>
-    </header>
-    <div id="view" class="flex-1 overflow-y-auto p-4 md:p-8"></div>
-    <footer class="flex h-auto min-h-10 shrink-0 items-center justify-between border-t border-gray-100 bg-white px-4 py-2 md:px-6">
-      <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım</p>
-      <span class="text-right text-[10px] text-gray-400">Giriş ve Drive eşitlemesi için internet gerekir</span>
-    </footer>
-  </main>
-</div>
-
-<div id="driveConflict" class="fixed inset-0 z-[90] hidden flex items-center justify-center bg-slate-950/60 p-4">
-  <section class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-    <h2 class="text-lg font-bold text-slate-900">Eşitleme çakışması</h2>
-    <p id="driveConflictText" class="mt-3 text-sm leading-6 text-slate-600"></p>
-    <div class="mt-5 space-y-2">
-      <button id="driveUseRemote" class="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white">Drive sürümünü bu cihaza indir</button>
-      <button id="driveUseLocal" class="w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Bu cihazdaki sürümü Drive'a yaz</button>
-      <button id="driveCancelConflict" class="w-full rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Vazgeç</button>
-    </div>
-    <p class="mt-3 text-xs leading-5 text-slate-500">İndirme yerel bekleyen değişiklikleri değiştirir. Yükleme Drive'daki sürümün üzerine yazar. Kararsızsanız iptal edip önce yedek alın.</p>
-  </section>
-</div>
-<div id="toast" class="fixed bottom-14 left-1/2 z-50 hidden -translate-x-1/2 rounded-lg bg-gray-800 px-4 py-2 text-xs text-white"></div>
-
-<script src="js/config.js"></script>
-<script src="js/vendor/supabase.umd.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="js/totp.js"></script>
+<body class="flex min-h-screen bg-slate-50">
+<aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
+  <div class="p-6 border-b border-gray-100 flex flex-col items-center">
+    <img src="assets/logo.png" alt="Mustafa Necati İlkokulu Logo" class="w-24 h-24 object-contain mb-3">
+    <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
+    <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
+  </div>
+  <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
+  <div class="p-4 border-t border-gray-100 space-y-2">
+    <button id="bk" class="w-full text-xs text-left px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50"><i class="fas fa-download w-5"></i>Yedek Al (JSON)</button>
+    <label class="block w-full text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50 cursor-pointer"><i class="fas fa-upload w-5"></i>Yedeği Yükle<input id="rs" type="file" accept=".json" class="hidden"></label>
+  </div>
+</aside>
+<main class="flex-1 flex flex-col min-w-0">
+  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
+    <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
+    <div class="flex items-center space-x-4"><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+  </header>
+  <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
+  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
+    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım</p>
+    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  </footer>
+</main>
+<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
 <script src="js/store.js"></script>
 <script src="js/core.js"></script>
 <script src="js/menu.js"></script>
@@ -133,8 +46,6 @@
 <script src="js/modules/parasal.js"></script>
 <script src="js/vendor/xlsx.mini.min.js"></script>
 <script src="js/export.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/drive-sync.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
