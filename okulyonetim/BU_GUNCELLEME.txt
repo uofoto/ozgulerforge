@@ -1,0 +1,31 @@
+MUSTAFA NECATI İLKOKULU YÖNETİM BİLGİ SİSTEMİ – GÜNCELLEME NOTLARI
+
+Bu sürüm, önceki güncel paketin üzerine hazırlanmıştır. Mevcut renkler ve arayüz yaklaşımı korunmuştur.
+
+YENİ MODÜLLER
+1. Dijital Belge Arşivi
+   - PDF, görsel ve yaygın ofis dosyalarını arşivleme
+   - Başlık/kategori/tarih kaydı
+   - Arama, indirme ve silme
+   - Tek dosya için 6 MB sınırı
+2. Kurul ve Komisyon Yönetimi
+   - Toplantı/komisyon kaydı
+   - Tarih, tür ve karar numarası
+   - Katılımcılar, gündem, kararlar ve sonraki toplantı tarihi
+   - Yazdırma / PDF'ye kaydetme
+3. Raporlama
+   - Personel, görev, etkinlik, belge ve kurul kayıt sayıları
+   - Görev durumu özeti
+   - Uygulamadaki genel parasal özet
+   - Son etkinlik kayıtları
+   - Yazdırma / PDF'ye kaydetme
+
+TEKNİK NOTLAR
+- Yeni modüller mevcut IndexedDB tabanlı Store yapısını kullanır.
+- Veriler bu tarayıcı/cihazda saklanır; merkezi sunucu eşitlemesi bu pakette yoktur.
+- Belge arşivindeki dosyalar tarayıcı depolama kotasına tabidir. Düzenli JSON yedeği alın.
+- Hassas kişisel verileri ortak cihazlarda saklamayın. Bu sürüm kullanıcı hesabı/rol bazlı erişim sağlamaz.
+- Raporlama ekranı uygulamadaki mevcut verilerden özet üretir; resmî muhasebe veya doğrulanmış resmî faaliyet raporu yerine geçmez.
+
+KURULUM
+ZIP içeriğini mevcut uygulama klasörüne, klasör yapısını koruyarak çıkarın. Önce mevcut klasörün ve JSON yedeğinin kopyasını alın. Uygulamayı barındırdığınız web sunucusundan açın; Service Worker yerel file:// adresinde çalışmaz.

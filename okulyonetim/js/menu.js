@@ -6,9 +6,11 @@ App.CARDS=[
  K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-orange-100 text-orange-600'),
  K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
  K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
+ K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
  K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-cyan-100 text-cyan-600'),
- K('kurul','Kurul ve Komisyonlar','Karar tutanakları','gavel','bg-indigo-100 text-indigo-600'),
+ K('kurul','Kurul ve Komisyonlar','Toplantı, gündem ve karar kayıtları','gavel','bg-indigo-100 text-indigo-600'),
+ K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-violet-100 text-violet-600'),
  K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-pink-100 text-pink-600'),
  K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-600'),
  K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600')];
@@ -19,5 +21,5 @@ App.homeHTML=()=>`<div class="mb-6 bg-sky-500 rounded-3xl p-8 shadow-lg"><h3 cla
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">${App.CARDS.map(c=>`<a ${href(c.id)} class="card-gradient border border-gray-100 p-5 rounded-2xl flex items-start space-x-4"><div class="w-12 h-12 ${c.c} rounded-xl flex items-center justify-center shrink-0"><i class="fas fa-${c.i} text-xl"></i></div><div><h4 class="font-bold text-gray-800 text-sm">${c.t}</h4><p class="text-xs text-gray-500 mt-1">${c.d}</p></div></a>`).join('')}</div>
 <h3 class="text-lg font-bold text-gray-700 my-5"><i class="fas fa-star text-sky-500 mr-2"></i>Özel Planlama Modülleri</h3>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">${App.SPECIAL.map(s=>`<a ${href(s[0])} class="bg-white p-4 rounded-2xl border-l-4 ${s[2]} shadow-sm font-semibold text-gray-700 hover:bg-sky-50">${s[1]}</a>`).join('')}</div>`;
-App.nav=()=>{const L=[['home','Ana Sayfa','th-large'],['gorev','Görev Takibi','tasks'],['kadro','Personel','user-tie'],['etkinlik','Etkinlik Takvimi','calendar-check'],['parasal','Parasal İşler','lira-sign'],['servis','Okul Servisi','bus']];
+App.nav=()=>{const L=[['home','Ana Sayfa','th-large'],['gorev','Görev Takibi','tasks'],['kadro','Personel','user-tie'],['belgeler','Belge Arşivi','folder-open'],['kurul','Kurul ve Komisyonlar','gavel'],['raporlar','Raporlama','chart-bar'],['etkinlik','Etkinlik Takvimi','calendar-check'],['parasal','Parasal İşler','lira-sign'],['servis','Okul Servisi','bus']];
  document.getElementById('nav').innerHTML=L.map(l=>`<a href="#/${l[0]}" class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${App.cur===l[0]||(l[0]==='servis'&&/^servis\d$/.test(App.cur))||(l[0]==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(App.cur))?'active':''}"><i class="fas fa-${l[2]} w-6"></i><span>${l[1]}</span></a>`).join('')};
