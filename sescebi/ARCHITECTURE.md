@@ -7,3 +7,5 @@ Ses dosyaları IndexedDB'de, çalma listeleri ise `sescebi-playlists-v1` anahtar
 Tek bir ses varsayılan olarak bitince durur. Oynatıcıdaki açık çalma düzeni seçicisinde `Bu sesi tekrarla` aynı sesi tarayıcının yerel döngüsüyle tekrar eder; `Sırayla çal` kuyruktaki sonraki kayda geçer; `Sırayı tekrarla` son parçadan sonra başa döner. Çoklu liste oynatımı varsayılan olarak seçilen kayıtları sırayla çalar. Uygulamada Spotify/YouTube/web arama kısayolu bulunmaz.
 
 `npm run check` JavaScript sözdizimini, uygulama ile Service Worker sürüm uyuşmasını ve şablon ID'lerini denetler. `npm run build` kontrolün ardından dağıtım paketini `dist/` içine hazırlar.
+
+Masaüstü (≥900px) ve mobil aynı HTML şablonunu kullanır; fark `app.css` sonundaki “v57 · Masaüstü” bölümündedir. `body[data-mobile-view]` değeri (home · add · library · studio) her iki genişlikte de ayarlanır: Ana Sayfa kontrol panelini, Ekle formunu gösterir. Alt oynatıcı yüksekliği `--pbar-h` değişkenine yazılır (ResizeObserver).

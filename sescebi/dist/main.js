@@ -121,17 +121,21 @@ function persistPlaylists() { try { localStorage.setItem(PLAYLISTS_KEY, JSON.str
 app.innerHTML = `
   <div class="app-shell">
     <nav class="main-nav" aria-label="Ana gezinme">
-      <button class="nav-item" type="button" data-screen="home"><span class="ico ico-desktop">${icons.plus}</span><span class="ico ico-mobile">${icons.home}</span><span class="desktop-nav-label">Ekle</span><span class="mobile-nav-label">Ana Sayfa</span></button>
+      <div class="side-brand"><span class="side-logo">${hdIcons.logo}</span><span class="side-brand-text"><strong>Ses Cebi</strong><small>Kişisel arşiv</small></span></div>
+      <button class="nav-item" type="button" data-screen="home">${icons.home}<span>Ana Sayfa</span></button>
       <button class="nav-item mobile-tab-add" type="button" data-mobile-action="add" aria-label="Ses ekle"><span class="add-bubble">${icons.plus}</span><span>Ekle</span></button>
-      <button class="nav-item active" type="button" data-screen="library">${icons.library}<span class="desktop-nav-label">Sesler</span><span class="mobile-nav-label">Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
-      <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
+      <button class="nav-item active" type="button" data-screen="library">${icons.library}<span>Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
       <button class="nav-item desktop-studio-nav" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
+      <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
+      <div class="side-status"><span class="side-status-top">${hdIcons.badge}<span>Çevrimdışı hazır</span></span><span class="side-status-meta" id="side-meta">0 kayıt · 0 dk</span></div>
     </nav>
 
     <header class="topbar">
       <div class="tb-brand"><span class="hd-logo tb-logo">${hdIcons.logo}</span><h1 class="brand-name" id="topbar-title">Ses arşivi</h1></div>
       <div class="topbar-actions">
         <span class="hd-pill tb-pill">${hdIcons.badge}<span id="tb-count">0 kayıt</span></span>
+        <button class="ghost-button tb-action tb-studio" type="button" data-screen="studio">${hdIcons.wave}<span>Stüdyo</span></button>
+        <button class="primary-button tb-action tb-add" type="button" data-mobile-action="add">${hdIcons.addCircle}<span>Ses ekle</span></button>
         <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
       </div>
     </header>
@@ -183,6 +187,7 @@ app.innerHTML = `
             <div class="hd-brand"><span class="hd-logo">${hdIcons.logo}</span><span class="hd-name">Ses Cebi</span></div>
             <span class="hd-pill">${hdIcons.badge}<span id="hd-count">0 kayıt</span></span>
           </header>
+          <div class="hd-col hd-col-main">
           <section class="hd-hero" aria-label="Ses Cebi ana sayfa">
             <p class="hd-eyebrow">KİŞİSEL SES ARŞİVİ</p>
             <h2>Kendi ses arşivin,<br>hep yanında.</h2>
@@ -195,15 +200,22 @@ app.innerHTML = `
             <div class="hd-bar" aria-hidden="true"><span id="hd-resume-fill"></span></div>
             <div class="hd-resume-actions"><button type="button" class="hd-continue" id="hd-resume-play"></button><button type="button" class="hd-resume-studio" id="hd-resume-studio">${icons.scissors}<span>Stüdyo</span></button></div>
           </section>
-          <section class="hd-section" aria-label="Klasörler">
-            <div class="hd-sec-head"><h3>Klasörler</h3><button type="button" class="hd-link" id="hd-all-archive">Tüm arşiv</button></div>
-            <div class="hd-folders" id="hd-folders"></div>
-          </section>
-          <section class="hd-section" aria-label="Son eklenenler">
+          <section class="hd-section hd-recent-sec" aria-label="Son eklenenler">
             <div class="hd-sec-head"><h3>Son eklenenler</h3><button type="button" class="hd-listen" id="hd-listen-all" hidden>${hdIcons.playCircle}<span>Tümünü dinle</span></button></div>
             <div class="hd-recent" id="hd-recent"></div>
             <p class="hd-empty" id="hd-empty">Henüz kayıt eklenmedi. “Ses ekle” ile ilk sesini arşive kaydet.</p>
           </section>
+          </div>
+          <div class="hd-col hd-col-side">
+          <section class="hd-section hd-folders-sec" aria-label="Klasörler">
+            <div class="hd-sec-head"><h3>Klasörler</h3><button type="button" class="hd-link" id="hd-all-archive">Tüm arşiv</button></div>
+            <div class="hd-folders" id="hd-folders"></div>
+          </section>
+          <section class="hd-section hd-playlists" aria-label="Çalma listeleri">
+            <div class="hd-sec-head"><h3>Çalma listelerim</h3><span class="hd-pl-count" id="hd-pl-count">0 liste</span></div>
+            <div class="hd-pl-list" id="hd-pl-list"></div>
+          </section>
+          </div>
         </div>
         <section class="mobile-home-welcome" aria-label="Ses Cebi ana sayfa">
           <div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -2591,6 +2603,7 @@ async function listenAllVisible() {
 listenAllButton.addEventListener('click', () => void listenAllVisible());
 function renderPlaylists() {
     const container = get('playlist-items');
+    renderHomePlaylists();
     get('playlist-count').textContent = playlists.length ? String(playlists.length) : '';
     container.innerHTML = playlists.map(list => `<div class="playlist-item"><button type="button" class="playlist-play" data-playlist-play="${escapeHtml(list.id)}"><strong>${escapeHtml(list.name)}</strong><small>${list.songIds.filter(id => songs.some(song => song.id === id)).length} kayıt · sırayla çal</small></button><button type="button" class="playlist-edit" data-playlist-edit="${escapeHtml(list.id)}" aria-label="${escapeHtml(list.name)} listesini düzenle">Düzenle</button><button type="button" class="playlist-delete" data-playlist-delete="${escapeHtml(list.id)}" aria-label="${escapeHtml(list.name)} listesini sil">Sil</button></div>`).join('') || '<p class="playlist-empty">Henüz liste yok.</p>';
     container.querySelectorAll('[data-playlist-play]').forEach(button => button.addEventListener('click', async () => {
@@ -2864,7 +2877,7 @@ get('sleep-button').addEventListener('click', () => {
     sleepTimerId = window.setTimeout(() => { audio.pause(); sleepTimerId = 0; toast('Uyku zamanlayıcısı sesi durdurdu.'); }, minutes * 60000);
     toast(`Ses ${minutes} dakika sonra duracak.`);
 });
-const screenTitles = { library: 'Ses arşivi', home: 'Ses ekle', studio: 'Stüdyo' };
+const screenTitles = { home: 'Kişisel ses arşivin', add: 'Yeni kayıt', library: 'Kütüphane', studio: 'Ses düzenleyici' };
 const mobileTitles = { home: 'Ana Sayfa', add: 'Ekle', search: 'Ara', library: 'Kütüphane', studio: 'Stüdyo' };
 const mobileQuery = window.matchMedia('(max-width: 899px)');
 const isMobileView = () => mobileQuery.matches;
@@ -2873,7 +2886,7 @@ let activeScreen = 'library';
 function syncNav(tab = activeMobileTab) {
   document.querySelectorAll('.main-nav .nav-item').forEach((item) => {
     const key = item.dataset.mobileAction || item.dataset.screen;
-    item.classList.toggle('active', isMobileView() ? key === tab : item.dataset.screen === activeScreen);
+    item.classList.toggle('active', key === tab);
   });
 }
 function switchScreen(target, mobileTab = target) {
@@ -2886,7 +2899,7 @@ function switchScreen(target, mobileTab = target) {
   document.querySelectorAll('[data-screen]').forEach((item) => item.classList.toggle('active', item.dataset.screen === target));
   syncNav(mobileTab);
   const titleEl = get('topbar-title');
-  if (titleEl) titleEl.textContent = isMobileView() ? 'Ses Cebi' : (screenTitles[target] || 'Ses arşivi');
+  if (titleEl) titleEl.textContent = isMobileView() ? 'Ses Cebi' : (screenTitles[mobileTab] || screenTitles[target] || 'Ses Cebi');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (mobileTab === 'search') window.setTimeout(() => get('library-search')?.focus({ preventScroll: true }), 180);
 }
@@ -2896,7 +2909,7 @@ document.querySelectorAll('[data-mobile-action="add"]').forEach((button) => butt
 document.querySelectorAll('.main-nav [data-mobile-action="search"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','search')));
 document.querySelectorAll('.main-nav [data-mobile-action="settings"]').forEach((button) => button.addEventListener('click', () => openProfile()));
 mobileQuery.addEventListener('change', () => switchScreen(activeScreen, activeMobileTab));
-if (isMobileView()) switchScreen('library');
+switchScreen(isMobileView() ? 'library' : 'home');
 
 const profileOverlay = get('profile-overlay');
 const legalOverlay = get('legal-overlay');
@@ -2944,11 +2957,22 @@ function homeResumeSong() {
     }
     return { song, label };
 }
+function renderHomePlaylists() {
+    const box = get('hd-pl-list');
+    if (!box)
+        return;
+    get('hd-pl-count').textContent = `${playlists.length} liste`;
+    box.innerHTML = playlists.length
+        ? playlists.map((list) => `<div class="hd-pl-row"><span>${escapeHtml(list.name)}</span><small>${list.songIds.filter((id) => songs.some((song) => song.id === id)).length} parça</small></div>`).join('')
+        : '<p class="hd-empty">Henüz çalma listesi yok. Kütüphane’de şarkı seçip liste olarak kaydedebilirsin.</p>';
+}
 function renderHome() {
     const dash = get('home-dash');
     if (!dash)
         return;
     get('hd-count').textContent = `${songs.length} kayıt`;
+    get('side-meta').textContent = `${songs.length} kayıt · ${Math.round(songs.reduce((sum, item) => sum + (item.duration || 0), 0) / 60)} dk`;
+    renderHomePlaylists();
     get('tb-count').textContent = `${songs.length} kayıt`;
     // Son dinlenen kartı
     const { song, label } = homeResumeSong();
@@ -2967,7 +2991,7 @@ function renderHome() {
         const inside = songs.filter((s) => s.category === item.id);
         const minutes = Math.round(inside.reduce((sum, s) => sum + (s.duration || 0), 0) / 60);
         const tone = HOME_FOLDER_TONES[index % HOME_FOLDER_TONES.length];
-        return `<button type="button" class="hd-folder" data-home-folder="${escapeHtml(item.id)}"><span class="hd-folder-ico" style="background:${tone.bg};color:${tone.fg}">${HOME_FOLDER_ICONS[item.id] || icons.folder}</span><span class="hd-folder-count">${inside.length}</span><strong>${escapeHtml(item.label)}</strong><small>${minutes} dk</small></button>`;
+        return `<button type="button" class="hd-folder" data-home-folder="${escapeHtml(item.id)}"><span class="hd-folder-ico" style="background:${tone.bg};color:${tone.fg}">${HOME_FOLDER_ICONS[item.id] || icons.folder}</span><span class="hd-folder-count">${inside.length}</span><strong>${escapeHtml(item.label)}</strong><small><span class="hd-f-n">${inside.length} kayıt · </span>${minutes} dk</small></button>`;
     }).join('');
     // Son eklenenler
     const latest = [...songs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
@@ -3047,6 +3071,8 @@ get('hd-listen-all').addEventListener('click', async () => {
     toast(`${list.length} kayıt sırayla çalınacak.`);
     await playSong(first);
 });
+const playerBar = get('player');
+if (window.ResizeObserver && playerBar) new ResizeObserver(() => document.documentElement.style.setProperty('--pbar-h', `${playerBar.offsetHeight}px`)).observe(playerBar);
 get('hm-play').addEventListener('click', () => get('play-button').click());
 get('hm-next').addEventListener('click', () => get('next-button').click());
 get('hm-info').addEventListener('click', () => document.body.classList.add('hm-full'));
@@ -3572,7 +3598,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '56';
+const APP_VERSION = '57';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3985,6 +4011,8 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
+    ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
     ['53', 'Drive / e-posta ile gönderme düzeltildi: yedek hazır olunca “Gönder” kartına dokunman yeterli.'],
     ['52', 'Yedek hatırlatması, Drive/e-posta ile gönderme, not ve etiketle arama, liste sıralama ve otomatik tema geldi.'],
@@ -4022,7 +4050,7 @@ async function init() {
         songs = await dbGetAll();
         renderLibrary();
         afterLibraryLoaded();
-        if (isMobileView() && !songs.length && !new URLSearchParams(location.search).has('shared')) switchScreen('home');
+        if (!songs.length && !new URLSearchParams(location.search).has('shared')) switchScreen('home');
     }
     catch {
         toast('Yerel arşiv başlatılamadı. Tarayıcı depolama iznini kontrol et.', true);

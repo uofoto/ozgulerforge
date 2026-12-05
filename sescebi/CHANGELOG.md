@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.5.7 (sürüm 57)
+- Masaüstü senkronu: ≥900px görünüm artık Stitch “Ana Sayfa (Masaüstü)” tasarımını izliyor. v56'da masaüstü hâlâ eski düzendeydi (180px yan menü, Ana Sayfa'da Ekle formu, mobil tasarımın dışında kalan kontrol paneli).
+- Yan çubuk 240px: marka (logo · Ses Cebi · Kişisel arşiv), Ana Sayfa · Ekle · Kütüphane (kayıt rozetli) · Stüdyo · Ayarlar, altta “Çevrimdışı hazır · N kayıt · X dk” kartı. Aktif sekme mobildekiyle aynı renkte.
+- Ana Sayfa (masaüstü) iki sütun: solda başlık, “Son dinlediğin” kartı ve son eklenenler; sağda klasör satırları ve “Çalma listelerim” özeti. “Ekle” artık ayrı bir sekme (Ana Sayfa ile Ekle birbirine karışmıyor).
+- Üst çubuk: sayfaya göre pas rengi üst yazı + “Stüdyo” ve “Ses ekle” düğmeleri.
+- Ekle sayfası masaüstünde form + son eklenenler yan yana; Kütüphane, Stüdyo ve Ayarlar aynı başlık ölçeği, kart ve çip biçimleriyle.
+- Oynatıcı masaüstünde ekranın altında tam genişlik koyu çubuk (başlık · kontroller ve arama çubuğu · ses düzeyi · seçenekler); seçenekler yukarı açılan küçük pencerede. Yan çubuk ve bildirimler çubuğun yüksekliğine göre ayarlanır.
+- Ayarlar ve diğer pencerelerde masaüstünde alt köşeler de yuvarlak; mobil tutamaç masaüstünde gizli.
+- Mobil görünüm değişmedi (alt gezinme, mini oynatıcı, Ana Sayfa sırası aynı). Gezinme etiketleri tek kümeye indi.
+
 ## 0.5.6 (sürüm 56)
 - Tasarım senkronu: Ana Sayfa'nın petrol yeşili + pas paleti artık tüm uygulamada geçerli (Ekle, Kütüphane, Stüdyo, Ayarlar, oynatıcı, açık ve koyu tema). Eski mor/gül renkler kaldırıldı; renk jetonları tek `:root` bloğunda.
 - Alt gezinme tüm mobil ekranlarda aynı: Ana Sayfa · Ekle · Kütüphane · Ayarlar (Ekle belirgin hap düğmesi). Stüdyo, Ana Sayfa'daki düğmeden ve sesin ⋯ menüsünden açılır.
