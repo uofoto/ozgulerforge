@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.5.1 (sürüm 51)
+- Daha hızlı açılış: uygulama kabuğu (sayfa, betik, stil) artık önce önbellekten gelir, güncelleme arka planda iner; açılışta ağı beklemek yok. Kalıcı depolama isteği de açılışı bekletmez.
+- Yeni uygulama simgesi: gül → mor → lacivert geçişli zemin üzerinde beyaz ses dalgası çubukları. Sade, açık ve koyu temada okunur. Maskable sürümü de aynı.
+
 ## 0.5.0 (sürüm 50)
 - Mobilde Stüdyo sayfasının üstündeki “Stüdyo” başlığı ve açıklaması kaldırıldı.
 - Ses satırındaki ⋯ menüsü ekranın altında kesilmiyor: yer yoksa düğmenin üstüne açılır, o da sığmazsa kaydırılabilir olur.

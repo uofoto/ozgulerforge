@@ -1,5 +1,5 @@
 // Ses Cebi Service Worker. Sürüm numarası main.js içindeki APP_VERSION ile aynı olmalıdır (npm run check denetler).
-const VERSION = '50';
+const VERSION = '51';
 const CACHE_NAME = `sescebi-shell-v${VERSION}`;
 const SHARE_CACHE = 'sescebi-share';
 const BASE = self.registration.scope; // alt klasörde (ör. /sescebi/) yayınlansa da doğru çalışır
@@ -28,6 +28,17 @@ async function networkFirst(request) {
     const cached = await caches.match(request, { ignoreSearch: true });
     return cached || (await caches.match(scoped('./'))) || Response.error();
   }
+}
+
+// Açılış hızı: önbellekteki kabuk anında verilir, güncel sürüm arka planda indirilir (bir sonraki açılışta devreye girer).
+async function staleWhileRevalidate(request) {
+  const cached = await caches.match(request, { ignoreSearch: request.mode === 'navigate' });
+  const update = fetch(request, { cache: 'no-store' }).then((response) => {
+    if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)); }
+    return response;
+  });
+  if (cached) { update.catch(() => undefined); return cached; }
+  try { return await update; } catch { return (await caches.match(scoped('./'))) || Response.error(); }
 }
 
 async function cacheFirst(request) {
@@ -85,5 +96,5 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   // Sayfa, betik ve stil dosyaları her zaman önce ağdan gelir; çevrimdışıyken önbellek kullanılır.
   const fresh = request.mode === 'navigate' || /\.(?:js|css|html|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
-  event.respondWith(fresh ? networkFirst(request) : cacheFirst(request));
+  event.respondWith(fresh ? staleWhileRevalidate(request) : cacheFirst(request));
 });

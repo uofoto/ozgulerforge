@@ -3276,7 +3276,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '50';
+const APP_VERSION = '51';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3441,12 +3441,8 @@ async function loadSharedFile() {
     history.replaceState(null, '', location.pathname);
 }
 async function init() {
-    if (navigator.storage?.persist) {
-        try {
-            await navigator.storage.persist();
-        }
-        catch { /* Tarayıcı kalıcılığı reddedebilir; uygulama çalışmaya devam eder. */ }
-    }
+    // Kalıcı depolama isteği açılışı beklemesin: arka planda sorulur.
+    if (navigator.storage?.persist) void navigator.storage.persist().catch(() => undefined);
     try {
         songs = await dbGetAll();
         renderLibrary();
