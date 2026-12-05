@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.4.7 (sürüm 47)
+- Ad verme: X videosundan ya da bağlantıdan ses eklenince “Bu sese bir ad ver” penceresi açılır. X gönderisinin metni (bağlantılar atılıp ~60 karaktere kısaltılarak) ad önerisi olur; böylece arşivde aynı adı taşıyan onlarca kayıt birikmez. Pencereyi kapatmak önerilen adı korur.
+- Kütüphane: sesler artık ekranın üstünde; “Çalma listelerim” arama ve klasörlerin altında katlanır tek satıra indi (liste sayısı satırda görünür, liste oluşturma/seçme sırasında kendiliğinden açılır).
+- Ana Sayfa: karşılama kartı yalnızca arşiv boşken görünür. Arşiv doluyken “Son dinlediğin” (hiç çalınmadıysa “Son eklenen”) kartı, tek dokunuşla çal/duraklat düğmesiyle gelir.
+- Alt çubuk dört öğeye indi: Ana Sayfa, Ekle, Kütüphane, Ayarlar. Ara sekmesi kalktı (arama Kütüphane’nin üstünde); Stüdyo sekmesi yerine her sesin ⋯ menüsünde “Stüdyo: kes ve düzenle” var. Masaüstü menüsü aynı.
+
 ## 0.4.6 (sürüm 46)
 - Mobilde en üstte görünen sayfa başlığı (Ana Sayfa, Ara, Kütüphane, Stüdyo…) kaldırıldı; içerik doğrudan başlıyor. Masaüstü üst çubuğu aynen duruyor.
 - Yeni renk dili: krem/terracotta yerine gece mavisi, canlı mor ve gül tonlarında bir palet. Açık tema lavanta-beyaz, koyu tema derin gece mavisi; karşılama kartı gül → mor → lacivert geçişli. `theme-color`, manifest renkleri, dalga formu renkleri ve uygulama simgesi yeni paletle eşitlendi.

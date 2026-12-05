@@ -33,11 +33,13 @@ if (!main.includes("let playMode = 'once'")) fail('Oynatma modu varsayılan olar
 if (!main.includes('id="playlist-name-form"') || !main.includes("get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog)")) fail('Uygulama içi çalma listesi adlandırma formu bulunamadı.');
 if (main.includes("window.prompt('Çalma listesine bir ad ver:')")) fail('Çalma listesi adlandırması tarayıcı prompt penceresine geri dönmüş.');
 if (!main.includes('id="play-mode-select"') || !main.includes('<option value="one">Bu sesi tekrarla</option>')) fail('Açık çalma düzeni seçenekleri bulunamadı.');
-if (!main.includes('data-mobile-action="search"') || !main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
-if (!main.includes("switchScreen('library','search')") || !main.includes("get('library-search')?.focus")) fail('Ara sekmesi arama alanına odaklanmıyor.');
-if (!main.includes('class="nav-item mobile-studio-tab"') || !main.includes('mobile-studio-tab')) fail('Mobil Stüdyo alt sekmesi bulunamadı.');
-if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav .mobile-studio-tab{order:5}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:6}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
-if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:3}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
+if (!main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"') || !main.includes('data-screen="library"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
+if (main.includes('class="nav-item mobile-tab-search"') || main.includes('class="nav-item mobile-studio-tab"')) fail('Ara ve mobil Stüdyo sekmeleri alt çubuktan kaldırılmıştı; geri gelmiş.');
+if (!main.includes('Stüdyo: kes ve düzenle')) fail('Stüdyo, sesin ⋯ menüsünde bulunamadı.');
+if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:4}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
+if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:2}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
+if (!main.includes('openRename(song, true)') || !main.includes('suggestSongName')) fail('Yeni sese ad verme akışı bulunamadı.');
+if (!main.includes('id="resume-card"') || !main.includes('renderResume')) fail('Ana Sayfa “Son dinlediğin” kartı bulunamadı.');
 if (/="\$\{song\.id\}"/.test(main)) fail('song.id HTML özniteliğine kaçışsız yazılıyor.');
 if (!main.includes('SAFE_ID.test(item.id)')) fail('Yedekten gelen ses kimliği doğrulanmıyor.');
 if (!css.includes('--font-display') || css.includes('#147663') || css.includes('#0f766e')) fail('Palet eski yeşil renklerden temizlenmemiş.');

@@ -56,6 +56,8 @@ let listenAll = false;      // "Tümünü dinle" oturumu
 const PLAYLISTS_KEY = 'sescebi-playlists-v1';
 let playlists = readPlaylists();
 let playlistSelectionMode = false;
+const LAST_PLAYED_KEY = 'sescebi-last-played';
+let resumeSongId = '';
 let selectedPlaylistSongIds = new Set();
 let playlistSelectionIntent = 'save';
 let categoryTarget = null;
@@ -97,10 +99,8 @@ app.innerHTML = `
   <div class="app-shell">
     <nav class="main-nav" aria-label="Ana gezinme">
       <button class="nav-item" type="button" data-screen="home"><span class="ico ico-desktop">${icons.plus}</span><span class="ico ico-mobile">${icons.home}</span><span class="desktop-nav-label">Ekle</span><span class="mobile-nav-label">Ana Sayfa</span></button>
-      <button class="nav-item mobile-tab-search" type="button" data-mobile-action="search">${icons.search}<span>Ara</span></button>
       <button class="nav-item mobile-tab-add" type="button" data-mobile-action="add" aria-label="Ses ekle"><span class="add-bubble">${icons.plus}</span><span>Ekle</span></button>
       <button class="nav-item active" type="button" data-screen="library">${icons.library}<span class="desktop-nav-label">Sesler</span><span class="mobile-nav-label">Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
-      <button class="nav-item mobile-studio-tab" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
       <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
       <button class="nav-item desktop-studio-nav" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
     </nav>
@@ -118,11 +118,6 @@ app.innerHTML = `
           <div><strong>Stüdyo için bir kayıt seç</strong><span>Düzenlemek istediğin kayda dokun.</span></div>
           <button class="ghost-button" id="studio-picker-cancel" type="button">Vazgeç</button>
         </div>
-        <section class="playlist-panel" aria-label="Kişisel çalma listeleri">
-          <div class="playlist-heading"><div><strong>Çalma listelerim</strong><small id="playlist-hint">İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.</small></div><button class="ghost-button" id="playlist-pick" type="button">Şarkı seç &amp; çal</button><button class="ghost-button" id="playlist-create" type="button">＋ Yeni liste</button><button class="primary-button" id="playlist-play-selected" type="button" hidden>Seçilenleri çal</button><button class="primary-button" id="playlist-save" type="button" hidden>Liste olarak kaydet</button><button class="ghost-button" id="playlist-cancel" type="button" hidden>Vazgeç</button></div>
-          <div class="playlist-selection-summary" id="playlist-selection-summary" aria-live="polite" hidden></div>
-          <div id="playlist-items" class="playlist-items"></div>
-        </section>
         <div class="filter-bar">
           <label class="search-wrap">
             ${icons.search}
@@ -137,6 +132,14 @@ app.innerHTML = `
           </select>
         </div>
         <div class="folder-bar" id="folder-bar" role="group" aria-label="Klasörler" hidden></div>
+        <details class="playlist-fold" id="playlist-fold">
+          <summary><span>Çalma listelerim</span><small id="playlist-count"></small></summary>
+        <section class="playlist-panel" aria-label="Kişisel çalma listeleri">
+          <div class="playlist-heading"><div><strong>Çalma listelerim</strong><small id="playlist-hint">İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.</small></div><button class="ghost-button" id="playlist-pick" type="button">Şarkı seç &amp; çal</button><button class="ghost-button" id="playlist-create" type="button">＋ Yeni liste</button><button class="primary-button" id="playlist-play-selected" type="button" hidden>Seçilenleri çal</button><button class="primary-button" id="playlist-save" type="button" hidden>Liste olarak kaydet</button><button class="ghost-button" id="playlist-cancel" type="button" hidden>Vazgeç</button></div>
+          <div class="playlist-selection-summary" id="playlist-selection-summary" aria-live="polite" hidden></div>
+          <div id="playlist-items" class="playlist-items"></div>
+        </section>
+        </details>
         <div class="library-head">
           <p class="library-count" id="library-count">0 kayıt</p>
           <button class="ghost-button listen-all" id="listen-all" type="button" hidden>${icons.play}<span>Tümünü dinle</span></button>
@@ -155,6 +158,12 @@ app.innerHTML = `
           <p class="welcome-eyebrow">SES CEBİNE HOŞ GELDİN</p>
           <h2>Kendi ses arşivin,<br>hep yanında.</h2>
           <div class="welcome-actions"><button type="button" class="welcome-library" data-mobile-action="library">${icons.library}<span>Arşive göz at</span></button><button type="button" class="welcome-studio" data-screen="studio">${icons.studio}<span>Stüdyo</span></button></div>
+        </section>
+        <section class="resume-card" id="resume-card" aria-label="Son dinlediğin" hidden>
+          <p class="resume-eyebrow" id="resume-eyebrow">SON DİNLEDİĞİN</p>
+          <h2 id="resume-title"></h2>
+          <p class="resume-meta" id="resume-meta"></p>
+          <button type="button" class="resume-play" id="resume-play"></button>
         </section>
         <div class="clean-page-head">
           <h1>Ses ekle</h1>
@@ -961,7 +970,7 @@ function xQualityLabel(item, index) {
 }
 function renderXVideos(tweet) {
     const tweets = [tweet, tweet?.quote].filter(Boolean);
-    xVideoVariants = tweets.flatMap((entry, tweetIndex) => ((entry.media?.videos || []).map((video) => ({ ...video, variants: xVariants(video), label: tweetIndex ? 'Alıntılanan gönderi' : '' })))).filter((video) => video.variants.length);
+    xVideoVariants = tweets.flatMap((entry, tweetIndex) => ((entry.media?.videos || []).map((video) => ({ ...video, variants: xVariants(video), label: tweetIndex ? 'Alıntılanan gönderi' : '', text: typeof entry.text === 'string' ? entry.text : '' })))).filter((video) => video.variants.length);
     xVideoResults.replaceChildren();
     if (!xVideoVariants.length) {
         setXVideoStatus('Bu gönderide indirilebilir video bulunamadı.', true);
@@ -1024,6 +1033,17 @@ async function downloadXVideo(index) {
     }
     catch (error) { setXVideoStatus(error instanceof Error ? error.message : 'Video indirilemedi. Ağ veya CORS kısıtı olabilir.', true); }
 }
+// Gönderi metninden okunaklı bir ses adı önerir (bağlantıları atar, ~60 karakterle sınırlar).
+function suggestSongName(text) {
+    const clean = String(text || '').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean)
+        return '';
+    if (clean.length <= 60)
+        return clean;
+    const cut = clean.slice(0, 60);
+    const space = cut.lastIndexOf(' ');
+    return `${(space > 30 ? cut.slice(0, space) : cut).trim()}…`;
+}
 async function archiveXVideoAudio(index) {
     const video = xVideoVariants[index];
     if (!video) return;
@@ -1035,6 +1055,9 @@ async function archiveXVideoAudio(index) {
         const file = new File([blob], `x-video-${Date.now()}.mp4`, { type: 'video/mp4' });
         const audioBlob = await extractVideoAudio(file);
         const song = await createSong(audioBlob, `X video sesi ${new Date().toLocaleDateString('tr-TR')}.wav`, 'x-video');
+        const suggestedName = suggestSongName(video.text);
+        if (suggestedName)
+            song.name = suggestedName;
         if (addCategory)
             song.category = addCategory;
         await dbPut(song);
@@ -1043,6 +1066,7 @@ async function archiveXVideoAudio(index) {
         setXVideoStatus('Videonun sesi arşive eklendi.');
         clearXField(false);
         toast(addCategory ? `X videosunun sesi “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'X videosunun sesi arşive eklendi.');
+        openRename(song, true);
     }
     catch (error) { setXVideoStatus(error instanceof Error ? error.message : 'Videonun sesi arşive eklenemedi.', true); }
 }
@@ -1251,6 +1275,8 @@ async function addSelectedAudio() {
         setProgress('Kaydedildi', 100);
         toast(addCategory ? `Ses “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'Ses cihazdaki arşivine eklendi.');
         window.setTimeout(() => setProgress('', 0, false), 850);
+        if (source === 'url')
+            openRename(song, true);
     }
     catch (error) {
         setProgress('', 0, false);
@@ -1308,6 +1334,7 @@ function renderLibrary() {
     const recent = get('dashboard-recent');
     const recentSongs = [...songs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
     recent.innerHTML = recentSongs.map((song, index) => `<button class="recent-row" type="button" data-play-recent="${escapeHtml(song.id)}"><span class="recent-cover">${icons.cassette}</span><span class="recent-track"><strong>${escapeHtml(song.name)}</strong><small>${formatTime(song.duration)} <i>·</i> ${formatSize(song.size)}</small></span><span class="recent-play">${icons.play}</span></button>`).join('');
+    renderResume();
     get('dashboard-empty').hidden = songs.length > 0;
     recent.hidden = songs.length === 0;
     recent.querySelectorAll('[data-play-recent]').forEach((button) => button.addEventListener('click', () => {
@@ -1339,7 +1366,7 @@ function renderLibrary() {
           <button class="primary-button studio-select-row" type="button" hidden>${icons.scissors}<span>Seç</span></button>
           <button class="icon-button favorite-row ${song.favorite ? 'is-favorite' : ''}" type="button" aria-label="${song.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${song.favorite ? icons.heartFill : icons.heart}</button>
           <button class="icon-button more-row" type="button" aria-label="Daha fazla işlem" aria-expanded="false">${icons.more}</button>
-          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Sesi kes</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
+          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Stüdyo: kes ve düzenle</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
         </div>
       </article>`;
     }).join('');
@@ -1391,6 +1418,31 @@ function renderLibrary() {
         row.querySelector('.download-row')?.addEventListener('click', () => void downloadSong(song));
         row.querySelector('.delete-row')?.addEventListener('click', () => deleteSong(song));
     });
+}
+function renderResume() {
+    const card = get('resume-card');
+    const welcome = document.querySelector('.mobile-home-welcome');
+    let song = null;
+    let label = 'SON DİNLEDİĞİN';
+    try {
+        const id = localStorage.getItem(LAST_PLAYED_KEY);
+        song = songs.find((item) => item.id === id) || null;
+    }
+    catch { /* depolama kapalıysa son eklenen gösterilir */ }
+    if (!song && songs.length) {
+        song = [...songs].sort((a, b) => b.createdAt - a.createdAt)[0];
+        label = 'SON EKLENEN';
+    }
+    resumeSongId = song ? song.id : '';
+    card.hidden = !song;
+    if (welcome) welcome.hidden = !!song;
+    if (!song)
+        return;
+    get('resume-eyebrow').textContent = label;
+    get('resume-title').textContent = song.name;
+    get('resume-meta').textContent = `${formatTime(song.duration)} · ${formatSize(song.size)}`;
+    const playing = activeSong?.id === song.id && !audio.paused;
+    get('resume-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Çal'}</span>`;
 }
 async function chooseStudioSong(song) {
     studioSelectionMode = false;
@@ -2089,15 +2141,17 @@ audio.addEventListener('ended', () => { if (activeSong) clearPosition(activeSong
 const renameOverlay = get('rename-overlay');
 const renameInput = get('rename-input');
 let renameTarget = null;
-function openRename(song) {
+function openRename(song, fresh = false) {
     renameTarget = song;
     renameInput.value = song.name;
+    get('rename-title').textContent = fresh ? 'Bu sese bir ad ver' : 'Adı değiştir';
     openOverlay(renameOverlay);
     renameInput.focus();
     renameInput.select();
 }
 function closeRename() {
     renameTarget = null;
+    get('rename-title').textContent = 'Adı değiştir';
     closeOverlay(renameOverlay);
 }
 async function saveRename() {
@@ -2378,6 +2432,7 @@ async function listenAllVisible() {
 listenAllButton.addEventListener('click', () => void listenAllVisible());
 function renderPlaylists() {
     const container = get('playlist-items');
+    get('playlist-count').textContent = playlists.length ? String(playlists.length) : '';
     container.innerHTML = playlists.map(list => `<div class="playlist-item"><button type="button" class="playlist-play" data-playlist-play="${escapeHtml(list.id)}"><strong>${escapeHtml(list.name)}</strong><small>${list.songIds.filter(id => songs.some(song => song.id === id)).length} kayıt · sırayla çal</small></button><button type="button" class="playlist-delete" data-playlist-delete="${escapeHtml(list.id)}" aria-label="${escapeHtml(list.name)} listesini sil">Sil</button></div>`).join('') || '<p class="playlist-empty">Henüz liste yok.</p>';
     container.querySelectorAll('[data-playlist-play]').forEach(button => button.addEventListener('click', async () => {
         const list = playlists.find(p => p.id === button.dataset.playlistPlay); if (!list) return;
@@ -2400,7 +2455,7 @@ function renderPlaylistSelectionSummary() {
 }
 function beginPlaylistSelection(intent) {
     playlistSelectionIntent = intent;
-    playlistSelectionMode = true; selectedPlaylistSongIds = new Set();
+    playlistSelectionMode = true; selectedPlaylistSongIds = new Set(); get('playlist-fold').open = true;
     get('playlist-pick').hidden = true; get('playlist-create').hidden = true;
     get('playlist-play-selected').hidden = intent !== 'play'; get('playlist-save').hidden = intent !== 'save'; get('playlist-cancel').hidden = false;
     get('playlist-hint').textContent = 'İstediğin şarkıları işaretle; seçim ekranda görünen sırayla işlenir.'; renderLibrary();
@@ -2709,6 +2764,17 @@ get('studio-open-library').addEventListener('click', () => {
 });
 window.addEventListener('pagehide', () => flushListeningSession(true));
 window.setInterval(() => { if (!audio.paused) flushListeningSession(false); }, 5000);
+get('resume-play').addEventListener('click', () => {
+  const song = songs.find((item) => item.id === resumeSongId);
+  if (!song) return;
+  if (activeSong?.id !== song.id) { queueIds = null; listenAll = false; }
+  void toggleSong(song);
+});
+audio.addEventListener('play', () => {
+  if (activeSong) { try { localStorage.setItem(LAST_PLAYED_KEY, activeSong.id); } catch { /* yok say */ } }
+  renderResume();
+});
+audio.addEventListener('pause', () => renderResume());
 get('studio-picker-cancel').addEventListener('click', () => {
   studioSelectionMode = false;
   get('studio-picker-banner').hidden = true;
@@ -3192,7 +3258,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '46';
+const APP_VERSION = '47';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
