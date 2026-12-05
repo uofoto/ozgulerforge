@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.2 (sürüm 52)
+- Yedek: ses eklenince veya değiştirilince üstte şık bir “Yedeğini al” uyarısı çıkar (Yedek al · Drive/e-posta · Sonra). Ayarlar özet şeridinde yedek durumu görünür (“Yedek güncel · 2 gün önce” / “3 değişiklik yedeklenmedi”).
+- “Drive / e-posta ile gönder”: yedek ZIP’i Android paylaşım menüsüyle doğrudan gönderilir.
+- Kullanım kılavuzu: yedek nasıl alınır, nerede kaydedilir, nasıl yüklenir; not/etiket ve liste düzenleme bölümleri.
+- Not ve etiket: ⋯ → “Not ve etiket”. Arama ad, not ve etiket içinde çalışır; satırdaki etikete dokununca o etikete göre süzülür. Yedeğe dahildir.
+- Çalma listeleri: “Düzenle” ile sürükle-bırak sıralama, listeden çıkarma, yeniden adlandırma.
+- Tema: Sistemi izle (otomatik) / Açık / Koyu döngüsü.
+- “Ne yeni”: güncellemeden sonra kısa bir pencere; Ayarlar’dan da açılır.
+
 ## 0.5.1 (sürüm 51)
 - Daha hızlı açılış: uygulama kabuğu (sayfa, betik, stil) artık önce önbellekten gelir, güncelleme arka planda iner; açılışta ağı beklemek yok. Kalıcı depolama isteği de açılışı bekletmez.
 - Yeni uygulama simgesi: gül → mor → lacivert geçişli zemin üzerinde beyaz ses dalgası çubukları. Sade, açık ve koyu temada okunur. Maskable sürümü de aynı.
