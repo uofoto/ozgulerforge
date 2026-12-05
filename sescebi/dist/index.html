@@ -15,6 +15,32 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="stylesheet" href="app.css" />
     <title>Ses Cebi</title>
+    <script>
+      /* Tanı: uygulama açılmazsa boş ekran yerine nedenini göster. */
+      (function () {
+        var errs = [];
+        function add(t) { errs.push(t); }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && (t.src || t.href)) add('Yüklenemedi: ' + (t.src || t.href));
+          else add('Hata: ' + (e.message || e.error) + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) { add('Söz hatası: ' + (e.reason && e.reason.message || e.reason)); });
+        setTimeout(function () {
+          var a = document.getElementById('app');
+          if (a && a.children.length) return;
+          var files = ['main.js', 'cloud-sync.js', 'app.css'];
+          Promise.all(files.map(function (f) {
+            return fetch(f, { cache: 'no-store' }).then(function (r) { return f + ' → HTTP ' + r.status + ' · ' + (r.headers.get('content-type') || '?'); }).catch(function (x) { return f + ' → ağ hatası: ' + x; });
+          })).then(function (rows) {
+            var box = document.createElement('pre');
+            box.style.cssText = 'white-space:pre-wrap;word-break:break-all;padding:16px;margin:0;font:13px/1.5 monospace;color:#3b2a20';
+            box.textContent = 'Ses Cebi açılamadı.\n\n' + (errs.join('\n') || '(yakalanan hata yok)') + '\n\n' + rows.join('\n') + '\n\nAdres: ' + location.href + '\nSW: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'aktif' : 'yok') + '\nTarayıcı: ' + navigator.userAgent;
+            document.body.appendChild(box);
+          });
+        }, 4000);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
