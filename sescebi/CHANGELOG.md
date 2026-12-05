@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.5.4 (sürüm 54)
+- Chrome ZIP dosyalarının paylaşılmasına izin vermediği için “Drive / e-posta ile gönder” indirmeye düşüyordu. Artık aynı yedek “.zip.txt” adıyla paylaşılır (Chrome metin dosyalarına izin verir); “Yedeği yükle” bu adı olduğu gibi kabul eder.
+
 ## 0.5.3 (sürüm 53)
 - “Drive / e-posta ile gönder” düzeltildi: yedek hazırlanırken dokunma hakkı süresi doluyordu ve paylaşım menüsü açılmıyordu. Artık yedek hazır olunca “Gönder” kartı çıkar, dokununca paylaşım menüsü açılır. Tarayıcı ZIP paylaşımına izin vermiyorsa yedek indirilir ve nasıl paylaşılacağı anlatılır.
 

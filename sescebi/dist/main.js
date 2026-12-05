@@ -314,7 +314,7 @@ app.innerHTML = `
           <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
           <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
           <button class="ghost-button share-backup" id="share-backup-button" type="button">${icons.share}<span>Drive / e-posta ile gönder</span></button>
-          <input id="restore-input" type="file" accept=".zip,.json,application/zip,application/json" aria-label="Yedek dosyası seç" />
+          <input id="restore-input" type="file" accept=".zip,.txt,.json,application/zip,application/json,text/plain" aria-label="Yedek dosyası seç" />
         </div>
         <div class="library-subtools" aria-label="Bulut yedekleme"></div>
       </div>
@@ -404,7 +404,7 @@ app.innerHTML = `
             <li>Dosyayı güvenli bir yere de kopyala: Drive, e-posta veya bilgisayar.</li>
           </ol>
           <h3>Tek dokunuşla Drive veya e-postaya gönder</h3>
-          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Bazı telefonlarda tarayıcı ZIP dosyasını doğrudan paylaşmaya izin vermez; bu durumda yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
+          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Chrome ZIP dosyalarını paylaşmaya izin vermediği için yedek <code>ses-cebi-yedek-….zip.txt</code> adıyla gönderilir; içindeki veri aynıdır. Geri yüklerken <strong>Yedeği yükle</strong>'de bu dosyayı olduğu gibi seçebilirsin (istersen adındaki .txt'yi silebilirsin). Paylaşım menüsü yine açılmazsa yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
           <p>Ayarlar'ın üstündeki şeritte <strong>son yedeğin ne zaman alındığı</strong> görünür. Yeni ses eklediğinde veya bir şeyi değiştirdiğinde altta “Yedeğini al” uyarısı çıkar.</p>
         </details>
 
@@ -3092,9 +3092,11 @@ async function createBackup(share = false) {
         const zip = await buildZip(entries);
         const day = new Date().toISOString().slice(0, 10);
         const backupFile = new File([zip], `ses-cebi-yedek-${day}.zip`, { type: 'application/zip' });
-        if (share && navigator.canShare?.({ files: [backupFile] })) {
+        // Chrome ZIP dosyasını paylaşmaya izin vermez; aynı baytlar “.zip.txt” adıyla gönderilirse paylaşım menüsü açılır.
+        const shareFile = share ? [backupFile, new File([zip], `${backupFile.name}.txt`, { type: 'text/plain' })].find((item) => navigator.canShare?.({ files: [item] })) : null;
+        if (shareFile) {
             // Yedek hazırlanırken dokunma hakkı süresi dolar; paylaşım menüsü yeni bir dokunuşla açılmalı.
-            showShareReady(backupFile);
+            showShareReady(shareFile);
         }
         else {
             await saveFile(backupFile, false);
@@ -3382,7 +3384,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '53';
+const APP_VERSION = '54';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3621,7 +3623,7 @@ function showShareReady(file) {
     nudgeShareFile = file;
     const box = get('backup-nudge');
     box.querySelector('.nudge-text strong').textContent = 'Yedek hazır';
-    get('backup-nudge-text').textContent = 'Drive, Gmail veya başka bir uygulamaya göndermek için dokun.';
+    get('backup-nudge-text').textContent = file.name.endsWith('.txt') ? 'Dosya “.zip.txt” adıyla gider; geri yüklerken olduğu gibi seçebilirsin.' : 'Drive, Gmail veya başka bir uygulamaya göndermek için dokun.';
     get('backup-nudge-go').textContent = 'Gönder';
     get('backup-nudge-share').hidden = true;
     window.clearTimeout(nudgeHideTimer);
@@ -3795,6 +3797,7 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
     ['53', 'Drive / e-posta ile gönderme düzeltildi: yedek hazır olunca “Gönder” kartına dokunman yeterli.'],
     ['52', 'Yedek hatırlatması, Drive/e-posta ile gönderme, not ve etiketle arama, liste sıralama ve otomatik tema geldi.'],
     ['51', 'Yeni uygulama simgesi ve daha hızlı açılış.'],
