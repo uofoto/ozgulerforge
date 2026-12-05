@@ -1,5 +1,39 @@
 # Değişiklikler
 
+## 0.4.5 (sürüm 45)
+**Yeni**
+- Mobil alt çubukta ortada yükseltilmiş **Ekle** düğmesi. Ana Sayfa artık karşılama ve “Son eklenenler”i, Ekle ise yalnızca ses ekleme formunu gösterir. Arşiv boşken Ana Sayfa’da “İlk sesini ekle” düğmesi çıkar.
+- Kütüphane sekmesinde mobilde de ses sayısı rozeti görünür (arşiv boşsa gizlenir).
+- Mobil açılış: arşivde ses varsa Kütüphane, yoksa Ana Sayfa açılır.
+- Tek, bütünlüklü renk dili: krem/kahve/terracotta paleti masaüstü dahil her yerde, serif başlıklar tüm ekran boyutlarında. Açık ve koyu tema yeniden dengelendi; kontrast oranları artırıldı. `theme-color` ve manifest renkleri paletle eşitlendi.
+- Masaüstü menü sırası eski haline döndü (Sesler, Ekle, Stüdyo); masaüstünde “Ekle” için artı ikonu, başlık “Ses ekle”.
+
+**Düzeltmeler**
+- Güvenlik: yedek (ZIP) içinden gelen ses kimlikleri artık doğrulanır (yalnızca harf, rakam, `-`, `_`); geçersizse yeni kimlik üretilir ve çalma listeleri bu kimliklere göre eşlenir. Ses kimlikleri HTML özniteliklerine kaçışlanarak yazılır, `escapeHtml` her değeri metne çevirir.
+- Android’de Paylaş menüsünden gelen dosya artık ekleme ekranını açar (önceden seçili dosya görünmeyen ekranda kalabiliyordu).
+- Menü etkin durumu masaüstü/mobil geçişlerinde ve ekran döndürmede doğru kalır.
+
+**Temizlik**
+- Kullanılmayan `editorial_v34_css.md`, `vite.config.js`, `tsconfig.json`, `app.config.ts` ve `.gitkeep` silindi; adı yanlış olan `download` dosyası `.gitignore` oldu.
+- `TODO.md` güncel duruma getirildi; `npm run check` yeni davranışları ve güvenlik düzeltmelerini de denetler.
+
+## 0.4.4 (sürüm 44)
+- Mobil alt çubuk beş eşit sekmeye çıkarıldı: Ana Sayfa, Ara, Kütüphane, Stüdyo ve Ayarlar. Stüdyo mikser/ekolayzır görünümünde yeni bir ikonla alt menüye alındı; mobil üstteki yinelenen Ayarlar düğmesi kaldırıldı.
+- Masaüstü navigasyonu ve ayar çekmecesinin mevcut davranışı korundu; Service Worker önbelleği sürüm 44’e çıkarıldı.
+
+## 0.4.3 (sürüm 43)
+- Mobil alt gezinme, istenen dört sekmeye dönüştürüldü: Ana Sayfa, Ara, Kütüphane ve Ayarlar. Ara doğrudan arama alanını odaklar; Ayarlar mevcut çekmeceyi açar. Stüdyo mobil üst çubuk ve Ana Sayfa kısayoluyla erişilebilir kaldı.
+- Mobilde sıcak krem, kahve ve terracotta paleti ile serif başlık vurguları uygulandı; masaüstü navigasyonu ve mevcut oynatma, arşiv, ekleme ve ayar akışları korundu.
+- Service Worker önbelleği sürüm 43’e yükseltildi.
+
+## 0.4.2 (sürüm 42)
+- Çalma listesi kaydetme adımı tarayıcıya ait bloklayıcı `prompt()` penceresinden uygulama içi, mobil uyumlu ve klavye ile kullanılabilen adlandırma çekmecesine taşındı. Vazgeçme, kapatma, Enter ile kaydetme ve boş ad doğrulaması eklendi; mevcut seçim/kayıt akışı korunuyor.
+- Service Worker önbelleği yeni arayüzü alması için sürüm 42'ye çıkarıldı.
+
+## 0.4.1 (sürüm 41)
+- Arşiv, çalma listeleri, ekleme/Stüdyo ekranları ve sabit oynatıcı için mobil öncelikli görsel yenileme: daha net başlık hiyerarşisi, yumuşak yeşil renk paleti, daha geniş dokunma alanları, düzenlenmiş kartlar ve daha okunaklı boş durum.
+- Var olan özellikler, veri modeli ve akışlar korunmuştur; Service Worker önbelleği güncelleme için sürüm 41'e çıkarılmıştır.
+
 ## 0.4.1 (sürüm 40)
 - Çalma modu artık döngüsel bir düğme değil, açık bir seçim alanı: “Tek sefer çal”, “Bu sesi tekrarla”, “Sırayla çal”, “Sırayı tekrarla” ve “Karıştır”.
 - “Bu sesi tekrarla” tarayıcının yerel ses döngüsünü kullanır; parça bitince başka kayda geçmez. Tek seferlik mod parça sonunda durur; sırayla çalma yalnızca seçildiğinde sonraki kayda ilerler.

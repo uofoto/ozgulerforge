@@ -1,4 +1,4 @@
-# Ses Cebi 0.4.1 (uygulama sürümü 40)
+# Ses Cebi 0.4.5 (uygulama sürümü 45)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
@@ -8,6 +8,7 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - Klasörler: Şiir, Müzik, Hayata dair. Sesler eklenirken ya da sonradan (⋯ → Klasöre taşı) etiketlenir; arşivde klasör çubuğundan süzülür, ZIP yedekte klasör klasör saklanır
 - Tümünü dinle: görünen liste (klasör, arama, favori, sıralama) baştan sona sırayla çalınır
 - Kişisel çalma listeleri oluşturma, yeniden açma ve arşivden seçilen şarkıları sırayla çalma; listeler ZIP yedeğine dahildir
+- Çalma listesi adlandırması uygulama içi pencerede yapılır; kaydetme, vazgeçme ve klavye kullanımı desteklenir
 - Çalma düzeni açıkça seçilir: tek sefer çal, bu sesi tekrarla, sırayla çal, sırayı tekrarla veya karıştır. Tek parçada varsayılan davranış bitince durmaktır.
 - X ve bağlantı alanlarında tek dokunuşla temizleme (×)
 - Oynatma: önceki/sonraki, tekrar/karıştırma, hız, uyku zamanlayıcısı
@@ -15,6 +16,8 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - ZIP yedekleme/geri yükleme; isteğe bağlı Google girişiyle favori ve dinleme istatistiklerini Cloudflare Worker + KV üzerinde yedekleme (ses dosyaları buluta gitmez)
 - PWA kurulumu, çevrimdışı kabuk, Android paylaş menüsünden dosya alma
 - Sistem temasını izleyen açık/koyu tema; dış font kullanılmaz (sistem yazı tipi)
+- Mobil alt gezinme: Ana Sayfa, Ara, ortada belirgin **Ekle** düğmesi, Kütüphane (ses sayısı rozetiyle), Stüdyo ve Ayarlar. Ana Sayfa karşılama ve son eklenenleri, Ekle ses ekleme formunu gösterir; Ara arşiv aramasına odaklanır. Arşivde ses varsa mobilde Kütüphane, boşsa Ana Sayfa açılır
+- Renkler: krem, kahve ve terracotta paleti (uygulama simgesiyle uyumlu), açık/koyu tema ve serif başlıklar tüm ekran boyutlarında aynıdır
 
 ## Geliştirme
 Node.js 20+ yeterlidir; npm bağımlılığı yoktur.

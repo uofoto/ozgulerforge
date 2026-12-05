@@ -63,6 +63,8 @@ const app = document.querySelector('#app');
 if (!app)
     throw new Error('Uygulama kökü bulunamadı.');
 const icons = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>',
+    library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M8 4v16M13 4v16M17 4v16M21 4v16"/><path d="M2 4h4M6 20h4M11 4h4M15 20h4M19 4h3"/></svg>',
     cassette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="12" r="2.1"/><circle cx="16" cy="12" r="2.1"/><path d="M6 16.5h12M7 5V3.5M17 5V3.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
@@ -76,7 +78,7 @@ const icons = {
     scissors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-    studio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13.5c2.2 0 2.2-5 4.4-5s2.2 7 4.4 7 2.2-9 4.4-9S19.4 13.5 21 13.5"/><path d="M4 18.5h16"/></svg>',
+    studio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 7v10M12 7v10M16 7v10"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -94,14 +96,20 @@ function persistPlaylists() { try { localStorage.setItem(PLAYLISTS_KEY, JSON.str
 app.innerHTML = `
   <div class="app-shell">
     <nav class="main-nav" aria-label="Ana gezinme">
-      <button class="nav-item active" type="button" data-screen="library">${icons.list}<span>Sesler</span><span class="nav-count" id="nav-count">0</span></button>
-      <button class="nav-item" type="button" data-screen="home">${icons.plus}<span>Ekle</span></button>
-      <button class="nav-item" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
+      <button class="nav-item" type="button" data-screen="home"><span class="ico ico-desktop">${icons.plus}</span><span class="ico ico-mobile">${icons.home}</span><span class="desktop-nav-label">Ekle</span><span class="mobile-nav-label">Ana Sayfa</span></button>
+      <button class="nav-item mobile-tab-search" type="button" data-mobile-action="search">${icons.search}<span>Ara</span></button>
+      <button class="nav-item mobile-tab-add" type="button" data-mobile-action="add" aria-label="Ses ekle"><span class="add-bubble">${icons.plus}</span><span>Ekle</span></button>
+      <button class="nav-item active" type="button" data-screen="library">${icons.library}<span class="desktop-nav-label">Sesler</span><span class="mobile-nav-label">Kütüphane</span><span class="nav-count" id="nav-count">0</span></button>
+      <button class="nav-item mobile-studio-tab" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
+      <button class="nav-item mobile-tab-settings" type="button" data-mobile-action="settings">${icons.settings}<span>Ayarlar</span></button>
+      <button class="nav-item desktop-studio-nav" type="button" data-screen="studio">${icons.studio}<span>Stüdyo</span></button>
     </nav>
 
     <header class="topbar">
       <h1 class="brand-name" id="topbar-title">Ses arşivi</h1>
-      <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
+      </div>
     </header>
 
     <main>
@@ -136,12 +144,18 @@ app.innerHTML = `
         <div class="empty-state" id="empty-state">
           <h3>Arşivin henüz boş</h3>
           <p>İlk ses kaydını ekleyerek başla.</p>
-          <button type="button" class="primary-button empty-add" data-screen="home">${icons.plus}<span>Kayıt ekle</span></button>
+          <button type="button" class="primary-button empty-add" data-mobile-action="add">${icons.plus}<span>Kayıt ekle</span></button>
         </div>
         <div class="song-list" id="song-list"></div>
       </section>
 
       <section class="screen-view" id="screen-home">
+        <section class="mobile-home-welcome" aria-label="Ses Cebi ana sayfa">
+          <div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="welcome-eyebrow">SES CEBİNE HOŞ GELDİN</p>
+          <h2>Kendi ses arşivin,<br>hep yanında.</h2>
+          <div class="welcome-actions"><button type="button" class="welcome-library" data-mobile-action="library">${icons.library}<span>Arşive göz at</span></button><button type="button" class="welcome-studio" data-screen="studio">${icons.studio}<span>Stüdyo</span></button></div>
+        </section>
         <div class="clean-page-head">
           <h1>Ses ekle</h1>
           <p>Dosya seç, bağlantı yapıştır veya izinli bir X videosundan sesi al.</p>
@@ -193,7 +207,7 @@ app.innerHTML = `
             <button class="subtle-action-link" type="button" data-screen="library">Tüm arşiv</button>
           </div>
           <div id="dashboard-recent" class="recent-list"></div>
-          <div id="dashboard-empty" class="recent-empty"><span>Henüz kayıt eklenmedi.</span></div>
+          <div id="dashboard-empty" class="recent-empty"><span>Henüz kayıt eklenmedi.</span><button type="button" class="primary-button recent-add-cta" data-mobile-action="add">${icons.plus}<span>İlk sesini ekle</span></button></div>
         </section>
       </section>
 
@@ -236,7 +250,7 @@ app.innerHTML = `
           <div class="player-extra">
             <button class="chip" id="prev-button" type="button">Önceki</button>
             <button class="chip" id="next-button" type="button">Sonraki</button>
-            <button class="chip" id="mode-button" type="button">Sırayla</button>
+            <label class="mode-control">Çalma düzeni <select id="play-mode-select" aria-label="Çalma düzeni"><option value="once">Tek sefer çal</option><option value="one">Bu sesi tekrarla</option><option value="seq">Sırayla çal</option><option value="loop">Sırayı tekrarla</option><option value="shuffle">Karıştır</option></select></label>
             <label class="speed-control">Hız <select id="playback-speed" aria-label="Oynatma hızı"><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
             <button class="chip" id="sleep-button" type="button">Uyku</button>
           </div>
@@ -525,6 +539,18 @@ app.innerHTML = `
     </div>
   </div>
 
+  <div class="overlay" id="playlist-name-overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="playlist-name-title">
+      <div class="sheet-head"><h2 id="playlist-name-title">Çalma listesine ad ver</h2><button class="icon-button" id="playlist-name-close" type="button" aria-label="Kapat">${icons.close}</button></div>
+      <p class="sheet-sub">Seçtiğin şarkılar sırasıyla bu listeye kaydedilecek.</p>
+      <form id="playlist-name-form">
+        <label class="sr-only" for="playlist-name-input">Çalma listesi adı</label>
+        <input class="text-input" id="playlist-name-input" type="text" maxlength="60" autocomplete="off" placeholder="Örn. Akşam dinleme listem" required />
+        <div class="sheet-actions"><button class="ghost-button" id="playlist-name-cancel" type="button">Vazgeç</button><button class="primary-button" type="submit">Listeyi kaydet</button></div>
+      </form>
+    </div>
+  </div>
+
   <!-- ======================== ÇEKMECE 6: KLASÖRE TAŞI ======================== -->
   <div class="overlay" id="category-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="category-title">
@@ -588,6 +614,8 @@ const trimKeep = get('trim-keep');
 const trimPreviewButton = get('trim-preview');
 const trimSaveButton = get('trim-save');
 const infoOverlay = get('info-overlay');
+const playlistNameOverlay = get('playlist-name-overlay');
+const playlistNameInput = get('playlist-name-input');
 const categoryOverlay = get('category-overlay');
 const folderBar = get('folder-bar');
 const listenAllButton = get('listen-all');
@@ -1272,13 +1300,14 @@ function renderLibrary() {
     listenAllButton.setAttribute('aria-label', `Görünen ${visibleSongs.length} kaydı sırayla dinle`);
     libraryCount.textContent = visibleSongs.length === songs.length ? `${songs.length} kayıt` : `${songs.length} kayıt · ${visibleSongs.length} gösteriliyor`;
     get('nav-count').textContent = String(songs.length);
+    get('nav-count').dataset.zero = songs.length ? '' : '1';
     get('stat-count').textContent = String(songs.length);
     get('stat-favorites').textContent = String(songs.filter((song) => song.favorite).length);
     get('stat-storage').textContent = songs.length ? formatSize(songs.reduce((sum, song) => sum + (song.size || 0), 0)) : '0 B';
     renderListeningStats();
     const recent = get('dashboard-recent');
     const recentSongs = [...songs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
-    recent.innerHTML = recentSongs.map((song, index) => `<button class="recent-row" type="button" data-play-recent="${song.id}"><span class="recent-cover">${icons.cassette}</span><span class="recent-track"><strong>${escapeHtml(song.name)}</strong><small>${formatTime(song.duration)} <i>·</i> ${formatSize(song.size)}</small></span><span class="recent-play">${icons.play}</span></button>`).join('');
+    recent.innerHTML = recentSongs.map((song, index) => `<button class="recent-row" type="button" data-play-recent="${escapeHtml(song.id)}"><span class="recent-cover">${icons.cassette}</span><span class="recent-track"><strong>${escapeHtml(song.name)}</strong><small>${formatTime(song.duration)} <i>·</i> ${formatSize(song.size)}</small></span><span class="recent-play">${icons.play}</span></button>`).join('');
     get('dashboard-empty').hidden = songs.length > 0;
     recent.hidden = songs.length === 0;
     recent.querySelectorAll('[data-play-recent]').forEach((button) => button.addEventListener('click', () => {
@@ -1297,8 +1326,8 @@ function renderLibrary() {
       const folderLabel = categoryLabel(song.category);
       const metaLine = `${dateText} · ${formatTime(song.duration)} · ${formatSize(song.size)}${folderLabel ? ` · ${escapeHtml(folderLabel)}` : ''}`;
       return `
-      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}" data-song-id="${song.id}">
-        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${song.id}" ${selectedPlaylistSongIds.has(song.id) ? 'checked' : ''} aria-label="${escapeHtml(song.name)} listesinin parçası"><span></span></label>
+      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}" data-song-id="${escapeHtml(song.id)}">
+        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${escapeHtml(song.id)}" ${selectedPlaylistSongIds.has(song.id) ? 'checked' : ''} aria-label="${escapeHtml(song.name)} listesinin parçası"><span></span></label>
         <button class="compact-thumb play-row" type="button" aria-label="${isPlayingThis ? 'Duraklat' : 'Dinle'}: ${escapeHtml(song.name)}">
           ${isPlayingThis ? icons.pause : icons.play}
         </button>
@@ -1376,8 +1405,9 @@ async function toggleFavorite(song) {
     try { await dbPut(song); renderLibrary(); cloudSync?.favoriteChanged(song); }
     catch { song.favorite = !song.favorite; toast('Favori durumu kaydedilemedi.', true); }
 }
+const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 function escapeHtml(value) {
-    return value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character] || character));
+    return String(value ?? '').replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character] || character));
 }
 function loadSong(song) {
     if (activeObjectUrl)
@@ -1520,7 +1550,7 @@ function openOverlay(node) {
 }
 function closeOverlay(node) {
     node.hidden = true;
-    if (trimOverlay.hidden && infoOverlay.hidden && renameOverlay.hidden && categoryOverlay.hidden && foldersOverlay.hidden)
+    if (trimOverlay.hidden && infoOverlay.hidden && renameOverlay.hidden && playlistNameOverlay.hidden && categoryOverlay.hidden && foldersOverlay.hidden)
         document.body.classList.remove('modal-open');
 }
 let infoFile = null;
@@ -1954,13 +1984,17 @@ infoOverlay.addEventListener('click', (event) => { if (event.target === infoOver
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape')
         return;
-    if (!renameOverlay.hidden)
+    if (!playlistNameOverlay.hidden)
+        closePlaylistNameDialog();
+    else if (!renameOverlay.hidden)
         closeRename();
     else if (!infoOverlay.hidden)
         closeInfo();
     else if (!trimOverlay.hidden)
         closeTrim();
 });
+playlistNameOverlay.addEventListener('click', (event) => { if (event.target === playlistNameOverlay)
+    closePlaylistNameDialog(); });
 window.addEventListener('resize', drawWave);
 async function deleteSong(song) {
     if (!window.confirm(`“${song.name}” arşivden silinsin mi?`))
@@ -2376,6 +2410,32 @@ function endPlaylistSelection() {
     get('playlist-pick').hidden = false; get('playlist-create').hidden = false; get('playlist-play-selected').hidden = true; get('playlist-save').hidden = true; get('playlist-cancel').hidden = true;
     get('playlist-hint').textContent = 'İstersen şarkı seçip hemen çal, istersen liste olarak kaydet.'; renderPlaylistSelectionSummary(); renderLibrary();
 }
+let pendingPlaylistSongIds = [];
+function openPlaylistNameDialog() {
+    pendingPlaylistSongIds = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id)).map(song => song.id);
+    if (!pendingPlaylistSongIds.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    playlistNameInput.value = '';
+    openOverlay(playlistNameOverlay);
+    playlistNameInput.focus();
+}
+function closePlaylistNameDialog() {
+    closeOverlay(playlistNameOverlay);
+    pendingPlaylistSongIds = [];
+    get('playlist-save').focus();
+}
+function savePlaylistFromDialog(event) {
+    event.preventDefault();
+    const name = playlistNameInput.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) { toast('Çalma listesi için bir ad yaz.', true); playlistNameInput.focus(); return; }
+    const playlist = { id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name, songIds: [...pendingPlaylistSongIds] };
+    playlists.push(playlist);
+    if (!persistPlaylists()) { playlists.pop(); return; }
+    closeOverlay(playlistNameOverlay);
+    pendingPlaylistSongIds = [];
+    endPlaylistSelection();
+    renderPlaylists();
+    toast('Çalma listesi kaydedildi.');
+}
 get('playlist-pick').addEventListener('click', () => beginPlaylistSelection('play'));
 get('playlist-create').addEventListener('click', () => beginPlaylistSelection('save'));
 get('playlist-cancel').addEventListener('click', endPlaylistSelection);
@@ -2385,12 +2445,10 @@ get('playlist-play-selected').addEventListener('click', async () => {
     queueIds = tracks.map(song => song.id); queueName = 'Seçtiklerim'; listenAll = true;
     endPlaylistSelection(); toast(`${tracks.length} şarkı seçtiğin sırayla çalacak.`); await playSong(tracks[0]);
 });
-get('playlist-save').addEventListener('click', () => {
-    const chosen = lastVisibleSongs.filter(song => selectedPlaylistSongIds.has(song.id)).map(song => song.id); if (!chosen.length) { toast('Önce en az bir kayıt seç.', true); return; }
-    const name = window.prompt('Çalma listesine bir ad ver:'); if (!name || !name.trim()) return;
-    playlists.push({ id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: name.trim().slice(0, 60), songIds: chosen });
-    if (persistPlaylists()) { endPlaylistSelection(); renderPlaylists(); toast('Çalma listesi kaydedildi.'); }
-});
+get('playlist-save').addEventListener('click', openPlaylistNameDialog);
+get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog);
+get('playlist-name-close').addEventListener('click', closePlaylistNameDialog);
+get('playlist-name-cancel').addEventListener('click', closePlaylistNameDialog);
 
 
 // Bağlantı alanlarında tek dokunuşla temizleme
@@ -2428,12 +2486,12 @@ syncClearButtons();
 // ---- v15: sıradaki ses, tekrar, kilit ekranı kontrolleri ----
 const prevButton = get('prev-button');
 const nextButton = get('next-button');
-const modeButton = get('mode-button');
+const playModeSelect = get('play-mode-select');
 const PLAY_MODES = [
-    { id: 'once', label: 'Tek seferlik' },
-    { id: 'one', label: 'Sürekli çal' },
+    { id: 'once', label: 'Tek sefer çal' },
+    { id: 'one', label: 'Bu sesi tekrarla' },
     { id: 'seq', label: 'Sırayla çal' },
-    { id: 'loop', label: 'Hepsini tekrarla' },
+    { id: 'loop', label: 'Sırayı tekrarla' },
     { id: 'shuffle', label: 'Karıştır' },
 ];
 let playMode = 'once';
@@ -2443,10 +2501,10 @@ try {
         playMode = saved;
 }
 catch { /* depolama kapalı olabilir; varsayılan düzen kullanılır */ }
-function refreshModeButton() {
-    const mode = PLAY_MODES.find((item) => item.id === playMode) || PLAY_MODES[0];
-    modeButton.textContent = mode.label;
-    modeButton.setAttribute('aria-label', `Çalma düzeni: ${mode.label}. Değiştirmek için dokun.`);
+function refreshPlayMode() {
+    playModeSelect.value = playMode;
+    // Tek parça tekrarı tarayıcının yerel döngüsüyle yapılır; bitiş olayıyla sıradaki parçaya geçmez.
+    audio.loop = playMode === 'one';
 }
 function neighborSong(step, wrap) {
     const list = queueSongs();
@@ -2489,27 +2547,22 @@ async function playSong(song) {
 async function handleEnded() {
     // Tek parçada varsayılan olarak dur. Çoklu listeyi başlatan kullanıcı listenAll ile listedeki kayıtları sırayla dinler.
     const mode = listenAll && playMode === 'once' && queueSongs().length > 1 ? 'seq' : playMode;
-    if (mode === 'once')
+    if (mode === 'once' || mode === 'one')
         return;
-    if (mode === 'one') {
-        audio.currentTime = 0;
-        await audio.play().catch(() => undefined);
-        return;
-    }
     const next = mode === 'shuffle' ? randomOther(queueSongs()) : neighborSong(1, mode === 'loop');
     if (next)
         await playSong(next);
     else
         listenAll = false;
 }
-modeButton.addEventListener('click', () => {
-    const index = PLAY_MODES.findIndex((mode) => mode.id === playMode);
-    playMode = PLAY_MODES[(index + 1) % PLAY_MODES.length].id;
+playModeSelect.addEventListener('change', () => {
+    if (!PLAY_MODES.some((mode) => mode.id === playModeSelect.value)) return;
+    playMode = playModeSelect.value;
     try {
         window.localStorage.setItem('sescebi-mode', playMode);
     }
     catch { /* kaydedilemese de düzen bu oturumda geçerli */ }
-    refreshModeButton();
+    refreshPlayMode();
 });
 nextButton.addEventListener('click', () => {
     if (!activeSong) {
@@ -2533,7 +2586,7 @@ prevButton.addEventListener('click', () => {
     else
         audio.currentTime = 0;
 });
-refreshModeButton();
+refreshPlayMode();
 get('stat-top-track').addEventListener('click', jumpToTopTrack);
 get('library-search').addEventListener('input', (event) => { searchQuery = event.target.value; renderLibrary(); });
 get('library-sort').addEventListener('change', (event) => { sortMode = event.target.value; renderLibrary(); });
@@ -2597,20 +2650,42 @@ get('sleep-button').addEventListener('click', () => {
     toast(`Ses ${minutes} dakika sonra duracak.`);
 });
 const screenTitles = { library: 'Ses arşivi', home: 'Ses ekle', studio: 'Stüdyo' };
-function switchScreen(target) {
+const mobileTitles = { home: 'Ana Sayfa', add: 'Ekle', search: 'Ara', library: 'Kütüphane', studio: 'Stüdyo' };
+const mobileQuery = window.matchMedia('(max-width: 899px)');
+const isMobileView = () => mobileQuery.matches;
+let activeMobileTab = 'library';
+let activeScreen = 'library';
+function syncNav(tab = activeMobileTab) {
+  document.querySelectorAll('.main-nav .nav-item').forEach((item) => {
+    const key = item.dataset.mobileAction || item.dataset.screen;
+    item.classList.toggle('active', isMobileView() ? key === tab : item.dataset.screen === activeScreen);
+  });
+}
+function switchScreen(target, mobileTab = target) {
   if (target !== 'library' && studioSelectionMode) { studioSelectionMode = false; get('studio-picker-banner').hidden = true; renderLibrary(); }
+  activeScreen = target;
+  activeMobileTab = mobileTab;
+  document.body.dataset.mobileView = mobileTab;
   document.querySelectorAll('.screen-view').forEach((view) => view.classList.toggle('active', view.id === `screen-${target}`));
   document.querySelectorAll('[data-screen]').forEach((item) => item.classList.toggle('active', item.dataset.screen === target));
+  syncNav(mobileTab);
   const titleEl = get('topbar-title');
-  if (titleEl) titleEl.textContent = screenTitles[target] || 'Ses arşivi';
+  if (titleEl) titleEl.textContent = isMobileView() ? (mobileTitles[mobileTab] || 'Ses arşivi') : (screenTitles[target] || 'Ses arşivi');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (mobileTab === 'search') window.setTimeout(() => get('library-search')?.focus({ preventScroll: true }), 180);
 }
 document.querySelectorAll('[data-screen]').forEach((button) => button.addEventListener('click', () => switchScreen(button.dataset.screen)));
+document.querySelectorAll('[data-mobile-action="library"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','library')));
+document.querySelectorAll('[data-mobile-action="add"]').forEach((button) => button.addEventListener('click', () => switchScreen('home','add')));
+document.querySelectorAll('.main-nav [data-mobile-action="search"]').forEach((button) => button.addEventListener('click', () => switchScreen('library','search')));
+document.querySelectorAll('.main-nav [data-mobile-action="settings"]').forEach((button) => button.addEventListener('click', () => openProfile()));
+mobileQuery.addEventListener('change', () => switchScreen(activeScreen, activeMobileTab));
+if (isMobileView()) switchScreen('library');
 
 const profileOverlay = get('profile-overlay');
 const legalOverlay = get('legal-overlay');
-const openProfile = () => { if (profileOverlay) { profileOverlay.hidden = false; document.body.classList.add('modal-open'); } };
-const closeProfile = () => { if (profileOverlay) { profileOverlay.hidden = true; document.body.classList.remove('modal-open'); } };
+const openProfile = () => { if (profileOverlay) { profileOverlay.hidden = false; document.body.classList.add('modal-open'); } syncNav('settings'); };
+const closeProfile = () => { if (profileOverlay) { profileOverlay.hidden = true; document.body.classList.remove('modal-open'); } syncNav(activeMobileTab); };
 const openLegal = () => { if (legalOverlay) { legalOverlay.hidden = false; document.body.classList.add('modal-open'); } };
 const closeLegal = () => { if (legalOverlay) { legalOverlay.hidden = true; document.body.classList.remove('modal-open'); } };
 
@@ -2878,11 +2953,13 @@ async function restoreBackup(file) {
             renderAddFolder();
         }
         const known = new Set(songs.map((song) => song.id));
+        const idMap = new Map();
         let added = 0;
         let skipped = 0;
         for (const item of manifest.songs) {
             const entry = entries.find((candidate) => candidate.name === item.file);
-            const id = typeof item.id === 'string' && item.id ? item.id : crypto.randomUUID();
+            const id = typeof item.id === 'string' && SAFE_ID.test(item.id) ? item.id : crypto.randomUUID();
+            if (typeof item.id === 'string') idMap.set(item.id, id);
             if (!entry || known.has(id)) {
                 skipped++;
                 continue;
@@ -2917,7 +2994,7 @@ async function restoreBackup(file) {
                 if (!item || typeof item.name !== 'string' || !Array.isArray(item.songIds)) continue;
                 const id = typeof item.id === 'string' && item.id ? item.id.slice(0, 80) : `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
                 if (knownPlaylistIds.has(id)) continue;
-                const songIds = [...new Set(item.songIds.filter(songId => typeof songId === 'string' && availableSongIds.has(songId)))];
+                const songIds = [...new Set(item.songIds.map(songId => typeof songId === 'string' ? (idMap.get(songId) ?? songId) : songId).filter(songId => typeof songId === 'string' && availableSongIds.has(songId)))];
                 if (!songIds.length) continue;
                 playlists.push({ id, name: item.name.trim().slice(0, 60) || 'İçe aktarılan liste', songIds });
                 knownPlaylistIds.add(id);
@@ -3115,7 +3192,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '39';
+const APP_VERSION = '45';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3269,6 +3346,7 @@ async function loadSharedFile() {
         if (response) {
             const blob = await response.blob();
             const name = decodeURIComponent(response.headers.get('x-file-name') || 'paylasilan-dosya');
+            switchScreen('home', 'add');
             switchTab('file');
             setSelectedFile(new File([blob], name, { type: blob.type }));
             toast('Dosya alındı. Onay kutusunu işaretleyip arşive ekle.');
@@ -3288,6 +3366,7 @@ async function init() {
     try {
         songs = await dbGetAll();
         renderLibrary();
+        if (isMobileView() && !songs.length && !new URLSearchParams(location.search).has('shared')) switchScreen('home');
     }
     catch {
         toast('Yerel arşiv başlatılamadı. Tarayıcı depolama iznini kontrol et.', true);
