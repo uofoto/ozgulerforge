@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.5.6 (sürüm 56)
+- Tasarım senkronu: Ana Sayfa'nın petrol yeşili + pas paleti artık tüm uygulamada geçerli (Ekle, Kütüphane, Stüdyo, Ayarlar, oynatıcı, açık ve koyu tema). Eski mor/gül renkler kaldırıldı; renk jetonları tek `:root` bloğunda.
+- Alt gezinme tüm mobil ekranlarda aynı: Ana Sayfa · Ekle · Kütüphane · Ayarlar (Ekle belirgin hap düğmesi). Stüdyo, Ana Sayfa'daki düğmeden ve sesin ⋯ menüsünden açılır.
+- Tüm mobil sayfalarda ortak üst çubuk: logo, “Ses Cebi” ve kayıt sayısı rozeti.
+- Sayfa başlıkları ortak biçimde: küçük pas rengi üst yazı + serif başlık + açıklama (Ses ekle, Stüdyo, Ayarlar); Kütüphane başlığında “N kayıt · X dk” özeti.
+- Ses satırları kart görünümünde (yuvarlak çal düğmesi, çalan satırda vurgulu çerçeve, favori kalbi pas renginde); klasör çubuğu hap biçimli çipler; “Tümünü dinle” dolu hap düğmesi.
+- Mini oynatıcı yalnızca Ana Sayfa'da değil tüm mobil ekranlarda; başlığına dokununca tam oynatıcı açılır.
+- Ayarlar çekmecesinde başlık görünür (Tercihler & Yedek · Ayarlar), bölüm başlıkları serif.
+- Stüdyo dalga formu renkleri palete uyduruldu.
+
 ## 0.5.5 (sürüm 55)
 - Ana Sayfa (mobil) baştan tasarlandı: üstte logo ve kayıt sayısı, “Kendi ses arşivin, hep yanında.” karşılaması, Ses ekle / Stüdyo düğmeleri, ilerleme çubuklu “Son dinlediğin” kartı (Devam et / Stüdyo), dokununca arşivi o klasöre süzen Klasörler, Son eklenenler listesi (çal / Stüdyo’da aç) ve “Tümünü dinle”.
 - Ana Sayfa’da çalan ses için kompakt mini oynatıcı (çal/duraklat, sonraki). Başlığına dokununca tam oynatıcı açılır; diğer ekranlarda oynatıcı olduğu gibi kalır.

@@ -1,4 +1,4 @@
-# Ses Cebi 0.5.5 (uygulama sürümü 55)
+# Ses Cebi 0.5.6 (uygulama sürümü 56)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
@@ -17,8 +17,8 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - ZIP yedekleme/geri yükleme; isteğe bağlı Google girişiyle favori ve dinleme istatistiklerini Cloudflare Worker + KV üzerinde yedekleme (ses dosyaları buluta gitmez)
 - PWA kurulumu, çevrimdışı kabuk, Android paylaş menüsünden dosya alma
 - Sistem temasını izleyen açık/koyu tema; dış font kullanılmaz (sistem yazı tipi)
-- Mobil alt gezinme: Ana Sayfa, ortada belirgin **Ekle** düğmesi, Kütüphane (ses sayısı rozetiyle) ve Ayarlar. Ana Sayfa son dinlenen sesi (yoksa son eklenen) tek dokunuşla çalan bir kart gösterir; Stüdyo, bir sesin ⋯ menüsündeki “Stüdyo: kes ve düzenle” ile açılır. Arşivde ses varsa mobilde Kütüphane, boşsa Ana Sayfa açılır
-- Renkler: gece mavisi, mor ve gül paleti (uygulama simgesiyle uyumlu), açık/koyu tema ve serif başlıklar tüm ekran boyutlarında aynıdır
+- Mobil alt gezinme (tüm ekranlarda aynı): Ana Sayfa, ortada belirgin **Ekle** düğmesi, Kütüphane (ses sayısı rozetiyle) ve Ayarlar. Her sayfada logo, “Ses Cebi” ve kayıt sayısı rozetli ortak üst çubuk ile, ses çalarken ekranın altında mini oynatıcı görünür. Ana Sayfa son dinlenen sesi (yoksa son eklenen) tek dokunuşla çalan bir kart gösterir; Stüdyo, Ana Sayfa'daki düğmeden ya da bir sesin ⋯ menüsündeki “Stüdyo: kes ve düzenle” ile açılır. Arşivde ses varsa mobilde Kütüphane, boşsa Ana Sayfa açılır
+- Renkler: petrol yeşili (#00515a) ve pas (#a23e1e) paleti; tüm sayfalarda aynı jetonlar, açık/koyu tema ve serif başlıklar tüm ekran boyutlarında aynıdır
 
 ## Geliştirme
 Node.js 20+ yeterlidir; npm bağımlılığı yoktur.

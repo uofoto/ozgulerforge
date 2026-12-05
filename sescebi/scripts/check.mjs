@@ -36,13 +36,15 @@ if (!main.includes('id="play-mode-select"') || !main.includes('<option value="on
 if (!main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"') || !main.includes('data-screen="library"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
 if (main.includes('class="nav-item mobile-tab-search"')) fail('Ara sekmesi alt çubuktan kaldırılmıştı; geri gelmiş.');
 if (!main.includes('Stüdyo: kes ve düzenle')) fail('Stüdyo, sesin ⋯ menüsünde bulunamadı.');
-if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:5;grid-column:5}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
-if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:3;grid-column:3}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
+if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:4;grid-column:auto}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
+if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:2;grid-column:auto}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
 if (!main.includes('openRename(song, true)') || !main.includes('suggestSongName')) fail('Yeni sese ad verme akışı bulunamadı.');
 if (!main.includes('id="resume-card"') || !main.includes('renderResume')) fail('Ana Sayfa “Son dinlediğin” kartı bulunamadı.');
 if (/="\$\{song\.id\}"/.test(main)) fail('song.id HTML özniteliğine kaçışsız yazılıyor.');
 if (!main.includes('SAFE_ID.test(item.id)')) fail('Yedekten gelen ses kimliği doğrulanmıyor.');
 if (!css.includes('--font-display') || css.includes('#147663') || css.includes('#0f766e')) fail('Palet eski yeşil renklerden temizlenmemiş.');
+if (/#5f43ea|#7a4df0|#31209a|#d6568f|#a58bfa/i.test(css)) fail('Eski mor palet renkleri hâlâ CSS içinde.');
+if (!css.includes('--hd-teal:#00515a') || css.includes('body[data-mobile-view="home"]{\n    --bg')) fail('Tasarım jetonları tüm uygulama için genel :root içinde olmalı.');
 if (!main.includes('Ayarlar</span>') || !main.includes('Kütüphane</span>') || !main.includes('Ana Sayfa</span>')) fail('Mobil sekme etiketleri eksik veya değişmiş.');
 if (!main.includes("audio.loop = playMode === 'one'")) fail('Bu sesi tekrarla modu yerel ses döngüsüne bağlanmamış.');
 if (!main.includes("if (mode === 'once' || mode === 'one')")) fail('Tek sefer ve aynı sesi tekrarlama modları sıradaki parçaya geçmemeli.');

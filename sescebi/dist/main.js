@@ -129,14 +129,16 @@ app.innerHTML = `
     </nav>
 
     <header class="topbar">
-      <h1 class="brand-name" id="topbar-title">Ses arşivi</h1>
+      <div class="tb-brand"><span class="hd-logo tb-logo">${hdIcons.logo}</span><h1 class="brand-name" id="topbar-title">Ses arşivi</h1></div>
       <div class="topbar-actions">
+        <span class="hd-pill tb-pill">${hdIcons.badge}<span id="tb-count">0 kayıt</span></span>
         <button class="icon-button" type="button" id="open-profile-sheet" aria-label="Ayarlar ve yedek" title="Ayarlar ve yedek">${icons.settings}</button>
       </div>
     </header>
 
     <main>
       <section class="screen-view active" id="screen-library">
+        <div class="clean-page-head lib-title"><h1>Ses arşivi</h1><span class="lib-summary" id="lib-summary">0 kayıt</span></div>
         <div class="studio-picker-banner" id="studio-picker-banner" hidden role="status">
           <div><strong>Stüdyo için bir kayıt seç</strong><span>Düzenlemek istediğin kayda dokun.</span></div>
           <button class="ghost-button" id="studio-picker-cancel" type="button">Vazgeç</button>
@@ -216,6 +218,7 @@ app.innerHTML = `
           <button type="button" class="resume-play" id="resume-play"></button>
         </section>
         <div class="clean-page-head">
+          <span class="page-eyebrow">Yeni kayıt</span>
           <h1>Ses ekle</h1>
           <p>Dosya seç, bağlantı yapıştır veya izinli bir X videosundan sesi al.</p>
         </div>
@@ -272,6 +275,7 @@ app.innerHTML = `
 
       <section class="screen-view" id="screen-studio">
         <div class="clean-page-head">
+          <span class="page-eyebrow">Ses düzenleyici</span>
           <h1>Stüdyo</h1>
           <p>Bir kaydı seç; dalga formunda kes, fade ve bas/tiz uygula.</p>
         </div>
@@ -330,8 +334,9 @@ app.innerHTML = `
       <span class="sheet-grabber" aria-hidden="true"></span>
       <div class="sheet-head">
         <div>
-          <h2 id="profile-sheet-title">Ayarlar ve yedek</h2>
-          <p class="sheet-tagline">Arşivin, yedeklerin ve uygulama tercihlerin</p>
+          <span class="page-eyebrow">Tercihler &amp; Yedek</span>
+          <h2 id="profile-sheet-title">Ayarlar</h2>
+          <p class="sheet-tagline">Kayıtların yalnızca bu cihazda saklanır; düzenli ZIP yedeği alabilirsin.</p>
         </div>
         <button class="icon-button" id="profile-close" type="button" aria-label="Kapat">${icons.close}</button>
       </div>
@@ -1463,6 +1468,8 @@ function renderLibrary() {
     listenAllButton.setAttribute('aria-label', `Görünen ${visibleSongs.length} kaydı sırayla dinle`);
     libraryCount.textContent = visibleSongs.length === songs.length ? `${songs.length} kayıt` : `${songs.length} kayıt · ${visibleSongs.length} gösteriliyor`;
     get('nav-count').textContent = String(songs.length);
+    get('lib-summary').textContent = `${songs.length} kayıt · ${Math.round(songs.reduce((sum, item) => sum + (item.duration || 0), 0) / 60)} dk`;
+    get('tb-count').textContent = `${songs.length} kayıt`;
     get('nav-count').dataset.zero = songs.length ? '' : '1';
     get('stat-count').textContent = String(songs.length);
     get('stat-favorites').textContent = String(songs.filter((song) => song.favorite).length);
@@ -1937,11 +1944,11 @@ function drawWave() {
         const absoluteTime = viewStart + (x / w) * viewDuration;
         const peak = s.peaks[Math.min(n - 1, Math.max(0, Math.floor((absoluteTime / duration) * n)))];
         const bar = Math.max(2 * dpr, peak * (h - 8 * dpr));
-        g.fillStyle = x >= x0 && x <= x1 ? '#6a4cf5' : '#c9c2e6';
+        g.fillStyle = x >= x0 && x <= x1 ? '#00515a' : '#bec8ca';
         g.fillRect(x, (h - bar) / 2, barWidth, bar);
     }
     if (s.playhead >= 0) {
-        g.fillStyle = '#1d1a33';
+        g.fillStyle = '#a23e1e';
         g.fillRect(Math.round(((s.playhead - viewStart) / viewDuration) * w), 0, Math.max(1, Math.round(2 * dpr)), h);
     }
 }
@@ -2879,7 +2886,7 @@ function switchScreen(target, mobileTab = target) {
   document.querySelectorAll('[data-screen]').forEach((item) => item.classList.toggle('active', item.dataset.screen === target));
   syncNav(mobileTab);
   const titleEl = get('topbar-title');
-  if (titleEl) titleEl.textContent = isMobileView() ? (mobileTitles[mobileTab] || 'Ses arşivi') : (screenTitles[target] || 'Ses arşivi');
+  if (titleEl) titleEl.textContent = isMobileView() ? 'Ses Cebi' : (screenTitles[target] || 'Ses arşivi');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (mobileTab === 'search') window.setTimeout(() => get('library-search')?.focus({ preventScroll: true }), 180);
 }
@@ -2942,6 +2949,7 @@ function renderHome() {
     if (!dash)
         return;
     get('hd-count').textContent = `${songs.length} kayıt`;
+    get('tb-count').textContent = `${songs.length} kayıt`;
     // Son dinlenen kartı
     const { song, label } = homeResumeSong();
     const card = get('hd-resume');
@@ -3564,7 +3572,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '55';
+const APP_VERSION = '56';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
