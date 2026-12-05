@@ -94,6 +94,25 @@ const icons = {
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
 };
+// Ana Sayfa (v55) için ek ikonlar.
+const hdIcons = {
+    logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
+    badge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>',
+    addCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+    wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 10v4M9 6v12M13 3v18M17 7v10M21 10v4"/></svg>',
+    skip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5.5v13l9-6.5z"/><rect x="16.5" y="5.5" width="2.5" height="13" rx="1"/></svg>',
+    playCircle: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 5.8v8.4a.6.6 0 0 0 .9.5l6.7-4.2a.6.6 0 0 0 0-1l-6.7-4.2a.6.6 0 0 0-.9.5Z"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2Z"/><path d="M12 6.5v13"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+};
+const HOME_FOLDER_TONES = [
+    { bg: 'var(--hd-tone1-bg)', fg: 'var(--hd-tone1-fg)' },
+    { bg: 'var(--hd-tone2-bg)', fg: 'var(--hd-tone2-fg)' },
+    { bg: 'var(--hd-tone3-bg)', fg: 'var(--hd-tone3-fg)' },
+];
+const HOME_FOLDER_ICONS = { siir: hdIcons.book, muzik: hdIcons.note, hayat: hdIcons.mic };
+const AUDIO_FORMATS = { 'audio/mpeg': 'MP3', 'audio/mp3': 'MP3', 'audio/mp4': 'M4A', 'audio/x-m4a': 'M4A', 'audio/m4a': 'M4A', 'audio/aac': 'AAC', 'audio/wav': 'WAV', 'audio/x-wav': 'WAV', 'audio/wave': 'WAV', 'audio/ogg': 'OGG', 'audio/flac': 'FLAC', 'audio/x-flac': 'FLAC', 'audio/webm': 'WEBM' };
 function readPlaylists() {
     try { const data = JSON.parse(localStorage.getItem(PLAYLISTS_KEY) || '[]'); return Array.isArray(data) ? data.filter(p => p && typeof p.name === 'string' && Array.isArray(p.songIds)).map(p => ({ id: String(p.id), name: p.name.slice(0, 60), songIds: p.songIds.filter(id => typeof id === 'string') })) : []; }
     catch { return []; }
@@ -157,6 +176,33 @@ app.innerHTML = `
       </section>
 
       <section class="screen-view" id="screen-home">
+        <div class="hd" id="home-dash">
+          <header class="hd-top">
+            <div class="hd-brand"><span class="hd-logo">${hdIcons.logo}</span><span class="hd-name">Ses Cebi</span></div>
+            <span class="hd-pill">${hdIcons.badge}<span id="hd-count">0 kayıt</span></span>
+          </header>
+          <section class="hd-hero" aria-label="Ses Cebi ana sayfa">
+            <p class="hd-eyebrow">KİŞİSEL SES ARŞİVİ</p>
+            <h2>Kendi ses arşivin,<br>hep yanında.</h2>
+            <div class="hd-cta"><button type="button" class="hd-add" data-mobile-action="add">${hdIcons.addCircle}<span>Ses ekle</span></button><button type="button" class="hd-studio" data-screen="studio">${hdIcons.wave}<span>Stüdyo</span></button></div>
+          </section>
+          <section class="hd-resume" id="hd-resume" aria-label="Son dinlediğin" hidden>
+            <div class="hd-resume-top"><span id="hd-resume-label">SON DİNLEDİĞİN</span><span class="hd-time" id="hd-resume-time">00:00 / 00:00</span></div>
+            <h3 id="hd-resume-title"></h3>
+            <p class="hd-resume-meta" id="hd-resume-meta"></p>
+            <div class="hd-bar" aria-hidden="true"><span id="hd-resume-fill"></span></div>
+            <div class="hd-resume-actions"><button type="button" class="hd-continue" id="hd-resume-play"></button><button type="button" class="hd-resume-studio" id="hd-resume-studio">${icons.scissors}<span>Stüdyo</span></button></div>
+          </section>
+          <section class="hd-section" aria-label="Klasörler">
+            <div class="hd-sec-head"><h3>Klasörler</h3><button type="button" class="hd-link" id="hd-all-archive">Tüm arşiv</button></div>
+            <div class="hd-folders" id="hd-folders"></div>
+          </section>
+          <section class="hd-section" aria-label="Son eklenenler">
+            <div class="hd-sec-head"><h3>Son eklenenler</h3><button type="button" class="hd-listen" id="hd-listen-all" hidden>${hdIcons.playCircle}<span>Tümünü dinle</span></button></div>
+            <div class="hd-recent" id="hd-recent"></div>
+            <p class="hd-empty" id="hd-empty">Henüz kayıt eklenmedi. “Ses ekle” ile ilk sesini arşive kaydet.</p>
+          </section>
+        </div>
         <section class="mobile-home-welcome" aria-label="Ses Cebi ana sayfa">
           <div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
           <p class="welcome-eyebrow">SES CEBİNE HOŞ GELDİN</p>
@@ -238,6 +284,12 @@ app.innerHTML = `
         </section>
       </section>
     </main>
+
+    <div class="hm" id="home-mini" aria-label="Mini oynatıcı">
+      <button type="button" class="hm-info" id="hm-info" aria-label="Oynatıcıyı genişlet"><span class="hm-icon">${hdIcons.wave}</span><span class="hm-text"><strong id="hm-title">—</strong><small id="hm-meta">00:00 · 1.0×</small></span></button>
+      <button type="button" class="hm-play" id="hm-play" aria-label="Oynat">${icons.play}</button>
+      <button type="button" class="hm-next" id="hm-next" aria-label="Sonraki ses">${hdIcons.skip}</button>
+    </div>
 
     <div class="player" id="player" aria-live="polite">
       <div class="player-inner">
@@ -1519,6 +1571,7 @@ function renderLibrary() {
     });
 }
 function renderResume() {
+    renderHome();
     const card = get('resume-card');
     const welcome = document.querySelector('.mobile-home-welcome');
     let song = null;
@@ -2817,6 +2870,7 @@ function syncNav(tab = activeMobileTab) {
   });
 }
 function switchScreen(target, mobileTab = target) {
+  document.body.classList.remove('hm-full');
   if (target !== 'library' && studioSelectionMode) { studioSelectionMode = false; get('studio-picker-banner').hidden = true; renderLibrary(); }
   activeScreen = target;
   activeMobileTab = mobileTab;
@@ -2864,6 +2918,132 @@ get('studio-open-library').addEventListener('click', () => {
 });
 window.addEventListener('pagehide', () => flushListeningSession(true));
 window.setInterval(() => { if (!audio.paused) flushListeningSession(false); }, 5000);
+// ---------- Ana Sayfa (v55): kişisel kontrol paneli ----------
+function homeFormat(song) {
+    const type = String(song.type || '').split(';')[0].toLowerCase();
+    return AUDIO_FORMATS[type] || type.replace(/^audio\//, '').toUpperCase();
+}
+function homeResumeSong() {
+    let song = null;
+    try {
+        const id = localStorage.getItem(LAST_PLAYED_KEY);
+        song = songs.find((item) => item.id === id) || null;
+    }
+    catch { /* depolama kapalıysa son eklenen gösterilir */ }
+    let label = 'SON DİNLEDİĞİN';
+    if (!song && songs.length) {
+        song = [...songs].sort((a, b) => b.createdAt - a.createdAt)[0];
+        label = 'SON EKLENEN';
+    }
+    return { song, label };
+}
+function renderHome() {
+    const dash = get('home-dash');
+    if (!dash)
+        return;
+    get('hd-count').textContent = `${songs.length} kayıt`;
+    // Son dinlenen kartı
+    const { song, label } = homeResumeSong();
+    const card = get('hd-resume');
+    card.hidden = !song;
+    if (song) {
+        const folder = categoryLabel(song.category);
+        get('hd-resume-label').textContent = label;
+        get('hd-resume-title').textContent = song.name;
+        get('hd-resume-meta').textContent = [folder, homeFormat(song)].filter(Boolean).join(' · ');
+        const playing = activeSong?.id === song.id && !audio.paused;
+        get('hd-resume-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Devam et'}</span>`;
+    }
+    // Klasörler
+    get('hd-folders').innerHTML = CATEGORIES.map((item, index) => {
+        const inside = songs.filter((s) => s.category === item.id);
+        const minutes = Math.round(inside.reduce((sum, s) => sum + (s.duration || 0), 0) / 60);
+        const tone = HOME_FOLDER_TONES[index % HOME_FOLDER_TONES.length];
+        return `<button type="button" class="hd-folder" data-home-folder="${escapeHtml(item.id)}"><span class="hd-folder-ico" style="background:${tone.bg};color:${tone.fg}">${HOME_FOLDER_ICONS[item.id] || icons.folder}</span><span class="hd-folder-count">${inside.length}</span><strong>${escapeHtml(item.label)}</strong><small>${minutes} dk</small></button>`;
+    }).join('');
+    // Son eklenenler
+    const latest = [...songs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
+    get('hd-recent').innerHTML = latest.map((s) => {
+        const playing = activeSong?.id === s.id && !audio.paused;
+        const meta = [categoryLabel(s.category) || 'Klasörsüz', formatTime(s.duration), homeFormat(s)].filter(Boolean).join(' · ');
+        return `<div class="hd-row"><button type="button" class="hd-row-play" data-home-play="${escapeHtml(s.id)}" aria-label="${playing ? 'Duraklat' : 'Çal'}: ${escapeHtml(s.name)}">${playing ? icons.pause : icons.play}</button><span class="hd-row-text"><strong>${escapeHtml(s.name)}</strong><small>${escapeHtml(meta)}</small></span><button type="button" class="hd-row-studio" data-home-studio="${escapeHtml(s.id)}" aria-label="Stüdyoda aç: ${escapeHtml(s.name)}">${hdIcons.wave}</button></div>`;
+    }).join('');
+    get('hd-empty').hidden = songs.length > 0;
+    get('hd-recent').hidden = songs.length === 0;
+    get('hd-listen-all').hidden = songs.length === 0;
+    syncHomeProgress();
+}
+// Çalarken sık güncellenen kısım: ilerleme çubuğu, süre ve mini oynatıcı.
+function syncHomeProgress() {
+    const { song } = homeResumeSong();
+    if (song) {
+        const live = activeSong?.id === song.id;
+        const duration = live && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (song.duration || 0);
+        const current = live ? (audio.currentTime || 0) : 0;
+        get('hd-resume-time').textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+        get('hd-resume-fill').style.width = `${duration > 0 ? Math.min(100, (current / duration) * 100) : 0}%`;
+    }
+    if (activeSong) {
+        get('hm-title').textContent = activeSong.name;
+        get('hm-meta').textContent = `${formatTime(audio.currentTime || 0)} · ${(audio.playbackRate || 1).toFixed(1)}×`;
+        get('hm-play').innerHTML = audio.paused ? icons.play : icons.pause;
+        get('hm-play').setAttribute('aria-label', audio.paused ? 'Oynat' : 'Duraklat');
+    }
+}
+async function playHomeSong(song) {
+    if (activeSong?.id !== song.id) { queueIds = null; listenAll = false; }
+    await toggleSong(song);
+}
+get('hd-resume-play').addEventListener('click', () => get('resume-play').click());
+get('hd-resume-studio').addEventListener('click', () => {
+    const { song } = homeResumeSong();
+    if (song) void chooseStudioSong(song);
+});
+get('hd-all-archive').addEventListener('click', () => {
+    categoryFilter = 'all';
+    addCategory = '';
+    renderAddFolder();
+    renderLibrary();
+    switchScreen('library', 'library');
+});
+get('hd-folders').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-home-folder]');
+    if (!button)
+        return;
+    categoryFilter = button.dataset.homeFolder;
+    addCategory = CATEGORIES.some((item) => item.id === categoryFilter) ? categoryFilter : '';
+    renderAddFolder();
+    renderLibrary();
+    switchScreen('library', 'library');
+});
+get('hd-recent').addEventListener('click', (event) => {
+    const play = event.target.closest('[data-home-play]');
+    const studio = event.target.closest('[data-home-studio]');
+    if (play) {
+        const song = songs.find((item) => item.id === play.dataset.homePlay);
+        if (song) void playHomeSong(song);
+    }
+    else if (studio) {
+        const song = songs.find((item) => item.id === studio.dataset.homeStudio);
+        if (song) void chooseStudioSong(song);
+    }
+});
+get('hd-listen-all').addEventListener('click', async () => {
+    const list = [...songs].sort((a, b) => b.createdAt - a.createdAt);
+    if (!list.length)
+        return;
+    queueIds = list.map((item) => item.id);
+    queueName = folderName('all');
+    listenAll = true;
+    const first = playMode === 'shuffle' ? list[Math.floor(Math.random() * list.length)] : list[0];
+    toast(`${list.length} kayıt sırayla çalınacak.`);
+    await playSong(first);
+});
+get('hm-play').addEventListener('click', () => get('play-button').click());
+get('hm-next').addEventListener('click', () => get('next-button').click());
+get('hm-info').addEventListener('click', () => document.body.classList.add('hm-full'));
+document.querySelector('#player .player-title')?.addEventListener('click', () => document.body.classList.remove('hm-full'));
+['timeupdate', 'play', 'pause', 'loadedmetadata', 'ratechange', 'emptied'].forEach((name) => audio.addEventListener(name, syncHomeProgress));
 get('resume-play').addEventListener('click', () => {
   const song = songs.find((item) => item.id === resumeSongId);
   if (!song) return;
@@ -3384,7 +3564,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '54';
+const APP_VERSION = '55';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

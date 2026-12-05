@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.5.5 (sürüm 55)
+- Ana Sayfa (mobil) baştan tasarlandı: üstte logo ve kayıt sayısı, “Kendi ses arşivin, hep yanında.” karşılaması, Ses ekle / Stüdyo düğmeleri, ilerleme çubuklu “Son dinlediğin” kartı (Devam et / Stüdyo), dokununca arşivi o klasöre süzen Klasörler, Son eklenenler listesi (çal / Stüdyo’da aç) ve “Tümünü dinle”.
+- Ana Sayfa’da çalan ses için kompakt mini oynatıcı (çal/duraklat, sonraki). Başlığına dokununca tam oynatıcı açılır; diğer ekranlarda oynatıcı olduğu gibi kalır.
+- Ekle formu, Kütüphane, Stüdyo, Ayarlar, yedekleme ve masaüstü düzeni değişmedi.
+
 ## 0.5.4 (sürüm 54)
 - Chrome ZIP dosyalarının paylaşılmasına izin vermediği için “Drive / e-posta ile gönder” indirmeye düşüyordu. Artık aynı yedek “.zip.txt” adıyla paylaşılır (Chrome metin dosyalarına izin verir); “Yedeği yükle” bu adı olduğu gibi kabul eder.
 

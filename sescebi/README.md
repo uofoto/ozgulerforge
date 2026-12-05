@@ -1,4 +1,4 @@
-# Ses Cebi 0.4.7 (uygulama sürümü 47)
+# Ses Cebi 0.5.5 (uygulama sürümü 55)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
