@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.9 (sürüm 49)
+- Alt çubuk 5 sekme oldu (Ana Sayfa, Kütüphane, **Ekle**, Stüdyo, Ayarlar); Ekle tam ortada, iki yanı simetrik. Stüdyo sekmesi mobilde geri geldi.
+- Mobilde “Ses ekle” sayfa başlığı ve açıklaması kaldırıldı; Ayarlar çekmecesinde görünür başlık yok, yalnızca kapat düğmesi var.
+
 ## 0.4.8 (sürüm 48)
 - Alt çubuk: mobilde 5 eşit sütun; **Ekle** düğmesi artık ekranın tam ortasında.  Sıra: Ana Sayfa, Kütüphane, **Ekle**, Ayarlar (Stüdyo sekmesi yine ⋯ menüsünde).
 - Ayarlar ve yedek: kartlı yeni yerleşim. Üstte gradyanlı özet şeridi, “Yedekleme / Uygulama / Görünüm ve bilgi” grupları, yan yana eşit düğmeler, ikonlu ve oklu liste satırları.
