@@ -1,4 +1,4 @@
-# Ses Cebi 0.4.5 (uygulama sürümü 45)
+# Ses Cebi 0.4.6 (uygulama sürümü 46)
 
 ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdışı dinlemeye odaklanan PWA.
 
@@ -17,7 +17,7 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 - PWA kurulumu, çevrimdışı kabuk, Android paylaş menüsünden dosya alma
 - Sistem temasını izleyen açık/koyu tema; dış font kullanılmaz (sistem yazı tipi)
 - Mobil alt gezinme: Ana Sayfa, Ara, ortada belirgin **Ekle** düğmesi, Kütüphane (ses sayısı rozetiyle), Stüdyo ve Ayarlar. Ana Sayfa karşılama ve son eklenenleri, Ekle ses ekleme formunu gösterir; Ara arşiv aramasına odaklanır. Arşivde ses varsa mobilde Kütüphane, boşsa Ana Sayfa açılır
-- Renkler: krem, kahve ve terracotta paleti (uygulama simgesiyle uyumlu), açık/koyu tema ve serif başlıklar tüm ekran boyutlarında aynıdır
+- Renkler: gece mavisi, mor ve gül paleti (uygulama simgesiyle uyumlu), açık/koyu tema ve serif başlıklar tüm ekran boyutlarında aynıdır
 
 ## Geliştirme
 Node.js 20+ yeterlidir; npm bağımlılığı yoktur.

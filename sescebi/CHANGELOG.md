@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.4.6 (sürüm 46)
+- Mobilde en üstte görünen sayfa başlığı (Ana Sayfa, Ara, Kütüphane, Stüdyo…) kaldırıldı; içerik doğrudan başlıyor. Masaüstü üst çubuğu aynen duruyor.
+- Yeni renk dili: krem/terracotta yerine gece mavisi, canlı mor ve gül tonlarında bir palet. Açık tema lavanta-beyaz, koyu tema derin gece mavisi; karşılama kartı gül → mor → lacivert geçişli. `theme-color`, manifest renkleri, dalga formu renkleri ve uygulama simgesi yeni paletle eşitlendi.
+- Tanı: uygulama açılmazsa boş ekran yerine hata ve dosya durumları gösterilir (`index.html`).
+
 ## 0.4.5 (sürüm 45)
 **Yeni**
 - Mobil alt çubukta ortada yükseltilmiş **Ekle** düğmesi. Ana Sayfa artık karşılama ve “Son eklenenler”i, Ekle ise yalnızca ses ekleme formunu gösterir. Arşiv boşken Ana Sayfa’da “İlk sesini ekle” düğmesi çıkar.

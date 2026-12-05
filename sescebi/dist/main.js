@@ -1733,11 +1733,11 @@ function drawWave() {
         const absoluteTime = viewStart + (x / w) * viewDuration;
         const peak = s.peaks[Math.min(n - 1, Math.max(0, Math.floor((absoluteTime / duration) * n)))];
         const bar = Math.max(2 * dpr, peak * (h - 8 * dpr));
-        g.fillStyle = x >= x0 && x <= x1 ? '#d95d39' : '#cdbdab';
+        g.fillStyle = x >= x0 && x <= x1 ? '#6a4cf5' : '#c9c2e6';
         g.fillRect(x, (h - bar) / 2, barWidth, bar);
     }
     if (s.playhead >= 0) {
-        g.fillStyle = '#211b18';
+        g.fillStyle = '#1d1a33';
         g.fillRect(Math.round(((s.playhead - viewStart) / viewDuration) * w), 0, Math.max(1, Math.round(2 * dpr)), h);
     }
 }
@@ -3192,7 +3192,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '45';
+const APP_VERSION = '46';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
