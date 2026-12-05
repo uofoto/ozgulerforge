@@ -1308,6 +1308,7 @@ function closeSongMenus() {
     document.querySelectorAll('.song-more-actions.menu-portal').forEach((menu) => {
         menu.hidden = true;
         menu.classList.remove('menu-portal');
+        menu.style.maxHeight = ''; menu.style.overflowY = '';
         menu._home?.appendChild(menu);
     });
     document.querySelectorAll('.song-row.menu-open').forEach((row) => {
@@ -1403,13 +1404,24 @@ function renderLibrary() {
                 document.body.appendChild(menu);
                 menu.classList.add('menu-portal');
                 menu.hidden = false;
-                menu.style.top = `${Math.min(window.innerHeight - 12, rect.bottom + 6)}px`;
+                const margin = 12;
+                const menuH = menu.offsetHeight;
+                const below = window.innerHeight - rect.bottom - margin;
+                const above = rect.top - margin;
+                menu.style.maxHeight = `${window.innerHeight - margin * 2}px`;
+                menu.style.overflowY = 'auto';
+                let top;
+                if (menuH <= below) top = rect.bottom + 6;
+                else if (menuH <= above) top = rect.top - menuH - 6;
+                else top = Math.max(margin, window.innerHeight - margin - menuH);
+                menu.style.top = `${top}px`;
                 menu.style.left = `${Math.max(12, Math.min(window.innerWidth - menu.offsetWidth - 12, rect.right - menu.offsetWidth))}px`;
                 row.classList.add('menu-open');
             }
             else {
                 rowActions?.appendChild(menu);
                 menu.classList.remove('menu-portal');
+                menu.style.maxHeight = ''; menu.style.overflowY = '';
                 menu.hidden = true;
                 row.classList.remove('menu-open');
             }
@@ -3264,7 +3276,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '49';
+const APP_VERSION = '50';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

@@ -418,3 +418,5 @@ body.has-player .toast{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px
 /* Ayarlar çekmecesi: başlık yok, yalnızca kapat düğmesi */
 .settings-sheet .sheet-head{justify-content:flex-end;margin-bottom:8px}
 .settings-sheet .sheet-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:899px){#screen-studio>.clean-page-head{display:none}}

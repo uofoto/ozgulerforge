@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.5.0 (sürüm 50)
+- Mobilde Stüdyo sayfasının üstündeki “Stüdyo” başlığı ve açıklaması kaldırıldı.
+- Ses satırındaki ⋯ menüsü ekranın altında kesilmiyor: yer yoksa düğmenin üstüne açılır, o da sığmazsa kaydırılabilir olur.
+
 ## 0.4.9 (sürüm 49)
 - Alt çubuk 5 sekme oldu (Ana Sayfa, Kütüphane, **Ekle**, Stüdyo, Ayarlar); Ekle tam ortada, iki yanı simetrik. Stüdyo sekmesi mobilde geri geldi.
 - Mobilde “Ses ekle” sayfa başlığı ve açıklaması kaldırıldı; Ayarlar çekmecesinde görünür başlık yok, yalnızca kapat düğmesi var.
