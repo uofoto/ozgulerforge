@@ -36,8 +36,8 @@ if (!main.includes('id="play-mode-select"') || !main.includes('<option value="on
 if (!main.includes('data-mobile-action="settings"') || !main.includes('data-screen="home"') || !main.includes('data-screen="library"')) fail('İstenen mobil gezinme sekmeleri bulunamadı.');
 if (main.includes('class="nav-item mobile-tab-search"') || main.includes('class="nav-item mobile-studio-tab"')) fail('Ara ve mobil Stüdyo sekmeleri alt çubuktan kaldırılmıştı; geri gelmiş.');
 if (!main.includes('Stüdyo: kes ve düzenle')) fail('Stüdyo, sesin ⋯ menüsünde bulunamadı.');
-if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:4}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
-if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:2}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
+if (!css.includes('#open-profile-sheet{display:none}') || !css.includes('.main-nav [data-mobile-action="settings"]{order:4;grid-column:4 / span 2}')) fail('Mobil alt sekme sırası veya üst Ayarlar düğmesi görünürlüğü beklenen gibi değil.');
+if (!main.includes('data-mobile-action="add"') || !main.includes("switchScreen('home','add')") || !css.includes('.main-nav .mobile-tab-add{order:3;grid-column:3}')) fail('Alt çubukta Ekle sekmesi bulunamadı.');
 if (!main.includes('openRename(song, true)') || !main.includes('suggestSongName')) fail('Yeni sese ad verme akışı bulunamadı.');
 if (!main.includes('id="resume-card"') || !main.includes('renderResume')) fail('Ana Sayfa “Son dinlediğin” kartı bulunamadı.');
 if (/="\$\{song\.id\}"/.test(main)) fail('song.id HTML özniteliğine kaçışsız yazılıyor.');

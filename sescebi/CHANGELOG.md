@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.8 (sürüm 48)
+- Alt çubuk: mobilde 5 eşit sütun; **Ekle** düğmesi artık ekranın tam ortasında.  Sıra: Ana Sayfa, Kütüphane, **Ekle**, Ayarlar (Stüdyo sekmesi yine ⋯ menüsünde).
+- Ayarlar ve yedek: kartlı yeni yerleşim. Üstte gradyanlı özet şeridi, “Yedekleme / Uygulama / Görünüm ve bilgi” grupları, yan yana eşit düğmeler, ikonlu ve oklu liste satırları.
+
 ## 0.4.7 (sürüm 47)
 - Ad verme: X videosundan ya da bağlantıdan ses eklenince “Bu sese bir ad ver” penceresi açılır. X gönderisinin metni (bağlantılar atılıp ~60 karaktere kısaltılarak) ad önerisi olur; böylece arşivde aynı adı taşıyan onlarca kayıt birikmez. Pencereyi kapatmak önerilen adı korur.
 - Kütüphane: sesler artık ekranın üstünde; “Çalma listelerim” arama ve klasörlerin altında katlanır tek satıra indi (liste sayısı satırda görünür, liste oluşturma/seçme sırasında kendiliğinden açılır).

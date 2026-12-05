@@ -270,19 +270,23 @@ app.innerHTML = `
 
   <!-- ======================== ÇEKMECE 1: YEDEK, ÖZET & UYGULAMA ======================== -->
   <div class="overlay" id="profile-overlay" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="profile-sheet-title">
+    <div class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="profile-sheet-title">
+      <span class="sheet-grabber" aria-hidden="true"></span>
       <div class="sheet-head">
-        <h2 id="profile-sheet-title">Ayarlar ve yedek</h2>
+        <div>
+          <h2 id="profile-sheet-title">Ayarlar ve yedek</h2>
+          <p class="sheet-tagline">Arşivin, yedeklerin ve uygulama tercihlerin</p>
+        </div>
         <button class="icon-button" id="profile-close" type="button" aria-label="Kapat">${icons.close}</button>
       </div>
 
-      <section class="metric-row" aria-label="Arşiv özeti">
-        <article class="metric-card"><span class="metric-label">KAYIT</span><strong id="stat-count">0</strong></article>
-        <article class="metric-card"><span class="metric-label">FAVORİ</span><strong id="stat-favorites">0</strong></article>
-        <article class="metric-card"><span class="metric-label">ALAN</span><strong id="stat-storage">0 B</strong></article>
+      <section class="metric-row settings-hero" aria-label="Arşiv özeti">
+        <article class="metric-card"><strong id="stat-count">0</strong><span class="metric-label">Kayıt</span></article>
+        <article class="metric-card"><strong id="stat-favorites">0</strong><span class="metric-label">Favori</span></article>
+        <article class="metric-card"><strong id="stat-storage">0 B</strong><span class="metric-label">Alan</span></article>
       </section>
 
-      <section class="listening-stats" id="listening-stats-panel" aria-labelledby="listening-stats-title">
+      <section class="listening-stats settings-card" id="listening-stats-panel" aria-labelledby="listening-stats-title">
         <div class="stats-heading">
           <h3 id="listening-stats-title">Dinleme günlüğü</h3>
           <button class="stats-toggle" id="stats-toggle" type="button" aria-expanded="false" aria-controls="listening-stats-content"><span>Göster</span><span class="stats-toggle-icon" aria-hidden="true">⌄</span></button>
@@ -295,9 +299,12 @@ app.innerHTML = `
         </div>
       </section>
 
-      <div class="sheet-block">
-        <h3>ZIP Yedekleme &amp; Bulut Eşitleme</h3>
-        <p class="sheet-sub">Kayıtların yalnızca bu cihazda tutulur. Dilediğinde tek dosya halinde yedek alabilirsin. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. “Yedeği yükle” ayrıca bulut yedeği JSON dosyasını (favoriler ve dinleme verisi) kabul eder.</p>
+      <p class="settings-group-title">Yedekleme</p>
+      <div class="sheet-block settings-card">
+        <div class="settings-card-head">
+          <span class="settings-ico">${icons.download}</span>
+          <div><h3>ZIP yedek ve bulut eşitleme</h3><p class="sheet-sub">Kayıtların yalnızca bu cihazda durur. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. “Yedeği yükle” bulut yedeği JSON dosyasını da (favoriler ve dinleme verisi) kabul eder.</p></div>
+        </div>
         <div class="backup-row">
           <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
           <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
@@ -306,10 +313,11 @@ app.innerHTML = `
         <div class="library-subtools" aria-label="Bulut yedekleme"></div>
       </div>
 
-      <div class="sheet-block install-sheet-box">
-        <div>
-          <strong>Ana Ekrana Yükle (PWA)</strong>
-          <small id="app-status"></small>
+      <p class="settings-group-title">Uygulama</p>
+      <div class="sheet-block install-sheet-box settings-card">
+        <div class="settings-card-head">
+          <span class="settings-ico">${icons.home}</span>
+          <div><h3>Ana ekrana yükle (PWA)</h3><small id="app-status"></small></div>
         </div>
         <div class="app-card-actions">
           <button class="primary-button install-button" id="install-button" type="button">${icons.download}<span>Yükle</span></button>
@@ -319,13 +327,11 @@ app.innerHTML = `
         <pre class="diag-output" id="diag-output" hidden></pre>
       </div>
 
-      <div class="sheet-block">
-        <h3>Görünüm ve bilgi</h3>
-        <div class="app-card-actions">
-          <button class="ghost-button" id="theme-toggle" type="button">Açık / koyu temayı değiştir</button>
-          <button class="ghost-button" id="open-guide-sheet" type="button">Kullanım kılavuzu</button>
-          <button class="ghost-button" id="open-legal-sheet" type="button">Gizlilik &amp; Koşullar</button>
-        </div>
+      <p class="settings-group-title">Görünüm ve bilgi</p>
+      <div class="sheet-block settings-card settings-list">
+        <button class="settings-row" id="theme-toggle" type="button"><span class="settings-ico">${icons.settings}</span><span class="settings-row-text"><strong>Tema</strong><small>Açık / koyu temayı değiştir</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
+        <button class="settings-row" id="open-guide-sheet" type="button"><span class="settings-ico">${icons.library}</span><span class="settings-row-text"><strong>Kullanım kılavuzu</strong><small>Ekleme, kesme, yedekleme</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
+        <button class="settings-row" id="open-legal-sheet" type="button"><span class="settings-ico">${icons.folder}</span><span class="settings-row-text"><strong>Gizlilik &amp; Koşullar</strong><small>KVKK ve kullanım şartları</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
       </div>
     </div>
   </div>
@@ -3258,7 +3264,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '47';
+const APP_VERSION = '48';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
