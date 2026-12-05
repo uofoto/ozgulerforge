@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.5.3 (sürüm 53)
+- “Drive / e-posta ile gönder” düzeltildi: yedek hazırlanırken dokunma hakkı süresi doluyordu ve paylaşım menüsü açılmıyordu. Artık yedek hazır olunca “Gönder” kartı çıkar, dokununca paylaşım menüsü açılır. Tarayıcı ZIP paylaşımına izin vermiyorsa yedek indirilir ve nasıl paylaşılacağı anlatılır.
+
 ## 0.5.2 (sürüm 52)
 - Yedek: ses eklenince veya değiştirilince üstte şık bir “Yedeğini al” uyarısı çıkar (Yedek al · Drive/e-posta · Sonra). Ayarlar özet şeridinde yedek durumu görünür (“Yedek güncel · 2 gün önce” / “3 değişiklik yedeklenmedi”).
 - “Drive / e-posta ile gönder”: yedek ZIP’i Android paylaşım menüsüyle doğrudan gönderilir.

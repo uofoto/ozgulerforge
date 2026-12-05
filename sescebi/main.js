@@ -404,7 +404,7 @@ app.innerHTML = `
             <li>Dosyayı güvenli bir yere de kopyala: Drive, e-posta veya bilgisayar.</li>
           </ol>
           <h3>Tek dokunuşla Drive veya e-postaya gönder</h3>
-          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Çok büyük arşivlerde bazı uygulamalar dosyayı kabul etmeyebilir; Drive bu konuda en rahatıdır.</p>
+          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Bazı telefonlarda tarayıcı ZIP dosyasını doğrudan paylaşmaya izin vermez; bu durumda yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
           <p>Ayarlar'ın üstündeki şeritte <strong>son yedeğin ne zaman alındığı</strong> görünür. Yeni ses eklediğinde veya bir şeyi değiştirdiğinde altta “Yedeğini al” uyarısı çıkar.</p>
         </details>
 
@@ -880,12 +880,12 @@ function flushListeningSession(endSession = false) {
     else listeningSession.startedAt = now;
     if (elapsed > 0) persistListeningStats();
 }
-function toast(message, error = false) {
+function toast(message, error = false, duration = 4200) {
     const node = get('toast');
     window.clearTimeout(toastTimer);
     node.textContent = message;
     node.className = `toast show${error ? ' error' : ''}`;
-    toastTimer = window.setTimeout(() => { node.className = 'toast'; }, 4200);
+    toastTimer = window.setTimeout(() => { node.className = 'toast'; }, duration);
 }
 function setProgress(label, value, visible = true) {
     progressWrap.classList.toggle('visible', visible);
@@ -3093,19 +3093,13 @@ async function createBackup(share = false) {
         const day = new Date().toISOString().slice(0, 10);
         const backupFile = new File([zip], `ses-cebi-yedek-${day}.zip`, { type: 'application/zip' });
         if (share && navigator.canShare?.({ files: [backupFile] })) {
-            try {
-                await navigator.share({ files: [backupFile], title: 'Ses Cebi yedeği' });
-                markBackedUp();
-                toast('Yedek gönderildi. Drive’da veya e-postada durduğundan emin ol.');
-            }
-            catch (error) {
-                if (!(error && error.name === 'AbortError')) { await saveFile(backupFile, false); markBackedUp(); }
-            }
+            // Yedek hazırlanırken dokunma hakkı süresi dolar; paylaşım menüsü yeni bir dokunuşla açılmalı.
+            showShareReady(backupFile);
         }
         else {
-            if (share) toast('Bu cihaz paylaşmayı desteklemiyor; yedek indiriliyor.');
             await saveFile(backupFile, false);
             markBackedUp();
+            if (share) toast('Tarayıcı ZIP dosyasını doğrudan paylaşamıyor; yedek indirildi. Dosyalarım → İndirilenler’de dosyaya uzun bas → Paylaş → Drive.', false, 9000);
         }
     }
     catch (error) {
@@ -3388,7 +3382,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '52';
+const APP_VERSION = '53';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3618,10 +3612,44 @@ function hideNudge() {
     window.clearTimeout(nudgeHideTimer);
     const box = get('backup-nudge');
     box.classList.remove('show');
-    window.setTimeout(() => { if (!box.classList.contains('show')) box.hidden = true; }, 320);
+    window.setTimeout(() => { if (!box.classList.contains('show')) { box.hidden = true; resetNudgeText(); } }, 320);
 }
-function snoozeNudge(ms) { backupState.snooze = Date.now() + ms; saveBackupState(); hideNudge(); }
-get('backup-nudge-go').addEventListener('click', () => { hideNudge(); void createBackup(); });
+function snoozeNudge(ms) {
+    if (nudgeShareFile) { hideNudge(); return; } backupState.snooze = Date.now() + ms; saveBackupState(); hideNudge(); }
+let nudgeShareFile = null;
+function showShareReady(file) {
+    nudgeShareFile = file;
+    const box = get('backup-nudge');
+    box.querySelector('.nudge-text strong').textContent = 'Yedek hazır';
+    get('backup-nudge-text').textContent = 'Drive, Gmail veya başka bir uygulamaya göndermek için dokun.';
+    get('backup-nudge-go').textContent = 'Gönder';
+    get('backup-nudge-share').hidden = true;
+    window.clearTimeout(nudgeHideTimer);
+    box.hidden = false;
+    window.requestAnimationFrame(() => box.classList.add('show'));
+}
+function resetNudgeText() {
+    nudgeShareFile = null;
+    const box = get('backup-nudge');
+    box.querySelector('.nudge-text strong').textContent = 'Yedeğini al';
+    get('backup-nudge-go').textContent = 'Yedek al';
+    get('backup-nudge-share').hidden = false;
+}
+get('backup-nudge-go').addEventListener('click', () => {
+    if (nudgeShareFile) {
+        const file = nudgeShareFile;
+        hideNudge();
+        navigator.share({ files: [file], title: 'Ses Cebi yedeği' })
+            .then(() => { markBackedUp(); toast('Yedek gönderildi. Drive’da veya e-postada durduğundan emin ol.'); })
+            .catch(async (error) => {
+                if (error && error.name === 'AbortError') return;
+                await saveFile(file, false); markBackedUp();
+                toast('Paylaşım açılamadı; yedek indirildi. İndirilenler → dosyaya uzun bas → Paylaş.', false, 9000);
+            });
+        return;
+    }
+    hideNudge(); void createBackup();
+});
 get('backup-nudge-share').addEventListener('click', () => { hideNudge(); void createBackup(true); });
 get('backup-nudge-close').addEventListener('click', () => snoozeNudge(30 * 60000));
 get('backup-status-action').addEventListener('click', () => void createBackup());
@@ -3767,6 +3795,7 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['53', 'Drive / e-posta ile gönderme düzeltildi: yedek hazır olunca “Gönder” kartına dokunman yeterli.'],
     ['52', 'Yedek hatırlatması, Drive/e-posta ile gönderme, not ve etiketle arama, liste sıralama ve otomatik tema geldi.'],
     ['51', 'Yeni uygulama simgesi ve daha hızlı açılış.'],
     ['50', 'Ses menüsü artık ekranın altında kesilmiyor.'],
