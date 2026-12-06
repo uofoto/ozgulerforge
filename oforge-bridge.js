@@ -1,5 +1,5 @@
 /**
- * OForge Ecosystem Bridge v1.2
+ * OForge Ecosystem Bridge v1.3
  * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem ve veri aktarım katmanı.
  */
 (function initOForgeBridge() {
@@ -15,7 +15,8 @@
     { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈' },
     { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
-    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' }
+    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' },
+    { id: 'videoindir', name: 'Video İndir', desc: 'X video ve GIF kaydet', url: '/videoindir/', color: '#e8590c', icon: '⤓' }
   ];
 
   /* --------------------------------------------------------------------------
@@ -280,7 +281,7 @@
       </style>
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
-          <div class="head"><span><strong>OForge</strong> Ekosistem</span><span>v1.2</span></div>
+          <div class="head"><span><strong>OForge</strong> Ekosistem</span><span>v1.3</span></div>
           ${pendingCount > 0 && !PATH.includes('/hadiget') ? `
             <a class="pending-box" href="/hadiget/?share=1">
               <span>📦 Havuzda <b>${pendingCount} dosya</b> bekliyor</span>
