@@ -28,3 +28,7 @@ Tema tercihi, PWA yükleme yönlendirmesi, servis çalışanı güncelleme bildi
 
 ## Yasal sayfa senkronizasyonu
 `yasal.html` artık ana sayfayla aynı lacivert/turuncu renk sistemini, OForge amblemini, üst gezinmesini, tema tercihini ve alt bilgi alanını kullanır. Kullanım koşulları, gizlilik ve KVKK bölümlerinin mevcut metinleri ile `#kosullar`, `#gizlilik` ve `#kvkk` bağlantı kimlikleri korunmuştur.
+
+
+## Google Play ön duyurusu
+Ana sayfadaki yedi uygulama kartının her birine dikkat çekici ancak ölçülü bir “YAKINDA PLAY STORE'DA” etiketi eklendi. Etiket gerçek mağaza bağlantısı varmış izlenimi vermez; Google Play'de henüz yayında olmayan uygulamalar için bir ön duyurudur. Animasyon, kullanıcının hareket azaltma tercihi açıksa otomatik olarak devre dışı kalır.
