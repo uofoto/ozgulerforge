@@ -147,6 +147,7 @@
    * -------------------------------------------------------------------------- */
   function detectIsDarkTheme() {
     const html = document.documentElement;
+    if (document.getElementById('posterforge-bright-theme')) return false;
     if (html.classList.contains('dark')) return true;
     const themeAttr = (html.getAttribute('data-theme') || document.body?.getAttribute('data-theme') || '').toLowerCase();
     if (themeAttr === 'dark') return true;
