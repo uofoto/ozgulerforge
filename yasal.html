@@ -31,10 +31,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .site-nav{position:fixed;z-index:50;inset:0 0 auto;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
 .nav-inner{height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .logo{display:flex;align-items:center;gap:12px;min-width:max-content}
-.logo-mark{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(255,112,24,.16))}.logo-wordmark{display:block;width:154px;height:auto;object-fit:contain}
-.brand-lockup{display:grid;line-height:1}.brand{font:700 27px/1 Outfit,Manrope,sans-serif;letter-spacing:-.055em}.brand-sub{font:500 8px/1.5 "DM Mono",monospace;letter-spacing:.19em;color:var(--muted);margin-top:6px}
+.logo-mark{width:48px;height:48px;flex:none;object-fit:contain;padding:4px;border-radius:12px;background:#061126;filter:drop-shadow(0 0 14px rgba(255,112,24,.16))}
+.brand-lockup{display:grid;line-height:1;min-width:0}
+.brand{font:700 27px/1 Outfit,Manrope,sans-serif;letter-spacing:-.055em;color:var(--ink)}
+.brand-sub{font:500 8px/1.5 "DM Mono",monospace;letter-spacing:.19em;color:var(--muted);margin-top:6px;white-space:nowrap}
 .nav-links{display:flex;align-items:center;gap:30px;color:var(--muted);font-size:12px}.nav-links a{transition:color .2s}.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--orange2)}
-.nav-tools{display:flex;align-items:center;gap:12px}.theme{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--ink)}
+.nav-tools{display:flex;align-items:center;gap:12px}.theme{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--ink);font-size:20px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,color .2s}
 .nav-cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:12px 19px;border-radius:999px;background:linear-gradient(110deg,var(--orange),#ff4d16);color:#fff;font-size:11px;font-weight:800;box-shadow:0 10px 28px rgba(255,92,18,.2);transition:transform .2s,box-shadow .2s}.nav-cta:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(255,92,18,.3)}
 /* Legal page intro */
 .legal-hero{position:relative;isolation:isolate;overflow:hidden;padding:154px 0 54px;background:linear-gradient(135deg,var(--bg),var(--bg2));border-bottom:1px solid var(--line)}
@@ -52,19 +54,19 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .card p,.card li{color:var(--muted);font-size:13px;line-height:1.9}.card p+p{margin-top:11px}.card ul{margin:9px 0 0;padding-left:20px;display:grid;gap:7px}.card li::marker{color:var(--orange2)}.card strong{color:var(--ink)}.card a{color:var(--orange2);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--orange2) 45%,transparent);text-underline-offset:3px}
 .note{margin-top:22px;padding:16px 18px;border:1px solid color-mix(in srgb,var(--orange) 30%,var(--line));border-left:3px solid var(--orange);border-radius:0 14px 14px 0;background:color-mix(in srgb,var(--orange) 7%,var(--panel2));font-size:12px;color:var(--muted)}
 /* Shared OForge footer */
-.footer{border-top:1px solid var(--line);padding:34px 0 25px;background:var(--bg)}.footer-top{display:flex;justify-content:space-between;align-items:center;gap:25px;padding-bottom:25px}.footer-brand{display:flex;align-items:center;gap:10px;font:700 20px Outfit,sans-serif;letter-spacing:-.04em}.footer-brand img.logo-mark{width:34px;height:34px}.footer-brand img.logo-wordmark{width:126px;height:auto}.footer-links{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);font-size:10px}.footer-links a:hover{color:var(--orange2)}.footer-bottom{border-top:1px solid var(--line);padding-top:17px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font:9px "DM Mono",monospace;letter-spacing:.06em}
+.footer{border-top:1px solid var(--line);padding:34px 0 25px;background:var(--bg)}.footer-top{display:flex;justify-content:space-between;align-items:center;gap:25px;padding-bottom:25px}.footer-brand{display:flex;align-items:center;gap:10px;font:700 20px Outfit,sans-serif;letter-spacing:-.04em}.footer-brand img.logo-mark{width:38px;height:38px;padding:3px;border-radius:10px}.footer-brand .brand{font-size:21px}.footer-brand .brand-sub{font-size:7px;margin-top:4px}.footer-links{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);font-size:10px}.footer-links a:hover{color:var(--orange2)}.footer-bottom{border-top:1px solid var(--line);padding-top:17px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font:9px "DM Mono",monospace;letter-spacing:.06em}
 @media(max-width:980px){.wrap{width:calc(100% - 44px)}.nav-links{gap:18px}.layout{grid-template-columns:220px minmax(0,1fr);gap:25px}}
-@media(max-width:680px){html{scroll-padding-top:82px}.wrap{width:calc(100% - 34px)}.nav-inner{height:70px}.logo-mark{width:39px;height:39px}.logo-wordmark{width:126px}.nav-links{display:none}.nav-cta{padding:10px 13px;font-size:9px}.theme{width:35px;height:35px}.legal-hero{padding:119px 0 36px}.legal-hero h1{font-size:clamp(40px,12vw,58px)}.legal-hero p{font-size:12px}.layout{grid-template-columns:1fr;gap:20px;padding-top:25px;padding-bottom:65px}.toc{position:static;display:flex;flex-wrap:wrap;gap:5px;padding:11px}.toc:before{width:100%;padding:5px 8px}.toc a{border:1px solid var(--line);padding:8px 10px;font-size:10px}.card{padding:24px 19px;border-radius:18px}.card p,.card li{font-size:12px}.footer-top{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}.footer-bottom{font-size:8px}}
+@media(max-width:680px){html{scroll-padding-top:82px}.wrap{width:calc(100% - 34px)}.nav-inner{height:70px}.logo-mark{width:39px;height:39px;padding:3px;border-radius:10px}.brand{font-size:22px}.brand-sub{font-size:7px;letter-spacing:.16em;margin-top:4px}.nav-links{display:none}.nav-cta{padding:10px 13px;font-size:9px}.theme{width:40px;height:40px;font-size:19px}.legal-hero{padding:119px 0 36px}.legal-hero h1{font-size:clamp(40px,12vw,58px)}.legal-hero p{font-size:12px}.layout{grid-template-columns:1fr;gap:20px;padding-top:25px;padding-bottom:65px}.toc{position:static;display:flex;flex-wrap:wrap;gap:5px;padding:11px}.toc:before{width:100%;padding:5px 8px}.toc a{border:1px solid var(--line);padding:8px 10px;font-size:10px}.card{padding:24px 19px;border-radius:18px}.card p,.card li{font-size:12px}.footer-top{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}.footer-bottom{font-size:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <nav class="site-nav"><div class="wrap nav-inner">
 <a class="logo" href="index.html#top" aria-label="OForge ana sayfa">
-<img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><img class="logo-wordmark" src="/assets/oforge-wordmark.png" alt="OForge — Mobile Design Studio">
+<img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><span class="brand-lockup"><span class="brand">OForge</span><span class="brand-sub">MOBILE DESIGN STUDIO</span></span>
 </a>
 <div class="nav-links"><a href="index.html#top">Ana Sayfa</a><a href="index.html#uygulamalar">Uygulamalar</a><a href="index.html#stüdyo">Stüdyo</a><a href="yasal.html#gizlilik" aria-current="page">Gizlilik</a><a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></div>
-<div class="nav-tools"><button class="theme" id="themeToggle" aria-label="Temayı değiştir" title="Temayı değiştir">◐</button><a class="nav-cta" href="index.html#uygulamalar">Araçları keşfet <span>↗</span></a></div>
+<div class="nav-tools"><button class="theme" id="themeToggle" aria-label="Temayı değiştir" title="Temayı değiştir" aria-pressed="false">☼</button><a class="nav-cta" href="index.html#uygulamalar">Araçları keşfet <span>↗</span></a></div>
 </div></nav>
 
 <header class="legal-hero"><div class="wrap"><div class="eyebrow">OForge / Şeffaflık ve güven</div><h1>Şeffaflık, sade bir dille.</h1><p>OForge ürünlerini ve bu web sitesini kullanmadan önce bilmen gereken koşullar, gizlilik uygulamalarımız ve yasal bildirimlerimiz aşağıdadır.</p></div></header>
@@ -243,14 +245,16 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 </div>
 
 <footer class="footer"><div class="wrap">
-<div class="footer-top"><a class="footer-brand" href="index.html#top"><img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><img class="logo-wordmark" src="/assets/oforge-wordmark.png" alt="OForge — Mobile Design Studio"></a>
+<div class="footer-top"><a class="footer-brand" href="index.html#top"><img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><span class="brand-lockup"><span class="brand">OForge</span><span class="brand-sub">MOBILE DESIGN STUDIO</span></span></a>
 <div class="footer-links"><a href="index.html#top">Ana sayfa</a><a href="index.html#uygulamalar">Uygulamalar</a><a href="index.html#stüdyo">Stüdyo</a><a href="yasal.html#kosullar">Kullanım koşulları</a><a href="yasal.html#gizlilik">Gizlilik</a><a href="yasal.html#kvkk">KVKK</a><a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></div></div>
 <div class="footer-bottom"><span>© 2026 OForge · Mobile Design Studio</span><span>CRAFTED WITH INTENTION · TÜRKİYE</span><span><a href="https://www.ozgulerforge.com.tr">OZGULERFORGE.COM.TR</a></span></div>
 </div></footer>
 <script>
 const root=document.documentElement,toggle=document.getElementById('themeToggle');
-try{const saved=localStorage.getItem('forge_theme');if(saved)root.dataset.theme=saved}catch(e){}
-toggle.addEventListener('click',()=>{const next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;try{localStorage.setItem('forge_theme',next)}catch(e){}});
+const applyTheme=(theme)=>{const next=theme==='light'?'light':'dark';root.dataset.theme=next;if(toggle){toggle.textContent=next==='light'?'☾':'☼';toggle.setAttribute('aria-label',next==='light'?'Koyu temaya geç':'Açık temaya geç');toggle.title=next==='light'?'Koyu temaya geç':'Açık temaya geç';}};
+try{const saved=localStorage.getItem('forge_theme');if(saved)applyTheme(saved);else applyTheme('dark')}catch(e){applyTheme('dark')}
+if(toggle)toggle.addEventListener('click',()=>{const next=root.dataset.theme==='light'?'dark':'light';applyTheme(next);try{localStorage.setItem('forge_theme',next)}catch(e){}});
+addEventListener('storage',(event)=>{if(event.key==='forge_theme'&&event.newValue)applyTheme(event.newValue)});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>
