@@ -261,6 +261,11 @@
     });
   }
 
+  window.OForgeBridge = {
+    sendBlobToHadiGet,
+    countPendingHadiGetFiles
+  };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       mountAppSwitcher();
