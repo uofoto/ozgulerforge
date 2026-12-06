@@ -140,3 +140,29 @@ table input{font:inherit}
 .imp-hd{padding:18px 22px;border-bottom:1px solid #e5e7eb;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.imp-hd b{font-size:18px}.imp-hd span{font-size:13px;color:#64748b}
 .imp-bd{padding:18px 22px;overflow:auto;display:grid;gap:14px}.imp-l{display:grid;gap:6px;font-size:13px;font-weight:600;color:#475569}.imp-l select,.imp-r select{border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;background:#fff;min-width:0}.imp-c,.imp-mode label{font-size:13px;color:#475569;display:flex;align-items:center;gap:8px}.imp-m{display:grid;gap:8px}.imp-mh{font-size:13px;font-weight:700;color:#334155}.imp-r{display:grid;grid-template-columns:minmax(180px,34%) 1fr;gap:12px;align-items:center;font-size:12px;color:#475569}.imp-pv{overflow:auto;border:1px solid #e2e8f0;border-radius:9px;max-height:220px}.imp-pv table{border-collapse:collapse;width:100%;font-size:11px;white-space:nowrap}.imp-pv th,.imp-pv td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}.imp-pv th{background:#f1f5f9;position:sticky;top:0}.imp-s{font-size:12px;font-weight:700;color:#475569}.imp-mode{display:flex;gap:18px;flex-wrap:wrap}.imp-ft{padding:14px 22px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:9px}.imp-ft button{border-radius:9px;padding:9px 15px;font-size:13px;font-weight:600}.imp-no{background:#f1f5f9;color:#334155}.imp-ok{background:#059669;color:#fff}.imp-ok:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:640px){.imp-ov{padding:6px}.imp-box{max-height:96vh}.imp-r{grid-template-columns:1fr;gap:4px}.imp-bd{padding:13px}.imp-hd,.imp-ft{padding:13px}}
+
+
+/* Okunabilirlik düzeltmeleri: açık zemin üzerinde beyaz metin görünmesini engelle */
+.bg-white .text-white:not([class*="bg-"]):not(button):not(a.tb),
+section.bg-white .text-white:not([class*="bg-"]):not(button):not(a.tb),
+.card-gradient .text-white:not([class*="bg-"]):not(button){
+  color:#1f2937!important;
+}
+.bg-white input:not([type="checkbox"]):not([type="radio"]),
+.bg-white select,
+.bg-white textarea,
+section.bg-white input:not([type="checkbox"]):not([type="radio"]),
+section.bg-white select,
+section.bg-white textarea{
+  color:#1f2937;
+}
+.bg-white input::placeholder,
+.bg-white textarea::placeholder,
+section.bg-white input::placeholder,
+section.bg-white textarea::placeholder{color:#64748b;opacity:1}
+.rt input{color:#1f2937!important}
+.imp-box,.imp-box *{color:#1f2937}
+.imp-ok{color:#fff!important}
+.imp-hd span,.imp-l,.imp-c,.imp-r,.imp-s,.imp-mode label{color:#475569}
+.imp-pv th{color:#334155}
+.imp-pv td{color:#1f2937}
