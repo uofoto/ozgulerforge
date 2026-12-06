@@ -32,3 +32,5 @@ Tema tercihi, PWA yükleme yönlendirmesi, servis çalışanı güncelleme bildi
 
 ## Google Play ön duyurusu
 Ana sayfadaki yedi uygulama kartının her birine dikkat çekici ancak ölçülü bir “YAKINDA PLAY STORE'DA” etiketi eklendi. Etiket gerçek mağaza bağlantısı varmış izlenimi vermez; Google Play'de henüz yayında olmayan uygulamalar için bir ön duyurudur. Animasyon, kullanıcının hareket azaltma tercihi açıksa otomatik olarak devre dışı kalır.
+
+LOGO GÜNCELLEMESİ: Ana sayfa ve yasal sayfalarda kullanıcının sağladığı resmi OForge Mobile Design Studio logosunun sembol ve yazı kilidi kullanılmıştır. PWA ikonları da aynı sembole göre yenilenmiştir.

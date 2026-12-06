@@ -35,7 +35,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .site-nav{position:fixed;z-index:50;inset:0 0 auto;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
 .nav-inner{height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .logo{display:flex;align-items:center;gap:12px;min-width:max-content}
-.logo-mark{width:48px;height:48px;filter:drop-shadow(0 0 16px rgba(255,112,24,.2))}
+.logo-mark{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(255,112,24,.16))}.logo-wordmark{display:block;width:154px;height:auto;object-fit:contain}
 .brand-lockup{display:grid;line-height:1}
 .brand{font:700 27px/1 Outfit,Manrope,sans-serif;letter-spacing:-.055em}
 .brand-sub{font:500 8px/1.5 "DM Mono",monospace;letter-spacing:.19em;color:var(--muted);margin-top:6px}
@@ -133,7 +133,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .footer{border-top:1px solid var(--line);padding:34px 0 25px;background:var(--bg)}
 .footer-top{display:flex;justify-content:space-between;align-items:center;gap:25px;padding-bottom:25px}
 .footer-brand{display:flex;align-items:center;gap:10px;font:700 20px Outfit,sans-serif;letter-spacing:-.04em}
-.footer-brand img{width:34px;height:34px}
+.footer-brand img.logo-mark{width:34px;height:34px}.footer-brand img.logo-wordmark{width:126px;height:auto}
 .footer-links{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);font-size:10px}
 .footer-links a:hover{color:var(--orange2)}
 .footer-bottom{border-top:1px solid var(--line);padding-top:17px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font:9px "DM Mono",monospace;letter-spacing:.06em}
@@ -142,7 +142,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 [hidden]{display:none!important}
 /* Responsive */
 @media(max-width:980px){.wrap{width:calc(100% - 44px)}.nav-links{gap:18px}.hero{padding-top:130px;min-height:0}.hero-grid{grid-template-columns:1fr 1fr;gap:10px}.hero h1{font-size:clamp(54px,8vw,78px)}.hero-visual img{width:130%;margin-left:-13%}.app-grid{grid-template-columns:repeat(2,1fr)}.app-card.featured{grid-column:span 2}}
-@media(max-width:680px){html{scroll-padding-top:76px}.wrap{width:calc(100% - 34px)}.nav-inner{height:70px}.logo-mark{width:39px;height:39px}.brand{font-size:22px}.brand-sub{font-size:7px}.nav-links{display:none}.nav-cta{padding:10px 13px;font-size:9px}.theme{width:35px;height:35px}.hero{padding:118px 0 40px}.hero-grid{grid-template-columns:1fr;gap:0}.hero h1{font-size:clamp(54px,14vw,78px);margin:20px 0 16px}.hero-signature{font-size:10px}.hero-description{font-size:12px;max-width:430px}.hero-actions{margin-top:22px}.hero-visual{margin-top:-5px}.hero-visual img{width:115%;margin-left:-7%;margin-top:-8px}.hero-proof{margin-top:8px;gap:12px}.value-grid{grid-template-columns:repeat(2,1fr)}.value-item{padding:14px 9px;border-bottom:1px solid var(--line)}.value-item:nth-child(2){border-right:0}.value-item:nth-child(3),.value-item:nth-child(4){border-bottom:0}.value-item:first-child{padding-left:9px}.value-item b{font-size:10px}.value-item small{font-size:8px}.apps{padding:76px 0 70px}.section-head{display:block;margin-bottom:27px}.section-head h2{font-size:47px}.section-intro{margin-top:15px;font-size:11px}.app-grid{gap:10px}.app-card{min-height:215px;padding:17px 14px;border-radius:17px}.app-icon{width:54px;height:54px;border-radius:16px}.app-icon svg{width:29px;height:29px}.app-icon-img{width:54px;height:54px;border-radius:16px}.hadiget-wordmark{height:54px;min-width:104px;font-size:19px}.app-card h3{font-size:17px;margin-top:18px}.app-card p{font-size:10px;min-height:48px}.app-foot{font-size:8px;margin-top:13px}.app-card.featured{padding:18px 15px;min-height:215px;grid-template-columns:1fr auto;gap:8px}.app-card.featured .app-icon{width:57px;height:57px;border-radius:17px}.app-card.featured .app-icon svg{width:31px;height:31px}.app-card.featured .app-icon-img{width:57px;height:57px;border-radius:17px}.app-card.featured h3{font-size:19px}.app-card.featured .app-visual-word{display:none}.studio{padding:70px 0}.studio-grid{grid-template-columns:1fr;gap:24px}.studio h2{font-size:52px}.studio-copy{font-size:12px}.studio-quote{font-size:17px}.footer-top{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}.footer-bottom{font-size:8px}}
+@media(max-width:680px){html{scroll-padding-top:76px}.wrap{width:calc(100% - 34px)}.nav-inner{height:70px}.logo-mark{width:39px;height:39px}.logo-wordmark{width:126px}.nav-links{display:none}.nav-cta{padding:10px 13px;font-size:9px}.theme{width:35px;height:35px}.hero{padding:118px 0 40px}.hero-grid{grid-template-columns:1fr;gap:0}.hero h1{font-size:clamp(54px,14vw,78px);margin:20px 0 16px}.hero-signature{font-size:10px}.hero-description{font-size:12px;max-width:430px}.hero-actions{margin-top:22px}.hero-visual{margin-top:-5px}.hero-visual img{width:115%;margin-left:-7%;margin-top:-8px}.hero-proof{margin-top:8px;gap:12px}.value-grid{grid-template-columns:repeat(2,1fr)}.value-item{padding:14px 9px;border-bottom:1px solid var(--line)}.value-item:nth-child(2){border-right:0}.value-item:nth-child(3),.value-item:nth-child(4){border-bottom:0}.value-item:first-child{padding-left:9px}.value-item b{font-size:10px}.value-item small{font-size:8px}.apps{padding:76px 0 70px}.section-head{display:block;margin-bottom:27px}.section-head h2{font-size:47px}.section-intro{margin-top:15px;font-size:11px}.app-grid{gap:10px}.app-card{min-height:215px;padding:17px 14px;border-radius:17px}.app-icon{width:54px;height:54px;border-radius:16px}.app-icon svg{width:29px;height:29px}.app-icon-img{width:54px;height:54px;border-radius:16px}.hadiget-wordmark{height:54px;min-width:104px;font-size:19px}.app-card h3{font-size:17px;margin-top:18px}.app-card p{font-size:10px;min-height:48px}.app-foot{font-size:8px;margin-top:13px}.app-card.featured{padding:18px 15px;min-height:215px;grid-template-columns:1fr auto;gap:8px}.app-card.featured .app-icon{width:57px;height:57px;border-radius:17px}.app-card.featured .app-icon svg{width:31px;height:31px}.app-card.featured .app-icon-img{width:57px;height:57px;border-radius:17px}.app-card.featured h3{font-size:19px}.app-card.featured .app-visual-word{display:none}.studio{padding:70px 0}.studio-grid{grid-template-columns:1fr;gap:24px}.studio h2{font-size:52px}.studio-copy{font-size:12px}.studio-quote{font-size:17px}.footer-top{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}.footer-bottom{font-size:8px}}
 @media(max-width:390px){.app-grid{grid-template-columns:1fr}.app-card.featured{grid-column:span 1}.app-card{min-height:195px}.app-card p{min-height:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
@@ -150,12 +150,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <body>
 <nav class="site-nav"><div class="wrap nav-inner">
 <a class="logo" href="#top" aria-label="OForge ana sayfa">
-<svg class="logo-mark" viewBox="0 0 120 120" role="img" aria-label="OForge amblemi">
-<defs><linearGradient id="ofg" x1="12" y1="10" x2="100" y2="105" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb21c"/><stop offset=".48" stop-color="#ff741b"/><stop offset="1" stop-color="#ed3e43"/></linearGradient></defs>
-<path fill="url(#ofg)" fill-rule="evenodd" d="M60 7a53 53 0 1 0 0 106 53 53 0 0 0 0-106Zm0 24a29 29 0 1 1 0 58 29 29 0 0 1 0-58Z"/>
-<path fill="#fff" d="M77 105V59H65V43h12v-8c0-18 10-27 28-27h9v17h-8c-7 0-10 3-10 10v8h18v16H96v46H77Z"/>
-</svg>
-<span class="brand-lockup"><span class="brand">OForge</span><span class="brand-sub">MOBILE DESIGN STUDIO</span></span>
+<img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><img class="logo-wordmark" src="/assets/oforge-wordmark.png" alt="OForge — Mobile Design Studio">
 </a>
 <div class="nav-links"><a href="#top">Ana Sayfa</a><a href="#uygulamalar">Uygulamalar</a><a href="#stüdyo">Stüdyo</a><a href="yasal.html#gizlilik">Gizlilik</a><a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></div>
 <div class="nav-tools"><button class="theme" id="themeToggle" aria-label="Temayı değiştir" title="Temayı değiştir">◐</button><a class="nav-cta" href="#uygulamalar">Araçları keşfet <span>↗</span></a></div>
@@ -231,7 +226,7 @@ YAKINDA PLAY STORE'DA</div><p>X üzerindeki herkese açık gönderilerden video 
 </div></div></section>
 </main>
 <footer class="footer"><div class="wrap">
-<div class="footer-top"><a class="footer-brand" href="#top"><img src="/assets/oforge-mark.svg" alt="">OForge</a>
+<div class="footer-top"><a class="footer-brand" href="#top"><img class="logo-mark" src="/assets/oforge-symbol.png" alt=""><img class="logo-wordmark" src="/assets/oforge-wordmark.png" alt="OForge — Mobile Design Studio"></a>
 <div class="footer-links"><a href="#top">Ana sayfa</a><a href="#uygulamalar">Uygulamalar</a><a href="#stüdyo">Stüdyo</a><a href="yasal.html#kosullar">Kullanım koşulları</a><a href="yasal.html#gizlilik">Gizlilik</a><a href="yasal.html#kvkk">KVKK</a><a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></div></div>
 <div class="footer-bottom"><span>© 2026 OForge · Mobile Design Studio</span><span>CRAFTED WITH INTENTION · TÜRKİYE</span><span><a href="https://www.ozgulerforge.com.tr">OZGULERFORGE.COM.TR</a></span></div>
 </div></footer>
