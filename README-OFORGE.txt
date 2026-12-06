@@ -24,3 +24,7 @@ Bu paket, yüklediğiniz mevcut web sitesi dosyaları temel alınarak hazırlanm
 
 ## Korunan işlevler
 Tema tercihi, PWA yükleme yönlendirmesi, servis çalışanı güncelleme bildirimi, yasal sayfa bağlantıları ve uygulama açıklamalarının ana içeriği korunmuştur.
+
+
+## Yasal sayfa senkronizasyonu
+`yasal.html` artık ana sayfayla aynı lacivert/turuncu renk sistemini, OForge amblemini, üst gezinmesini, tema tercihini ve alt bilgi alanını kullanır. Kullanım koşulları, gizlilik ve KVKK bölümlerinin mevcut metinleri ile `#kosullar`, `#gizlilik` ve `#kvkk` bağlantı kimlikleri korunmuştur.
