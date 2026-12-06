@@ -1897,6 +1897,24 @@ async function startRun(rec, from, shortPreview = false) {
       const o = $('out'); o.textContent = ''; o.appendChild(a);
       const preview = document.createElement('video'); preview.controls = true; preview.playsInline = true; preview.setAttribute('playsinline', ''); preview.preload = 'metadata'; preview.src = url; o.appendChild(preview);
 
+      if (window.OForgeBridge && typeof window.OForgeBridge.sendBlobToHadiGet === 'function') {
+        const hb = document.createElement('button');
+        hb.type = 'button';
+        hb.className = 'btn';
+        hb.textContent = '↗ hadiGET’e Aktar';
+        hb.style.marginLeft = '8px';
+        hb.style.borderColor = 'rgba(22,140,255,.45)';
+        hb.style.color = '#168cff';
+        hb.onclick = async () => {
+          const orig = hb.textContent;
+          hb.disabled = true;
+          hb.textContent = 'Aktarılıyor…';
+          await window.OForgeBridge.sendBlobToHadiGet(outputBlob, a.download);
+          hb.textContent = '✓ hadiGET’e Gönderildi';
+          setTimeout(() => { hb.disabled = false; hb.textContent = orig; }, 2200);
+        };
+        o.appendChild(hb);
+      }
       const fl = new File([outputBlob], a.download, { type: mt.split(';')[0] });
       if (navigator.canShare && navigator.canShare({ files: [fl] })) {
         const sb = document.createElement('button'); sb.textContent = '📤 Paylaş'; sb.style.marginLeft = '8px'; sb.onclick = () => navigator.share({ files: [fl] }).catch(() => { }); o.appendChild(sb);
@@ -2300,6 +2318,25 @@ function showExport(file, name, onDisk, info) {
   }
   const pv = document.createElement('video'); pv.controls = true; pv.playsInline = true; pv.setAttribute('playsinline', ''); pv.preload = 'metadata'; pv.src = url; o.appendChild(pv);
   const p2 = document.createElement('p'); p2.className = 'note'; p2.textContent = info; o.appendChild(p2);
+  if (window.OForgeBridge && typeof window.OForgeBridge.sendBlobToHadiGet === 'function') {
+    const hb = document.createElement('button');
+    hb.type = 'button';
+    hb.className = 'btn';
+    hb.textContent = '↗ hadiGET’e Aktar';
+    hb.style.marginLeft = '8px';
+    hb.style.borderColor = 'rgba(22,140,255,.45)';
+    hb.style.color = '#168cff';
+    hb.title = 'Oluşturulan videoyu indirmeden doğrudan hadiGET ile yakındaki cihaza gönder';
+    hb.onclick = async () => {
+      const orig = hb.textContent;
+      hb.disabled = true;
+      hb.textContent = 'Aktarılıyor…';
+      await window.OForgeBridge.sendBlobToHadiGet(file, name);
+      hb.textContent = '✓ hadiGET’e Gönderildi';
+      setTimeout(() => { hb.disabled = false; hb.textContent = orig; }, 2200);
+    };
+    o.appendChild(hb);
+  }
   try {
     const fl = new File([file], name, { type: 'video/mp4' });
     if (!onDisk && navigator.canShare && navigator.canShare({ files: [fl] })) { const sb = document.createElement('button'); sb.textContent = '📤 Paylaş'; sb.style.marginLeft = '8px'; sb.onclick = () => navigator.share({ files: [fl] }).catch(() => { }); o.appendChild(sb); }
@@ -2549,5 +2586,6 @@ updatePhotoAdvice(); $('sensv').textContent = $('sens').value; $('thrv').textCon
 $('fxsv').textContent = $('fxStrong').value + '%'; $('fxmv').textContent = $('fxMedium').value + '%';
 mark(); size(); clearView(); checkDraft();
 </script>
+<script src="/oforge-bridge.js" defer></script>
 </body>
 </html>
