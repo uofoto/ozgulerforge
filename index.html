@@ -300,4 +300,5 @@ if('serviceWorker'in navigator){const toast=document.getElementById('updToast'),
 document.getElementById('updReload').addEventListener('click',()=>location.reload());document.getElementById('updLater').addEventListener('click',()=>{document.getElementById('updToast').hidden=true});
 let deferredPrompt=null;const installBtn=document.getElementById('installBtn'),iosTip=document.getElementById('iosTip');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!standalone)installBtn.hidden=false});installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});addEventListener('appinstalled',()=>{installBtn.hidden=true;iosTip.hidden=true});const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(isIOS&&!standalone)iosTip.hidden=false;
 </script>
+<script src="/oforge-bridge.js" defer></script>
 </body></html>
