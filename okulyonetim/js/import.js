@@ -90,7 +90,7 @@ const closeDlg=()=>{const d=document.getElementById('impdlg');if(d)d.remove();S=
 
 /* --- düğmeleri sayfaya yerleştir --- */
 const inject=()=>{const v=document.getElementById('view');if(!v)return;
- v.querySelectorAll('button[data-add]:not([hidden])').forEach(b=>{const id=b.dataset.add;if(!A.cfg[id]||b.nextElementSibling&&b.nextElementSibling.dataset&&b.nextElementSibling.dataset.imp)return;
+ v.querySelectorAll('button[data-add]').forEach(b=>{const id=b.dataset.add;if(!A.cfg[id]||b.nextElementSibling&&b.nextElementSibling.dataset&&b.nextElementSibling.dataset.imp)return;
   const x=document.createElement('button');x.type='button';x.dataset.imp=id;x.className='mt-2 ml-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg';x.innerHTML='<i class="fas fa-file-import mr-1"></i>Dosyadan aktar (Word / Excel)';b.after(x)})};
 const old=A.render;A.render=()=>{old();inject()};
 let target=null;
