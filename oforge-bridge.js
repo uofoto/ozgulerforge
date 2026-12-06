@@ -1,5 +1,5 @@
 /**
- * OForge Ecosystem Bridge v1.3
+ * OForge Ecosystem Bridge
  * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem ve veri aktarım katmanı.
  */
 (function initOForgeBridge() {
@@ -282,7 +282,7 @@
       </style>
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
-          <div class="head"><span><strong>OForge</strong> Ekosistem</span><span>v1.3</span></div>
+          <div class="head"><span><strong>OForge</strong> Ekosistem</span></div>
           ${pendingCount > 0 && !PATH.includes('/hadiget') ? `
             <a class="pending-box" href="/hadiget/?share=1">
               <span>📦 Havuzda <b>${pendingCount} dosya</b> bekliyor</span>
