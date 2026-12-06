@@ -1,4 +1,4 @@
-(()=>{const C=App.C;
+(()=>{const C=App.C, esc=App.esc;
 /* OKUL REHBERLİK: iki kart → kartı açınca ilgili liste */
 const TED=[
 ['39241802852','Eslem DEMİR','4-E','DANIŞMANLIK','10/092018-20181442-424','TAVŞANLI 1.ASLİYE HUKUK MAH.','HATİCE ARSLAN','NESRİN ERSAL','06.09.2019 tarih ve 16190576 sayılı İMEM yazısı ekinde gelen yazı ile danışmanlık tedbiri kaldırıldı.'],
