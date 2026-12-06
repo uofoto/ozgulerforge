@@ -1,6 +1,6 @@
 /**
  * OForge Ecosystem Bridge
- * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem ve veri aktarım katmanı.
+ * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem menüsü.
  */
 (function initOForgeBridge() {
   if (window.__OFORGE_BRIDGE_LOADED__) return;
@@ -20,130 +20,7 @@
   ];
 
   /* --------------------------------------------------------------------------
-   * 1. ORTAK PAYLAŞIM KÖPRÜSÜ (hadiGET'in yerleşik 'hadiget-share' Cache API'si)
-   * -------------------------------------------------------------------------- */
-  async function sendBlobToHadiGet(blob, fileName) {
-    const safeName = fileName || 'kontak-cikti.bin';
-    if (!('caches' in window)) {
-      await fallbackShareOrDownload(blob, safeName);
-      return;
-    }
-    try {
-      const cache = await caches.open('hadiget-share');
-      const oldKeys = await cache.keys();
-      await Promise.all(oldKeys.map((k) => cache.delete(k)));
-
-      const headers = new Headers({
-        'Content-Type': blob.type || 'application/octet-stream',
-        'X-Name': encodeURIComponent(safeName),
-        'X-Type': blob.type || 'application/octet-stream'
-      });
-
-      const reqUrl = new URL('/hadiget/_bridge_file_' + Date.now(), location.origin).href;
-      await cache.put(reqUrl, new Response(blob, { headers }));
-
-      const win = window.open('/hadiget/?share=1', '_blank', 'noopener');
-      if (!win) {
-        location.href = '/hadiget/?share=1';
-      }
-    } catch (err) {
-      console.error('[oForge Bridge] Aktarım hatası:', err);
-      await fallbackShareOrDownload(blob, safeName);
-    }
-  }
-
-  async function fallbackShareOrDownload(blob, fileName) {
-    try {
-      const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: fileName });
-        return;
-      }
-    } catch (_) {}
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
-
-  async function countPendingHadiGetFiles() {
-    if (!('caches' in window)) return 0;
-    try {
-      const cache = await caches.open('hadiget-share');
-      const keys = await cache.keys();
-      return keys.length;
-    } catch {
-      return 0;
-    }
-  }
-
-  /* --------------------------------------------------------------------------
-   * 2. KONTAK STUDIO (/donusturucu/) ENTEGRASYONU (Sıfır Kod Değişikliği)
-   * -------------------------------------------------------------------------- */
-  function attachKontakBridge() {
-    if (!PATH.includes('/donusturucu')) return;
-
-    const injectButtons = () => {
-      const appState = window.__app;
-      if (!appState || !Array.isArray(appState.items)) return;
-
-      const cards = document.querySelectorAll('#list > li.card[data-id]');
-      cards.forEach((card) => {
-        const itemId = Number(card.getAttribute('data-id'));
-        const item = appState.items.find((x) => x.id === itemId);
-        if (!item || !Array.isArray(item.results) || !item.results.length) return;
-
-        const dlRows = card.querySelectorAll('.res .dl');
-        dlRows.forEach((row, idx) => {
-          if (row.dataset.oforgeBound === '1') return;
-          const resObj = item.results[idx];
-          if (!resObj || !resObj.blob) return;
-
-          row.dataset.oforgeBound = '1';
-
-          const sendBtn = document.createElement('button');
-          sendBtn.type = 'button';
-          sendBtn.className = 'btn small';
-          sendBtn.style.cssText = 'border-color:rgba(14,165,233,.4);color:#0284c7;font-weight:600;';
-          sendBtn.innerHTML = '↗ hadiGET’e Aktar';
-          sendBtn.title = 'Dosyayı indirmeden doğrudan hadiGET ile yakındaki cihaza gönder';
-
-          sendBtn.addEventListener('click', async () => {
-            const origText = sendBtn.innerHTML;
-            sendBtn.disabled = true;
-            sendBtn.textContent = 'Aktarılıyor…';
-            await sendBlobToHadiGet(resObj.blob, resObj.name);
-            sendBtn.textContent = '✓ hadiGET’e Gönderildi';
-            setTimeout(() => {
-              sendBtn.disabled = false;
-              sendBtn.innerHTML = origText;
-            }, 2200);
-          });
-
-          row.appendChild(sendBtn);
-        });
-      });
-    };
-
-    const observer = new MutationObserver(() => injectButtons());
-    const startObserve = () => {
-      const listEl = document.getElementById('list');
-      if (listEl) {
-        observer.observe(listEl, { childList: true, subtree: true });
-        injectButtons();
-      } else {
-        setTimeout(startObserve, 400);
-      }
-    };
-    startObserve();
-  }
-
-  /* --------------------------------------------------------------------------
-   * 3. SAYFA TEMA ALGILAMA (Açık / Koyu Uyumlu Zarif Cam Panel)
+   * 1. SAYFA TEMA ALGILAMA (Açık / Koyu Uyumlu Zarif Cam Panel)
    * -------------------------------------------------------------------------- */
   function detectIsDarkTheme() {
     const html = document.documentElement;
@@ -165,11 +42,9 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 4. İZOLE EVRENSEL UYGULAMA BAŞLATICI (Shadow DOM - CSS Çakışması Sıfır)
+   * 2. İZOLE EVRENSEL UYGULAMA BAŞLATICI (Shadow DOM - CSS Çakışması Sıfır)
    * -------------------------------------------------------------------------- */
-  async function mountAppSwitcher() {
-    const pendingCount = await countPendingHadiGetFiles();
-
+  function mountAppSwitcher() {
     const host = document.createElement('div');
     host.id = 'oforge-ecosystem-root';
     host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;font-family:system-ui,-apple-system,sans-serif;';
@@ -227,10 +102,6 @@
         .fab:hover { transform: translateY(-1px); border-color: var(--accent); }
         .dots { display: grid; grid-template-columns: repeat(3, 3.2px); gap: 2.2px; }
         .dots i { width: 3.2px; height: 3.2px; border-radius: 50%; background: var(--accent); display: block; }
-        .badge {
-          background: #0ea5e9; color: #fff; font-size: 10px; font-weight: 700;
-          padding: 1.5px 6px; border-radius: 999px; margin-left: 2px;
-        }
         .drawer {
           position: absolute; bottom: 48px; right: 0;
           width: min(356px, calc(100vw - 32px));
@@ -249,13 +120,6 @@
           font-size: 10.5px; color: var(--text-muted); letter-spacing: .07em; text-transform: uppercase; font-weight: 700;
         }
         .head strong { color: var(--accent); }
-        .pending-box {
-          display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding: 8px 11px; border-radius: 12px;
-          background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.28);
-          font-size: 11px; color: var(--text-main); text-decoration: none;
-        }
-        .pending-box:hover { background: rgba(14, 165, 233, 0.16); }
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .item {
           display: flex; align-items: center; gap: 9px; padding: 9px 10px;
@@ -283,12 +147,6 @@
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
           <div class="head"><span><strong>OForge</strong> Ekosistem</span></div>
-          ${pendingCount > 0 && !PATH.includes('/hadiget') ? `
-            <a class="pending-box" href="/hadiget/?share=1">
-              <span>📦 Havuzda <b>${pendingCount} dosya</b> bekliyor</span>
-              <strong>Gönder →</strong>
-            </a>
-          ` : ''}
           <div class="grid">
             ${APPS.map((app) => {
               const isCurrent = (app.id === 'home' && (PATH === '/' || PATH === '/index.html')) ||
@@ -305,7 +163,6 @@
         <button type="button" class="fab" id="toggleBtn" aria-expanded="false" title="OForge Uygulamaları">
           <span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span>OForge</span>
-          ${pendingCount > 0 && !PATH.includes('/hadiget') ? `<span class="badge">${pendingCount}</span>` : ''}
         </button>
       </div>
     `;
@@ -339,18 +196,9 @@
     });
   }
 
-  window.OForgeBridge = {
-    sendBlobToHadiGet,
-    countPendingHadiGetFiles
-  };
-
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      mountAppSwitcher();
-      attachKontakBridge();
-    });
+    document.addEventListener('DOMContentLoaded', mountAppSwitcher);
   } else {
     mountAppSwitcher();
-    attachKontakBridge();
   }
 })();
