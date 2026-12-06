@@ -1,13 +1,12 @@
 /**
  * OForge Ecosystem Bridge
- * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem menüsü ve ortak tema katmanı.
+ * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem menüsü.
  */
 (function initOForgeBridge() {
   if (window.__OFORGE_BRIDGE_LOADED__) return;
   window.__OFORGE_BRIDGE_LOADED__ = true;
 
   const PATH = location.pathname;
-  const THEME_KEY = 'oforge-theme';
   const APPS = [
     { id: 'home', name: 'OForge Merkez', desc: 'Ana stüdyo vitrini', url: '/', color: '#e07a38', icon: '⌂' },
     { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/', color: '#d97706', icon: '✦' },
@@ -21,21 +20,9 @@
   ];
 
   /* --------------------------------------------------------------------------
-   * 1. ORTAK TEMA YÖNETİMİ (localStorage: oforge-theme)
+   * 1. SAYFA TEMA ALGILAMA (Açık / Koyu Uyumlu Zarif Cam Panel)
    * -------------------------------------------------------------------------- */
-  function getSavedTheme() {
-    try {
-      const val = localStorage.getItem(THEME_KEY);
-      return (val === 'dark' || val === 'light') ? val : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   function detectIsDarkTheme() {
-    const saved = getSavedTheme();
-    if (saved) return saved === 'dark';
-
     const html = document.documentElement;
     if (document.getElementById('posterforge-bright-theme')) return false;
     if (html.classList.contains('dark')) return true;
@@ -51,32 +38,7 @@
         return lum < 0.45;
       }
     } catch (_) {}
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  }
-
-  function applyThemeToDocument(isDark) {
-    const html = document.documentElement;
-    const mode = isDark ? 'dark' : 'light';
-    html.classList.toggle('dark', isDark);
-    html.setAttribute('data-theme', mode);
-    html.style.colorScheme = mode;
-    if (document.body) {
-      document.body.classList.toggle('dark', isDark);
-      document.body.setAttribute('data-theme', mode);
-    }
-  }
-
-  function setEcosystemTheme(isDark) {
-    try {
-      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-    } catch (_) {}
-    applyThemeToDocument(isDark);
-  }
-
-  // Sayfa yüklenirken kayıtlı ortak tema varsa anında uygula
-  const initialSaved = getSavedTheme();
-  if (initialSaved) {
-    applyThemeToDocument(initialSaved === 'dark');
+    return false;
   }
 
   /* --------------------------------------------------------------------------
@@ -158,16 +120,6 @@
           font-size: 10.5px; color: var(--text-muted); letter-spacing: .07em; text-transform: uppercase; font-weight: 700;
         }
         .head strong { color: var(--accent); }
-        .theme-btn {
-          display: inline-flex; align-items: center; gap: 5px;
-          padding: 4px 9px; border-radius: 999px;
-          background: var(--card-bg); color: var(--text-main);
-          border: 1px solid var(--card-border);
-          font-family: inherit; font-size: 10px; font-weight: 600;
-          text-transform: none; letter-spacing: 0;
-          cursor: pointer; transition: border-color .15s, background .15s;
-        }
-        .theme-btn:hover { border-color: var(--accent); background: var(--card-hover); }
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .item {
           display: flex; align-items: center; gap: 9px; padding: 9px 10px;
@@ -194,10 +146,7 @@
       </style>
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
-          <div class="head">
-            <span><strong>OForge</strong> Ekosistem</span>
-            <button type="button" class="theme-btn" id="themeToggle" title="Tüm OForge uygulamaları için temayı değiştir"></button>
-          </div>
+          <div class="head"><span><strong>OForge</strong> Ekosistem</span></div>
           <div class="grid">
             ${APPS.map((app) => {
               const isCurrent = (app.id === 'home' && (PATH === '/' || PATH === '/index.html')) ||
@@ -218,41 +167,19 @@
       </div>
     `;
 
-    const btn = shadow.getElementById('toggleBtn');
-    const drawer = shadow.getElementById('drawer');
-    const themeBtn = shadow.getElementById('themeToggle');
-
     const syncTheme = () => {
-      const isDark = detectIsDarkTheme();
-      host.classList.toggle('dark', isDark);
-      if (getSavedTheme()) {
-        applyThemeToDocument(isDark);
-      }
-      themeBtn.textContent = isDark ? '☀️ Açık Mod' : '🌙 Koyu Mod';
+      host.classList.toggle('dark', detectIsDarkTheme());
     };
     syncTheme();
 
-    themeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const nextDark = !detectIsDarkTheme();
-      setEcosystemTheme(nextDark);
-      syncTheme();
-    });
-
-    // Farklı sekmede tema değişirse bu sekmeyi de anında güncelle
-    window.addEventListener('storage', (e) => {
-      if (e.key === THEME_KEY) syncTheme();
-    });
-
-    const themeObs = new MutationObserver(() => {
-      if (!getSavedTheme()) {
-        host.classList.toggle('dark', detectIsDarkTheme());
-      }
-    });
+    const themeObs = new MutationObserver(syncTheme);
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     if (document.body) {
       themeObs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     }
+
+    const btn = shadow.getElementById('toggleBtn');
+    const drawer = shadow.getElementById('drawer');
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
