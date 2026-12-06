@@ -17,10 +17,10 @@ App.mods.rehberlik=()=>App.head('Okul Rehberlik','rehberlik')
 +`<div class="svg">${CARDS.map(c=>`<div class="svc" data-go="${c[0]}" role="link" tabindex="0" style="--c:${c[5]}"><div class="svc-top"><span class="svc-ic"><i class="fas fa-${c[4]}"></i></span><span class="svc-t">${esc(c[1])}</span><span class="svc-n"><i class="fas fa-user-graduate"></i> <b data-f="${c[3]}"></b> öğrenci</span></div><p class="svc-tel">${c[2]}</p><div class="svc-foot"><span class="svc-go">Listeyi gör <i class="fas fa-chevron-right"></i></span></div></div>`).join('')}</div>`;
 App.mods.rehberlik1=()=>App.head('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi','rht','rehberlik')
 +`<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${App.stat('Listedeki Öğrenci Sayısı','rht_n','bg-cyan-50 border-cyan-200 text-cyan-800')}</div>`
-+App.box('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi','<div class="rh-wrap">'+App.tbl('rht','bg-gray-200')+'</div><button type="button" class="rh-import" data-rh-import="rht"><i class="fas fa-file-import"></i> Dosyadan aktar (Word / Excel)</button>');
++App.box('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi','<div class="rh-wrap">'+App.tbl('rht','bg-gray-200')+'</div>');
 App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehberlik')
 +`<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${App.stat('Kaynaştırma Öğrenci Sayısı','rhk_n','bg-cyan-50 border-cyan-200 text-cyan-800')}</div>`
-+App.box('Kaynaştırma Öğrenci Listesi',App.tbl('rhk','bg-yellow-200')+'<button type="button" class="rh-import" data-rh-import="rhk"><i class="fas fa-file-import"></i> Dosyadan aktar (Word / Excel)</button>');
++App.box('Kaynaştırma Öğrenci Listesi',App.tbl('rhk','bg-yellow-200'));
 })();
 
 // Kart navigasyonu ve rehberlik listeleri için dosyadan aktarım

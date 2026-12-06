@@ -1,0 +1,54 @@
+/* Ortak tablo içe aktarma: App.tbl kullanan tüm modüllerde görünür. */
+(()=>{
+ const A=App;
+ let activeTable='';
+ const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const esc=A.esc;
+ async function docxRows(buffer){
+  if(typeof DecompressionStream==='undefined')throw Error('Bu tarayıcı Word dosyası okumayı desteklemiyor.');
+  const u=new Uint8Array(buffer),dv=new DataView(buffer);let end=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--){if(dv.getUint32(i,true)===0x06054b50){end=i;break;}}
+  if(end<0)throw Error('Geçerli bir DOCX dosyası değil.');
+  const count=dv.getUint16(end+10,true),start=dv.getUint32(end+16,true);let pos=start,xml='';
+  for(let i=0;i<count;i++){
+   if(dv.getUint32(pos,true)!==0x02014b50)break;
+   const method=dv.getUint16(pos+10,true),size=dv.getUint32(pos+20,true),nl=dv.getUint16(pos+28,true),el=dv.getUint16(pos+30,true),cl=dv.getUint16(pos+32,true),off=dv.getUint32(pos+42,true),name=new TextDecoder().decode(u.slice(pos+46,pos+46+nl));
+   if(name==='word/document.xml'){
+    const ln=dv.getUint16(off+26,true),le=dv.getUint16(off+28,true),data=u.slice(off+30+ln+le,off+30+ln+le+size);
+    if(method===0)xml=new TextDecoder().decode(data);else if(method===8)xml=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();else throw Error('Word sıkıştırma biçimi desteklenmiyor.');break;
+   }pos+=46+nl+el+cl;
+  }
+  if(!xml)throw Error('Word belgesinde tablo bulunamadı.');
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),table=doc.getElementsByTagName('w:tbl')[0];
+  if(!table)throw Error('Word belgesinde aktarılabilir tablo bulunamadı.');
+  return Array.from(table.getElementsByTagName('w:tr')).map(tr=>Array.from(tr.getElementsByTagName('w:tc')).map(tc=>Array.from(tc.getElementsByTagName('w:t')).map(t=>t.textContent||'').join('')));
+ }
+ function parseFile(file){return file.arrayBuffer().then(async buf=>{
+  if(/\.docx$/i.test(file.name))return docxRows(buf);
+  if(!window.XLSX)throw Error('Excel aktarım bileşeni yüklenemedi.');
+  const wb=/\.csv$/i.test(file.name)?XLSX.read(new TextDecoder().decode(buf),{type:'string'}):XLSX.read(buf,{type:'array'});
+  const sheet=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+ });}
+ function doImport(rows,id){
+  const cols=A.cfg[id];if(!cols)throw Error('Bu tablo için alan tanımı bulunamadı.');
+  if(!rows?.length)throw Error('Dosyada aktarılabilir satır bulunamadı.');
+  const heads=rows[0].map(norm), aliases={
+   ad:['adi','adsoyadi','ogrenciadi','personeladi','aciklama'],sinif:['sinif','sube'],no:['okulno','ogrencino','numara'],tc:['tcno','kimlikno'],tarih:['tarih','islemtarihi'],tel:['telefon','ceptel','velitel'],tutar:['miktar','tutar','ucret','toplam'],acik:['aciklama','not'],ogr:['ogrenci','ogrencininadi'],tur:['tur','tip','gelirturu','harcamaturu']
+  };
+  const map=cols.map(c=>{const key=norm(c.k),label=norm(c.l);let i=heads.findIndex(h=>h===key||h===label||(aliases[c.k]||[]).some(a=>h.includes(a)));return i;});
+  const header=map.some(i=>i>=0);
+  if(!header)map.forEach((_,i)=>map[i]=i);
+  const data=rows.slice(header?1:0).filter(r=>r.some(v=>String(v??'').trim())).map(r=>cols.map((c,i)=>map[i]>=0?String(r[map[i]]??'').trim():''));
+  if(!data.length)throw Error('Aktarılabilir satır bulunamadı. Dosya sütunlarını kontrol edin.');
+  if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak. Devam edilsin mi?`))return;
+  A.rows(id).push(...data);Store.save(id);A.render();A.toast(`${data.length} kayıt aktarıldı.`);
+ }
+ document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-table-import]');if(!btn)return;
+  activeTable=btn.dataset.tableImport;
+  let input=document.getElementById('global-table-import-file');
+  if(!input){input=document.createElement('input');input.type='file';input.id='global-table-import-file';input.accept='.docx,.xlsx,.xls,.csv';input.hidden=true;document.body.appendChild(input);
+   input.addEventListener('change',async()=>{const file=input.files?.[0],id=activeTable;input.value='';if(!file)return;try{const rows=await parseFile(file);doImport(rows,id);}catch(err){A.toast(err.message||'Dosya okunamadı.');}});
+  }input.click();
+ });
+})();

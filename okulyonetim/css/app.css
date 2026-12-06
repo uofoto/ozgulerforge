@@ -171,3 +171,15 @@ section.bg-white textarea::placeholder{color:#64748b;opacity:1}
 .rh-import{display:inline-flex;align-items:center;gap:.45rem;margin-top:.65rem;background:#059669;color:#fff;border:0;border-radius:999px;padding:.55rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer}
 .rh-import:hover{background:#047857}
 [data-go]:focus-visible{outline:3px solid #0ea5e9;outline-offset:3px}
+
+
+/* GENEL OKUNABİLİRLİK VE DOSYA AKTARIM BUTONLARI */
+.bg-white,section.bg-white{color:#1f2937}
+.bg-white label,.bg-white p,.bg-white h1,.bg-white h2,.bg-white h3,.bg-white h4,.bg-white h5,.bg-white span:not(.svc-ic),section.bg-white label,section.bg-white p{ text-shadow:none }
+.bg-white .text-white:not(button):not(.svc-ic),section.bg-white .text-white:not(button):not(.svc-ic),.card-gradient .text-white:not(button){color:#1f2937!important}
+.bg-white input,.bg-white select,.bg-white textarea,section.bg-white input,section.bg-white select,section.bg-white textarea{color:#1f2937!important;background-color:#fff}
+.bg-white input::placeholder,.bg-white textarea::placeholder,section.bg-white input::placeholder,section.bg-white textarea::placeholder{color:#64748b!important;opacity:1}
+.tbl-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.65rem}
+.table-import-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.45rem;background:#059669!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:.48rem .85rem!important;font-size:.78rem!important;font-weight:700!important;line-height:1.35!important;cursor:pointer!important;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.table-import-btn:hover{background:#047857!important;color:#fff!important}
+.table-import-btn:focus-visible{outline:3px solid #6ee7b7;outline-offset:2px}
