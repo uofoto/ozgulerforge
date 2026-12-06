@@ -1,7 +1,7 @@
 // Özgüler Forge ana site service worker.
 // Alt uygulamalara (/filigran/, /izsizfoto/ vb.) dokunmaz; yalnızca ana sitenin dosyalarını yönetir.
-const V = 'ozgulerforge-site-v5';
-const CORE = ['/', '/index.html', '/yasal.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-48.png'];
+const V = 'oforge-site-v6';
+const CORE = ['/', '/index.html', '/yasal.html', '/manifest.webmanifest', '/assets/oforge-mark.svg', '/assets/oforge-hero.webp', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-48.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('ozgulerforge-site-') && k !== V).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => (k.startsWith('ozgulerforge-site-') || k.startsWith('oforge-site-')) && k !== V).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return;
 
   const parts = u.pathname.split('/').filter(Boolean);
-  const mine = parts.length === 0 || (parts.length === 1 && parts[0].includes('.')) || parts[0] === 'icons';
+  const mine = parts.length === 0 || (parts.length === 1 && parts[0].includes('.')) || parts[0] === 'icons' || parts[0] === 'assets';
   if (!mine) return;
 
   if (r.mode === 'navigate') {
