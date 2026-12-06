@@ -1,5 +1,5 @@
 /**
- * OForge Ecosystem Bridge v1.0
+ * OForge Ecosystem Bridge v1.1
  * Mevcut uygulamalara sıfır müdahale ile çalışan izole ekosistem ve veri aktarım katmanı.
  */
 (function initOForgeBridge() {
@@ -9,21 +9,22 @@
   const PATH = location.pathname;
   const APPS = [
     { id: 'home', name: 'OForge Merkez', desc: 'Ana stüdyo vitrini', url: '/', color: '#ff741b', icon: '⌂' },
-    { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/index.html', color: '#ff9228', icon: '✦' },
+    { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/', color: '#ff9228', icon: '✦' },
     { id: 'donusturucu', name: 'Kontak Studio', desc: 'Kayıpsız medya dönüştürücü', url: '/donusturucu/', color: '#8b5cf6', icon: '⇄' },
     { id: 'hadiget', name: 'hadiGET', desc: 'Cihazlar arası hızlı aktarım', url: '/hadiget/', color: '#168cff', icon: '↗' },
     { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0bb7c8', icon: '◈' },
-    { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/ses-cebi/', color: '#ec4899', icon: '♫' },
+    { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#ec4899', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ff741b', icon: '▣' },
-    { id: 'fotoritim', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/foto-ritim/', color: '#7c3aed', icon: '▶' }
+    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' }
   ];
 
   /* --------------------------------------------------------------------------
    * 1. ORTAK PAYLAŞIM KÖPRÜSÜ (hadiGET'in yerleşik 'hadiget-share' Cache API'si)
    * -------------------------------------------------------------------------- */
   async function sendBlobToHadiGet(blob, fileName) {
+    const safeName = fileName || 'kontak-cikti.bin';
     if (!('caches' in window)) {
-      alert('Tarayıcınız uygulamalar arası yerel önbellek aktarımını desteklemiyor.');
+      await fallbackShareOrDownload(blob, safeName);
       return;
     }
     try {
@@ -31,7 +32,6 @@
       const oldKeys = await cache.keys();
       await Promise.all(oldKeys.map((k) => cache.delete(k)));
 
-      const safeName = fileName || 'kontak-cikti.bin';
       const headers = new Headers({
         'Content-Type': blob.type || 'application/octet-stream',
         'X-Name': encodeURIComponent(safeName),
@@ -41,11 +41,32 @@
       const reqUrl = new URL('/hadiget/_bridge_file_' + Date.now(), location.origin).href;
       await cache.put(reqUrl, new Response(blob, { headers }));
 
-      window.open('/hadiget/?share=1', '_blank', 'noopener');
+      const win = window.open('/hadiget/?share=1', '_blank', 'noopener');
+      if (!win) {
+        location.href = '/hadiget/?share=1';
+      }
     } catch (err) {
       console.error('[oForge Bridge] Aktarım hatası:', err);
-      alert('Dosya hadiGET havuzuna aktarılamadı: ' + (err.message || err));
+      await fallbackShareOrDownload(blob, safeName);
     }
+  }
+
+  async function fallbackShareOrDownload(blob, fileName) {
+    try {
+      const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: fileName });
+        return;
+      }
+    } catch (_) {}
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   async function countPendingHadiGetFiles() {
@@ -195,7 +216,7 @@
       </style>
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
-          <div class="head"><span><strong>OForge</strong> Ekosistem</span><span>v1.0</span></div>
+          <div class="head"><span><strong>OForge</strong> Ekosistem</span><span>v1.1</span></div>
           ${pendingCount > 0 && !PATH.includes('/hadiget') ? `
             <a class="pending-box" href="/hadiget/?share=1">
               <span>📦 Havuzda <b>${pendingCount} dosya</b> bekliyor</span>
