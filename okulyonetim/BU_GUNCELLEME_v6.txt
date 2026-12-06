@@ -35,3 +35,10 @@ DOĞRULAMA
 - HTML script referansları ve Service Worker önbellek yolları kontrol edildi.
 - ZIP bütünlüğü doğrulandı.
 - Gerçek tarayıcıda uçtan uca kullanım testi bu teslim ortamında yapılmamıştır; önce kopya ortamda örnek kayıtlarla test edin.
+
+OKUL REHBERLİK SAYFA DÜZENİ (v7)
+- Okul Rehberlik ana sayfası iki ayrı karta ayrıldı: Eğitim ve Danışmanlık Tedbiri / Kaynaştırma Öğrenciler.
+- Kart seçimi ilgili öğrenci listesine yönlendirir; liste sayfalarında geri dönüş bağlantısı bulunur.
+- Her listede Satır Ekle ve Word/Excel dosyasından aktarım alanı yer alır. XLSX, XLS, CSV ve DOCX tablosu okuma desteği eklendi.
+- Rehberlik modülü ana HTML'e bağlandı ve Service Worker çevrimdışı önbelleğine eklendi; önbellek sürümü artırıldı.
+- Aktarım kayıtları ilgili tablonun mevcut kayıtlarına eklenir; kullanıcı onayı alınır.

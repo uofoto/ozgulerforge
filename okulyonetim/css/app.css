@@ -166,3 +166,8 @@ section.bg-white textarea::placeholder{color:#64748b;opacity:1}
 .imp-hd span,.imp-l,.imp-c,.imp-r,.imp-s,.imp-mode label{color:#475569}
 .imp-pv th{color:#334155}
 .imp-pv td{color:#1f2937}
+
+/* Okul Rehberlik sayfa kartları ve liste aktarımı */
+.rh-import{display:inline-flex;align-items:center;gap:.45rem;margin-top:.65rem;background:#059669;color:#fff;border:0;border-radius:999px;padding:.55rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer}
+.rh-import:hover{background:#047857}
+[data-go]:focus-visible{outline:3px solid #0ea5e9;outline-offset:3px}
