@@ -1,2 +1,2 @@
 // Tek kaynak: arayuz ve service worker ayni surum bilgisini kullanir.
-self.APP_VERSION = '1.4.5';
+self.APP_VERSION = '1.4.6';

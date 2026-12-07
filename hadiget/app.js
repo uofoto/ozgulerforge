@@ -1498,11 +1498,20 @@ function addCancel(item, fn, label = t('tr.cancel')) {
   item.actions.append(b);
 }
 
-function endItem(item, label) {
+function endItem(item, label, options = {}) {
   item.cancelBtn?.remove();
   item.cancelBtn = null;
   item.stats.textContent = '';
   item.meta.textContent = `${label} · ${fmtBytes(item.size)}`;
+  if (options.delivered) {
+    const tick = document.createElement('span');
+    tick.className = 'delivery-check';
+    tick.textContent = '✓✓';
+    tick.setAttribute('role', 'img');
+    tick.setAttribute('aria-label', t('tr.delivered'));
+    tick.title = t('tr.delivered');
+    item.meta.append(' ', tick);
+  }
 }
 
 const IMG_OK = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
@@ -1641,7 +1650,7 @@ function sendFiles(files) {
     tr.done.then(
       () => {
         setProgress(item, 1, true);
-        endItem(item, t('tr.sent'));
+        endItem(item, t('tr.sent'), { delivered: true });
         record('sent', file.name, file.size);
         addPreview(item, file, file.name);
         addEdit(item, file, file.name);

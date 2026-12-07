@@ -1,6 +1,6 @@
 {
   "name": "hadiget",
-  "version": "1.4.5",
+  "version": "1.4.6",
   "description": "hadiGET: telefon ve bilgisayar arasında doğrudan (WebRTC) dosya aktarımı, yakındaki cihazları otomatik bulur.",
   "homepage": "https://ozgulerforge.com.tr",
   "private": true,
