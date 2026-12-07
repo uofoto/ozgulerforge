@@ -16,10 +16,20 @@
 import { descToCode, codeToDesc } from './signal.js';
 import { t } from './i18n.js';
 
-const CHUNK = 16 * 1024; // tarayıcılar arası en güvenli ileti boyutu
-const SLICE = 1024 * 1024; // diskten tek seferde okunan miktar
-const HIGH = 4 * 1024 * 1024; // gönderim tamponu bunu aşarsa bekle
-const LOW = 1024 * 1024; // tampon bunun altına inince devam et
+const SAFE_CHUNK = 16 * 1024; // SCTP bilgisi alınamayan eski tarayıcılar için güvenli geri dönüş
+const MAX_CHUNK = 64 * 1024; // SCTP sınırını aşmadan daha az send() çağrısı
+const SLICE = 4 * 1024 * 1024; // diskten tek seferde okunan miktar
+const HIGH = 8 * 1024 * 1024; // gönderim tamponu bunu aşarsa bekle
+const LOW = 2 * 1024 * 1024; // tampon bunun altına inince devam et
+
+// SCTP maxMessageSize, karşı tarafın kabul ettiği en büyük mesaj boyutudur.
+// Bilgi yoksa eski tarayıcılarla uyumluluk için 16 KB kullanılır.
+export function getDataChunkSize(maxMessageSize) {
+  if (maxMessageSize === Infinity) return MAX_CHUNK;
+  if (typeof maxMessageSize !== 'number' || !Number.isFinite(maxMessageSize) || maxMessageSize <= 0) return SAFE_CHUNK;
+  const limit = Math.min(MAX_CHUNK, Math.floor(maxMessageSize));
+  return limit < 1024 ? limit : Math.floor(limit / 1024) * 1024;
+}
 const OPFS_MIN = 64 * 1024 * 1024; // OPFS yoksa bu boyutun üstü için RAM'e düşme
 const VERIFY_CHUNK = 4 * 1024 * 1024; // SHA-256 doğrulama bloğu (4 MB)
 const INBOX = 'hadiget-inbox';
@@ -259,6 +269,9 @@ export class Peer {
       // Aktarım başlamadan önce blok özetlerini hesapla; alıcı her bloğu
       // diske yazmadan önce doğrulayabilir.
       const hashes = await hashFileChunks(file, (p) => tr.onHashProgress?.(p));
+      // SCTP mesaj sınırını anlaşma sonrası oku; 64 KB'a kadar büyütmek
+      // protokol çağrı sayısını azaltırken karşı tarafın sınırını korur.
+      const chunkSize = getDataChunkSize(this.pc.sctp?.maxMessageSize);
       if (tr.cancelled) throw stop();
       dc.send(JSON.stringify({ t: 'meta', id: tr.id, name: file.name, size: file.size, type: file.type, verifyChunk: VERIFY_CHUNK, hashes }));
       const resume = await new Promise((resolve, reject) => {
@@ -271,10 +284,10 @@ export class Peer {
       while (off < file.size) {
         if (tr.cancelled) throw stop();
         const buf = await file.slice(off, off + SLICE).arrayBuffer();
-        for (let i = 0; i < buf.byteLength; i += CHUNK) {
+        for (let i = 0; i < buf.byteLength; i += chunkSize) {
           await this._drain();
           if (tr.cancelled) throw stop();
-          dc.send(new Uint8Array(buf, i, Math.min(CHUNK, buf.byteLength - i)));
+          dc.send(new Uint8Array(buf, i, Math.min(chunkSize, buf.byteLength - i)));
         }
         off += buf.byteLength;
         onProgress?.(off / file.size);
@@ -311,12 +324,18 @@ export class Peer {
     while (dc.bufferedAmount > HIGH) {
       this._need();
       await new Promise((resolve) => {
-        dc.onbufferedamountlow = () => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           dc.onbufferedamountlow = null;
           resolve();
         };
-        // tampon beklenmedik şekilde boşalmışsa takılı kalma
-        setTimeout(resolve, 500);
+        dc.onbufferedamountlow = finish;
+        // Tampon beklenmedik şekilde boşalmışsa takılı kalma.
+        const timer = setTimeout(finish, 500);
+        if (dc.bufferedAmount <= LOW) finish();
       });
     }
   }

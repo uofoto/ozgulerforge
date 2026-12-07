@@ -62,3 +62,11 @@
 - 10 GB fiziksel dosyayla gerçek tarayıcı testi yapılamadı. ZIP64 başlıkları küçük arşiv üzerinde Python `zipfile` ile açılıp doğrulandı.
 - `node test/peer-protocol.mjs`, `node test/zip64.mjs`, `node worker/test.mjs` ve JS sözdizimi kontrolleri başarılı.
 - Tam Playwright E2E paketi çalıştırılamadı: `playwright` bağımlılığı kurulu değildi ve kurulum zaman aşımına uğradı. Bu nedenle iki gerçek tarayıcı bağlamı arasında yeniden bağlanma ve büyük dosya testi yayın öncesinde ayrıca yapılmalı.
+
+# hadiGET 1.4.1 – gönderim performansı
+
+- WebRTC/SCTP `maxMessageSize` değeri okunarak ikili mesaj boyutu dinamik seçilir: desteklenen cihazlarda en fazla 64 KB, SCTP bilgisi bulunmayan eski tarayıcılarda 16 KB güvenli geri dönüş.
+- Diskten okuma dilimi 1 MB'tan 4 MB'a çıkarıldı.
+- DataChannel geri basınç penceresi 4/1 MB'tan 8/2 MB'a çıkarıldı. `bufferedAmountLow` bekleyişinde zaman aşımı temizliği ve erken uyanma eklendi.
+- SHA-256 blok doğrulaması ve aktarım ACK protokolü korunur.
+- Gerçek hız kazanımı ağ, cihaz, tarayıcı ve doğrudan/relay bağlantısına bağlıdır; bu değişiklikler garanti edilmiş bir hız artışı anlamına gelmez.
