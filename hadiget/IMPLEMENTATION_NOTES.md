@@ -1,31 +1,3 @@
-# hadiGET 1.3.7 – 5 dakika otomatik yeniden bağlantı ve aktarımı sürdürme
-
-## Bu pakette eklenenler
-
-- Yakındaki cihazlar üzerinden keşif sunucusuyla eşleşmiş bağlantılarda, WebRTC bağlantısı koptuğunda 5 dakikalık otomatik yeniden bağlanma penceresi başlatılır.
-- İki cihazın aynı anda teklif göndermesini önlemek için kalıcı cihaz kimlikleri karşılaştırılır; yalnızca bir taraf yeniden bağlantı teklifini başlatır.
-- Yeniden bağlantı teklif/cevap iletileri mevcut eşleştirme WebSocket'i üzerinden taşınır. Dosya içeriği yine doğrudan WebRTC veri kanalından akar.
-- Gönderici sekmede seçilmiş File nesnesini tutar. Bağlantı yeniden kurulunca aynı aktarım kimliğiyle tekrar gönderir.
-- Alıcı, OPFS destekleniyorsa son doğrulanmış 4 MB sınırından devam eder; eksik/yarım doğrulama bloğu yeniden aktarılır.
-- Bağlantı kurulduğunda bekleyen dosyalar kullanıcıya tekrar düğmesi göstermeden otomatik kuyruğa alınır.
-- Kullanıcı bağlantıyı elle keserse otomatik yeniden bağlanma iptal edilir.
-
-## Sınırlar ve koşullar
-
-- Otomatik yeniden bağlanma şu an yalnızca "Yakındaki cihazlar" keşfi üzerinden eşleştirilmiş oturumlarda çalışır. QR/kod ile sunucusuz eşleştirmede karşı cihazın yeniden bulunabileceği bir sinyalleşme kimliği olmadığı için bu modda otomatik yeniden bağlanma yapılamaz.
-- Her iki cihazın da aynı keşif odasında yeniden çevrimiçi olması, uygulama sekmelerinin açık kalması ve tarayıcının arka planda çalışmaya izin vermesi gerekir.
-- Gönderici sekmesi kapanır veya yenilenirse tarayıcıdaki File nesnesi kaybolur; bu nedenle gönderim tarafında kaldığı yerden devam garantisi yoktur. Alıcıdaki OPFS geçici dosyası altı saat tutulur.
-- OPFS desteklenmeyen tarayıcılarda alıcı veriyi bellekte tuttuğundan yeniden başlatma dosyanın başından olur.
-- 5 dakika içinde eşleşme olmazsa otomatik deneme sona erer; sekme açık kaldığı sürece gönderici dosyaları bekleyen listede tutulur.
-
-## Doğrulama
-
-- JavaScript dosyalarının sözdizimi kontrolleri başarılı.
-- `node worker/test.mjs` başarılı.
-- Playwright uçtan uca testleri bu ortamda çalıştırılamadı; `playwright` bağımlılığı kurulu değil. Gerçek iki cihazla ağ kesintisi testi yayın öncesi yapılmalıdır.
-
----
-
 # v1.3.5 – "Tümünü indir" düğmesi: alınan, henüz kaydedilmemiş dosyalar (2+) tek dokunuşla sırayla indirilir.
 
 # v1.3.3 – yakındaki cihaz taraması
@@ -69,3 +41,24 @@
 - `node --check peer.js`, `node --check app.js`, `node --check i18n.js`: başarılı.
 - `node worker/test.mjs`: başarılı.
 - Playwright uçtan uca testleri bu çalışma ortamında çalıştırılamadı; `playwright` bağımlılığı kurulu değildi. Yayın öncesi `npm install` ve `npm test` çalıştırılmalı.
+
+
+# hadiGET 1.4.0 – büyük dosya ve aktarım onayı
+
+## Eklenenler
+
+- Alıcı tarafında 64 MB ve üzerindeki dosyalar için OPFS zorunlu hale getirildi. OPFS yoksa veya depolama kotası yeterli değilse büyük dosya aktarımı RAM'e düşürülmeden reddedilir.
+- OPFS kullanılmadan önce tarayıcının `storage.estimate()` bilgisiyle gerekli kalan alan kontrol edilir. Bu kontrol tarayıcı kotası hakkında yaklaşık bilgi verir; işletim sistemi boş alanını veya indirme klasörünün kapasitesini garanti etmez.
+- Dosya alıcısı, SHA-256 doğrulamasını ve diske yazmayı bitirince göndericiye `complete` onayı yollar. Bütünlük/eksik dosya hatasında `reject` gönderilir; gönderici onay almadan başarılı durumuna geçmez.
+- Yeniden başlatılan aktarımda OPFS'teki eski bloklar yeniden doğrulanır. Eski kısmi veri doğrulanamazsa dosya sıfırdan alınır.
+- İlerleme satırında aktarılan miktar / toplam boyut, anlık hız ve tahmini kalan süre görünür. Göndermeden önceki SHA-256 hazırlığı da yüzdeyle gösterilir.
+- ZIP üretimi ZIP64 yerel başlıkları, merkezi dizin, ZIP64 bitiş kaydı ve konumlandırıcı kullanır. İçerik parçaları Blob içinde referanslanır ve CRC32 1 MB bloklarla hesaplanır; bu, gerçek bir OPFS tabanlı streaming ZIP yazıcısı değildir. Büyük arşiv sınırı tarayıcının Blob kapasitesine bağlıdır.
+- 5 dakikalık yeniden bağlantı denemesi sırasında başarısız ara bağlantıların ana oturum kimliklerini silmesi engellendi.
+
+## Sınırlar ve test durumu
+
+- 5 dakikalık otomatik yeniden bağlantı, yakındaki cihazlar üzerinden eşleşmiş ve karşı cihazın kalıcı kimliği bilinen oturumlarla sınırlıdır. QR/oda kodu oturumlarında otomatik sinyalleşme yolu yoktur.
+- Tarayıcı sekmesi kapanır veya yenilenirse gönderen taraftaki `File` nesnesi kaybolabilir; kalıcı gönderici kuyruğu bu sürümde eklenmedi.
+- 10 GB fiziksel dosyayla gerçek tarayıcı testi yapılamadı. ZIP64 başlıkları küçük arşiv üzerinde Python `zipfile` ile açılıp doğrulandı.
+- `node test/peer-protocol.mjs`, `node test/zip64.mjs`, `node worker/test.mjs` ve JS sözdizimi kontrolleri başarılı.
+- Tam Playwright E2E paketi çalıştırılamadı: `playwright` bağımlılığı kurulu değildi ve kurulum zaman aşımına uğradı. Bu nedenle iki gerçek tarayıcı bağlamı arasında yeniden bağlanma ve büyük dosya testi yayın öncesinde ayrıca yapılmalı.

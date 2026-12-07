@@ -47,6 +47,7 @@ receiver._setup(bToA);
 const payload = new TextEncoder().encode('hadiGET ACK doğrulama testi '.repeat(3000));
 const file = new File([payload], 'ack-test.txt', { type: 'text/plain' });
 await sender.sendFile(file).done;
+await new Promise((resolve) => setTimeout(resolve, 25));
 assert.equal(received.length, 1, 'alıcı doğrulanan dosyayı oluşturur');
 assert.equal(await received[0].blob.text(), new TextDecoder().decode(payload), 'alınan dosya bayt bayt aynı');
 
@@ -55,6 +56,7 @@ assert.equal(await received[0].blob.text(), new TextDecoder().decode(payload), '
 aToB.mutateNextBinary = true;
 const corrupted = new File([payload], 'corrupt-test.txt', { type: 'text/plain' });
 await assert.rejects(sender.sendFile(corrupted).done, /bütünlük|integrity/i);
+await new Promise((resolve) => setTimeout(resolve, 25));
 assert.equal(received.length, 1, 'bozuk dosya alıcıya teslim edilmez');
 assert.ok(errors.some((e) => /bütünlük|integrity/i.test(e.message)), 'alıcı bütünlük hatasını bildirir');
 

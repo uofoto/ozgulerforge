@@ -950,6 +950,18 @@ function leaveLive() {
 function onLost() {
   clearTimeout(connTimer);
   const wasLive = !$('#v-live').hidden;
+  // Yeniden bağlantı denemesi de başarısız olursa oturumu sıfırlama;
+  // 5 dakikalık pencere içinde sonraki sinyalleşme denemesine geç.
+  if (reconnecting && !wasLive) {
+    clearTimeout(reconnectAttemptTimer);
+    reconnectAttemptTimer = null;
+    clearTimeout(reconnectTimer);
+    if (reconnectPeer) reconnectPeer.close();
+    if (peer === reconnectPeer) peer = null;
+    reconnectPeer = null;
+    if (Date.now() < reconnectDeadline) reconnectTimer = setTimeout(scheduleReconnectAttempt, 1000);
+    return;
+  }
   if (wasLive && peerDeviceId && peerPid) {
     // Yakındaki cihazlar üzerinden eşleşmiş oturumlarda yeniden sinyalleşme yap.
     // Dosya gönderen taraftaki File nesneleri bellekte tutulur; alıcı OPFS'teki
@@ -1239,8 +1251,12 @@ function setProgress(item, p, force) {
     item.lt = now;
     item.lb = bytes;
   }
-  if (p < 1 && item.speed > 0) {
-    item.stats.textContent = `${fmtBytes(item.speed)}/${t('tr.sec', { n: '' }).trim()} · ${t('tr.eta', { t: fmtEta((item.size - bytes) / item.speed) })}`;
+  if (p < 1) {
+    const amount = `${fmtBytes(bytes)} / ${fmtBytes(item.size)}`;
+    const live = item.speed > 0
+      ? ` · ${fmtBytes(item.speed)}/${t('tr.sec', { n: '' }).trim()} · ${t('tr.eta', { t: fmtEta((item.size - bytes) / item.speed) })}`
+      : '';
+    item.stats.textContent = amount + live;
   } else {
     item.stats.textContent = '';
   }
@@ -1392,6 +1408,10 @@ function sendFiles(files) {
       showError(e.message);
       continue;
     }
+    tr.onHashProgress = (p) => {
+      item.meta.textContent = `${t('tr.verifying')} · ${Math.round(p * 100)}% · ${fmtBytes(file.size)}`;
+      item.stats.textContent = `${fmtBytes(p * file.size)} / ${fmtBytes(file.size)}`;
+    };
     tr.onStart = () => (item.meta.textContent = `${t('tr.sending')} · ${fmtBytes(file.size)}`);
     addCancel(item, () => tr.cancel());
     tr.done.then(

@@ -113,6 +113,7 @@ const D = {
     'live.disconnect': 'Bağlantıyı kes',
 
     'tr.sending': 'Gönderiliyor',
+    'tr.verifying': 'Dosya doğrulanıyor',
     'tr.queued': 'Sırada',
     'tr.pendingReconnect': '{n} dosyanın aktarımı bağlantı kesildiği için durdu.',
     'tr.resume': 'Göndermeye Devam Et',
@@ -138,7 +139,7 @@ const D = {
     'tr.noteRecv': 'Alınan metin',
     'tr.zipping': 'Zip hazırlanıyor',
     'tr.zipFail': 'Zip hazırlanamadı: {msg}',
-    'tr.zipBig': 'Toplam boyut 4 GB’ı geçemez.',
+    'tr.zipBig': 'ZIP arşivi tarayıcının desteklediği boyut sınırını aşıyor.',
     'tr.eta': '~{t} kaldı',
     'tr.sec': '{n} sn',
     'tr.min': '{n} dk',
@@ -321,6 +322,7 @@ const D = {
     'live.disconnect': 'Disconnect',
 
     'tr.sending': 'Sending',
+    'tr.verifying': 'Verifying file',
     'tr.queued': 'Queued',
     'tr.pendingReconnect': 'Transfer of {n} file(s) stopped because the connection was lost.',
     'tr.resume': 'Resume Sending',
@@ -346,7 +348,7 @@ const D = {
     'tr.noteRecv': 'Received text',
     'tr.zipping': 'Preparing zip',
     'tr.zipFail': 'Couldn’t create the zip: {msg}',
-    'tr.zipBig': 'The total size can’t exceed 4 GB.',
+    'tr.zipBig': 'The ZIP archive exceeds the size supported by this browser.',
     'tr.eta': '~{t} left',
     'tr.sec': '{n} s',
     'tr.min': '{n} min',
