@@ -41,8 +41,11 @@
   const data=rows.slice(header?1:0).filter(r=>r.some(v=>String(v??'').trim())).map(r=>cols.map((c,i)=>map[i]>=0?String(r[map[i]]??'').trim():''));
   if(!data.length)throw Error('Aktarılabilir satır bulunamadı. Dosya sütunlarını kontrol edin.');
   if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak. Devam edilsin mi?`))return;
-  A.rows(id).push(...data);Store.save(id);A.render();A.toast(`${data.length} kayıt aktarıldı.`);
+  const existing=A.rows(id),sig=r=>JSON.stringify(r.map(v=>String(v??'').trim().toLocaleLowerCase('tr-TR'))),seen=new Set(existing.map(sig)),fresh=data.filter(r=>{const k=sig(r);if(seen.has(k))return false;seen.add(k);return true;});
+  if(!fresh.length){A.toast('Yeni kayıt yok; dosyadaki satırlar zaten kayıtlı.');return;}
+  existing.push(...fresh);Store.save(id);A.render();A.toast(`${fresh.length} yeni kayıt aktarıldı${data.length-fresh.length?`, ${data.length-fresh.length} tekrar atlandı`:''}.`);
  }
+ A.readImportFile=parseFile;
  document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-table-import]');if(!btn)return;
   activeTable=btn.dataset.tableImport;
