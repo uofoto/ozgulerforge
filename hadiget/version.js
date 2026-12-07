@@ -1,1 +1,2 @@
-export const VERSION = '1.4.2';
+// Tek kaynak: arayuz ve service worker ayni surum bilgisini kullanir.
+self.APP_VERSION = '1.4.3';

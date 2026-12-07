@@ -1,4 +1,8 @@
-# hadiGET 1.4.2
+# hadiGET 1.4.3
+
+## 1.4.3 yenilikleri
+- Canlı mikrofon kaydı: bağlantı kurulan cihaza ses kaydetme ve ses dosyası olarak gönderme.
+- Sürüm bilgisi ve PWA önbellek anahtarı 1.4.3 olarak güncellendi.
 
 ## 1.4.2 yenilikleri
 - Mobilde ana dosya seçimi fotoğraf/video galerisi için açılır; belge ve diğer dosyalar ayrı seçiciyle alınabilir.
