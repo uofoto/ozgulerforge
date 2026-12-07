@@ -1,0 +1,14 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v20
+
+Bu sürüm, v18 kaynak paketi temel alınarak ortak veri ekleme menüsü düzeltmesini içerir.
+
+- Modül sayfalarının üstünde tek bir “Veri / Tablo Ekle” menüsü bulunur.
+- Sayfaya bağımsız Word / Excel tablosu ekleme seçeneği bu menüye taşındı.
+- Modüllerin kendi dosyadan aktarım düğmeleri gizlenir; mevcut işlevleri ortak menüden çağrılır.
+- Öğrenci dağıtım listesi ve kimliksiz toplu destek aktarımı aynı menüden erişilebilir.
+- Normal kayıt ekleme, düzenleme, silme, dışa aktarma ve “İsimli tabloları yönet” gibi farklı amaçlı işlemler korunur.
+- PWA önbellek sürümü mni-v31 olarak yükseltildi.
+
+Kurulum: Önce JSON yedeği alın. ZIP içeriğini mevcut uygulama dosyalarının üzerine yükleyin. Ardından tarayıcıda Ctrl+F5 yapın; gerekirse PWA'yı kapatıp yeniden açın.
+
+Not: Kaynak kod üzerinde statik JavaScript ve ZIP kontrolleri yapılmıştır. Canlı sunucuda uçtan uca tarayıcı testi yapılmamıştır.

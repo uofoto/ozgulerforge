@@ -46,14 +46,47 @@
   const rows=Store.get('mni_page_table_rows_'+id,[]),ws=XLSX.utils.aoa_to_sheet([t.headers,...rows]),wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Tablo');XLSX.writeFile(wb,(t.name||'tablo').replace(/[\\/:*?"<>|]/g,'_')+'.xlsx');
  }
+ const legacyImportSelectors=[
+  '[data-dist-import]','[data-dist-import-more]','[data-table-import]',
+  '[data-rh-import]','#aid-import-open','#project-import-open',
+  '[data-pta-import]'
+ ];
+ const importLabel=el=>{
+  if(el.matches('[data-dist-import], [data-dist-import-more]'))return 'Öğrenci isimli dağıtım listesi aktar';
+  if(el.id==='aid-import-open')return 'Kimliksiz toplu destek kayıtlarını aktar';
+  if(el.id==='project-import-open')return 'Proje kayıtlarını dosyadan aktar';
+  if(el.matches('[data-rh-import]'))return 'Rehberlik listesine dosyadan aktar';
+  if(el.matches('[data-table-import]'))return 'Modül kayıtlarını dosyadan aktar';
+  return 'Dosyadan içe aktar';
+ };
+ const buildUnifiedBar=(route,view)=>{
+  view.querySelector('#unified-data-entry')?.remove();
+  const actions=[];
+  legacyImportSelectors.forEach(sel=>view.querySelectorAll(sel).forEach(el=>{
+   if(el.closest('#unified-data-entry'))return;
+   el.dataset.unifiedLegacy='1';el.style.setProperty('display','none','important');
+   actions.push({label:importLabel(el),selector:sel,element:el});
+  }));
+  const unique=[];const seen=new Set();
+  actions.forEach(a=>{const key=a.label+'|'+a.selector;if(!seen.has(key)){seen.add(key);unique.push(a)}});
+  const bar=document.createElement('div');bar.id='unified-data-entry';bar.className='flex justify-end mb-3 relative';
+  bar.innerHTML=`<div class="relative"><button type="button" class="tb tb-p inline-flex items-center gap-2" data-unified-toggle aria-expanded="false"><i class="fas fa-plus-circle"></i> Veri / Tablo Ekle <i class="fas fa-chevron-down text-xs"></i></button><div data-unified-menu class="hidden absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-xl shadow-xl z-40 p-2"><button type="button" class="w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-sky-50" data-unified-page-import><i class="fas fa-table text-sky-600 w-6"></i> Bu sayfaya Word / Excel tablosu ekle</button>${unique.map((a,i)=>`<button type="button" class="w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-sky-50" data-unified-legacy="${i}"><i class="fas fa-file-import text-sky-600 w-6"></i> ${esc(a.label)}</button>`).join('')}</div></div>`;
+  bar._legacyActions=unique;view.prepend(bar);
+ };
  const oldRender=A.render;
  A.render=()=>{
   oldRender();const route=A.cur;if(!route||route==='home')return;
   const view=document.getElementById('view');if(!view)return;
-  const bar=document.createElement('div');bar.className='flex justify-end mb-3';bar.innerHTML=`<button type="button" class="tb tb-p" data-pta-import="${esc(route)}"><i class="fas fa-file-import"></i> Bu sayfaya Word / Excel tablosu ekle</button>`;
-  view.prepend(bar);view.insertAdjacentHTML('beforeend',renderArchive(route));
+  buildUnifiedBar(route,view);view.insertAdjacentHTML('beforeend',renderArchive(route));
  };
  document.addEventListener('click',e=>{
+  const toggle=e.target.closest('[data-unified-toggle]');
+  if(toggle){const menu=toggle.parentElement.querySelector('[data-unified-menu]'),open=menu.classList.toggle('hidden')===false;toggle.setAttribute('aria-expanded',String(open));return;}
+  const pageImport=e.target.closest('[data-unified-page-import]');
+  if(pageImport){picker(A.cur);pageImport.closest('[data-unified-menu]')?.classList.add('hidden');return;}
+  const legacy=e.target.closest('[data-unified-legacy]');
+  if(legacy){const bar=legacy.closest('#unified-data-entry'),action=bar?._legacyActions?.[Number(legacy.dataset.unifiedLegacy)];bar?.querySelector('[data-unified-menu]')?.classList.add('hidden');if(action?.element?.isConnected){action.element.click()}else if(action){const target=document.querySelector(action.selector);target?.click()}return;}
+  if(!e.target.closest('#unified-data-entry'))document.querySelectorAll('[data-unified-menu]').forEach(m=>{m.classList.add('hidden');m.parentElement.querySelector('[data-unified-toggle]')?.setAttribute('aria-expanded','false')});
   let b=e.target.closest('[data-pta-import]');if(b){picker(b.dataset.ptaImport);return;}
   if(e.target.closest('[data-pta-cancel]')){document.getElementById('page-table-preview')?.remove();return;}
   if(e.target.closest('[data-pta-save]')){const d=document.getElementById('page-table-preview');if(!d)return;const t=JSON.parse(d.dataset.record),rows=JSON.parse(d.dataset.rows);t.count=rows.length;Store.get(key(t.route),[]).push(t);Store.cache()['mni_page_table_rows_'+t.id]=rows;Store.save('mni_page_table_rows_'+t.id);Store.save(key(t.route));d.remove();A.render();A.toast(`${rows.length} satırlı tablo sayfaya eklendi.`);return;}
