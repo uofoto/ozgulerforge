@@ -377,9 +377,9 @@ app.innerHTML = `
       <div class="sheet-block settings-card">
         <div class="settings-card-head">
           <span class="settings-ico">${icons.download}</span>
-          <div><h3>ZIP yedek ve bulut eşitleme</h3><p class="sheet-sub">Kayıtların yalnızca bu cihazda durur. ZIP yedeği sesleri, klasörleri ve çalma listelerini içerir. “Yedeği yükle” bulut yedeği JSON dosyasını da (favoriler ve dinleme verisi) kabul eder.</p></div>
+          <div><h3>Google Drive Otomatik Yedek</h3><p class="sheet-sub">Google hesabınızla bağlandığınızda tüm sesleriniz, klasörleriniz ve listeleriniz otomatik olarak kendi Drive alanınıza yedeklenir.</p></div>
         </div>
-        <div class="backup-row">
+        <div class="backup-row" hidden>
           <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
           <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
           <button class="ghost-button share-backup" id="share-backup-button" type="button">${icons.share}<span>Drive / e-posta ile gönder</span></button>
@@ -3787,6 +3787,7 @@ function markBackupDirty() {
     saveBackupState();
     renderBackupStatus();
     scheduleNudge(2200);
+    cloudSync?.notifyChange();
 }
 function markBackedUp() {
     backupState = { last: Date.now(), dirty: 0, snooze: 0 };
@@ -4059,11 +4060,39 @@ async function init() {
         cloudSync = initCloudSync({
             getSongs: () => songs,
             getStats: () => listeningStats,
-            saveSong: (song) => dbPut(song),
+            getFolders: () => CATEGORIES,
+            getPlaylists: () => playlists,
+            saveSong: async (song) => {
+                await dbPut(song);
+                const idx = songs.findIndex((s) => s.id === song.id);
+                if (idx >= 0) songs[idx] = song;
+                else songs.unshift(song);
+            },
+            deleteLocalSong: async (id) => {
+                await dbDelete(id);
+                songs = songs.filter((s) => s.id !== id);
+            },
+            restoreMetadata: ({ folders, playlists: remotePlaylists, stats }) => {
+                if (Array.isArray(folders) && folders.length) {
+                    CATEGORIES.splice(0, CATEGORIES.length, ...folders.map(cleanFolder).filter(Boolean));
+                    saveFolders();
+                    renderAddFolder();
+                }
+                if (Array.isArray(remotePlaylists)) {
+                    playlists = remotePlaylists;
+                    persistPlaylists();
+                }
+                if (stats && stats.tracks) {
+                    listeningStats = stats;
+                    persistListeningStats();
+                }
+            },
             persistStats: () => persistListeningStats(),
-            refresh: () => renderLibrary(),
+            refresh: () => {
+                songs.sort((a, b) => b.createdAt - a.createdAt);
+                renderLibrary();
+            },
             toast: (message, error) => toast(message, error),
-            saveFile: (file) => saveFile(file, false),
         });
     }
     catch { /* bulut eşitleme başlatılamazsa uygulama yerel çalışmaya devam eder */ }
