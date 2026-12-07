@@ -1062,13 +1062,25 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
+const mobilePicker = matchMedia('(pointer: coarse)').matches;
+// Mobilde ana "Dosya seç" alanı önce fotoğraf/video galerisi açılsın.
+// Belgeler ve diğer dosyalar için ayrı bir genel dosya seçici sunulur.
+if (mobilePicker) {
+  fileInput.accept = 'image/*,video/*';
+  $('#other-file-btn').hidden = false;
+}
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
 };
+const otherFileInput = $('#other-file-input');
+otherFileInput.onchange = () => {
+  sendSelection([...otherFileInput.files]);
+  otherFileInput.value = '';
+};
 
 if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;
-if (matchMedia('(pointer: coarse)').matches) $('#cam-btn').hidden = false;
+if (mobilePicker) $('#cam-btn').hidden = false;
 
 $('#dir-input').onchange = (e) => {
   sendSelection([...e.target.files], { folder: true });
@@ -1262,10 +1274,10 @@ function setProgress(item, p, force) {
   }
 }
 
-function addCancel(item, fn) {
+function addCancel(item, fn, label = t('tr.cancel')) {
   const b = document.createElement('button');
   b.className = 'danger';
-  b.textContent = t('tr.cancel');
+  b.textContent = label;
   b.onclick = () => {
     b.disabled = true;
     fn();
@@ -1441,7 +1453,7 @@ function onIncoming(f) {
   addCancel(f.ui, () => {
     peer?.cancelIncoming(f);
     endItem(f.ui, t('tr.cancelled'));
-  });
+  }, t('tr.cancelReceive'));
 }
 
 function onProgress(f) {

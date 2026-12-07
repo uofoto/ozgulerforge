@@ -70,3 +70,9 @@
 - DataChannel geri basınç penceresi 4/1 MB'tan 8/2 MB'a çıkarıldı. `bufferedAmountLow` bekleyişinde zaman aşımı temizliği ve erken uyanma eklendi.
 - SHA-256 blok doğrulaması ve aktarım ACK protokolü korunur.
 - Gerçek hız kazanımı ağ, cihaz, tarayıcı ve doğrudan/relay bağlantısına bağlıdır; bu değişiklikler garanti edilmiş bir hız artışı anlamına gelmez.
+
+
+## 1.4.2 – Alıcı iptali ve mobil galeri seçimi
+- Gelen dosyanın satırındaki iptal düğmesi artık açıkça "Alımı iptal et" der; `cancel-recv` mesajı gönderenin o dosyaya ait gönderimini durdurur. OPFS geçici dosyası asenkron olarak temizlenir.
+- Mobil cihazlarda ana dosya seçicisi `accept="image/*,video/*"` ile açılır; bu, destekleyen mobil tarayıcılarda galeri/medya kitaplığını öne çıkarır. Belgeler ve diğer dosyalar için ayrı genel dosya seçicisi eklendi. Masaüstü ana seçicisi değişmeden kalır.
+- Tarayıcı/işletim sistemi arayüzü seçicinin tam olarak hangi klasör veya albümde açılacağını garanti etmez; `accept` medya türlerini filtreler.

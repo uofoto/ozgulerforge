@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const i18n = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
+assert.match(html, /id="file-input" multiple hidden/);
+assert.match(html, /id="other-file-input" multiple hidden/);
+assert.match(app, /fileInput\.accept = 'image\/\*,video\/\*'/);
+assert.match(app, /mobilePicker/);
+assert.match(app, /t\('tr\.cancelReceive'\)/);
+assert.match(i18n, /'live\.otherFiles': 'Diğer dosyalar \/ belgeler'/);
+assert.match(i18n, /'tr\.cancelReceive': 'Alımı iptal et'/);
+console.log('Mobil galeri seçimi ve alıcı iptali arayüz kontrolleri geçti');

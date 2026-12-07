@@ -277,7 +277,7 @@ export class Peer {
       const resume = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('resume-timeout')), 15000);
         tr._resume = (offset) => { clearTimeout(timer); resolve(offset); };
-        tr._resumeReject = () => { clearTimeout(timer); reject(new Error(t('err.closed'))); };
+        tr._resumeReject = (err) => { clearTimeout(timer); reject(err || new Error(t('err.closed'))); };
       });
       tr.onStart?.();
       let off = resume;
@@ -312,7 +312,7 @@ export class Peer {
     this.incoming = null;
     f.dead = true;
     try { this.dc.send(JSON.stringify({ t: 'cancel-recv', id: f.id })); } catch {}
-    f.q.then(() => f.sink?.abort());
+    f.q.then(() => f.sink?.abort()).catch(() => {});
   }
 
   _need() {
@@ -444,8 +444,11 @@ export class Peer {
         if (this.cur && this.cur.id === String(m.id)) {
           this.cur.byPeer = true;
           this.cur.cancelled = true;
-          this.cur._resumeReject?.(new Error(t('err.disk')));
-          this.cur._completeReject?.(new Error(t('err.disk')));
+          const cancelled = new Error('cancelled');
+          cancelled.cancelled = true;
+          cancelled.byPeer = true;
+          this.cur._resumeReject?.(cancelled);
+          this.cur._completeReject?.(cancelled);
         }
       } else if (m.t === 'text') {
         this.o.onText?.(String(m.v));

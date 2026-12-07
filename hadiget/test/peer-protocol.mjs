@@ -71,6 +71,25 @@ await new Promise((resolve) => setTimeout(resolve, 25));
 assert.equal(received.length, 1, 'bozuk dosya alıcıya teslim edilmez');
 assert.ok(errors.some((e) => /bütünlük|integrity/i.test(e.message)), 'alıcı bütünlük hatasını bildirir');
 
+// Alıcı meta mesajı gelir gelmez iptal ederse gönderici bunu karşı taraf iptali
+// olarak tanımalı; aktarım başarılı görünmemeli.
+const cToR = new FakeDataChannel();
+const rToC = new FakeDataChannel();
+cToR.other = rToC;
+rToC.other = cToR;
+const cancelSender = new Peer();
+let cancelReceiver;
+cancelReceiver = new Peer({ onIncoming: (f) => cancelReceiver.cancelIncoming(f) });
+cancelSender._setup(cToR);
+cancelReceiver._setup(rToC);
+cancelSender.pc.sctp = { maxMessageSize: 65536 };
+const cancelledTransfer = cancelSender.sendFile(new File([payload], 'receiver-cancel.txt'));
+await assert.rejects(cancelledTransfer.done, (error) => error.cancelled === true && error.byPeer === true);
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(cancelReceiver.incoming, null, 'alıcı iptalinde geçici aktarım kapatılır');
+cancelSender.close();
+cancelReceiver.close();
+
 sender.close();
 receiver.close();
 console.log('Peer protokolü: ACK ve SHA-256 sınamaları geçti');

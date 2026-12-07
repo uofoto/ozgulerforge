@@ -1,3 +1,9 @@
+# hadiGET 1.4.2
+
+## 1.4.2 yenilikleri
+- Mobilde ana dosya seçimi fotoğraf/video galerisi için açılır; belge ve diğer dosyalar ayrı seçiciyle alınabilir.
+- Alıcı tarafında "Alımı iptal et" seçeneği bulunur. İptal edilen dosyanın geçici alım verisi temizlenir; diğer dosya aktarımları etkilenmez.
+
 <p align="center">
   <img src="icons/icon-192.png" alt="hadiGET logosu" width="96" height="96">
 </p>
