@@ -33,14 +33,14 @@
   const cols=A.cfg[id];if(!cols)throw Error('Bu tablo için alan tanımı bulunamadı.');
   if(!rows?.length)throw Error('Dosyada aktarılabilir satır bulunamadı.');
   const heads=rows[0].map(norm), aliases={
-   ad:['adi','adsoyadi','ogrenciadi','personeladi','aciklama'],sinif:['sinif','sube'],no:['okulno','ogrencino','numara'],tc:['tcno','kimlikno'],tarih:['tarih','islemtarihi'],tel:['telefon','ceptel','velitel'],tutar:['miktar','tutar','ucret','toplam'],acik:['aciklama','not'],ogr:['ogrenci','ogrencininadi'],tur:['tur','tip','gelirturu','harcamaturu']
+   ad:['adi','adsoyadi','ogrenciadi','ogrenciadsoyadi','ogrencininadsoyadi','personeladi','aciklama'],sinif:['sinif','sube','sinifgrup'],no:['okulno','ogrencino','numara'],ayk:['ayakkabino','ayakkabinumarasi','ayakkabino'],mont:['montolcusu','montbedeni'],tc:['tcno','kimlikno'],tarih:['tarih','islemtarihi'],tel:['telefon','ceptel','velitel'],tutar:['miktar','tutar','ucret','toplam'],acik:['aciklama','not'],ogr:['ogrenci','ogrencininadi'],tur:['tur','tip','gelirturu','harcamaturu']
   };
   const map=cols.map(c=>{const key=norm(c.k),label=norm(c.l);let i=heads.findIndex(h=>h===key||h===label||(aliases[c.k]||[]).some(a=>h.includes(a)));return i;});
   const header=map.some(i=>i>=0);
   if(!header)map.forEach((_,i)=>map[i]=i);
   const data=rows.slice(header?1:0).filter(r=>r.some(v=>String(v??'').trim())).map(r=>cols.map((c,i)=>map[i]>=0?String(r[map[i]]??'').trim():''));
   if(!data.length)throw Error('Aktarılabilir satır bulunamadı. Dosya sütunlarını kontrol edin.');
-  if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak. Devam edilsin mi?`))return;
+  const privateTable=id==='ihy'||id.startsWith('syl_');const warning=privateTable?' Bu tablo öğrenci / veli bilgileri içerebilir ve cihazda yerel olarak saklanır. Erişimi yalnızca yetkili kişilerle sınırlandırın.':'';if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak.${warning} Devam edilsin mi?`))return;
   const existing=A.rows(id),sig=r=>JSON.stringify(r.map(v=>String(v??'').trim().toLocaleLowerCase('tr-TR'))),seen=new Set(existing.map(sig)),fresh=data.filter(r=>{const k=sig(r);if(seen.has(k))return false;seen.add(k);return true;});
   if(!fresh.length){A.toast('Yeni kayıt yok; dosyadaki satırlar zaten kayıtlı.');return;}
   existing.push(...fresh);Store.save(id);A.render();A.toast(`${fresh.length} yeni kayıt aktarıldı${data.length-fresh.length?`, ${data.length-fresh.length} tekrar atlandı`:''}.`);
