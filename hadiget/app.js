@@ -1063,21 +1063,12 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
+// Tek dosya seçici tüm dosya türlerini destekler; mobilde ayrıca belge kartı gösterilmez.
 const mobilePicker = matchMedia('(pointer: coarse)').matches;
-// Mobilde ana "Dosya seç" alanı önce fotoğraf/video galerisi açılsın.
-// Belgeler ve diğer dosyalar için ayrı bir genel dosya seçici sunulur.
-if (mobilePicker) {
-  fileInput.accept = 'image/*,video/*';
-  $('#other-file-btn').hidden = false;
-}
+fileInput.removeAttribute('accept');
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
-};
-const otherFileInput = $('#other-file-input');
-otherFileInput.onchange = () => {
-  sendSelection([...otherFileInput.files]);
-  otherFileInput.value = '';
 };
 
 if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;
@@ -1165,7 +1156,7 @@ function sendTextNow(v) {
   addNote(t('tr.noteSent'), v);
 }
 
-// Mikrofon kaydı: MediaRecorder çıktısı mevcut dosya aktarım hattından gönderilir.
+// Mikrofon kaydı: tek parça kayıt, mobil Safari/Chrome uyumluluğu için timeslice kullanılmaz.
 let voiceRecorder = null;
 let voiceStream = null;
 let voiceChunks = [];
@@ -1173,69 +1164,100 @@ const voiceStart = $('#voice-start');
 const voiceStop = $('#voice-stop');
 const voiceStatus = $('#voice-status');
 
+const VOICE_TEXT = {
+  ready: 'Mikrofonla ses kaydet ve gönder.',
+  needConnection: 'Ses göndermek için önce bir cihaza bağlan.',
+  unsupported: 'Bu tarayıcı ses kaydını desteklemiyor.',
+  permission: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.',
+  recording: 'Kayıt yapılıyor…',
+  sending: 'Ses hazırlanıyor ve gönderiliyor…',
+  sent: 'Ses aktarımı başlatıldı. Tamamlanma durumunu aşağıdan görebilirsin.',
+  empty: 'Ses kaydı boş. Mikrofon iznini kontrol edip tekrar dene.',
+  failed: 'Ses kaydı başlatılamadı.'
+};
+
 function releaseVoiceStream() {
   voiceStream?.getTracks().forEach((track) => track.stop());
   voiceStream = null;
 }
 
+voiceStart.textContent = '🎙 Ses gönder';
+voiceStop.textContent = 'Kaydı bitir ve gönder';
+voiceStatus.textContent = VOICE_TEXT.ready;
+
 voiceStart.onclick = async () => {
   if (!peer || peer.closed || peer.dc?.readyState !== 'open') {
-    showError(t('voice.needConnection'));
+    showError(VOICE_TEXT.needConnection);
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-    showError(t('voice.unsupported'));
+    showError(VOICE_TEXT.unsupported);
     return;
   }
   voiceStart.disabled = true;
   try {
-    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
     const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
       .find((type) => MediaRecorder.isTypeSupported?.(type));
-    voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime } : undefined);
+    const recorder = new MediaRecorder(
+      voiceStream,
+      mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 }
+    );
+    voiceRecorder = recorder;
     voiceChunks = [];
-    voiceRecorder.ondataavailable = (event) => {
-      if (event.data?.size) voiceChunks.push(event.data);
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) voiceChunks.push(event.data);
     };
-    voiceRecorder.onerror = () => {
+    recorder.onerror = () => {
       releaseVoiceStream();
       voiceRecorder = null;
       voiceStart.hidden = false;
       voiceStart.disabled = false;
       voiceStop.hidden = true;
-      voiceStatus.textContent = t('voice.failed');
+      voiceStatus.textContent = VOICE_TEXT.failed;
     };
-    voiceRecorder.onstop = () => {
-      const recorder = voiceRecorder;
-      const type = recorder?.mimeType || voiceChunks[0]?.type || 'audio/webm';
-      const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+    recorder.onstop = async () => {
+      const chunkType = voiceChunks.find((chunk) => chunk.type)?.type;
+      const type = recorder.mimeType || chunkType || 'audio/webm';
       const blob = new Blob(voiceChunks, { type });
       voiceChunks = [];
       releaseVoiceStream();
-      voiceRecorder = null;
+      if (voiceRecorder === recorder) voiceRecorder = null;
       voiceStart.hidden = false;
       voiceStart.disabled = false;
       voiceStop.hidden = true;
+
       if (!blob.size) {
-        voiceStatus.textContent = t('voice.empty');
+        voiceStatus.textContent = VOICE_TEXT.empty;
         return;
       }
+      const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       const file = new File([blob], `hadiGET-ses-${stamp}.${ext}`, { type });
-      voiceStatus.textContent = t('voice.sending');
-      sendSelection([file]);
-      voiceStatus.textContent = t('voice.sent');
+      voiceStatus.textContent = VOICE_TEXT.sending;
+      try {
+        await sendSelection([file]);
+        voiceStatus.textContent = VOICE_TEXT.sent;
+      } catch (error) {
+        voiceStatus.textContent = VOICE_TEXT.failed;
+        showError(error.message || VOICE_TEXT.failed);
+      }
     };
-    voiceRecorder.start(500);
+
+    // Tek blob oluşturmak, bazı mobil tarayıcılarda parçalı MP4 sesin oynatılamaması sorununu önler.
+    recorder.start();
     voiceStart.hidden = true;
     voiceStop.hidden = false;
-    voiceStatus.textContent = t('voice.recording');
+    voiceStatus.textContent = VOICE_TEXT.recording;
   } catch (error) {
     releaseVoiceStream();
     voiceRecorder = null;
     voiceStart.disabled = false;
-    voiceStatus.textContent = t('voice.failed');
-    showError(error.name === 'NotAllowedError' ? t('voice.permission') : (error.message || t('voice.failed')));
+    voiceStatus.textContent = VOICE_TEXT.failed;
+    showError(error.name === 'NotAllowedError' ? VOICE_TEXT.permission : (error.message || VOICE_TEXT.failed));
   }
 };
 

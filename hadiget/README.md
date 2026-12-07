@@ -1,4 +1,10 @@
-# hadiGET 1.4.3
+# hadiGET 1.4.4
+
+## 1.4.4 yenilikleri
+- Ses kaydı mobil tarayıcı uyumluluğu için tek parça olarak oluşturulur; kayıt tamamlanmadan gönderildi mesajı gösterilmez.
+- Mikrofon düğmesi Türkçeleştirildi: “Ses gönder”.
+- Mobilde gereksiz “Diğer dosyalar / belgeler” kartı kaldırıldı; ana “Dosya seç” alanı tüm dosya türlerini seçebilir.
+- PWA sürümü ve önbellek anahtarı 1.4.4 olarak güncellendi.
 
 ## 1.4.3 yenilikleri
 - Canlı mikrofon kaydı: bağlantı kurulan cihaza ses kaydetme ve ses dosyası olarak gönderme.
