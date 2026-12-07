@@ -1032,6 +1032,7 @@ function scheduleReconnectAttempt() {
 
 
 $('#btn-disconnect').onclick = () => {
+  stopVoiceRecording();
   reconnecting = false;
   clearTimeout(reconnectTimer);
   clearTimeout(reconnectDeadlineTimer);
@@ -1162,6 +1163,89 @@ document.addEventListener('paste', (e) => {
 function sendTextNow(v) {
   peer.sendText(v);
   addNote(t('tr.noteSent'), v);
+}
+
+// Mikrofon kaydı: MediaRecorder çıktısı mevcut dosya aktarım hattından gönderilir.
+let voiceRecorder = null;
+let voiceStream = null;
+let voiceChunks = [];
+const voiceStart = $('#voice-start');
+const voiceStop = $('#voice-stop');
+const voiceStatus = $('#voice-status');
+
+function releaseVoiceStream() {
+  voiceStream?.getTracks().forEach((track) => track.stop());
+  voiceStream = null;
+}
+
+voiceStart.onclick = async () => {
+  if (!peer || peer.closed || peer.dc?.readyState !== 'open') {
+    showError(t('voice.needConnection'));
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    showError(t('voice.unsupported'));
+    return;
+  }
+  voiceStart.disabled = true;
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
+      .find((type) => MediaRecorder.isTypeSupported?.(type));
+    voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime } : undefined);
+    voiceChunks = [];
+    voiceRecorder.ondataavailable = (event) => {
+      if (event.data?.size) voiceChunks.push(event.data);
+    };
+    voiceRecorder.onerror = () => {
+      releaseVoiceStream();
+      voiceRecorder = null;
+      voiceStart.hidden = false;
+      voiceStart.disabled = false;
+      voiceStop.hidden = true;
+      voiceStatus.textContent = t('voice.failed');
+    };
+    voiceRecorder.onstop = () => {
+      const recorder = voiceRecorder;
+      const type = recorder?.mimeType || voiceChunks[0]?.type || 'audio/webm';
+      const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+      const blob = new Blob(voiceChunks, { type });
+      voiceChunks = [];
+      releaseVoiceStream();
+      voiceRecorder = null;
+      voiceStart.hidden = false;
+      voiceStart.disabled = false;
+      voiceStop.hidden = true;
+      if (!blob.size) {
+        voiceStatus.textContent = t('voice.empty');
+        return;
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const file = new File([blob], `hadiGET-ses-${stamp}.${ext}`, { type });
+      voiceStatus.textContent = t('voice.sending');
+      sendSelection([file]);
+      voiceStatus.textContent = t('voice.sent');
+    };
+    voiceRecorder.start(500);
+    voiceStart.hidden = true;
+    voiceStop.hidden = false;
+    voiceStatus.textContent = t('voice.recording');
+  } catch (error) {
+    releaseVoiceStream();
+    voiceRecorder = null;
+    voiceStart.disabled = false;
+    voiceStatus.textContent = t('voice.failed');
+    showError(error.name === 'NotAllowedError' ? t('voice.permission') : (error.message || t('voice.failed')));
+  }
+};
+
+voiceStop.onclick = () => {
+  if (voiceRecorder?.state === 'recording') voiceRecorder.stop();
+};
+
+function stopVoiceRecording() {
+  if (voiceRecorder?.state === 'recording') voiceRecorder.stop();
+  else releaseVoiceStream();
 }
 
 $('#text-send').onclick = () => {

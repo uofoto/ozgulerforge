@@ -260,3 +260,34 @@ button:disabled { opacity: 0.45; }
 
 .resume-prompt { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--card); color: var(--text); }
 .resume-prompt button { justify-self: start; }
+
+/* Ses kaydı */
+.voice-recorder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.voice-recorder button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 11px;
+}
+.voice-recorder .voice-start {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.voice-recorder .voice-stop {
+  border-color: var(--err);
+  color: var(--err);
+}
+.voice-recorder .hint {
+  flex: 1 1 180px;
+  margin: 0;
+}
