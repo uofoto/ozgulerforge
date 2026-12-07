@@ -1,14 +1,18 @@
-# hadiGET 1.4.4
+# hadiGET 1.4.5
+
+## 1.4.5 yenilikleri
+- Alınan dosya, belge ve ses kayıtları IndexedDB ile cihazda saklanır; sayfa yenilense veya bağlantı kapansa da kaybolmaz.
+- Ana ekranda “Alınan dosyalar” bölümü bulunur; her dosya yeniden indirilebilir veya ayrı ayrı silinebilir.
+- Alınan dosyalar için Türkçe ve İngilizce arayüz metinleri eklendi.
+- PWA sürümü ve önbellek anahtarı 1.4.5 olarak güncellendi.
 
 ## 1.4.4 yenilikleri
 - Ses kaydı mobil tarayıcı uyumluluğu için tek parça olarak oluşturulur; kayıt tamamlanmadan gönderildi mesajı gösterilmez.
 - Mikrofon düğmesi Türkçeleştirildi: “Ses gönder”.
 - Mobilde gereksiz “Diğer dosyalar / belgeler” kartı kaldırıldı; ana “Dosya seç” alanı tüm dosya türlerini seçebilir.
-- PWA sürümü ve önbellek anahtarı 1.4.4 olarak güncellendi.
 
 ## 1.4.3 yenilikleri
 - Canlı mikrofon kaydı: bağlantı kurulan cihaza ses kaydetme ve ses dosyası olarak gönderme.
-- Sürüm bilgisi ve PWA önbellek anahtarı 1.4.3 olarak güncellendi.
 
 ## 1.4.2 yenilikleri
 - Mobilde ana dosya seçimi fotoğraf/video galerisi için açılır; belge ve diğer dosyalar ayrı seçiciyle alınabilir.

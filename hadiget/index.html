@@ -44,6 +44,14 @@
       </div>
 
       <!-- Tıkla-aç satırlar: aynı anda yalnızca biri açık kalır -->
+      <details class="acc" id="received-details" hidden>
+        <summary data-i18n="received.title">Alınan dosyalar</summary>
+        <div class="acc-body">
+          <p class="hint" data-i18n="received.hint">Burada aldığın dosyalar bu cihazda saklanır. İstediğini indirebilir veya silebilirsin.</p>
+          <ul id="received-archive" class="transfers" aria-live="polite"></ul>
+        </div>
+      </details>
+
       <div class="acc-group">
         <details class="acc" name="home-acc">
           <summary data-i18n="how.title">Nasıl kullanılır?</summary>

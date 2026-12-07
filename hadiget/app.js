@@ -1286,6 +1286,112 @@ $('#text-send').onclick = () => {
 
 const items = new Set();
 
+// Alınan dosyaları cihazda kalıcı tut (sayfa yenilense de silinmez).
+const RECEIVED_DB = 'hadiget-received-files';
+const RECEIVED_STORE = 'files';
+let receivedDbPromise;
+function receivedDb() {
+  if (!('indexedDB' in window)) return Promise.reject(new Error('indexeddb-unavailable'));
+  if (!receivedDbPromise) receivedDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(RECEIVED_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(RECEIVED_STORE)) db.createObjectStore(RECEIVED_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('indexeddb-open-failed'));
+  });
+  return receivedDbPromise;
+}
+async function saveReceivedFile(record) {
+  const db = await receivedDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(RECEIVED_STORE, 'readwrite');
+    tx.objectStore(RECEIVED_STORE).put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error('indexeddb-write-failed'));
+    tx.onabort = () => reject(tx.error || new Error('indexeddb-write-aborted'));
+  });
+}
+async function listReceivedFiles() {
+  const db = await receivedDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(RECEIVED_STORE, 'readonly').objectStore(RECEIVED_STORE).getAll();
+    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.receivedAt - a.receivedAt));
+    req.onerror = () => reject(req.error || new Error('indexeddb-read-failed'));
+  });
+}
+async function deleteReceivedFile(id) {
+  const db = await receivedDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(RECEIVED_STORE, 'readwrite');
+    tx.objectStore(RECEIVED_STORE).delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error('indexeddb-delete-failed'));
+    tx.onabort = () => reject(tx.error || new Error('indexeddb-delete-aborted'));
+  });
+}
+function addReceivedActions(item, blob, name, id) {
+  const saveButton = document.createElement('a');
+  saveButton.className = 'dl save-file';
+  saveButton.href = url(item, blob);
+  saveButton.download = safeName(name);
+  saveButton.textContent = t('tr.save');
+  saveButton.setAttribute('aria-label', `${t('tr.save')}: ${name}`);
+  saveButton.addEventListener('click', () => {
+    saveButton.classList.add('saved');
+    saveButton.textContent = t('tr.saved');
+    saveButton.setAttribute('aria-label', `${name}: ${t('tr.saved')}`);
+    saveButton.title = t('tr.savedHint');
+    updateSaveAll();
+  });
+  item.actions.append(saveButton);
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'danger delete-file';
+  deleteButton.textContent = t('tr.delete');
+  deleteButton.setAttribute('aria-label', `${t('tr.delete')}: ${name}`);
+  deleteButton.onclick = async () => {
+    deleteButton.disabled = true;
+    try {
+      if (id) await deleteReceivedFile(id);
+      item.urls.forEach((u) => URL.revokeObjectURL(u));
+      item.urls.length = 0;
+      try { item.cleanup?.(); } catch {}
+      items.delete(item);
+      item.li.remove();
+      if (item.li.parentElement?.id === 'received-archive' || $('#received-archive').children.length === 0) {
+        $('#received-details').hidden = $('#received-archive').children.length === 0;
+      }
+      updateSaveAll();
+    } catch (error) {
+      deleteButton.disabled = false;
+      showError(t('tr.deleteFailed'));
+    }
+  };
+  item.actions.append(deleteButton);
+  updateSaveAll();
+}
+
+async function restoreReceivedFiles() {
+  try {
+    const records = await listReceivedFiles();
+    $('#received-details').hidden = records.length === 0;
+    for (const record of records) {
+      if (!(record.blob instanceof Blob)) continue;
+      const item = addItem(t('tr.received'), record.name, record.size, '#received-archive');
+      setProgress(item, 1, true);
+      endItem(item, t('tr.received'));
+      addReceivedActions(item, record.blob, record.name, record.id);
+      addPreview(item, record.blob, record.name);
+      addEdit(item, record.blob, record.name);
+    }
+  } catch (error) {
+    console.warn('hadiGET: alınan dosyalar geri yüklenemedi', error);
+  }
+}
+
 // "Tümünü indir": henüz kaydedilmemiş alınan dosyaların hepsini sırayla indirir.
 function unsavedLinks() {
   return [...document.querySelectorAll('#transfers a.save-file:not(.saved)')];
@@ -1325,7 +1431,7 @@ function url(item, blob) {
   return u;
 }
 
-function addItem(label, name, size) {
+function addItem(label, name, size, target = '#transfers') {
   const li = document.createElement('li');
   const row = document.createElement('div');
   row.className = 'row';
@@ -1347,7 +1453,7 @@ function addItem(label, name, size) {
   const actions = document.createElement('div');
   actions.className = 'actions';
   li.append(row, bar, stats, preview, actions);
-  $('#transfers').prepend(li);
+  $(target).prepend(li);
   const item = { li, bar, meta: m, stats, preview, actions, size, name, urls: [], last: 0, t0: 0, lt: 0, lb: 0, speed: 0, cancelBtn: null, cleanup: null };
   items.add(item);
   return item;
@@ -1566,29 +1672,21 @@ function onProgress(f) {
   if (f.ui) setProgress(f.ui, f.size ? f.got / f.size : 1);
 }
 
-function onFile(f, blob) {
+async function onFile(f, blob) {
   const item = f.ui;
   if (!item) return;
   setProgress(item, 1, true);
   endItem(item, t('tr.received'));
   item.cleanup = f.cleanup || null;
-  const saveButton = document.createElement('a');
-  saveButton.className = 'dl save-file';
-  saveButton.href = url(item, blob);
-  saveButton.download = safeName(f.name);
-  saveButton.textContent = t('tr.save');
-  saveButton.setAttribute('aria-label', `${t('tr.save')}: ${f.name}`);
-  // Tarayıcı indirmenin bittiğini bildirmez; bu işaret yalnızca indirmenin başlatıldığını
-  // gösterir. Bağlantı açık kalır: indirme iptal edilirse tekrar kaydedilebilir.
-  saveButton.addEventListener('click', () => {
-    saveButton.classList.add('saved');
-    saveButton.textContent = t('tr.saved');
-    saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
-    saveButton.title = t('tr.savedHint');
-    updateSaveAll();
-  });
-  item.actions.append(saveButton);
-  updateSaveAll();
+  const recordId = crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  // Dosyayı cihazın kalıcı veritabanına yaz; oturum kapansa da kullanıcı silene kadar kalsın.
+  try {
+    await saveReceivedFile({ id: recordId, name: f.name, size: blob.size, type: blob.type || '', receivedAt: Date.now(), blob });
+  } catch (error) {
+    console.warn('hadiGET: dosya kalıcı kaydedilemedi', error);
+    showError(t('tr.storageFailed'));
+  }
+  addReceivedActions(item, blob, f.name, recordId);
   addPreview(item, blob, f.name);
   addEdit(item, blob, f.name);
   record('recv', f.name, f.size);
@@ -1644,6 +1742,7 @@ if (isIOS && !isStandalone) $('#ios-hint').hidden = false;
 // --- açılış --------------------------------------------------------------
 
 applyI18n();
+restoreReceivedFiles();
 renderTrusted();
 renderHistory();
 updateNearby();
