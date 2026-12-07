@@ -1,3 +1,31 @@
+# hadiGET 1.3.7 – 5 dakika otomatik yeniden bağlantı ve aktarımı sürdürme
+
+## Bu pakette eklenenler
+
+- Yakındaki cihazlar üzerinden keşif sunucusuyla eşleşmiş bağlantılarda, WebRTC bağlantısı koptuğunda 5 dakikalık otomatik yeniden bağlanma penceresi başlatılır.
+- İki cihazın aynı anda teklif göndermesini önlemek için kalıcı cihaz kimlikleri karşılaştırılır; yalnızca bir taraf yeniden bağlantı teklifini başlatır.
+- Yeniden bağlantı teklif/cevap iletileri mevcut eşleştirme WebSocket'i üzerinden taşınır. Dosya içeriği yine doğrudan WebRTC veri kanalından akar.
+- Gönderici sekmede seçilmiş File nesnesini tutar. Bağlantı yeniden kurulunca aynı aktarım kimliğiyle tekrar gönderir.
+- Alıcı, OPFS destekleniyorsa son doğrulanmış 4 MB sınırından devam eder; eksik/yarım doğrulama bloğu yeniden aktarılır.
+- Bağlantı kurulduğunda bekleyen dosyalar kullanıcıya tekrar düğmesi göstermeden otomatik kuyruğa alınır.
+- Kullanıcı bağlantıyı elle keserse otomatik yeniden bağlanma iptal edilir.
+
+## Sınırlar ve koşullar
+
+- Otomatik yeniden bağlanma şu an yalnızca "Yakındaki cihazlar" keşfi üzerinden eşleştirilmiş oturumlarda çalışır. QR/kod ile sunucusuz eşleştirmede karşı cihazın yeniden bulunabileceği bir sinyalleşme kimliği olmadığı için bu modda otomatik yeniden bağlanma yapılamaz.
+- Her iki cihazın da aynı keşif odasında yeniden çevrimiçi olması, uygulama sekmelerinin açık kalması ve tarayıcının arka planda çalışmaya izin vermesi gerekir.
+- Gönderici sekmesi kapanır veya yenilenirse tarayıcıdaki File nesnesi kaybolur; bu nedenle gönderim tarafında kaldığı yerden devam garantisi yoktur. Alıcıdaki OPFS geçici dosyası altı saat tutulur.
+- OPFS desteklenmeyen tarayıcılarda alıcı veriyi bellekte tuttuğundan yeniden başlatma dosyanın başından olur.
+- 5 dakika içinde eşleşme olmazsa otomatik deneme sona erer; sekme açık kaldığı sürece gönderici dosyaları bekleyen listede tutulur.
+
+## Doğrulama
+
+- JavaScript dosyalarının sözdizimi kontrolleri başarılı.
+- `node worker/test.mjs` başarılı.
+- Playwright uçtan uca testleri bu ortamda çalıştırılamadı; `playwright` bağımlılığı kurulu değil. Gerçek iki cihazla ağ kesintisi testi yayın öncesi yapılmalıdır.
+
+---
+
 # v1.3.5 – "Tümünü indir" düğmesi: alınan, henüz kaydedilmemiş dosyalar (2+) tek dokunuşla sırayla indirilir.
 
 # v1.3.3 – yakındaki cihaz taraması

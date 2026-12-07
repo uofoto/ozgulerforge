@@ -22,6 +22,7 @@ const OPFS_MIN = 64 * 1024 * 1024; // bundan büyük dosyalar diske yazılır
 const VERIFY_CHUNK = 4 * 1024 * 1024; // SHA-256 doğrulama bloğu (4 MB)
 const INBOX = 'hadiget-inbox';
 const STUN = 'stun:stun.l.google.com:19302';
+const pendingSinkPauses = new Map();
 
 // --- alınan dosyanın depolanması ----------------------------------------
 
@@ -188,7 +189,10 @@ export class Peer {
     this._clearLossTimer();
     this.closed = true;
     if (this.cur?._resumeReject) this.cur._resumeReject();
-    if (this.incoming?.sink) this.incoming.q.then(() => this.incoming?.sink?.pause?.());
+    if (this.incoming) {
+      const incoming = this.incoming;
+      pendingSinkPauses.set(incoming.id, incoming.q.then(() => incoming.sink?.pause?.()).catch(() => {}));
+    }
     this.o.onClose?.();
   }
 
@@ -308,7 +312,9 @@ export class Peer {
         // Yeni istemcilerde SHA-256 blok doğrulaması zorunlu; eski sürümle
         // geriye dönük bağlantı için doğrulama alanları yoksa aktarım sürer.
         if (f.verifyChunk && f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
-        f.q = makeSink(f).then((s) => {
+        const pause = pendingSinkPauses.get(f.id);
+        f.q = (pause ? pause.then(() => makeSink(f)) : makeSink(f)).then((s) => {
+          pendingSinkPauses.delete(f.id);
           f.sink = s;
           f.got = s.offset || 0;
           f.verifyIndex = Math.floor(f.got / VERIFY_CHUNK);

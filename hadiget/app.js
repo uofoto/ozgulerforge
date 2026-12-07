@@ -20,6 +20,14 @@ let outgoing = null; // cevap beklediğimiz cihaz {id, name}
 let incomingReq = null; // onay bekleyen istek {from, name, code, pid}
 let peerName = null; // bağlandığımız cihazın adı (biliniyorsa)
 let peerPid = null; // karşı cihazın kalıcı kimliği (güvenilen cihaz için)
+let peerDeviceId = null; // keşif sunucusundaki karşı cihaz kimliği
+let reconnecting = false;
+let reconnectDeadline = 0;
+let reconnectTimer = null;
+let reconnectDeadlineTimer = null;
+let reconnectAttemptTimer = null;
+let reconnectAttempt = 0;
+let reconnectPeer = null;
 let waitTimer = null;
 let pendingShare = null; // paylaşım menüsünden gelen, gönderilmeyi bekleyen öğeler {files, text}
 let pendingFiles = []; // bağlantı koparsa yeniden eşleşme için bellekte korunan dosyalar
@@ -389,6 +397,7 @@ async function requestPeer(p) {
   dropPeer();
   incomingReq = null;
   outgoing = { id: p.id, name: p.name };
+  peerDeviceId = p.id;
   peerName = p.name;
   show('wait');
   $('#wait-text').textContent = t('wait.preparing', { name: p.name });
@@ -425,7 +434,39 @@ $('#wait-cancel').onclick = () => cancelWait(true);
 // Karşı taraftan gelen eşleşme iletileri.
 async function onSignal(from, name, data) {
   const k = data && data.k;
-  if (k === 'offer') {
+  if (k === 'reconnect-offer') {
+    if (!reconnecting || from !== peerDeviceId || Date.now() >= reconnectDeadline) return;
+    const c = parseCode(data.code);
+    if (!c || c.kind !== 'o') return;
+    clearTimeout(reconnectAttemptTimer);
+    reconnectAttemptTimer = null;
+    try {
+      reconnectPeer?.close();
+      const mine = makePeer();
+      reconnectPeer = mine;
+      peer = mine;
+      const answer = await mine.acceptOffer(c.code);
+      if (!reconnecting || peer !== mine) return;
+      if (!disc?.send(from, { k: 'reconnect-answer', code: answer, pid: myPid })) throw new Error(t('err.server'));
+      peerPid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : peerPid;
+    } catch {
+      if (reconnectPeer === peer) { peer?.close(); peer = null; reconnectPeer = null; }
+    }
+    return;
+  } else if (k === 'reconnect-answer') {
+    if (!reconnecting || from !== peerDeviceId || !reconnectPeer || peer !== reconnectPeer) return;
+    const c = parseCode(data.code);
+    if (!c || c.kind !== 'a') return;
+    try {
+      peerPid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : peerPid;
+      await reconnectPeer.acceptAnswer(c.code);
+    } catch {
+      reconnectPeer.close();
+      if (peer === reconnectPeer) peer = null;
+      reconnectPeer = null;
+    }
+    return;
+  } else if (k === 'offer') {
     const c = parseCode(data.code);
     if (!c || c.kind !== 'o') return;
     const busy = peer || incomingReq || $('#v-home').hidden;
@@ -495,6 +536,7 @@ async function acceptIncoming() {
   dropPeer();
   peerName = r.name;
   peerPid = r.pid;
+  peerDeviceId = r.from;
   show('wait');
   $('#wait-text').textContent = t('wait.connecting');
   peer = makePeer();
@@ -556,6 +598,8 @@ $('#code-leave').onclick = () => {
 // --- başlatan cihaz ------------------------------------------------------
 
 async function startHost() {
+  peerDeviceId = null;
+  peerPid = null;
   dropPeer();
   show('host');
   $('#host-qr').innerHTML = '';
@@ -663,6 +707,8 @@ $('#join-go').onclick = () => {
 $('#join-copy').onclick = (e) => copy($('#join-code').value, e.target);
 
 async function doJoin(offerCode) {
+  peerDeviceId = null;
+  peerPid = null;
   clearError();
   stopCamera();
   dropPeer();
@@ -863,7 +909,18 @@ async function goLive() {
     if (p.text) sendTextNow(p.text);
     sendSelection(p.files);
   }
-  if (pendingFiles.length && peer) {
+  if (reconnecting) {
+    reconnecting = false;
+    clearTimeout(reconnectTimer);
+    clearTimeout(reconnectDeadlineTimer);
+    clearTimeout(reconnectAttemptTimer);
+    reconnectTimer = reconnectDeadlineTimer = reconnectAttemptTimer = null;
+    reconnectPeer = null;
+    const retry = [...pendingFiles];
+    pendingFiles.splice(0);
+    retry.forEach((f) => pendingFileSet.delete(f));
+    if (retry.length) sendSelection(retry, { folder: retry.some((f) => !!f.webkitRelativePath) });
+  } else if (pendingFiles.length && peer) {
     const retry = [...pendingFiles];
     const box = document.createElement('div');
     box.className = 'resume-prompt';
@@ -893,13 +950,83 @@ function leaveLive() {
 function onLost() {
   clearTimeout(connTimer);
   const wasLive = !$('#v-live').hidden;
+  if (wasLive && peerDeviceId && peerPid) {
+    // Yakındaki cihazlar üzerinden eşleşmiş oturumlarda yeniden sinyalleşme yap.
+    // Dosya gönderen taraftaki File nesneleri bellekte tutulur; alıcı OPFS'teki
+    // son doğrulanmış 4 MB bloğundan devam eder.
+    peer?.close();
+    peer = null;
+    outgoing = null;
+    reconnectPeer = null;
+    reconnecting = true;
+    reconnectDeadline = Date.now() + 5 * 60 * 1000;
+    reconnectAttempt = 0;
+    leaveLive();
+    show('wait');
+    $('#wait-text').textContent = t('reconnect.waiting');
+    scheduleReconnectAttempt();
+    reconnectDeadlineTimer = setTimeout(() => {
+      if (!reconnecting) return;
+      reconnecting = false;
+      clearTimeout(reconnectAttemptTimer);
+      reconnectPeer?.close();
+      reconnectPeer = null;
+      peer = null;
+      peerDeviceId = null;
+      peerPid = null;
+      show('home');
+      showError(t('reconnect.failed'));
+    }, 5 * 60 * 1000);
+    return;
+  }
   leaveLive();
   dropPeer();
+  peerDeviceId = null;
   show('home');
   showError(wasLive ? t('err.lost') : t('err.notEstablished'));
 }
 
+function scheduleReconnectAttempt() {
+  if (!reconnecting || Date.now() >= reconnectDeadline || reconnectPeer) return;
+  // Çakışan teklifleri önlemek için kalıcı kimliği küçük olan cihaz başlatır.
+  if (peerPid && myPid.localeCompare(peerPid) < 0) {
+    const mine = makePeer();
+    peer = mine;
+    reconnectPeer = mine;
+    mine.createOffer().then((code) => {
+      if (!reconnecting || peer !== mine) return;
+      if (!disc?.send(peerDeviceId, { k: 'reconnect-offer', code, pid: myPid })) throw new Error('Sinyalleşme sunucusuna ulaşılamadı');
+      $('#wait-text').textContent = t('reconnect.trying', { n: Math.ceil((reconnectDeadline - Date.now()) / 1000) });
+      reconnectAttemptTimer = setTimeout(() => {
+        if (reconnectPeer !== mine || !reconnecting) return;
+        mine.close();
+        reconnectPeer = null;
+        if (peer === mine) peer = null;
+        scheduleReconnectAttempt();
+      }, Math.min(12000, Math.max(1000, reconnectDeadline - Date.now())));
+    }).catch(() => {
+      mine.close();
+      if (peer === mine) peer = null;
+      if (reconnectPeer === mine) reconnectPeer = null;
+      if (reconnecting) { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(scheduleReconnectAttempt, 2000); }
+    });
+  }
+  const delays = [2000, 4000, 8000, 10000];
+  const delay = delays[Math.min(reconnectAttempt++, delays.length - 1)];
+  reconnectTimer = setTimeout(() => {
+    if (reconnecting && !reconnectPeer) scheduleReconnectAttempt();
+  }, delay);
+}
+
+
 $('#btn-disconnect').onclick = () => {
+  reconnecting = false;
+  clearTimeout(reconnectTimer);
+  clearTimeout(reconnectDeadlineTimer);
+  clearTimeout(reconnectAttemptTimer);
+  reconnectPeer = null;
+  peerDeviceId = null;
+  peerPid = null;
   dropPeer();
   leaveLive();
   show('home');
