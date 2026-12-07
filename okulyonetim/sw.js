@@ -1,4 +1,4 @@
-const V='mni-v29';
+const V='mni-v30';
 const ASSETS=['./','css/app.css','css/fa.css','css/tailwind.css','icons/icon-192.png','icons/icon-512.png','index.html','js/core.js','js/export.js','js/import.js','js/table-import.js','js/page-import.js','js/page-table-archive.js','js/vendor/xlsx.mini.min.js','js/main.js','js/menu.js','js/modules/acik5.js','js/modules/etkinlik.js','js/modules/rehberlik.js','js/modules/halk.js','js/modules/servis.js','js/modules/album.js','js/modules/hasan.js','js/modules/karakalem.js','js/modules/parasal.js','js/modules/genel.js','js/modules/gorev.js','js/modules/projeler.js','js/modules/kadro.js','js/modules/izin.js','js/modules/ziyaret.js','js/modules/planlama.js','js/modules/belgeler.js','js/modules/kurul.js','js/modules/raporlar.js','js/modules/kurumsal.js','js/modules/rehberlik.js','js/modules/demirbas.js','js/modules/veri.js','js/modules/dagitim.js','js/store.js','js/search.js','manifest.webmanifest','webfonts/fa-regular-400.woff2','webfonts/fa-solid-900.woff2'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
