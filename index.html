@@ -145,7 +145,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .app-link{position:relative;display:inline-flex;align-items:center;gap:9px;margin-top:15px;padding:9px 13px;border-radius:10px;background:var(--app-color);color:#fff;text-decoration:none;font:700 11px/1.2 Outfit,sans-serif;box-shadow:0 6px 16px color-mix(in srgb,var(--app-color) 24%,transparent);transition:transform .2s,filter .2s}
 .app-link:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .app-link span{font-size:15px}
-.hadiget-official-logo{object-fit:cover;border-radius:19px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.22))}
+.hadiget-official-logo{width:54px;height:54px;object-fit:cover;border-radius:16px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.20));flex:0 0 54px}
 \n/* Play Store launch notice */
 .playstore-badge{position:relative;display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 0 11px;padding:7px 11px;border:1px solid rgba(255,151,44,.62);border-radius:999px;background:linear-gradient(110deg,rgba(255,116,27,.2),rgba(255,157,35,.09));color:#ffd08a;font:800 9px/1.2 "DM Mono",monospace;letter-spacing:.055em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,116,27,.07),0 5px 18px rgba(255,103,24,.13)}
 .playstore-badge:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#ff8a24;box-shadow:0 0 0 4px rgba(255,138,36,.13),0 0 13px rgba(255,138,36,.8);animation:playstore-pulse 1.8s ease-in-out infinite}
@@ -246,7 +246,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <div class="section-head"><div><div class="eyebrow">OForge ürün koleksiyonu · 2026</div><h2>Her ihtiyaca bir<br><em>araç.</em></h2></div><p class="section-intro">Aktarımdan düzenlemeye, ses arşivinden yaratıcı üretime. Yedi farklı mobil araç; ortak bir tasarım anlayışıyla, işini kolaylaştırmak için bir arada.</p></div>
 <div class="app-grid">
 <article class="app-card" style="--app-color:#168cff;--app-deep:#0750c7;--app-glow:#168cff">
-<div class="app-top"><img class="app-icon-img hadiget-official-logo" src="/assets/hadiget-logo.webp" alt="hadiGET resmî uygulama logosu" width="64" height="64"><span class="app-number">01 / TRANSFER</span></div>
+<div class="app-top"><img class="app-icon-img hadiget-official-logo" src="/assets/hadiget-logo.webp" alt="hadiGET resmî uygulama logosu" width="54" height="54"><span class="app-number">01 / TRANSFER</span></div>
 <h3>hadiGET</h3><span class="app-status yayinda">YAYINDA</span>
 <p>Telefon ve bilgisayar arasında pratik dosya aktarımı. Yakındaki cihazlarla bağlantı kur, dosyalarını kolayca gönder.</p>
 <details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Telefon ve bilgisayar arasında dosya aktarımı</li><li>Yakındaki cihazlarla bağlantı</li><li>Kod veya QR ile eşleştirme</li></ul></details>
@@ -267,9 +267,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <article class="app-card" style="--app-color:#7c3aed;--app-deep:#4c1d95;--app-glow:#7c3aed">
 <div class="app-top"><img class="app-icon-img" src="/assets/app-foto-ritim.svg" alt="" loading="lazy"><span class="app-number">06 / RHYTHM</span></div><h3>Foto Ritim</h3><span class="app-status beta">BETA</span><p>Fotoğraf ve videolarını müzikle buluştur, ritim odaklı klipler hazırla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Müzik ritmi ve vurgu analizi</li><li>Hazır video şablonları ve sinematik efektler</li><li>MP4 olarak dışa aktarma</li></ul></details>
 <a class="app-link" href="/fotoritm/" aria-label="Foto Ritim uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
-<article class="app-card" style="--app-color:#0891b2;--app-deep:#164e63;--app-glow:#0891b2">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-x-video.svg" alt="" loading="lazy"><span class="app-number">07 / SAVE</span></div><h3>X’ten Video İndir</h3><div class="playstore-badge" role="status" aria-label="Yakında Google Play Store’da">YAKINDA PLAY STORE’DA</div><p>X üzerindeki herkese açık gönderilerden video ve GIF kaydetmeye yönelik araç.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Herkese açık X gönderilerinden video ve GIF</li><li>Bağlantıyı yapıştırarak içerik bulma</li><li>PWA olarak ana ekrana ekleme</li></ul></details>
-</article>
+
 </div>
 </div></section>
 <section class="studio" id="stüdyo"><div class="wrap studio-grid">

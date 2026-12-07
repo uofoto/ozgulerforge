@@ -16,7 +16,6 @@
     { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
     { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' },
-    { id: 'videoindir', name: 'Video İndir', desc: 'X video ve GIF kaydet', url: '/videoindir/', color: '#e8590c', icon: '⤓' }
   ];
 
   /* --------------------------------------------------------------------------
