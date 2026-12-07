@@ -146,7 +146,7 @@
       </style>
       <div class="wrap">
         <div class="drawer" id="drawer" role="dialog" aria-label="OForge Ekosistem Menüsü">
-          <div class="head"><span><strong>OForge</strong> Ekosistem</span></div>
+          <div class="head"><span><strong>OForge</strong> Araçları</span></div>
           <div class="grid">
             ${APPS.map((app) => {
               const isCurrent = (app.id === 'home' && (PATH === '/' || PATH === '/index.html')) ||
