@@ -15,8 +15,7 @@
     { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈' },
     { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
-    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' },
-    { id: 'videoindir', name: 'Video İndir', desc: 'X video ve GIF kaydet', url: '/videoindir/', color: '#e8590c', icon: '⤓' }
+    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' }
   ];
 
   /* --------------------------------------------------------------------------
@@ -48,6 +47,14 @@
     const host = document.createElement('div');
     host.id = 'oforge-ecosystem-root';
     host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;font-family:system-ui,-apple-system,sans-serif;';
+    // Mobil alt gezinme/Ayarlar alanını kapatmamak için güvenli alt boşluk.
+    const mobileQuery = window.matchMedia('(max-width: 899px)');
+    const syncPosition = () => {
+      host.style.bottom = mobileQuery.matches ? 'calc(76px + env(safe-area-inset-bottom, 0px))' : '16px';
+    };
+    syncPosition();
+    if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', syncPosition);
+    else mobileQuery.addListener(syncPosition);
     document.body.appendChild(host);
 
     const shadow = host.attachShadow({ mode: 'open' });
@@ -181,25 +188,18 @@
     const btn = shadow.getElementById('toggleBtn');
     const drawer = shadow.getElementById('drawer');
 
-    // Ses Cebi'nde herhangi bir modal/pencere açıkken OForge menüsünü gizle.
-    // modal-open sınıfı uygulama tarafından yönetilir; sınıf kalkınca menü
-    // otomatik olarak yeniden görünür. Diğer OForge uygulamalarına dokunulmaz.
-    if (PATH.includes('/sescebi')) {
-      const syncModalVisibility = () => {
-        const modalOpen = document.body.classList.contains('modal-open');
-        host.style.display = modalOpen ? 'none' : '';
-        if (modalOpen) {
-          drawer.classList.remove('open');
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      };
-      const modalObserver = new MutationObserver(syncModalVisibility);
-      modalObserver.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class']
-      });
-      syncModalVisibility();
-    }
+    // Ses Cebi pencereleri açıkken OForge menüsünü gizle; kapanınca geri getir.
+    const syncModalVisibility = () => {
+      const modalOpen = document.body.classList.contains('modal-open');
+      host.style.display = modalOpen ? 'none' : '';
+      if (modalOpen) {
+        drawer.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    };
+    const modalObserver = new MutationObserver(syncModalVisibility);
+    modalObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    syncModalVisibility();
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
