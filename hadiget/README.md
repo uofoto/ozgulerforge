@@ -1,4 +1,4 @@
-## v1.4.7
+## v1.4.8
 - Dosya başarıyla teslim edildiğinde gönderici tarafında da **Sil** seçeneği görünür. Bu seçenek yalnızca hadiGET aktarım kartını ve önizleme bağlantılarını kaldırır; cihazdaki özgün dosyayı silmez.
 
 ## v1.4.6
@@ -168,3 +168,7 @@ Test şunları doğrular: kod üretimi, QR'ın (OpenCV varsa) geri okunabilmesi,
 ## Lisans
 
 [MIT](LICENSE) © Özgüler Forge. Üçüncü taraf bileşen: `vendor/qrcode-generator.js`, Kazuhiko Arase'nin *QRCode for JavaScript* kütüphanesinin (MIT) tek modülde birleştirilmiş halidir; telif notu dosyanın başında durur. "QR Code", DENSO WAVE INCORPORATED'ın tescilli markasıdır. "hadiGET" adı ve logosu Özgüler Forge'a aittir; değiştirilmiş sürümleri aslıymış gibi sunmayın.
+
+
+### 1.4.8
+- Mobil ekranlarda gönderici tarafındaki teslim onayı yeşil çift tikini görünür tutmak için aktarım satırı düzeni iyileştirildi.
