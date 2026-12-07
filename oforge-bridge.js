@@ -50,6 +50,17 @@
     host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;font-family:system-ui,-apple-system,sans-serif;';
     document.body.appendChild(host);
 
+    // Mobilde alt gezinme çubuğunun (Ayarlar dahil) üzerine binme.
+    const mobileLayout = window.matchMedia('(max-width: 899px)');
+    const syncMobilePosition = () => {
+      host.style.bottom = mobileLayout.matches
+        ? 'calc(76px + env(safe-area-inset-bottom, 0px))'
+        : '16px';
+    };
+    syncMobilePosition();
+    if (mobileLayout.addEventListener) mobileLayout.addEventListener('change', syncMobilePosition);
+    else mobileLayout.addListener(syncMobilePosition);
+
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `
       <style>
@@ -181,25 +192,19 @@
     const btn = shadow.getElementById('toggleBtn');
     const drawer = shadow.getElementById('drawer');
 
-    // Ses Cebi'nde herhangi bir modal/pencere açıkken OForge menüsünü gizle.
-    // modal-open sınıfı uygulama tarafından yönetilir; sınıf kalkınca menü
-    // otomatik olarak yeniden görünür. Diğer OForge uygulamalarına dokunulmaz.
-    if (PATH.includes('/sescebi')) {
-      const syncModalVisibility = () => {
-        const modalOpen = document.body.classList.contains('modal-open');
-        host.style.display = modalOpen ? 'none' : '';
-        if (modalOpen) {
-          drawer.classList.remove('open');
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      };
-      const modalObserver = new MutationObserver(syncModalVisibility);
-      modalObserver.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class']
-      });
-      syncModalVisibility();
-    }
+    // Ses Cebi bir modal/çekmece açtığında OForge'u tamamen gizle.
+    // modal-open sınıfı kaldırıldığında menü otomatik geri gelir.
+    const syncModalVisibility = () => {
+      const modalOpen = document.body.classList.contains('modal-open');
+      host.style.display = modalOpen ? 'none' : '';
+      if (modalOpen) {
+        drawer.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    };
+    const modalObserver = new MutationObserver(syncModalVisibility);
+    modalObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    syncModalVisibility();
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
