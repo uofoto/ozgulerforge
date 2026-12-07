@@ -18,10 +18,56 @@
     if(method===0)xml=new TextDecoder().decode(data);else if(method===8)xml=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();else throw Error('Word sıkıştırma biçimi desteklenmiyor.');break;
    }pos+=46+nl+el+cl;
   }
-  if(!xml)throw Error('Word belgesinde tablo bulunamadı.');
-  const doc=new DOMParser().parseFromString(xml,'application/xml'),table=doc.getElementsByTagName('w:tbl')[0];
-  if(!table)throw Error('Word belgesinde aktarılabilir tablo bulunamadı.');
-  return Array.from(table.getElementsByTagName('w:tr')).map(tr=>Array.from(tr.getElementsByTagName('w:tc')).map(tc=>Array.from(tc.getElementsByTagName('w:t')).map(t=>t.textContent||'').join('')));
+  if(!xml)throw Error('Word belgesinin ana metin bölümü okunamadı.');
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('Word belgesinin XML içeriği okunamadı.');
+  // Word XML'inde namespace öneki her dosyada aynı olmayabilir.
+  const byLocal=(root,name)=>Array.from(root.getElementsByTagName('*')).filter(n=>n.localName===name);
+  const tables=byLocal(doc,'tbl');
+  if(tables.length){
+   const table=tables[0];
+   return byLocal(table,'tr').map(tr=>byLocal(tr,'tc').map(tc=>byLocal(tc,'t').map(t=>t.textContent||'').join(''))).filter(r=>r.some(x=>String(x).trim()));
+  }
+  // Bazı Word belgelerinde tablo görünümü sekmeler/boşluklarla hizalanmış
+  // paragraf satırlarıdır; gerçek w:tbl düğümü bulunmaz. Bu satırları da oku.
+  const paragraphs=byLocal(doc,'p');
+  const lines=paragraphs.map(p=>{
+   let out='';
+   for(const n of Array.from(p.getElementsByTagName('*'))){
+    if(n.localName==='t')out+=n.textContent||'';
+    else if(n.localName==='tab')out+='\t';
+    else if(n.localName==='br' || n.localName==='cr')out+=' ';
+   }
+   return out.replace(/\s+/g,' ').trim();
+  }).filter(Boolean);
+  if(!lines.length)throw Error('Word belgesinde okunabilir metin bulunamadı.');
+  // Sekmeyle ayrılmış satırları doğrudan sütunlara ayır.
+  const tabRows=paragraphs.map(p=>{
+   const cells=[];let cur='';
+   for(const n of Array.from(p.getElementsByTagName('*'))){
+    if(n.localName==='t')cur+=n.textContent||'';
+    else if(n.localName==='tab'){cells.push(cur.trim());cur='';}
+    else if(n.localName==='br'||n.localName==='cr')cur+=' ';
+   }
+   cells.push(cur.trim());return cells;
+  }).filter(r=>r.some(x=>x));
+  if(tabRows.some(r=>r.length>1))return tabRows.filter(r=>r.some(x=>x));
+  // Okul listelerinde sık görülen biçim: sınıf + öğrenci adı soyadı + son sütunda numara.
+  const header=lines.find(x=>/s[iı]n[iı]f/i.test(x)&&/öğrenci|ogrenci/i.test(x)&&/ayakkab/i.test(x));
+  if(header){
+   const rows=[["SINIFI","ÖĞRENCİ ADI SOYADI","AYAKKABI NUMARASI"]];
+   for(const line of lines){
+    if(line===header)continue;
+    const m=line.match(/^(\d{1,2}\s*[A-ZÇĞİÖŞÜ](?:\s*\/\s*[A-ZÇĞİÖŞÜ])?)\s+(.+?)\s+(\d{1,2})$/i);
+    if(m)rows.push([m[1].replace(/\s+/g,''),m[2].trim(),m[3]]);
+   }
+   if(rows.length>1)return rows;
+  }
+  // Genel paragraf listesi: tab/çoklu boşluklarla ayrılmış içerik.
+  const split=lines.map(x=>x.includes('\t')?x.split('\t').map(y=>y.trim()):x.split(/\s{2,}/).map(y=>y.trim()));
+  const usable=split.filter(r=>r.length>1);
+  if(usable.length)return usable;
+  throw Error('Word belgesinde gerçek tablo veya aktarılabilir sütunlu liste bulunamadı. Verileri Word içinde tabloya dönüştürün ya da sütunları Tab tuşuyla ayırın.');
  }
  function parseFile(file){return file.arrayBuffer().then(async buf=>{
   if(/\.docx$/i.test(file.name))return docxRows(buf);
@@ -33,16 +79,19 @@
   const cols=A.cfg[id];if(!cols)throw Error('Bu tablo için alan tanımı bulunamadı.');
   if(!rows?.length)throw Error('Dosyada aktarılabilir satır bulunamadı.');
   const heads=rows[0].map(norm), aliases={
-   ad:['adi','adsoyadi','ogrenciadi','personeladi','aciklama'],sinif:['sinif','sube'],no:['okulno','ogrencino','numara'],tc:['tcno','kimlikno'],tarih:['tarih','islemtarihi'],tel:['telefon','ceptel','velitel'],tutar:['miktar','tutar','ucret','toplam'],acik:['aciklama','not'],ogr:['ogrenci','ogrencininadi'],tur:['tur','tip','gelirturu','harcamaturu']
+   ad:['adi','adsoyadi','ogrenciadi','ogrenciadsoyadi','ogrencininadsoyadi','personeladi','aciklama'],sinif:['sinif','sube','sinifgrup'],no:['okulno','ogrencino','numara'],ayk:['ayakkabino','ayakkabinumarasi','ayakkabino'],mont:['montolcusu','montbedeni'],tc:['tcno','kimlikno'],tarih:['tarih','islemtarihi'],tel:['telefon','ceptel','velitel'],tutar:['miktar','tutar','ucret','toplam'],acik:['aciklama','not'],ogr:['ogrenci','ogrencininadi'],tur:['tur','tip','gelirturu','harcamaturu']
   };
   const map=cols.map(c=>{const key=norm(c.k),label=norm(c.l);let i=heads.findIndex(h=>h===key||h===label||(aliases[c.k]||[]).some(a=>h.includes(a)));return i;});
   const header=map.some(i=>i>=0);
   if(!header)map.forEach((_,i)=>map[i]=i);
   const data=rows.slice(header?1:0).filter(r=>r.some(v=>String(v??'').trim())).map(r=>cols.map((c,i)=>map[i]>=0?String(r[map[i]]??'').trim():''));
   if(!data.length)throw Error('Aktarılabilir satır bulunamadı. Dosya sütunlarını kontrol edin.');
-  if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak. Devam edilsin mi?`))return;
-  A.rows(id).push(...data);Store.save(id);A.render();A.toast(`${data.length} kayıt aktarıldı.`);
+  const privateTable=id==='ihy'||id.startsWith('syl_');const warning=privateTable?' Bu tablo öğrenci / veli bilgileri içerebilir ve cihazda yerel olarak saklanır. Erişimi yalnızca yetkili kişilerle sınırlandırın.':'';if(!confirm(`${data.length} satır bu tabloya eklenecek. Mevcut kayıtlar korunacak.${warning} Devam edilsin mi?`))return;
+  const existing=A.rows(id),sig=r=>JSON.stringify(r.map(v=>String(v??'').trim().toLocaleLowerCase('tr-TR'))),seen=new Set(existing.map(sig)),fresh=data.filter(r=>{const k=sig(r);if(seen.has(k))return false;seen.add(k);return true;});
+  if(!fresh.length){A.toast('Yeni kayıt yok; dosyadaki satırlar zaten kayıtlı.');return;}
+  existing.push(...fresh);Store.save(id);A.render();A.toast(`${fresh.length} yeni kayıt aktarıldı${data.length-fresh.length?`, ${data.length-fresh.length} tekrar atlandı`:''}.`);
  }
+ A.readImportFile=parseFile;
  document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-table-import]');if(!btn)return;
   activeTable=btn.dataset.tableImport;

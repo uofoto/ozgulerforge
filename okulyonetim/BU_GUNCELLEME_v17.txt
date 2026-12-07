@@ -1,0 +1,24 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v17
+KAPSAMLI UYGULAMA GENELİ ARAMA
+
+- Tüm modüllerdeki yapılandırılmış kayıtlar aranabilir.
+- App tabloları ve başlangıçta tanımlı tablo satırları aranabilir.
+- Her sayfaya Word / Excel ile eklenmiş bağımsız tabloların başlık ve hücreleri aranabilir.
+- Öğrenci dağıtım listelerinin başlık ve satırları aranabilir.
+- Belge arşivindeki belge başlığı, kategori ve dosya adı gibi metaveriler aranabilir; dosya ikili/base64 içeriği taranmaz.
+- Türkçe karakter normalizasyonu: ör. "ogrenci" araması "öğrenci" ile eşleşir.
+- Çok kelimeli aramada tüm kelimeler aranır.
+- Kategori filtreleri: tümü, kayıtlar, ekli tablolar, dağıtım listeleri, belgeler.
+- Ctrl+K / Cmd+K ve / kısayolları ile her sayfadan arama açılır.
+- Sonuç seçilince ilgili modüle gider; ekli tablo ve dağıtım listesi sonuçları doğrudan açılır.
+- Arama tamamen cihazda/IndexedDB önbelleğinde yapılır; sunucuya arama sorgusu gönderilmez.
+- Arama penceresi Esc ile kapanır; ok tuşları ve Enter ile klavyeden kullanılabilir.
+
+KURULUM
+1. Önce JSON yedeği alın.
+2. ZIP içeriğini mevcut uygulama dosyalarının üzerine uygulayın.
+3. Tarayıcıda Ctrl+F5 yapın. PWA önbelleği mni-v29 sürümüne yükseltilir.
+4. Üst çubuktaki Ara düğmesi veya Ctrl+K ile aramayı açın.
+
+GİZLİLİK
+Arama, uygulama verilerini cihaz üzerinde tarar. Öğrenci/personel gibi kişisel veriler içeren sonuçlar yalnızca uygulamanın yerel cihazında görüntülenir. Bu özellik erişim yetkilendirmesi yerine geçmez; paylaşılan cihazlarda kullanıcı erişimi ayrıca korunmalıdır.

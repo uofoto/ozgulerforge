@@ -1,0 +1,23 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v18
+EKLENEN TABLOLARI SİLME
+
+- Öğrenci Dağıtım Listeleri bölümünde tabloyu açtıktan sonra da "Tabloyu sil" düğmesi görüntülenir.
+- Silme işleminde tablo adı ve silinecek kayıt sayısı onay penceresinde gösterilir.
+- Onay verildiğinde ilgili dağıtım tablosunun tanımı ve tüm satır verileri IndexedDB'den silinir.
+- Herhangi bir sayfaya Word / Excel ile eklenmiş bağımsız tablolar, tablo detay penceresinden de silinebilir.
+- Detay penceresindeki silme işlemi de onay ister; onay sonrası tablo ve satırları kaldırılır.
+- Mevcut satır silme, tablo düzenleme, Excel dışa aktarma ve uygulama genelinde arama özellikleri korunmuştur.
+- PWA önbellek sürümü mni-v30 olarak yükseltilmiştir.
+
+KURULUM
+1. Önce uygulamanın Veri Yönetimi bölümünden JSON yedeği alın.
+2. ZIP içeriğini mevcut uygulama dosyalarının üzerine uygulayın.
+3. Tarayıcıda Ctrl+F5 yapın; gerekirse uygulamayı tamamen kapatıp yeniden açın.
+4. Öğrenci Dağıtım Listeleri bölümünde bir listeyi açın. Üst bölümde "Tabloyu sil" düğmesini göreceksiniz.
+5. Diğer sayfalara eklenmiş tablolar da "Tabloyu aç / düzenle" penceresinin alt bölümünden silinebilir.
+
+DİKKAT
+Silme işlemi kalıcıdır. Onay vermeden önce doğru tabloyu seçtiğinizden emin olun. Silinen tabloyu geri almak için daha önce alınmış JSON yedeği gerekir.
+
+TEST DURUMU
+JavaScript dosyalarının sözdizimi ve ZIP bütünlüğü kontrol edilmiştir. Gerçek tarayıcıda uçtan uca kullanım testi yapılmamıştır.

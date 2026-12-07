@@ -14,11 +14,11 @@
 </head>
 <body class="flex min-h-screen bg-slate-50">
 <aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
-  <div class="p-6 border-b border-gray-100 flex flex-col items-center">
+  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="p-6 border-b border-gray-100 flex flex-col items-center text-decoration-none hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset rounded-b-xl transition-colors cursor-pointer">
     <img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu" class="w-24 h-24 object-contain mb-3 rounded-2xl">
     <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
     <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
-  </div>
+  </a>
   <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
   <div class="p-4 border-t border-gray-100 space-y-2">
     <button id="bk" class="w-full text-xs text-left px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50"><i class="fas fa-download w-5"></i>Yedek Al (JSON)</button>
@@ -63,10 +63,14 @@
 <script src="js/modules/rehberlik.js"></script>
 <script src="js/modules/demirbas.js"></script>
 <script src="js/modules/veri.js"></script>
+<script src="js/modules/dagitim.js"></script>
 <script src="js/vendor/xlsx.mini.min.js"></script>
 <script src="js/table-import.js"></script>
+<script src="js/page-import.js"></script>
+<script src="js/page-table-archive.js"></script>
 <script src="js/import.js"></script>
 <script src="js/export.js"></script>
+<script src="js/search.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
