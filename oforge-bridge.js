@@ -16,6 +16,7 @@
     { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
     { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' },
+    { id: 'videoindir', name: 'Video İndir', desc: 'X video ve GIF kaydet', url: '/videoindir/', color: '#e8590c', icon: '⤓' }
   ];
 
   /* --------------------------------------------------------------------------
@@ -179,6 +180,26 @@
 
     const btn = shadow.getElementById('toggleBtn');
     const drawer = shadow.getElementById('drawer');
+
+    // Ses Cebi'nde herhangi bir modal/pencere açıkken OForge menüsünü gizle.
+    // modal-open sınıfı uygulama tarafından yönetilir; sınıf kalkınca menü
+    // otomatik olarak yeniden görünür. Diğer OForge uygulamalarına dokunulmaz.
+    if (PATH.includes('/sescebi')) {
+      const syncModalVisibility = () => {
+        const modalOpen = document.body.classList.contains('modal-open');
+        host.style.display = modalOpen ? 'none' : '';
+        if (modalOpen) {
+          drawer.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      };
+      const modalObserver = new MutationObserver(syncModalVisibility);
+      modalObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+      syncModalVisibility();
+    }
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
