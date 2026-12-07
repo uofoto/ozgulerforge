@@ -1498,6 +1498,25 @@ function addCancel(item, fn, label = t('tr.cancel')) {
   item.actions.append(b);
 }
 
+// Gönderici, dosya karşı tarafa eksiksiz teslim edildikten sonra kendi aktarım
+// kartını istediği anda kaldırabilir. Bu işlem kaynak dosyayı bilgisayardan silmez.
+function addSentDeleteAction(item, name) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'danger delete-file';
+  button.textContent = t('tr.delete');
+  button.setAttribute('aria-label', `${t('tr.delete')}: ${name}`);
+  button.title = t('tr.deleteSentHint');
+  button.onclick = () => {
+    item.urls.forEach((u) => URL.revokeObjectURL(u));
+    item.urls.length = 0;
+    items.delete(item);
+    item.li.remove();
+    updateSaveAll();
+  };
+  item.actions.append(button);
+}
+
 function endItem(item, label, options = {}) {
   item.cancelBtn?.remove();
   item.cancelBtn = null;
@@ -1654,6 +1673,7 @@ function sendFiles(files) {
         record('sent', file.name, file.size);
         addPreview(item, file, file.name);
         addEdit(item, file, file.name);
+        addSentDeleteAction(item, file.name);
       },
       (e) => {
         if (e && e.cancelled) endItem(item, e.byPeer ? t('tr.cancelledByPeer') : t('tr.cancelled'));

@@ -1,3 +1,6 @@
+## v1.4.7
+- Dosya başarıyla teslim edildiğinde gönderici tarafında da **Sil** seçeneği görünür. Bu seçenek yalnızca hadiGET aktarım kartını ve önizleme bağlantılarını kaldırır; cihazdaki özgün dosyayı silmez.
+
 ## v1.4.6
 - Gönderici tarafında dosya, karşı cihazdan tamamlandı onayı geldiğinde yeşil çift tik ile teslim edildi olarak işaretlenir.
 
