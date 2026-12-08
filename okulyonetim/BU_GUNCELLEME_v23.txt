@@ -1,8 +1,0 @@
-GÜNCELLEME V23 – SINIF ZİYARETLERİ MODÜLÜNE UYGULAMA MONTAJI
-
-- BU_GUNCELLEME_v22 içindeki mevcut Sınıf Ziyaretleri modülünün ekranı, index.zip içindeki uygulamayla değiştirilmiştir.
-- İkinci ZIP'in uygulaması sinif-ziyaretleri-uygulamasi/ klasörüne yerleştirilmiş ve Sınıf Ziyaretleri menüsünden iframe içinde açılır.
-- Gömülü uygulamanın IndexedDB veritabanı ana uygulamadan ayrılmıştır.
-- Ana PWA ve gömülü uygulama için ayrı Service Worker kapsamları/cache sürümleri korunmuştur.
-- Ana Service Worker gömülü uygulama dosyalarını da önbelleğe alır.
-- Gömülü uygulama yeni kurulumda kendi ZIP'indeki varsayılan verilerle açılır. Daha önce bu uygulamada cihazda tutulmuş veriler ZIP'e dahil değildir.
