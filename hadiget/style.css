@@ -93,7 +93,23 @@ textarea {
 .error { margin: 12px 0 0; padding: 12px; border-radius: 10px; border: 1px solid var(--err); color: var(--err); }
 
 .check { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: 0.92rem; }
-.check input { margin-top: 4px; }
+
+.check input {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 21px; height: 21px; margin: 1px 0 0; border-radius: 6px;
+  border: 1.5px solid var(--line); background: var(--card);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.check input::after {
+  content: ""; width: 5px; height: 9px; border: solid #fff;
+  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0);
+  margin-top: -2px; transition: transform .14s ease;
+}
+.check input:checked { background: #16a34a; border-color: #16a34a; }
+.check input:checked::after { transform: rotate(45deg) scale(1); }
+.check input:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
 
 
 .qr { align-self: center; width: min(86vw, 380px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
@@ -113,7 +129,13 @@ video { width: 100%; border-radius: 12px; background: #000; max-height: 50vh; ob
 .transfers .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .transfers .name { overflow-wrap: anywhere; font-weight: 600; }
 .transfers .meta { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-.transfers .delivery-check { color: #16a34a; font-weight: 900; letter-spacing: -0.12em; font-size: 1.12rem; display: inline-block; margin-left: 5px; vertical-align: -1px; white-space: nowrap; flex: none; }
+.transfers .delivery-check {
+  color: #25d366; font-weight: 800; letter-spacing: -0.22em; font-size: 1.05rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-left: 7px; padding: 1px 5px 2px 3px; border-radius: 999px;
+  background: color-mix(in srgb, #25d366 12%, transparent);
+  vertical-align: -1px; white-space: nowrap; flex: none;
+}
 .transfers progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .transfers .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Yasal ve kılavuz sayfaları */
@@ -298,3 +320,13 @@ button:disabled { opacity: 0.45; }
   flex: 1 1 180px;
   margin: 0;
 }
+
+/* Bağlantı ve mikrofon kontrolleri */
+.live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trust-btn, .disconnect-btn { min-height: 40px; padding: 8px 13px; border-radius: 999px; font-size: .9rem; font-weight: 600; }
+.trust-btn { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.disconnect-btn { color: var(--err); border-color: color-mix(in srgb, var(--err) 38%, var(--line)); background: color-mix(in srgb, var(--err) 6%, var(--card)); }
+.voice-recorder { display: flex; align-items: center; gap: 10px; }
+.voice-start { width: 46px; height: 46px; padding: 10px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--accent); }
+.voice-start svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.voice-status:empty { display: none; }

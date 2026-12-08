@@ -186,7 +186,7 @@
     <section id="v-live" class="view" hidden>
       <div class="live-head">
         <p id="live-status" class="status ok" aria-live="polite"></p>
-        <button id="btn-trust" class="link" hidden></button>
+        <button id="btn-trust" class="btn trust-btn" hidden></button>
       </div>
 
       <label id="drop" class="drop" tabindex="0">
@@ -208,20 +208,22 @@
       <label class="check"><input type="checkbox" id="opt-zip"><span data-i18n="set.zip"></span></label>
 
       <div class="textbox">
-        <textarea id="text-input" rows="2" data-i18n-ph="live.textPh"></textarea>
+        <textarea id="text-input" rows="3" data-i18n-ph="live.textPh"></textarea>
         <button id="text-send" data-i18n="live.textSend"></button>
       </div>
 
       <div class="voice-recorder" aria-label="Ses kaydı">
-        <button id="voice-start" type="button" class="btn voice-start" data-i18n="voice.start">🎙 Ses kaydet</button>
+        <button id="voice-start" type="button" class="btn voice-start" data-i18n-aria="voice.startAria" aria-label="Mikrofonla ses gönder" title="Mikrofonla ses gönder">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
+        </button>
         <button id="voice-stop" type="button" class="btn voice-stop" hidden data-i18n="voice.stop">Kaydı durdur ve gönder</button>
-        <span id="voice-status" class="hint" role="status" aria-live="polite" data-i18n="voice.ready">Ses kaydı göndermek için mikrofonu kullan.</span>
+        <span id="voice-status" class="hint" role="status" aria-live="polite" data-i18n="voice.ready"></span>
       </div>
 
       <button id="save-all" class="btn" type="button" hidden></button>
       <ul id="transfers" class="transfers" aria-live="polite"></ul>
 
-      <button id="btn-disconnect" class="link" data-i18n="live.disconnect"></button>
+      <button id="btn-disconnect" class="btn disconnect-btn" data-i18n="live.disconnect"></button>
     </section>
 
     <p id="error" class="error" role="alert" hidden></p>

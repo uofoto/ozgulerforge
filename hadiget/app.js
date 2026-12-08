@@ -1181,9 +1181,9 @@ function releaseVoiceStream() {
   voiceStream = null;
 }
 
-voiceStart.textContent = '🎙 Ses gönder';
+voiceStart.setAttribute('aria-label', t('voice.startAria'));
 voiceStop.textContent = 'Kaydı bitir ve gönder';
-voiceStatus.textContent = VOICE_TEXT.ready;
+voiceStatus.textContent = '';
 
 voiceStart.onclick = async () => {
   if (!peer || peer.closed || peer.dc?.readyState !== 'open') {

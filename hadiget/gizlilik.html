@@ -25,7 +25,7 @@
   <!-- ============================== TÜRKÇE ============================== -->
   <article id="tr" lang="tr">
     <h2>Gizlilik Politikası ve KVKK Aydınlatma Metni</h2>
-    <p class="meta">Son güncelleme: 21 Kasım 2026</p>
+    <p class="meta">Son güncelleme: 8 Aralık 2026</p>
 
     <h3>1. Kısaca</h3>
     <ul>
@@ -54,12 +54,24 @@
         <td>Uygulamanın ana ekranı açıkken, aynı ağdaki cihazları listelemek için bir eşleştirme sunucusuna (Cloudflare Workers üzerinde çalışır) bağlanır. Sunucuya şunlar gider: sekmeye özgü rastgele bir cihaz kimliği, cihaz adı (örn. “Android telefon · K3F”; tarayıcıdan türetilir, kişisel bilgi içermez), bağlantı adresiniz (IP) ve bağlanırken karşı cihaza ileteceğiniz kısa bağlantı kodları. IP adresiniz yalnızca aynı ağdaki cihazları aynı odaya koymak için o anda, tek yönlü bir özet (hash) hâlinde oda adı olarak kullanılır; sunucu kodumuz bunu ve diğer bilgileri kalıcı olarak kaydetmez. Dosyalarınız ve metinleriniz bu sunucudan geçmez. İki cihaz bağlanınca ya da ana ekrandan ayrılınca sunucu bağlantısı kapanır. Aynı ağdaki başka kullanıcılar (örn. ortak Wi-Fi ya da operatörün ortak IP adresi) cihaz adınızı listelerinde görebilir; bağlantı kurulması için sizin “Kabul et”e basmanız gerekir. “Kodla bağlan”da aynı 6 haneli kodu giren cihazlar birbirini görür.</td>
       </tr>
       <tr>
+        <td>Mikrofon ve ses kaydı</td>
+        <td>Mikrofon yalnızca siz mikrofon düğmesine bastığınızda ve tarayıcı izni verdiğinizde açılır. Ses kaydı cihazınızda geçici olarak hazırlanır ve bağlantı kurduğunuz cihaza doğrudan, WebRTC'nin şifreli kanalı üzerinden gönderilir. Özgüler Forge sesinizi dinlemez veya sunucuda saklamaz; mikrofon iznini tarayıcı ayarlarından geri alabilirsiniz.</td>
+      </tr>
+      <tr>
+        <td>Güvenilen cihazlar ve tercihler</td>
+        <td>“Güvenilen cihazlar”, cihaz adı, dil, ses/bildirim tercihleri ve otomatik kabul tercihi gibi ayarlar yalnızca bu cihazın tarayıcı deposunda (localStorage) tutulur. Güvenilen cihaz kaydı, eşleşmede kullanılan cihaz kimliği ve görünen ad bilgisini içerir. Bu bilgiler sunucuya gönderilmez; tarayıcı verilerini temizleyerek silebilirsiniz.</td>
+      </tr>
+      <tr>
+        <td>Oturum geçmişi ve bildirimler</td>
+        <td>Aktarım/oturum geçmişi uygulama açıkken bellekte tutulur; kalıcı bir sunucu kaydı oluşturulmaz. Bildirim özelliğini etkinleştirirseniz tarayıcıdan izin istenir ve bildirimler cihazınızın işletim sistemi/tarayıcısı tarafından gösterilir.</td>
+      </tr>
+      <tr>
         <td>Kamera</td>
         <td>Yalnızca QR okumak için ve siz izin verirseniz açılır. Görüntü cihazınızda işlenir; kaydedilmez, hiçbir yere gönderilmez. İzin vermek zorunda değilsiniz, kodu yapıştırarak da bağlanabilirsiniz.</td>
       </tr>
       <tr>
         <td>Cihazınızda saklananlar</td>
-        <td>Tarayıcı deposunda yalnızca “Farklı ağlardayız” tercihiniz, sekme kapanınca silinen rastgele bir cihaz kimliği ve uygulamanın çevrimdışı açılabilmesi için uygulama dosyalarının önbelleği tutulur. Tarayıcı ayarlarından silebilirsiniz.</td>
+        <td>Tarayıcı deposunda “Farklı ağlardayız” tercihiniz, bu cihaza özgü rastgele kalıcı kimlik (güvenilen cihaz eşleşmesi için), güvenilen cihaz listeniz ve diğer uygulama tercihleri tutulabilir. Uygulamanın çevrimdışı açılabilmesi için uygulama dosyaları da önbelleğe alınır. Bu verileri tarayıcı ayarlarından silebilirsiniz.</td>
       </tr>
       <tr>
         <td>Çerez ve izleme</td>
@@ -124,7 +136,7 @@
   <!-- ============================== ENGLISH ============================== -->
   <article id="en" lang="en">
     <h2>Privacy Policy</h2>
-    <p class="meta">Last updated: 21 November 2026</p>
+    <p class="meta">Last updated: 8 December 2026</p>
 
     <h3>1. In short</h3>
     <ul>
@@ -151,6 +163,18 @@
       <tr>
         <td>Nearby devices and the pairing server</td>
         <td>While the app's home screen is open, it connects to a pairing server (running on Cloudflare Workers) to list devices on the same network. The server receives: a random per-tab device ID, a device name (e.g. “Android telefon · K3F”, derived from the browser, no personal information), your connection address (IP) and the short connection codes you pass to the other device. Your IP address is used only at that moment, as a one-way hash, to name the room that puts devices from the same network together; our server code does not permanently record it or anything else. Your files and text never pass through this server. The server connection is closed once two devices connect or you leave the home screen. Other users on the same network (e.g. shared Wi-Fi or a carrier's shared IP address) may see your device name in their list; a connection is only made if you press “Kabul et” (Accept). With “Kodla bağlan” (connect by code), devices that enter the same 6-digit code see each other.</td>
+      </tr>
+      <tr>
+        <td>Microphone and voice recording</td>
+        <td>The microphone is accessed only when you press the microphone button and grant browser permission. The recording is prepared temporarily on your device and sent directly to the connected device over WebRTC's encrypted channel. Özgüler Forge does not listen to or store your audio on a server. You can revoke microphone permission in your browser settings.</td>
+      </tr>
+      <tr>
+        <td>Trusted devices and preferences</td>
+        <td>Settings such as trusted devices, device name, language, sound/notification preferences and automatic acceptance are stored only in this device's browser storage (localStorage). A trusted-device entry contains the pairing device identifier and display name. This information is not sent to our server and can be deleted by clearing your browser data.</td>
+      </tr>
+      <tr>
+        <td>Session history and notifications</td>
+        <td>Transfer and session history is kept in memory while the app is open; no permanent server record is created. If you enable notifications, the browser asks for permission and your browser/operating system displays them.</td>
       </tr>
       <tr>
         <td>Camera</td>
