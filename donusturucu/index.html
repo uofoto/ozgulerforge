@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.16.4">
+<link rel="manifest" href="manifest.webmanifest?v=2.17.0">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -453,6 +453,7 @@
       <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
         <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
         <button type="button" class="pdf-card" data-video-tool="compress" aria-pressed="false"><strong>Video sıkıştırma</strong><span>Dosya boyutunu küçült</span></button>
+        <button type="button" class="pdf-card" data-video-tool="targetsize" aria-pressed="false"><strong>Hedef boyuta sıkıştır</strong><span>Çıktıyı yaklaşık istediğin MB’a getir</span></button>
         <button type="button" class="pdf-card" data-video-tool="resolution" aria-pressed="false"><strong>Çözünürlük değiştir</strong><span>1080p, 720p, 480p</span></button>
         <button type="button" class="pdf-card" data-video-tool="aspect" aria-pressed="false"><strong>Dikey / yatay kadraj</strong><span>9:16, 16:9, 2:3, 1:1 ve daha fazlası</span></button>
         <button type="button" class="pdf-card" data-video-tool="extractAudio" aria-pressed="false"><strong>Videodan ses çıkar</strong><span>Ses akışını MP3 indir</span></button>
@@ -460,18 +461,20 @@
         <button type="button" class="pdf-card" data-video-tool="rotate" aria-pressed="false"><strong>Video döndür</strong><span>Sağa, sola veya 180°</span></button>
         <button type="button" class="pdf-card" data-video-tool="merge" aria-pressed="false"><strong>Videoları birleştir</strong><span>Kuyruktaki videoları sırayla birleştir</span></button>
       </div>
-      <details class="studio-advanced-tools video-advanced-tools"><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan video ayarları.</p><div class="pdf-cards video-tool-cards video-advanced-cards" role="group" aria-label="Gelişmiş video araçları"><button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button></div></details>
+      <details class="studio-advanced-tools video-advanced-tools"><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan video ayarları.</p><div class="pdf-cards video-tool-cards video-advanced-cards" role="group" aria-label="Gelişmiş video araçları"><button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button><button type="button" class="pdf-card" data-video-tool="bitrate" aria-pressed="false"><strong>Bitrate ayarla</strong><span>Video bitrate’ini kbps olarak seç</span></button></div></details>
       <div class="video-tool-options">
         <label class="audio-field" data-video-show="trim">Başlangıç (saniye) <input id="videoTrimStart" type="number" min="0" step="0.1" value="0"></label>
         <label class="audio-field" data-video-show="trim">Kırpma süresi (saniye) <input id="videoTrimDuration" type="number" min="0.1" step="0.1" value="10"></label>
         <label class="audio-field" data-video-show="compress">Sıkıştırma kalitesi <select id="videoCrf"><option value="23">Yüksek kalite</option><option value="28" selected>Dengeli</option><option value="32">Daha küçük dosya</option></select></label>
+        <label class="audio-field" data-video-show="targetsize">Hedef boyut (MB) <input id="videoTargetMB" type="number" min="0.5" step="0.5" value="25"></label>
+        <label class="audio-field" data-video-show="bitrate">Video bitrate (kbps) <input id="videoBitrateKbps" type="number" min="100" max="50000" step="100" value="2000"></label>
         <label class="audio-field" data-video-show="resolution">Çıktı çözünürlüğü <select id="videoResolution"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option></select></label>
         <label class="audio-field" data-video-show="aspect">Kadraj oranı <select id="videoAspectRatio"><option value="1080:1920">9:16 · Dikey video</option><option value="1920:1080">16:9 · Yatay video</option><option value="1080:1620">2:3 · Dikey gönderi</option><option value="1620:1080">3:2 · Yatay fotoğraf</option><option value="1080:1080">1:1 · Kare</option><option value="1080:1350">4:5 · Dikey gönderi</option><option value="1350:1080">5:4 · Yatay gönderi</option><option value="1440:1080">4:3 · Klasik yatay</option><option value="1080:1440">3:4 · Klasik dikey</option></select></label>
         <label class="audio-field" data-video-show="aspect">Kadraj yöntemi <select id="videoAspectFit"><option value="pad" selected>Görüntüyü koru · boşluk ekle</option><option value="crop">Kadrajı doldur · kenarlardan kırp</option></select></label>
         <label class="audio-field" data-video-show="rotate">Döndürme yönü <select id="videoRotation"><option value="1">90° sağa</option><option value="2">90° sola</option><option value="180">180°</option></select></label>
         <label class="audio-field" data-video-show="fps">Kare hızı <select id="videoFps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select></label>
       </div>
-      <div class="audio-actions"><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin; değişiklikler otomatik önizlenir.</span></div>
+      <div class="audio-actions"><span id="videoToolStatus" class="note" role="status">Video dosyası ekleyin; değişiklikler otomatik önizlenir.</span> <button type="button" class="btn small" id="videoToolCancel" hidden>İptal</button></div>
     </section>
     <div class="slot" data-slot="video"></div>
   </section>
@@ -955,7 +958,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.16.4</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
+      <span>Sürüm <code id="appVersion">v2.17.0</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
       <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
     </div>
     <nav class="footer-links" aria-label="Yasal metinler">
@@ -1050,7 +1053,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.16.4 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.17.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>

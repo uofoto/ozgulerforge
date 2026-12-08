@@ -1,11 +1,19 @@
-import { Engine } from './engine.js';
 import { makeZip } from './zip.js';
 
 const $ = id => document.getElementById(id);
-const engine = new Engine();
+let engine = null; // ana uygulamanın FFmpeg motoru (window.__app.engine) paylaşılır
 let ready = false, busy = false, lastUrl = null, previewUrl = null, previewDuration = 0, peaks = [], outputBlobs = [], resultUrls = [];
 const extOf = f => (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || 'dat').toLowerCase();
 const safe = s => (s || 'ses').replace(/[^\p{L}\p{N}._-]+/gu,'_').slice(0,80);
+async function acquireEngine() {
+ const app=window.__app;
+ if(!app?.ensureEngine) throw new Error('Ses motoru hazırlanamadı. Sayfayı yenileyip tekrar deneyin.');
+ if(app.running||app.videoToolBusy) throw new Error('Başka bir işlem sürüyor. Bitmesini bekleyip tekrar deneyin.');
+ await app.ensureEngine();
+ if(!app.ready) throw new Error('Motor başlatılamadı. İnternet bağlantısını kontrol edip tekrar deneyin.');
+ for(let i=0;i<80&&app.items?.some(it=>it.status==='probing');i++) await new Promise(r=>setTimeout(r,250));
+ return app.engine;
+}
 function setStatus(t, error=false) { const n=$('audioStatus'); n.textContent=t; n.classList.toggle('audio-error',error); }
 function showAction() { const a=$('audioAction').value; document.querySelectorAll('#studio-audio [data-show]').forEach(x=>x.hidden=!x.dataset.show.split(' ').includes(a)); $('audioFiles').multiple=true; const rec=a==='recording'; document.querySelector('.audio-studio').classList.toggle('audio-recording-mode',rec); $('audioRecordPanel').hidden=!rec; }
 const actionGroup={convert:'convert',batchConvert:'convert',trim:'edit',merge:'edit',speed:'edit',volume:'tools',silence:'tools',fade:'advanced',channels:'advanced',recording:'advanced',info:'info',metadata:'advanced'};
@@ -84,8 +92,9 @@ async function run() {
  if (!['merge','batchConvert'].includes(action) && files.length>1) { setStatus('Bu işlem için tek dosya seçin. Birleştirme işleminde birden fazla dosya kullanın.',true); return; }
  if (files.some(f=>!/^audio\//i.test(f.type) && !/\.(mp3|wav|flac|ogg|aac|m4a|opus|wma)$/i.test(f.name))) { setStatus('Ses Stüdyosu’nda yalnızca ses dosyaları kullanılabilir. Videodan ses çıkarmak için Video Stüdyosu’nu açın.',true); return; }
  busy=true; $('audioRun').disabled=true; $('audioRun').textContent='Önizleme hazırlanıyor…'; $('audioDownload').hidden=true; $('audioZip').hidden=true; $('audioDownloads').replaceChildren(); $('audioDownloads').hidden=true; $('audioResultStage').hidden=true; $('audioResultPreviews').replaceChildren(); $('audioInfo').hidden=true; outputBlobs=[]; for(const u of resultUrls)URL.revokeObjectURL(u); resultUrls=[];
+ let claimed=false;
  try {
-   setStatus('Ses motoru hazırlanıyor…'); if (!ready) { await engine.load(); ready=true; }
+   setStatus('Ses motoru hazırlanıyor…'); engine = await acquireEngine(); window.__app.audioBusy=claimed=true;
    if(action==='batchConvert') { await batchConvert(files); return; }
    const paths=[]; for(let i=0;i<files.length;i++) paths.push(await engine.mountInput('studio'+i,files[i]));
    const actionExt=action==='convert' ? $('audioFormat').value : srcOutExt(files[0], action);
@@ -109,5 +118,5 @@ async function run() {
    const bytes=await engine.readOut(out), blob=new Blob([bytes],{type:({mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',aac:'audio/aac',m4a:'audio/mp4'})[actionExt]||'application/octet-stream'});
    const fileName=`${safe(files[0].name.replace(/\.[^.]+$/,''))}_islenmis.${actionExt}`; stageOutput([{name:fileName,data:blob}]); await engine.rm(out);
  } catch(e) { setStatus(e.message||'İşlem sırasında hata oluştu.',true); if(e.fault){ try{ await engine.reset(); }catch{ ready=false; } } }
- finally { for(let i=0;i<files.length;i++) await engine.unmountInput('studio'+i); busy=false; $('audioRun').disabled=false; $('audioRun').textContent='Önizleme oluştur'; }
+ finally { if(engine){ for(let i=0;i<files.length;i++) await engine.unmountInput('studio'+i); } if(claimed&&window.__app) window.__app.audioBusy=false; busy=false; $('audioRun').disabled=false; $('audioRun').textContent='Önizleme oluştur'; }
 }

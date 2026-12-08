@@ -218,6 +218,7 @@ const decodeHeicToPngBlob = heicToPngBlob;
 function probePending() {
   state.chain = state.chain.then(async () => {
     for (const it of state.items.filter(i => i.status === 'queued')) {
+      while (state.audioBusy) await new Promise(r => setTimeout(r, 300)); // ses işlemi motoru kullanırken probe bekler
       it.status = 'probing'; renderItems();
       try {
         // HEIC/HEIF dosyaları standart FFmpeg.wasm derlemesinde libheif olmadan açılamaz; doğrudan özel çözücüye yönlendir
@@ -260,7 +261,7 @@ async function tryBrowserDecode(it) {
     revokeUrl(it.thumbUrl); it.thumbUrl = null;
     it.file = new File([png], base + '.png', { type: 'image/png' });
     queueThumb(it);
-    it.viaBrowser = true; it.error = null; it.status = 'queued';
+    it.viaBrowser = true; it.viaHeic = heic; it.error = null; it.status = 'queued';
     const p = await state.engine.mountInput(it.id, it.file);
     it.info = await state.engine.probe(p, it.file); it.kind = kindOf(it.info);
     it.status = it.kind === 'image' ? 'ready' : 'error';
@@ -375,7 +376,7 @@ function memoryPreflight(todo, tFor) {
 }
 
 async function convertAll(opts = {}) {
-  if (state.running || state.videoToolBusy) return;
+  if (state.running || state.videoToolBusy || state.audioBusy) return;
   const retry = Array.isArray(opts.items);
   const tSel = byId[state.targetId];
   const tFor = it => (retry && byId[it.failedTarget]) || tSel;
@@ -819,7 +820,7 @@ function renderItems() {
         thumbEl,
         el('div', { class: 'name' },
           el('strong', {}, displayName),
-          el('span', { class: 'meta' }, meta + (it.viaBrowser ? ' · HEIC/tarayıcı çözücüsü' : '') + (it.elapsedMs ? ` · ${fmtDur(it.elapsedMs)}` : ''))),
+          el('span', { class: 'meta' }, meta + (it.viaBrowser ? (it.viaHeic ? ' · HEIC → PNG ara katmanı (doğrulama bu PNG’ye göre; EXIF/renk profili korunmaz)' : ' · tarayıcı çözücüsü') : '') + (it.elapsedMs ? ` · ${fmtDur(it.elapsedMs)}` : ''))),
         el('span', { class: 'status' }, statusText),
         el('button', {
           class: 'x', type: 'button', 'aria-label': displayName + ' dosyasını kaldır',
