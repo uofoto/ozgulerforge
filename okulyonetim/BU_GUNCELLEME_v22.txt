@@ -1,0 +1,12 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v22
+
+DÜZELTME: EKLENEN / DENEME TABLOLARINI SİLME
+
+- Öğrenci Dağıtım Listeleri kartlarında artık görünür “Listeyi sil” düğmesi bulunur.
+- Sayfalara Word, Excel, PDF veya fotoğraftan eklenen bağımsız tabloların kartlarında görünür “Tabloyu sil” düğmesi bulunur.
+- Tablo detay penceresinde de silme düğmesi belirgin kırmızı renkte ve metinli gösterilir.
+- Silme öncesinde onay istenir; tabloya ait tüm satırlar birlikte kaldırılır.
+- Silme düğmelerinin önceki sürümde beyaz arka planda görünmez kalmasına neden olan CSS sınıfı düzeltildi.
+- PWA önbellek sürümü yenilendi; güncel JavaScript ve CSS dosyaları yeniden yüklenir.
+
+Kurulum: Önce JSON yedeği alın. ZIP içeriğini uygulamanın ana dizinine yükleyin. Ardından sayfayı Ctrl+F5 ile yenileyin.

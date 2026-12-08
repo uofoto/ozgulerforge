@@ -23,7 +23,7 @@ table input{font:inherit}
 .tbar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
 .tb{display:inline-flex;align-items:center;gap:.4rem;font-size:12px;line-height:1;padding:8px 12px;border-radius:8px;color:#fff;border:0;cursor:pointer;transition:filter .15s}
 .tb:hover{filter:brightness(.9)}
-.tb-x{background:#059669}.tb-p{background:#e11d48}.tb-w{background:#16a34a}.tb-m{background:#0284c7}.tb-s{background:#475569}
+.tb-x{background:#059669}.tb-p{background:#e11d48}.tb-w{background:#16a34a}.tb-m{background:#0284c7}.tb-s{background:#475569}.tb-danger{background:#be123c;color:#fff}
 .bg-cyan-50{background:#ecfeff}.border-cyan-200{border-color:#a5f3fc}.text-cyan-800{color:#155e75}
 /* Okul servisi kartları */
 .svg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;max-width:60rem;margin-bottom:1.5rem}
