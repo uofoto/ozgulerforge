@@ -190,38 +190,40 @@
       </div>
 
       <label id="drop" class="drop" tabindex="0">
-        <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
-        <strong data-i18n="live.pick">Dosya seç</strong>
+        <input type="file" id="file-input" multiple hidden>
+        <strong data-i18n="live.pick">Gönder</strong>
         <span data-i18n="live.dropHint"></span>
       </label>
 
+      <!-- Hızlı eylemler: mikrofon, kamera, klasör -->
       <div class="quick">
-        <label class="btn" id="other-files-btn" hidden>
-          <input type="file" id="other-files-input" multiple hidden>
-          <span data-i18n="live.otherFiles">Diğer dosyalar</span>
-        </label>
-        <label class="btn" id="dir-btn" hidden>
-          <input type="file" id="dir-input" webkitdirectory multiple hidden>
-          <span data-i18n="live.folder"></span>
-        </label>
-        <label class="btn" id="cam-btn" hidden>
+        <button id="voice-start" type="button" class="btn quick-btn voice-start" data-i18n-aria="voice.startAria" aria-label="Mikrofonla ses gönder" title="Mikrofonla ses gönder">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
+          <span data-i18n="voice.start">Mikrofon</span>
+        </button>
+        <label class="btn quick-btn" id="cam-btn" hidden>
           <input type="file" id="cam-input" accept="image/*" capture="environment" hidden>
-          <span data-i18n="live.camera"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.6-2.2h5.4l1.6 2.2h2.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path><circle cx="12" cy="12.8" r="3.6"></circle></svg>
+          <span data-i18n="live.camera">Fotoğraf çek</span>
+        </label>
+        <label class="btn quick-btn" id="dir-btn" hidden>
+          <input type="file" id="dir-input" webkitdirectory multiple hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.3H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          <span data-i18n="live.folder">Klasör seç</span>
         </label>
       </div>
+
+      <!-- Kayıt sırasında görünen durdurma çubuğu -->
+      <div class="voice-bar" aria-label="Ses kaydı">
+        <button id="voice-stop" type="button" class="btn voice-stop" hidden data-i18n="voice.stop">Kaydı durdur ve gönder</button>
+        <span id="voice-status" class="hint" role="status" aria-live="polite"></span>
+      </div>
+
       <label class="check"><input type="checkbox" id="opt-zip"><span data-i18n="set.zip"></span></label>
 
       <div class="textbox">
         <textarea id="text-input" rows="3" data-i18n-ph="live.textPh"></textarea>
         <button id="text-send" data-i18n="live.textSend"></button>
-      </div>
-
-      <div class="voice-recorder" aria-label="Ses kaydı">
-        <button id="voice-start" type="button" class="btn voice-start" data-i18n-aria="voice.startAria" aria-label="Mikrofonla ses gönder" title="Mikrofonla ses gönder">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
-        </button>
-        <button id="voice-stop" type="button" class="btn voice-stop" hidden data-i18n="voice.stop">Kaydı durdur ve gönder</button>
-        <span id="voice-status" class="hint" role="status" aria-live="polite" data-i18n="voice.ready"></span>
       </div>
 
       <button id="save-all" class="btn" type="button" hidden></button>

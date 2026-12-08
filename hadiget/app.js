@@ -1063,22 +1063,13 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
-// Android ve diğer mobil cihazlarda doğrudan görsel/video seçicisini aç.
-// image/* + video/* kullanımı sistemin fotoğraf/video galerisini öne çıkarmasını sağlar.
+// Tek seçici tüm dosya türlerini kabul eder; mobilde sistem menüsü galeriyi
+// ve dosyaları birlikte sunar, ayrı bir "diğer dosyalar" düğmesine gerek kalmaz.
 const mobilePicker = matchMedia('(pointer: coarse)').matches;
-if (mobilePicker) {
-  fileInput.setAttribute('accept', 'image/*,video/*');
-  $('#other-files-btn').hidden = false;
-} else {
-  fileInput.removeAttribute('accept');
-}
+fileInput.removeAttribute('accept');
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
-};
-$('#other-files-input').onchange = (e) => {
-  sendSelection([...e.target.files]);
-  e.target.value = '';
 };
 
 if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;
@@ -1224,7 +1215,7 @@ voiceStart.onclick = async () => {
     recorder.onerror = () => {
       releaseVoiceStream();
       voiceRecorder = null;
-      voiceStart.hidden = false;
+      voiceStart.classList.remove('rec');
       voiceStart.disabled = false;
       voiceStop.hidden = true;
       voiceStatus.textContent = VOICE_TEXT.failed;
@@ -1236,7 +1227,7 @@ voiceStart.onclick = async () => {
       voiceChunks = [];
       releaseVoiceStream();
       if (voiceRecorder === recorder) voiceRecorder = null;
-      voiceStart.hidden = false;
+      voiceStart.classList.remove('rec');
       voiceStart.disabled = false;
       voiceStop.hidden = true;
 
@@ -1259,12 +1250,13 @@ voiceStart.onclick = async () => {
 
     // Tek blob oluşturmak, bazı mobil tarayıcılarda parçalı MP4 sesin oynatılamaması sorununu önler.
     recorder.start();
-    voiceStart.hidden = true;
+    voiceStart.classList.add('rec');
     voiceStop.hidden = false;
     voiceStatus.textContent = VOICE_TEXT.recording;
   } catch (error) {
     releaseVoiceStream();
     voiceRecorder = null;
+    voiceStart.classList.remove('rec');
     voiceStart.disabled = false;
     voiceStatus.textContent = VOICE_TEXT.failed;
     showError(error.name === 'NotAllowedError' ? VOICE_TEXT.permission : (error.message || VOICE_TEXT.failed));
