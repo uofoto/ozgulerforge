@@ -16,12 +16,14 @@ const MAX_THUMBS = 360;                  // şeritteki en çok küçük resim (k
 const EL_MAX_THUMBS = 48;                // yedek modda her küçük resim bir arama (seek) demektir
 const THUMB_PX = 128;                    // küçük resim yüksekliği (CSS'te 64 px; retina için 2x)
 const AHEAD = 6, BEHIND = 8;             // seçilen kareyle birlikte önbelleğe alınan komşu kareler (ok tuşuyla gezinme anında olsun)
+const BIG_PIXELS = 2.2e6;                // bundan büyük karelerde (1080p üstü) komşu önbelleği küçültülür: her kare onlarca MB'tır
 
 const fmtTime = s => {
   const m = Math.floor(s / 60), r = s - m * 60;
   return `${String(m).padStart(2, '0')}:${r.toFixed(3).padStart(6, '0')}`;
 };
 const cleanName = name => (name || 'video').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 80) || 'video';
+const modeLabel = s => s.mode === 'webcodecs' ? 'Hızlı mod (WebCodecs)' : 'Yedek mod (<video>)';
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 let mp4boxPromise = null;
@@ -50,7 +52,7 @@ function paint(ctx, src, rot, dw, dh) {
 
 /* ───────────────────────── WebCodecs oturumu (MP4 / MOV) ───────────────────────── */
 class WcSession {
-  constructor(o) { Object.assign(this, o); this.chain = Promise.resolve(); this.cache = new Map(); this.cacheBytes = 0; this.closed = false; this.mode = 'webcodecs'; }
+  constructor(o) { Object.assign(this, o); this.chain = Promise.resolve(); this.cache = new Map(); this.cacheBytes = 0; this.closed = false; this.mode = 'webcodecs'; this.busy = 0; this.waiters = []; }
 
   static async open(file) {
     if (!('VideoDecoder' in window) || !('EncodedVideoChunk' in window)) throw new Error('Bu tarayıcıda WebCodecs yok.');
@@ -86,16 +88,20 @@ class WcSession {
       let track = null, description, expected = 0;
       const samples = [];
       mp4.onError = e => reject(new Error('MP4 çözümlenemedi: ' + e));
-      mp4.onReady = info => {
+      mp4.onReady = info => { try {
         track = info.videoTracks[0];
         if (!track) return reject(new Error('Videoda görüntü akışı yok.'));
         expected = track.nb_samples;
         const trak = mp4.getTrackById(track.id);
         const e = trak.mdia.minf.stbl.stsd.entries[0], box = e.avcC || e.hvcC || e.av1C;
-        if (box) { const ds = new MP4Box.DataStream(undefined, 0, MP4Box.DataStream.BIG_ENDIAN); box.write(ds); description = new Uint8Array(ds.buffer, 8); }
+        if (box) {
+          const DS = window.DataStream || MP4Box.DataStream;   // mp4box tarayıcı derlemesinde global `DataStream` olarak gelir
+          if (!DS) throw new Error('mp4box DataStream bulunamadı.');
+          const ds = new DS(undefined, 0, DS.BIG_ENDIAN); box.write(ds); description = new Uint8Array(ds.buffer, 8);
+        }
         mp4.setExtractionOptions(track.id, null, { nbSamples: 500 });
         mp4.start();
-      };
+      } catch (e) { reject(e); } };
       mp4.onSamples = (id, user, list) => {
         for (const s of list) samples.push({ data: s.data, cts: s.cts, is_sync: s.is_sync, timescale: s.timescale });
         if (list.length) mp4.releaseUsedSamples(id, list[list.length - 1].number + 1);
@@ -121,27 +127,43 @@ class WcSession {
     return new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: this.tsOf(si), data: s.data });
   }
 
-  // Tüm kareleri çözüp küçük resim olanları onThumb'a verir (donanım hızında; arayüzü kilitlemez).
+  // Kullanıcı bir kareye giderken tarama duraklar; çözücü gücü önce kullanıcıya gider.
+  async gate() { while (this.busy > 0 && !this.closed) await new Promise(r => this.waiters.push(r)); }
+  wake() { const w = this.waiters; this.waiters = []; for (const r of w) r(); }
+
+  // 1. aşama: yalnızca anahtar kareler çözülür (bağımsızdırlar) → şerit saniyenin altında seyrek de olsa dolar.
+  // 2. aşama: tüm kareler sırayla çözülüp şerit tam doldurulur (arka planda, kullanıcıya yol vererek).
+  // onThumb(t, frame, exact): exact=false → anahtar kare, o küçük resmin karesine yakın bir kare.
   async scanThumbs(step, onThumb, onProgress) {
-    let err = null, done = 0;
+    let err = null, done = 0, phase = 1;
     const dec = new VideoDecoder({
       output: f => {
         const p = this.presByTs.get(f.timestamp);
-        try { if (p !== undefined && p % step === 0 && !this.closed) onThumb(p / step, f); } finally { f.close(); }
-        onProgress?.(++done);
+        try {
+          if (p !== undefined && !this.closed) {
+            if (phase === 1) onThumb(Math.min(Math.ceil(this.n / step) - 1, Math.round(p / step)), f, false);
+            else if (p % step === 0) onThumb(p / step, f, true);
+          }
+        } finally { f.close(); }
+        if (phase === 2) onProgress?.(++done);
       },
       error: e => { err = e; },
     });
     dec.configure(this.config);
-    try {
-      for (let i = 0; i < this.samples.length; i++) {
-        if (this.closed) return;
-        if (err) throw err;
-        dec.decode(this.chunk(i));
-        if (dec.decodeQueueSize > 16) await new Promise(r => dec.addEventListener('dequeue', r, { once: true }));
-      }
-      await dec.flush();
+    const feed = async i => {
+      await this.gate();
+      if (this.closed) return false;
       if (err) throw err;
+      dec.decode(this.chunk(i));
+      if (dec.decodeQueueSize > 8) await new Promise(r => dec.addEventListener('dequeue', r, { once: true }));
+      return true;
+    };
+    try {
+      for (let i = 0; i < this.samples.length; i++) if (this.samples[i].is_sync && !await feed(i)) return;
+      await dec.flush(); if (err) throw err;
+      phase = 2; dec.reset(); dec.configure(this.config);
+      for (let i = 0; i < this.samples.length; i++) if (!await feed(i)) return;
+      await dec.flush(); if (err) throw err;
     } finally { try { dec.close(); } catch { } }
   }
 
@@ -166,22 +188,26 @@ class WcSession {
 
   // p. sunum karesini tam çözünürlükte (dönmemiş ImageBitmap) verir. Eski istekler (isStale) atlanır → null.
   getFrame(p, isStale) {
+    this.busy++;
     const run = this.chain.then(async () => {
       if (this.closed || (isStale && isStale())) return null;
       const hit = this.cache.get(p);
       if (hit) { this.cache.delete(p); this.cache.set(p, hit); return hit; }
       const si = this.order[p];
       let k = si; while (k > 0 && !this.samples[k].is_sync) k--;
-      const pending = [];
+      const pending = [], big = this.srcW * this.srcH > BIG_PIXELS;
+      const seq = this.lastP !== undefined && Math.abs(p - this.lastP) === 1;   // ardışık gezinme: ilerisini daha çok önden çöz
+      const ahead = big ? (seq ? 4 : 1) : (seq ? 12 : AHEAD), behind = big ? 2 : BEHIND;
+      this.lastP = p;
       this.decErr = null;
       const dec = this.seekDecoder();
       this.sink = f => {
         const q = this.presByTs.get(f.timestamp);
-        if (q !== undefined && q <= p + AHEAD && q >= p - BEHIND) pending.push(createImageBitmap(f).then(b => [q, b]));
+        if (q !== undefined && q <= p + ahead && q >= p - behind) pending.push(createImageBitmap(f).then(b => [q, b]));
         f.close();
       };
       try {
-        const last = Math.min(this.samples.length - 1, si + AHEAD);
+        const last = Math.min(this.samples.length - 1, si + ahead);
         for (let i = k; i <= last; i++) {
           dec.decode(this.chunk(i));
           if (dec.decodeQueueSize > 24) await new Promise(r => dec.addEventListener('dequeue', r, { once: true }));
@@ -200,11 +226,12 @@ class WcSession {
       return target;
     });
     this.chain = run.catch(() => { });
+    run.catch(() => { }).then(() => { if (--this.busy <= 0) { this.busy = 0; this.wake(); } });
     return run;
   }
 
   close() {
-    this.closed = true;
+    this.closed = true; this.wake();
     try { this.dec?.close(); } catch { }
     for (const b of this.cache.values()) b.close();
     this.cache.clear(); this.samples = [];
@@ -260,7 +287,7 @@ class ElSession {
     for (let t = 0, p = 0; p < this.n; t++, p += step) {
       if (this.closed) return;
       await this.chain;
-      const run = this.chain.then(async () => { if (this.closed) return; await this.seek(p); const b = await createImageBitmap(this.video); try { onThumb(t, b); } finally { b.close(); } });
+      const run = this.chain.then(async () => { if (this.closed) return; await this.seek(p); onThumb(t, this.video, true); });
       this.chain = run.catch(() => { });
       await run; onProgress?.(t + 1);
     }
@@ -383,21 +410,22 @@ function init() {
     stage.width = s.dispW; stage.height = s.dispH;
     buildStrip(); setControls(true); renderChips();
     const approx = s.mode === 'video' ? ` (yedek mod${s.reason ? ': ' + s.reason : ''}; kare sayısı süre × kare hızından tahmin edildi)` : '';
-    status(`${s.n} kare${approx}. Küçük resimler ${s.mode === 'webcodecs' ? 'donanım çözücüyle' : 'yedek modda'} dolduruluyor…`);
+    status(`${modeLabel(s)} · ${s.n} kare${approx}. Küçük resimler dolduruluyor…`);
     const t0 = performance.now();
-    const scan = s.scanThumbs(step, (t, frame) => {
+    const scan = s.scanThumbs(step, (t, frame, exact) => {
       const c = thumbCanvases[t]; if (!c) return;
+      if (!exact && thumbOk[t]) return;              // yaklaşık (anahtar kare) küçük resim, doluysa dokunma
       paint(c.getContext('2d'), frame, s.rot, c.width, c.height);
       thumbOk[t] = true;
       if (t === Math.floor(cur / step) && !stageExact) showThumbInstantly(cur);
     }, n => {
       if (id !== loadId) return;
-      if (n === s.n || n % 30 === 0) status(`${n} / ${s.n} kare işlendi…`);
+      if (n === s.n || n % 30 === 0) status(`${modeLabel(s)} · ${n} / ${s.n} kare işlendi…`);
     });
     goTo(0);
     try {
       await scan;
-      if (id === loadId) status(`${s.n} kare hazır (${((performance.now() - t0) / 1000).toFixed(1)} sn).${step > 1 ? ` Şeritte her ${step}. kare görünür; ok tuşları her kareyi gezer.` : ''}`);
+      if (id === loadId) status(`${modeLabel(s)} · ${s.n} kare hazır (${((performance.now() - t0) / 1000).toFixed(1)} sn).${step > 1 ? ` Şeritte her ${step}. kare görünür; ok tuşları her kareyi gezer.` : ''}`);
     } catch (e) {
       if (id === loadId) status('Küçük resim taraması durdu: ' + (e?.message || e) + ' — kare gezinme yine de çalışır.', true);
     }
