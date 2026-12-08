@@ -1,3 +1,25 @@
+## v1.4.8
+- Dosya başarıyla teslim edildiğinde gönderici tarafında da **Sil** seçeneği görünür. Bu seçenek yalnızca hadiGET aktarım kartını ve önizleme bağlantılarını kaldırır; cihazdaki özgün dosyayı silmez.
+
+## v1.4.6
+- Gönderici tarafında dosya, karşı cihazdan tamamlandı onayı geldiğinde yeşil çift tik ile teslim edildi olarak işaretlenir.
+
+# hadiGET 1.4.4
+
+## 1.4.4 yenilikleri
+- Ses kaydı mobil tarayıcı uyumluluğu için tek parça olarak oluşturulur; kayıt tamamlanmadan gönderildi mesajı gösterilmez.
+- Mikrofon düğmesi Türkçeleştirildi: “Ses gönder”.
+- Mobilde gereksiz “Diğer dosyalar / belgeler” kartı kaldırıldı; ana “Dosya seç” alanı tüm dosya türlerini seçebilir.
+- PWA sürümü ve önbellek anahtarı 1.4.4 olarak güncellendi.
+
+## 1.4.3 yenilikleri
+- Canlı mikrofon kaydı: bağlantı kurulan cihaza ses kaydetme ve ses dosyası olarak gönderme.
+- Sürüm bilgisi ve PWA önbellek anahtarı 1.4.3 olarak güncellendi.
+
+## 1.4.2 yenilikleri
+- Mobilde ana dosya seçimi fotoğraf/video galerisi için açılır; belge ve diğer dosyalar ayrı seçiciyle alınabilir.
+- Alıcı tarafında "Alımı iptal et" seçeneği bulunur. İptal edilen dosyanın geçici alım verisi temizlenir; diğer dosya aktarımları etkilenmez.
+
 <p align="center">
   <img src="icons/icon-192.png" alt="hadiGET logosu" width="96" height="96">
 </p>
@@ -31,9 +53,9 @@ Ayrıntılı kılavuz, ana ekrana ekleme adımları ve sorun giderme tablosu uyg
 - **Yapıştır ve fotoğraf çek:** bilgisayarda Ctrl+V ile görsel, telefonda doğrudan kamera.
 - **Önizleme:** gelen/giden görsel, video, ses ve metin dosyaları listede görünür.
 - **Çizim editörü:** görselde *Düzenle*: kalem, fosforlu, ok, kutu, metin; sonra *Kaydet* ya da *Karşıya gönder*.
-- **Hız ve kalan süre, iptal:** iki taraf da sürmekte olan aktarımı iptal edebilir.
-- **Büyük dosya:** 64 MB üstü dosyalar belleğe değil tarayıcının özel disk alanına (OPFS) yazılır. Dosyalar 16 KB ağ parçalarıyla aktarılır; 4 MB bloklar SHA-256 ile doğrulanır.
-- **Klasör / çoklu seçim → zip** (sıkıştırmasız, 4 GB'a kadar).
+- **Hız ve kalan süre, iptal:** indirilen/gönderilen miktar, toplam boyut, anlık hız ve tahmini kalan süre görünür; dosya SHA-256 doğrulaması sırasında da hazırlık ilerlemesi gösterilir. İki taraf da sürmekte olan aktarımı iptal edebilir.
+- **Büyük dosya:** OPFS destekleniyorsa alınan dosyalar tarayıcının özel disk alanına yazılır; 64 MB ve üzerindeki dosyalarda OPFS kullanılamazsa bellek tüketerek devam etmek yerine aktarım durdurulur. Depolama kotası aktarım başlamadan kontrol edilir. Dosyalar 16 KB ağ parçalarıyla aktarılır; 4 MB bloklar SHA-256 ile doğrulanır.
+- **Klasör / çoklu seçim → ZIP64** (sıkıştırmasız; 4 GB üzerindeki dosya ve arşiv boyutları için ZIP64 başlıkları kullanılır. Gerçek üst sınır tarayıcının Blob/OPFS kapasitesine ve boş alana bağlıdır).
 - **Güvenilen cihaz** (isteğe bağlı otomatik kabul), **cihaz adı**, **ses/titreşim/bildirim**, **oturum geçmişi** (yalnızca bellekte), **Türkçe/İngilizce** arayüz.
 
 Sürüm numarası tek yerde: `version.js`. Yayında değişiklik yaptığında onu artır (önbellek adı ondan türetilir).
@@ -44,6 +66,13 @@ Sürüm numarası tek yerde: `version.js`. Yayında değişiklik yaptığında o
 - Bağlantı koparken seçilmiş veya gönderim kuyruğunda bekleyen dosyalar sekme belleğinde tutulur; yeni bağlantı kurulduğunda yeniden gönderim kuyruğuna alınır.
 - Destekleyen tarayıcılarda uygulama görünür durumdayken ekran Wake Lock ile açık tutulur; uygulamaya dönünce kilit yeniden istenir.
 - Tarayıcı/işletim sistemi sayfayı tamamen kapatırsa bellek kuyruğu korunamaz.
+
+## Bağlantı koparsa (v1.4.0)
+
+- Yakındaki cihazlar üzerinden eşleşmiş ve kalıcı cihaz kimlikleri bilinen oturumlarda uygulama 5 dakika boyunca yeniden bağlantı dener. Bunun çalışması için iki cihazda da uygulamanın açık kalması ve eşleştirme sunucusuna erişilebilmesi gerekir.
+- QR ile doğrudan eşleşme veya 6 haneli oda kodu oturumlarında yeniden sinyalleşme adresi bulunmadığından otomatik yeniden bağlantı garanti edilmez.
+- Gönderici, alıcının dosyayı diske yazıp SHA-256 doğrulamasını tamamladığına dair son onayı almadan aktarımı başarılı saymaz. Bağlantı koparsa aynı aktarım kimliğiyle yeniden gönderim, alıcının OPFS'teki son doğrulanmış 4 MB sınırından devam edebilir.
+- Tarayıcı sekmesi tamamen kapanır veya yenilenirse gönderici taraftaki seçilmiş dosya nesnesi kaybolabilir; bu durumda otomatik devam garanti edilmez.
 
 ## İndirme işareti (v1.3.2)
 
@@ -73,7 +102,7 @@ Metinler uygulamanın içinde, Türkçe ve İngilizce: [`gizlilik.html`](gizlili
 
   Telefonun kendi kamera uygulaması her yerde çalışır; ilk QR'ı okutmak için uygulama içi tarayıcıya gerek yoktur.
 - Kamera ve PWA kurulumu için sayfanın **HTTPS** (ya da `localhost`) üzerinden açılması gerekir.
-- Alınan dosya belleğe toplanıp indirilir; birkaç GB'lık dosyalarda cihazın belleği yetmeyebilir. Kaydetmeden sekme kapanırsa dosya kaybolur.
+- Alınan dosya OPFS'de tutulur; kaydetme bağlantısı oluşturulurken tarayıcı yine Blob/indirme sınırlarına tabi olabilir. OPFS bulunmayan tarayıcılarda 64 MB ve üzeri dosyalar reddedilir. Sekme/uygulama kapanırsa gönderen taraftaki seçilmiş File nesnesi korunamayabilir; tam kapatma veya sayfa yenilemesi sonrası otomatik devam garanti edilmez. Tarayıcı kotası, cihazın boş alanı ve işletim sistemi sınırları büyük dosya boyutunu belirler.
 - Aktarım sırasında ekranın uyumaması için ekran kilidi istenir; yine de aktarım bitene kadar uygulamayı ön planda tut.
 
 ## Yayınlamak
@@ -139,3 +168,7 @@ Test şunları doğrular: kod üretimi, QR'ın (OpenCV varsa) geri okunabilmesi,
 ## Lisans
 
 [MIT](LICENSE) © Özgüler Forge. Üçüncü taraf bileşen: `vendor/qrcode-generator.js`, Kazuhiko Arase'nin *QRCode for JavaScript* kütüphanesinin (MIT) tek modülde birleştirilmiş halidir; telif notu dosyanın başında durur. "QR Code", DENSO WAVE INCORPORATED'ın tescilli markasıdır. "hadiGET" adı ve logosu Özgüler Forge'a aittir; değiştirilmiş sürümleri aslıymış gibi sunmayın.
+
+
+### 1.4.8
+- Mobil ekranlarda gönderici tarafındaki teslim onayı yeşil çift tikini görünür tutmak için aktarım satırı düzeni iyileştirildi.

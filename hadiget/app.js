@@ -20,6 +20,14 @@ let outgoing = null; // cevap beklediğimiz cihaz {id, name}
 let incomingReq = null; // onay bekleyen istek {from, name, code, pid}
 let peerName = null; // bağlandığımız cihazın adı (biliniyorsa)
 let peerPid = null; // karşı cihazın kalıcı kimliği (güvenilen cihaz için)
+let peerDeviceId = null; // keşif sunucusundaki karşı cihaz kimliği
+let reconnecting = false;
+let reconnectDeadline = 0;
+let reconnectTimer = null;
+let reconnectDeadlineTimer = null;
+let reconnectAttemptTimer = null;
+let reconnectAttempt = 0;
+let reconnectPeer = null;
 let waitTimer = null;
 let pendingShare = null; // paylaşım menüsünden gelen, gönderilmeyi bekleyen öğeler {files, text}
 let pendingFiles = []; // bağlantı koparsa yeniden eşleşme için bellekte korunan dosyalar
@@ -389,6 +397,7 @@ async function requestPeer(p) {
   dropPeer();
   incomingReq = null;
   outgoing = { id: p.id, name: p.name };
+  peerDeviceId = p.id;
   peerName = p.name;
   show('wait');
   $('#wait-text').textContent = t('wait.preparing', { name: p.name });
@@ -425,7 +434,39 @@ $('#wait-cancel').onclick = () => cancelWait(true);
 // Karşı taraftan gelen eşleşme iletileri.
 async function onSignal(from, name, data) {
   const k = data && data.k;
-  if (k === 'offer') {
+  if (k === 'reconnect-offer') {
+    if (!reconnecting || from !== peerDeviceId || Date.now() >= reconnectDeadline) return;
+    const c = parseCode(data.code);
+    if (!c || c.kind !== 'o') return;
+    clearTimeout(reconnectAttemptTimer);
+    reconnectAttemptTimer = null;
+    try {
+      reconnectPeer?.close();
+      const mine = makePeer();
+      reconnectPeer = mine;
+      peer = mine;
+      const answer = await mine.acceptOffer(c.code);
+      if (!reconnecting || peer !== mine) return;
+      if (!disc?.send(from, { k: 'reconnect-answer', code: answer, pid: myPid })) throw new Error(t('err.server'));
+      peerPid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : peerPid;
+    } catch {
+      if (reconnectPeer === peer) { peer?.close(); peer = null; reconnectPeer = null; }
+    }
+    return;
+  } else if (k === 'reconnect-answer') {
+    if (!reconnecting || from !== peerDeviceId || !reconnectPeer || peer !== reconnectPeer) return;
+    const c = parseCode(data.code);
+    if (!c || c.kind !== 'a') return;
+    try {
+      peerPid = typeof data.pid === 'string' ? data.pid.slice(0, 32) : peerPid;
+      await reconnectPeer.acceptAnswer(c.code);
+    } catch {
+      reconnectPeer.close();
+      if (peer === reconnectPeer) peer = null;
+      reconnectPeer = null;
+    }
+    return;
+  } else if (k === 'offer') {
     const c = parseCode(data.code);
     if (!c || c.kind !== 'o') return;
     const busy = peer || incomingReq || $('#v-home').hidden;
@@ -495,6 +536,7 @@ async function acceptIncoming() {
   dropPeer();
   peerName = r.name;
   peerPid = r.pid;
+  peerDeviceId = r.from;
   show('wait');
   $('#wait-text').textContent = t('wait.connecting');
   peer = makePeer();
@@ -556,6 +598,8 @@ $('#code-leave').onclick = () => {
 // --- başlatan cihaz ------------------------------------------------------
 
 async function startHost() {
+  peerDeviceId = null;
+  peerPid = null;
   dropPeer();
   show('host');
   $('#host-qr').innerHTML = '';
@@ -663,6 +707,8 @@ $('#join-go').onclick = () => {
 $('#join-copy').onclick = (e) => copy($('#join-code').value, e.target);
 
 async function doJoin(offerCode) {
+  peerDeviceId = null;
+  peerPid = null;
   clearError();
   stopCamera();
   dropPeer();
@@ -863,7 +909,18 @@ async function goLive() {
     if (p.text) sendTextNow(p.text);
     sendSelection(p.files);
   }
-  if (pendingFiles.length && peer) {
+  if (reconnecting) {
+    reconnecting = false;
+    clearTimeout(reconnectTimer);
+    clearTimeout(reconnectDeadlineTimer);
+    clearTimeout(reconnectAttemptTimer);
+    reconnectTimer = reconnectDeadlineTimer = reconnectAttemptTimer = null;
+    reconnectPeer = null;
+    const retry = [...pendingFiles];
+    pendingFiles.splice(0);
+    retry.forEach((f) => pendingFileSet.delete(f));
+    if (retry.length) sendSelection(retry, { folder: retry.some((f) => !!f.webkitRelativePath) });
+  } else if (pendingFiles.length && peer) {
     const retry = [...pendingFiles];
     const box = document.createElement('div');
     box.className = 'resume-prompt';
@@ -893,13 +950,96 @@ function leaveLive() {
 function onLost() {
   clearTimeout(connTimer);
   const wasLive = !$('#v-live').hidden;
+  // Yeniden bağlantı denemesi de başarısız olursa oturumu sıfırlama;
+  // 5 dakikalık pencere içinde sonraki sinyalleşme denemesine geç.
+  if (reconnecting && !wasLive) {
+    clearTimeout(reconnectAttemptTimer);
+    reconnectAttemptTimer = null;
+    clearTimeout(reconnectTimer);
+    if (reconnectPeer) reconnectPeer.close();
+    if (peer === reconnectPeer) peer = null;
+    reconnectPeer = null;
+    if (Date.now() < reconnectDeadline) reconnectTimer = setTimeout(scheduleReconnectAttempt, 1000);
+    return;
+  }
+  if (wasLive && peerDeviceId && peerPid) {
+    // Yakındaki cihazlar üzerinden eşleşmiş oturumlarda yeniden sinyalleşme yap.
+    // Dosya gönderen taraftaki File nesneleri bellekte tutulur; alıcı OPFS'teki
+    // son doğrulanmış 4 MB bloğundan devam eder.
+    peer?.close();
+    peer = null;
+    outgoing = null;
+    reconnectPeer = null;
+    reconnecting = true;
+    reconnectDeadline = Date.now() + 5 * 60 * 1000;
+    reconnectAttempt = 0;
+    leaveLive();
+    show('wait');
+    $('#wait-text').textContent = t('reconnect.waiting');
+    scheduleReconnectAttempt();
+    reconnectDeadlineTimer = setTimeout(() => {
+      if (!reconnecting) return;
+      reconnecting = false;
+      clearTimeout(reconnectAttemptTimer);
+      reconnectPeer?.close();
+      reconnectPeer = null;
+      peer = null;
+      peerDeviceId = null;
+      peerPid = null;
+      show('home');
+      showError(t('reconnect.failed'));
+    }, 5 * 60 * 1000);
+    return;
+  }
   leaveLive();
   dropPeer();
+  peerDeviceId = null;
   show('home');
   showError(wasLive ? t('err.lost') : t('err.notEstablished'));
 }
 
+function scheduleReconnectAttempt() {
+  if (!reconnecting || Date.now() >= reconnectDeadline || reconnectPeer) return;
+  // Çakışan teklifleri önlemek için kalıcı kimliği küçük olan cihaz başlatır.
+  if (peerPid && myPid.localeCompare(peerPid) < 0) {
+    const mine = makePeer();
+    peer = mine;
+    reconnectPeer = mine;
+    mine.createOffer().then((code) => {
+      if (!reconnecting || peer !== mine) return;
+      if (!disc?.send(peerDeviceId, { k: 'reconnect-offer', code, pid: myPid })) throw new Error('Sinyalleşme sunucusuna ulaşılamadı');
+      $('#wait-text').textContent = t('reconnect.trying', { n: Math.ceil((reconnectDeadline - Date.now()) / 1000) });
+      reconnectAttemptTimer = setTimeout(() => {
+        if (reconnectPeer !== mine || !reconnecting) return;
+        mine.close();
+        reconnectPeer = null;
+        if (peer === mine) peer = null;
+        scheduleReconnectAttempt();
+      }, Math.min(12000, Math.max(1000, reconnectDeadline - Date.now())));
+    }).catch(() => {
+      mine.close();
+      if (peer === mine) peer = null;
+      if (reconnectPeer === mine) reconnectPeer = null;
+      if (reconnecting) { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(scheduleReconnectAttempt, 2000); }
+    });
+  }
+  const delays = [2000, 4000, 8000, 10000];
+  const delay = delays[Math.min(reconnectAttempt++, delays.length - 1)];
+  reconnectTimer = setTimeout(() => {
+    if (reconnecting && !reconnectPeer) scheduleReconnectAttempt();
+  }, delay);
+}
+
+
 $('#btn-disconnect').onclick = () => {
+  stopVoiceRecording();
+  reconnecting = false;
+  clearTimeout(reconnectTimer);
+  clearTimeout(reconnectDeadlineTimer);
+  clearTimeout(reconnectAttemptTimer);
+  reconnectPeer = null;
+  peerDeviceId = null;
+  peerPid = null;
   dropPeer();
   leaveLive();
   show('home');
@@ -923,13 +1063,16 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
+// Tek dosya seçici tüm dosya türlerini destekler; mobilde ayrıca belge kartı gösterilmez.
+const mobilePicker = matchMedia('(pointer: coarse)').matches;
+fileInput.removeAttribute('accept');
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
 };
 
 if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;
-if (matchMedia('(pointer: coarse)').matches) $('#cam-btn').hidden = false;
+if (mobilePicker) $('#cam-btn').hidden = false;
 
 $('#dir-input').onchange = (e) => {
   sendSelection([...e.target.files], { folder: true });
@@ -1013,6 +1156,120 @@ function sendTextNow(v) {
   addNote(t('tr.noteSent'), v);
 }
 
+// Mikrofon kaydı: tek parça kayıt, mobil Safari/Chrome uyumluluğu için timeslice kullanılmaz.
+let voiceRecorder = null;
+let voiceStream = null;
+let voiceChunks = [];
+const voiceStart = $('#voice-start');
+const voiceStop = $('#voice-stop');
+const voiceStatus = $('#voice-status');
+
+const VOICE_TEXT = {
+  ready: 'Mikrofonla ses kaydet ve gönder.',
+  needConnection: 'Ses göndermek için önce bir cihaza bağlan.',
+  unsupported: 'Bu tarayıcı ses kaydını desteklemiyor.',
+  permission: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.',
+  recording: 'Kayıt yapılıyor…',
+  sending: 'Ses hazırlanıyor ve gönderiliyor…',
+  sent: 'Ses aktarımı başlatıldı. Tamamlanma durumunu aşağıdan görebilirsin.',
+  empty: 'Ses kaydı boş. Mikrofon iznini kontrol edip tekrar dene.',
+  failed: 'Ses kaydı başlatılamadı.'
+};
+
+function releaseVoiceStream() {
+  voiceStream?.getTracks().forEach((track) => track.stop());
+  voiceStream = null;
+}
+
+voiceStart.textContent = '🎙 Ses gönder';
+voiceStop.textContent = 'Kaydı bitir ve gönder';
+voiceStatus.textContent = VOICE_TEXT.ready;
+
+voiceStart.onclick = async () => {
+  if (!peer || peer.closed || peer.dc?.readyState !== 'open') {
+    showError(VOICE_TEXT.needConnection);
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    showError(VOICE_TEXT.unsupported);
+    return;
+  }
+  voiceStart.disabled = true;
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
+      .find((type) => MediaRecorder.isTypeSupported?.(type));
+    const recorder = new MediaRecorder(
+      voiceStream,
+      mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 }
+    );
+    voiceRecorder = recorder;
+    voiceChunks = [];
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) voiceChunks.push(event.data);
+    };
+    recorder.onerror = () => {
+      releaseVoiceStream();
+      voiceRecorder = null;
+      voiceStart.hidden = false;
+      voiceStart.disabled = false;
+      voiceStop.hidden = true;
+      voiceStatus.textContent = VOICE_TEXT.failed;
+    };
+    recorder.onstop = async () => {
+      const chunkType = voiceChunks.find((chunk) => chunk.type)?.type;
+      const type = recorder.mimeType || chunkType || 'audio/webm';
+      const blob = new Blob(voiceChunks, { type });
+      voiceChunks = [];
+      releaseVoiceStream();
+      if (voiceRecorder === recorder) voiceRecorder = null;
+      voiceStart.hidden = false;
+      voiceStart.disabled = false;
+      voiceStop.hidden = true;
+
+      if (!blob.size) {
+        voiceStatus.textContent = VOICE_TEXT.empty;
+        return;
+      }
+      const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const file = new File([blob], `hadiGET-ses-${stamp}.${ext}`, { type });
+      voiceStatus.textContent = VOICE_TEXT.sending;
+      try {
+        await sendSelection([file]);
+        voiceStatus.textContent = VOICE_TEXT.sent;
+      } catch (error) {
+        voiceStatus.textContent = VOICE_TEXT.failed;
+        showError(error.message || VOICE_TEXT.failed);
+      }
+    };
+
+    // Tek blob oluşturmak, bazı mobil tarayıcılarda parçalı MP4 sesin oynatılamaması sorununu önler.
+    recorder.start();
+    voiceStart.hidden = true;
+    voiceStop.hidden = false;
+    voiceStatus.textContent = VOICE_TEXT.recording;
+  } catch (error) {
+    releaseVoiceStream();
+    voiceRecorder = null;
+    voiceStart.disabled = false;
+    voiceStatus.textContent = VOICE_TEXT.failed;
+    showError(error.name === 'NotAllowedError' ? VOICE_TEXT.permission : (error.message || VOICE_TEXT.failed));
+  }
+};
+
+voiceStop.onclick = () => {
+  if (voiceRecorder?.state === 'recording') voiceRecorder.stop();
+};
+
+function stopVoiceRecording() {
+  if (voiceRecorder?.state === 'recording') voiceRecorder.stop();
+  else releaseVoiceStream();
+}
+
 $('#text-send').onclick = () => {
   const box = $('#text-input');
   const v = box.value.trim();
@@ -1028,6 +1285,112 @@ $('#text-send').onclick = () => {
 // --- aktarım listesi -----------------------------------------------------
 
 const items = new Set();
+
+// Alınan dosyaları cihazda kalıcı tut (sayfa yenilense de silinmez).
+const RECEIVED_DB = 'hadiget-received-files';
+const RECEIVED_STORE = 'files';
+let receivedDbPromise;
+function receivedDb() {
+  if (!('indexedDB' in window)) return Promise.reject(new Error('indexeddb-unavailable'));
+  if (!receivedDbPromise) receivedDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(RECEIVED_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(RECEIVED_STORE)) db.createObjectStore(RECEIVED_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('indexeddb-open-failed'));
+  });
+  return receivedDbPromise;
+}
+async function saveReceivedFile(record) {
+  const db = await receivedDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(RECEIVED_STORE, 'readwrite');
+    tx.objectStore(RECEIVED_STORE).put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error('indexeddb-write-failed'));
+    tx.onabort = () => reject(tx.error || new Error('indexeddb-write-aborted'));
+  });
+}
+async function listReceivedFiles() {
+  const db = await receivedDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(RECEIVED_STORE, 'readonly').objectStore(RECEIVED_STORE).getAll();
+    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.receivedAt - a.receivedAt));
+    req.onerror = () => reject(req.error || new Error('indexeddb-read-failed'));
+  });
+}
+async function deleteReceivedFile(id) {
+  const db = await receivedDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(RECEIVED_STORE, 'readwrite');
+    tx.objectStore(RECEIVED_STORE).delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error('indexeddb-delete-failed'));
+    tx.onabort = () => reject(tx.error || new Error('indexeddb-delete-aborted'));
+  });
+}
+function addReceivedActions(item, blob, name, id) {
+  const saveButton = document.createElement('a');
+  saveButton.className = 'dl save-file';
+  saveButton.href = url(item, blob);
+  saveButton.download = safeName(name);
+  saveButton.textContent = t('tr.save');
+  saveButton.setAttribute('aria-label', `${t('tr.save')}: ${name}`);
+  saveButton.addEventListener('click', () => {
+    saveButton.classList.add('saved');
+    saveButton.textContent = t('tr.saved');
+    saveButton.setAttribute('aria-label', `${name}: ${t('tr.saved')}`);
+    saveButton.title = t('tr.savedHint');
+    updateSaveAll();
+  });
+  item.actions.append(saveButton);
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'danger delete-file';
+  deleteButton.textContent = t('tr.delete');
+  deleteButton.setAttribute('aria-label', `${t('tr.delete')}: ${name}`);
+  deleteButton.onclick = async () => {
+    deleteButton.disabled = true;
+    try {
+      if (id) await deleteReceivedFile(id);
+      item.urls.forEach((u) => URL.revokeObjectURL(u));
+      item.urls.length = 0;
+      try { item.cleanup?.(); } catch {}
+      items.delete(item);
+      item.li.remove();
+      if (item.li.parentElement?.id === 'received-archive' || $('#received-archive').children.length === 0) {
+        $('#received-details').hidden = $('#received-archive').children.length === 0;
+      }
+      updateSaveAll();
+    } catch (error) {
+      deleteButton.disabled = false;
+      showError(t('tr.deleteFailed'));
+    }
+  };
+  item.actions.append(deleteButton);
+  updateSaveAll();
+}
+
+async function restoreReceivedFiles() {
+  try {
+    const records = await listReceivedFiles();
+    $('#received-details').hidden = records.length === 0;
+    for (const record of records) {
+      if (!(record.blob instanceof Blob)) continue;
+      const item = addItem(t('tr.received'), record.name, record.size, '#received-archive');
+      setProgress(item, 1, true);
+      endItem(item, t('tr.received'));
+      addReceivedActions(item, record.blob, record.name, record.id);
+      addPreview(item, record.blob, record.name);
+      addEdit(item, record.blob, record.name);
+    }
+  } catch (error) {
+    console.warn('hadiGET: alınan dosyalar geri yüklenemedi', error);
+  }
+}
 
 // "Tümünü indir": henüz kaydedilmemiş alınan dosyaların hepsini sırayla indirir.
 function unsavedLinks() {
@@ -1068,7 +1431,7 @@ function url(item, blob) {
   return u;
 }
 
-function addItem(label, name, size) {
+function addItem(label, name, size, target = '#transfers') {
   const li = document.createElement('li');
   const row = document.createElement('div');
   row.className = 'row';
@@ -1090,7 +1453,7 @@ function addItem(label, name, size) {
   const actions = document.createElement('div');
   actions.className = 'actions';
   li.append(row, bar, stats, preview, actions);
-  $('#transfers').prepend(li);
+  $(target).prepend(li);
   const item = { li, bar, meta: m, stats, preview, actions, size, name, urls: [], last: 0, t0: 0, lt: 0, lb: 0, speed: 0, cancelBtn: null, cleanup: null };
   items.add(item);
   return item;
@@ -1112,17 +1475,21 @@ function setProgress(item, p, force) {
     item.lt = now;
     item.lb = bytes;
   }
-  if (p < 1 && item.speed > 0) {
-    item.stats.textContent = `${fmtBytes(item.speed)}/${t('tr.sec', { n: '' }).trim()} · ${t('tr.eta', { t: fmtEta((item.size - bytes) / item.speed) })}`;
+  if (p < 1) {
+    const amount = `${fmtBytes(bytes)} / ${fmtBytes(item.size)}`;
+    const live = item.speed > 0
+      ? ` · ${fmtBytes(item.speed)}/${t('tr.sec', { n: '' }).trim()} · ${t('tr.eta', { t: fmtEta((item.size - bytes) / item.speed) })}`
+      : '';
+    item.stats.textContent = amount + live;
   } else {
     item.stats.textContent = '';
   }
 }
 
-function addCancel(item, fn) {
+function addCancel(item, fn, label = t('tr.cancel')) {
   const b = document.createElement('button');
   b.className = 'danger';
-  b.textContent = t('tr.cancel');
+  b.textContent = label;
   b.onclick = () => {
     b.disabled = true;
     fn();
@@ -1131,11 +1498,39 @@ function addCancel(item, fn) {
   item.actions.append(b);
 }
 
-function endItem(item, label) {
+// Gönderici, dosya karşı tarafa eksiksiz teslim edildikten sonra kendi aktarım
+// kartını istediği anda kaldırabilir. Bu işlem kaynak dosyayı bilgisayardan silmez.
+function addSentDeleteAction(item, name) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'danger delete-file';
+  button.textContent = t('tr.delete');
+  button.setAttribute('aria-label', `${t('tr.delete')}: ${name}`);
+  button.title = t('tr.deleteSentHint');
+  button.onclick = () => {
+    item.urls.forEach((u) => URL.revokeObjectURL(u));
+    item.urls.length = 0;
+    items.delete(item);
+    item.li.remove();
+    updateSaveAll();
+  };
+  item.actions.append(button);
+}
+
+function endItem(item, label, options = {}) {
   item.cancelBtn?.remove();
   item.cancelBtn = null;
   item.stats.textContent = '';
   item.meta.textContent = `${label} · ${fmtBytes(item.size)}`;
+  if (options.delivered) {
+    const tick = document.createElement('span');
+    tick.className = 'delivery-check';
+    tick.textContent = '✓✓';
+    tick.setAttribute('role', 'img');
+    tick.setAttribute('aria-label', t('tr.delivered'));
+    tick.title = t('tr.delivered');
+    item.meta.append(' ', tick);
+  }
 }
 
 const IMG_OK = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
@@ -1265,15 +1660,20 @@ function sendFiles(files) {
       showError(e.message);
       continue;
     }
+    tr.onHashProgress = (p) => {
+      item.meta.textContent = `${t('tr.verifying')} · ${Math.round(p * 100)}% · ${fmtBytes(file.size)}`;
+      item.stats.textContent = `${fmtBytes(p * file.size)} / ${fmtBytes(file.size)}`;
+    };
     tr.onStart = () => (item.meta.textContent = `${t('tr.sending')} · ${fmtBytes(file.size)}`);
     addCancel(item, () => tr.cancel());
     tr.done.then(
       () => {
         setProgress(item, 1, true);
-        endItem(item, t('tr.sent'));
+        endItem(item, t('tr.sent'), { delivered: true });
         record('sent', file.name, file.size);
         addPreview(item, file, file.name);
         addEdit(item, file, file.name);
+        addSentDeleteAction(item, file.name);
       },
       (e) => {
         if (e && e.cancelled) endItem(item, e.byPeer ? t('tr.cancelledByPeer') : t('tr.cancelled'));
@@ -1294,36 +1694,28 @@ function onIncoming(f) {
   addCancel(f.ui, () => {
     peer?.cancelIncoming(f);
     endItem(f.ui, t('tr.cancelled'));
-  });
+  }, t('tr.cancelReceive'));
 }
 
 function onProgress(f) {
   if (f.ui) setProgress(f.ui, f.size ? f.got / f.size : 1);
 }
 
-function onFile(f, blob) {
+async function onFile(f, blob) {
   const item = f.ui;
   if (!item) return;
   setProgress(item, 1, true);
   endItem(item, t('tr.received'));
   item.cleanup = f.cleanup || null;
-  const saveButton = document.createElement('a');
-  saveButton.className = 'dl save-file';
-  saveButton.href = url(item, blob);
-  saveButton.download = safeName(f.name);
-  saveButton.textContent = t('tr.save');
-  saveButton.setAttribute('aria-label', `${t('tr.save')}: ${f.name}`);
-  // Tarayıcı indirmenin bittiğini bildirmez; bu işaret yalnızca indirmenin başlatıldığını
-  // gösterir. Bağlantı açık kalır: indirme iptal edilirse tekrar kaydedilebilir.
-  saveButton.addEventListener('click', () => {
-    saveButton.classList.add('saved');
-    saveButton.textContent = t('tr.saved');
-    saveButton.setAttribute('aria-label', `${f.name}: ${t('tr.saved')}`);
-    saveButton.title = t('tr.savedHint');
-    updateSaveAll();
-  });
-  item.actions.append(saveButton);
-  updateSaveAll();
+  const recordId = crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  // Dosyayı cihazın kalıcı veritabanına yaz; oturum kapansa da kullanıcı silene kadar kalsın.
+  try {
+    await saveReceivedFile({ id: recordId, name: f.name, size: blob.size, type: blob.type || '', receivedAt: Date.now(), blob });
+  } catch (error) {
+    console.warn('hadiGET: dosya kalıcı kaydedilemedi', error);
+    showError(t('tr.storageFailed'));
+  }
+  addReceivedActions(item, blob, f.name, recordId);
   addPreview(item, blob, f.name);
   addEdit(item, blob, f.name);
   record('recv', f.name, f.size);
@@ -1379,6 +1771,7 @@ if (isIOS && !isStandalone) $('#ios-hint').hidden = false;
 // --- açılış --------------------------------------------------------------
 
 applyI18n();
+restoreReceivedFiles();
 renderTrusted();
 renderHistory();
 updateNearby();

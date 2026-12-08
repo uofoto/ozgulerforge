@@ -41,3 +41,38 @@
 - `node --check peer.js`, `node --check app.js`, `node --check i18n.js`: başarılı.
 - `node worker/test.mjs`: başarılı.
 - Playwright uçtan uca testleri bu çalışma ortamında çalıştırılamadı; `playwright` bağımlılığı kurulu değildi. Yayın öncesi `npm install` ve `npm test` çalıştırılmalı.
+
+
+# hadiGET 1.4.0 – büyük dosya ve aktarım onayı
+
+## Eklenenler
+
+- Alıcı tarafında 64 MB ve üzerindeki dosyalar için OPFS zorunlu hale getirildi. OPFS yoksa veya depolama kotası yeterli değilse büyük dosya aktarımı RAM'e düşürülmeden reddedilir.
+- OPFS kullanılmadan önce tarayıcının `storage.estimate()` bilgisiyle gerekli kalan alan kontrol edilir. Bu kontrol tarayıcı kotası hakkında yaklaşık bilgi verir; işletim sistemi boş alanını veya indirme klasörünün kapasitesini garanti etmez.
+- Dosya alıcısı, SHA-256 doğrulamasını ve diske yazmayı bitirince göndericiye `complete` onayı yollar. Bütünlük/eksik dosya hatasında `reject` gönderilir; gönderici onay almadan başarılı durumuna geçmez.
+- Yeniden başlatılan aktarımda OPFS'teki eski bloklar yeniden doğrulanır. Eski kısmi veri doğrulanamazsa dosya sıfırdan alınır.
+- İlerleme satırında aktarılan miktar / toplam boyut, anlık hız ve tahmini kalan süre görünür. Göndermeden önceki SHA-256 hazırlığı da yüzdeyle gösterilir.
+- ZIP üretimi ZIP64 yerel başlıkları, merkezi dizin, ZIP64 bitiş kaydı ve konumlandırıcı kullanır. İçerik parçaları Blob içinde referanslanır ve CRC32 1 MB bloklarla hesaplanır; bu, gerçek bir OPFS tabanlı streaming ZIP yazıcısı değildir. Büyük arşiv sınırı tarayıcının Blob kapasitesine bağlıdır.
+- 5 dakikalık yeniden bağlantı denemesi sırasında başarısız ara bağlantıların ana oturum kimliklerini silmesi engellendi.
+
+## Sınırlar ve test durumu
+
+- 5 dakikalık otomatik yeniden bağlantı, yakındaki cihazlar üzerinden eşleşmiş ve karşı cihazın kalıcı kimliği bilinen oturumlarla sınırlıdır. QR/oda kodu oturumlarında otomatik sinyalleşme yolu yoktur.
+- Tarayıcı sekmesi kapanır veya yenilenirse gönderen taraftaki `File` nesnesi kaybolabilir; kalıcı gönderici kuyruğu bu sürümde eklenmedi.
+- 10 GB fiziksel dosyayla gerçek tarayıcı testi yapılamadı. ZIP64 başlıkları küçük arşiv üzerinde Python `zipfile` ile açılıp doğrulandı.
+- `node test/peer-protocol.mjs`, `node test/zip64.mjs`, `node worker/test.mjs` ve JS sözdizimi kontrolleri başarılı.
+- Tam Playwright E2E paketi çalıştırılamadı: `playwright` bağımlılığı kurulu değildi ve kurulum zaman aşımına uğradı. Bu nedenle iki gerçek tarayıcı bağlamı arasında yeniden bağlanma ve büyük dosya testi yayın öncesinde ayrıca yapılmalı.
+
+# hadiGET 1.4.1 – gönderim performansı
+
+- WebRTC/SCTP `maxMessageSize` değeri okunarak ikili mesaj boyutu dinamik seçilir: desteklenen cihazlarda en fazla 64 KB, SCTP bilgisi bulunmayan eski tarayıcılarda 16 KB güvenli geri dönüş.
+- Diskten okuma dilimi 1 MB'tan 4 MB'a çıkarıldı.
+- DataChannel geri basınç penceresi 4/1 MB'tan 8/2 MB'a çıkarıldı. `bufferedAmountLow` bekleyişinde zaman aşımı temizliği ve erken uyanma eklendi.
+- SHA-256 blok doğrulaması ve aktarım ACK protokolü korunur.
+- Gerçek hız kazanımı ağ, cihaz, tarayıcı ve doğrudan/relay bağlantısına bağlıdır; bu değişiklikler garanti edilmiş bir hız artışı anlamına gelmez.
+
+
+## 1.4.2 – Alıcı iptali ve mobil galeri seçimi
+- Gelen dosyanın satırındaki iptal düğmesi artık açıkça "Alımı iptal et" der; `cancel-recv` mesajı gönderenin o dosyaya ait gönderimini durdurur. OPFS geçici dosyası asenkron olarak temizlenir.
+- Mobil cihazlarda ana dosya seçicisi `accept="image/*,video/*"` ile açılır; bu, destekleyen mobil tarayıcılarda galeri/medya kitaplığını öne çıkarır. Belgeler ve diğer dosyalar için ayrı genel dosya seçicisi eklendi. Masaüstü ana seçicisi değişmeden kalır.
+- Tarayıcı/işletim sistemi arayüzü seçicinin tam olarak hangi klasör veya albümde açılacağını garanti etmez; `accept` medya türlerini filtreler.

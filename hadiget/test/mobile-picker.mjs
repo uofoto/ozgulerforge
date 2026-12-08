@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const i18n = await readFile(new URL('../i18n.js', import.meta.url), 'utf8');
+assert.match(html, /id="file-input" multiple hidden/);
+assert.doesNotMatch(html, /other-file-btn|other-file-input/);
+assert.match(app, /fileInput\.removeAttribute\('accept'\)/);
+assert.match(app, /mobilePicker/);
+assert.match(app, /t\('tr\.cancelReceive'\)/);
+assert.doesNotMatch(i18n, /live\.otherFiles/);
+assert.match(i18n, /'tr\.cancelReceive': 'Alımı iptal et'/);
+assert.match(app, /voiceStart\.textContent = '🎙 Ses gönder'/);
+assert.match(app, /recorder\.start\(\)/);
+console.log('Mobil dosya seçimi, Türkçe ses kaydı ve alıcı iptali kontrolleri geçti');
