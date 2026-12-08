@@ -213,6 +213,184 @@ function initPdfTextOcr(section, openPdf) {
   });
 }
 
+function looksGarbledTurkish(text) {
+  const s = String(text || '').trim();
+  if (!s) return true;
+  // Common mojibake / broken encoding markers or replacement chars
+  if (/\uFFFD|[\u0080-\u009F]|Ã.|Ä.|Å.|Ð.|Þ.|þ.|ý|ð|þ/.test(s)) {
+    // Be careful: 'ğ','ü','ş','ı','ö','ç' are valid Turkish, whereas 'Ã','Ä','Å' pairs and U+FFFD are mojibake
+    if (/\uFFFD|Ã[\u0080-\u00BF]|Ä[\u0080-\u00BF]|Å[\u0080-\u00BF]/.test(s)) return true;
+  }
+  const tokens = s.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  let weirdTokens = 0;
+  for (const tok of tokens) {
+    const clean = tok.replace(/[^\p{L}\p{N}]/gu, '');
+    if (!clean) continue;
+    // Long unbroken runs without vowels or with mixed unusual symbols/diacritics
+    const hasVowel = /[aeıioöuüAEIİOÖUÜ]/u.test(clean);
+    if (clean.length >= 6 && !hasVowel) weirdTokens++;
+    if (/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9.,:;!?()/%\-+@&*'"’“”–—]/u.test(tok)) weirdTokens++;
+  }
+  return (weirdTokens / tokens.length) > 0.22;
+}
+
+function buildWordPageBlocks(content) {
+  const rawItems = [];
+  for (const item of content.items || []) {
+    if (typeof item.str !== 'string') continue;
+    const str = item.str.replace(/\u00A0/g, ' ').trim();
+    if (!str) continue;
+    const x = Number(item.transform?.[4]);
+    const y = Number(item.transform?.[5]);
+    const size = Math.hypot(Number(item.transform?.[0]) || 0, Number(item.transform?.[1]) || 0) || 11;
+    const width = Number(item.width) || (str.length * size * 0.45);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    rawItems.push({ str, x, y, width, size });
+  }
+  if (!rawItems.length) return { blocks: [], plainText: '' };
+
+  rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
+
+  const lines = [];
+  for (const it of rawItems) {
+    const tol = Math.max(3.5, it.size * 0.42);
+    let line = lines.find(l => Math.abs(l.y - it.y) <= tol);
+    if (!line) {
+      line = { y: it.y, size: it.size, items: [] };
+      lines.push(line);
+    } else {
+      line.size = Math.max(line.size, it.size);
+    }
+    line.items.push(it);
+  }
+  lines.sort((a, b) => b.y - a.y);
+
+  // Merge horizontally adjacent runs inside each line so words stay intact
+  const mergedLines = [];
+  const allStartsX = [];
+  for (const line of lines) {
+    line.items.sort((a, b) => a.x - b.x);
+    const runs = [];
+    for (const it of line.items) {
+      const prev = runs[runs.length - 1];
+      if (prev) {
+        const gap = it.x - (prev.x + prev.width);
+        if (gap <= Math.max(2.5, it.size * 0.16)) {
+          prev.str += it.str;
+          prev.width = Math.max(prev.x + prev.width, it.x + it.width) - prev.x;
+          prev.size = Math.max(prev.size, it.size);
+          continue;
+        }
+        if (gap <= Math.max(11, it.size * 0.95)) {
+          prev.str += (/[\s(-]$/.test(prev.str) || /^[,.;:!?%)\]]/.test(it.str)) ? it.str : (' ' + it.str);
+          prev.width = Math.max(prev.x + prev.width, it.x + it.width) - prev.x;
+          prev.size = Math.max(prev.size, it.size);
+          continue;
+        }
+      }
+      runs.push({ str: it.str, x: it.x, y: line.y, width: it.width, size: it.size });
+    }
+    for (const r of runs) allStartsX.push(r.x);
+    mergedLines.push({ y: line.y, size: line.size, runs });
+  }
+
+  // Cluster column anchor X positions (tolerance ~22pt so columns with 2-3+ columns separate cleanly)
+  allStartsX.sort((a, b) => a - b);
+  const colAnchors = [];
+  for (const x of allStartsX) {
+    if (!colAnchors.length || (x - colAnchors[colAnchors.length - 1]) > 22) {
+      colAnchors.push(x);
+    } else {
+      // Refine anchor toward running average
+      const lastIdx = colAnchors.length - 1;
+      colAnchors[lastIdx] = (colAnchors[lastIdx] + x) / 2;
+    }
+  }
+
+  // Assign each run to nearest column anchor
+  const structuredRows = mergedLines.map(ml => {
+    const cells = new Array(colAnchors.length).fill('');
+    for (const r of ml.runs) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < colAnchors.length; i++) {
+        // Prefer anchor at or before r.x with slight bias toward left start
+        const d = Math.abs(r.x - colAnchors[i]) + (r.x < colAnchors[i] - 6 ? 12 : 0);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      cells[bestIdx] = cells[bestIdx] ? `${cells[bestIdx]} ${r.str}` : r.str;
+    }
+    const nonEmptyCount = cells.filter(c => c.trim().length > 0).length;
+    return { y: ml.y, size: ml.size, cells, nonEmptyCount };
+  });
+
+  // Group consecutive multi-column rows (>= 2 populated cells when >= 2 columns exist) into table blocks
+  const blocks = [];
+  const plainParts = [];
+  let pendingTableRows = [];
+  let prevY = null;
+  let prevSize = 11;
+
+  const flushTable = () => {
+    if (!pendingTableRows.length) return;
+    // Trim completely empty columns across this table block
+    const colCount = Math.max(...pendingTableRows.map(r => r.length));
+    const activeCols = [];
+    for (let c = 0; c < colCount; c++) {
+      if (pendingTableRows.some(r => String(r[c] || '').trim())) activeCols.push(c);
+    }
+    if (activeCols.length >= 2 && pendingTableRows.length >= 2) {
+      const trimmedRows = pendingTableRows.map(r => activeCols.map(c => String(r[c] || '').trim()));
+      blocks.push({ type: 'table', rows: trimmedRows });
+      for (const tr of trimmedRows) plainParts.push(tr.join(' | '));
+    } else {
+      for (const r of pendingTableRows) {
+        const line = r.map(x => String(x || '').trim()).filter(Boolean).join(' \t ');
+        if (line) {
+          blocks.push({ type: 'text', text: line });
+          plainParts.push(line);
+        }
+      }
+    }
+    pendingTableRows = [];
+  };
+
+  for (const sr of structuredRows) {
+    const canBeTableRow = colAnchors.length >= 2 && sr.nonEmptyCount >= 2;
+    if (canBeTableRow) {
+      if (prevY !== null && (prevY - sr.y) > Math.max(sr.size, prevSize) * 3.2 && pendingTableRows.length >= 2) {
+        flushTable();
+      }
+      pendingTableRows.push(sr.cells);
+      prevY = sr.y;
+      prevSize = sr.size;
+    } else {
+      flushTable();
+      let line = sr.cells.map(c => c.trim()).filter(Boolean).join('  ').trim();
+      if (prevY !== null && (prevY - sr.y) > Math.max(sr.size, prevSize) * 1.8) {
+        blocks.push({ type: 'text', text: '' });
+        plainParts.push('');
+      }
+      if (line) {
+        blocks.push({ type: 'text', text: line });
+        plainParts.push(line);
+      }
+      prevY = sr.y;
+      prevSize = sr.size;
+    }
+  }
+  flushTable();
+
+  return {
+    blocks,
+    plainText: plainParts.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+  };
+}
+
 function initPdfWord(section, openPdf) {
   let file = null, doc = null, busy = false;
   const info = $('.pdf-fileinfo', section), run = $('[data-act=run]', section), clear = $('[data-act=clear]', section);
@@ -239,43 +417,75 @@ function initPdfWord(section, openPdf) {
     if (!doc || busy) return;
     busy = true; run.disabled = true; clear.disabled = true; result.hidden = true; wordBlob = null;
     const pages = []; let worker = null;
-    const needsOcr = !!ocrToggle?.checked;
+    const needsOcr = ocrToggle ? !!ocrToggle.checked : true;
     const forceOcr = !!forceOcrToggle?.checked;
     let ocrUsedCount = 0;
+    let tableCount = 0;
     try {
       for (let n = 1; n <= doc.numPages; n++) {
-        setStatus(section, `Metin alınıyor · sayfa ${n}/${doc.numPages}`);
+        setStatus(section, `Metin ve sütunlar analiz ediliyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
-        let text = forceOcr ? '' : textFromContent(await page.getTextContent());
-        const alphaCount = (text.match(/[\p{L}\p{N}]/gu) || []).length;
-        if ((forceOcr || alphaCount < 25) && needsOcr) {
+        const content = await page.getTextContent();
+        const built = buildWordPageBlocks(content);
+        let pageEntry = { blocks: built.blocks, plainText: built.plainText };
+        const alphaCount = (built.plainText.match(/[\p{L}\p{N}]/gu) || []).length;
+        const garbled = looksGarbledTurkish(built.plainText);
+
+        if ((forceOcr || alphaCount < 25 || (garbled && needsOcr)) && (needsOcr || forceOcr)) {
           if (!worker) worker = await createTurkishWorker(message => {
-            if (message.status === 'recognizing text' && Number.isFinite(message.progress)) setStatus(section, `Taranmış sayfa tanınıyor · ${n}/${doc.numPages} · %${Math.round(message.progress * 100)}`);
+            if (message.status === 'recognizing text' && Number.isFinite(message.progress)) setStatus(section, `Türkçe OCR ile tanınıyor · ${n}/${doc.numPages} · %${Math.round(message.progress * 100)}`);
           });
-          setStatus(section, `Taranmış sayfa OCR ile okunuyor · ${n}/${doc.numPages}`);
+          setStatus(section, `Türkçe OCR ile okunuyor · ${n}/${doc.numPages}`);
           const canvas = await renderPage(page);
           const recognized = await worker.recognize(canvas);
           const ocrText = (recognized.data.text || '').trim();
-          if (ocrText.length > text.length) {
-            text = ocrText;
+          const ocrRows = rowsFromOcrText(ocrText);
+          const multiColRows = ocrRows.filter(r => r.length >= 2);
+          if (ocrText && (forceOcr || alphaCount < 25 || garbled || ocrText.length > built.plainText.length * 1.15)) {
+            if (multiColRows.length >= 2) {
+              const ocrBlocks = [];
+              let tRows = [];
+              const flushOcr = () => {
+                if (tRows.length >= 2) ocrBlocks.push({ type: 'table', rows: tRows });
+                else for (const r of tRows) ocrBlocks.push({ type: 'text', text: r.join('  ') });
+                tRows = [];
+              };
+              for (const r of ocrRows) {
+                if (r.length >= 2) tRows.push(r);
+                else { flushOcr(); ocrBlocks.push({ type: 'text', text: r[0] }); }
+              }
+              flushOcr();
+              pageEntry = { blocks: ocrBlocks, plainText: ocrText };
+            } else {
+              pageEntry = { blocks: [{ type: 'text', text: ocrText }], plainText: ocrText };
+            }
             ocrUsedCount++;
           }
           canvas.width = canvas.height = 0;
         }
 
-        pages.push(text); page.cleanup();
+        tableCount += (pageEntry.blocks || []).filter(b => b.type === 'table').length;
+        pages.push(pageEntry);
+        page.cleanup();
       }
-      if (!pages.some(text => text.trim())) throw new Error('PDF içinde Word’e aktarılabilecek metin bulunamadı. OCR seçeneğini açıp tekrar deneyin.');
-      setStatus(section, 'Word dosyası hazırlanıyor…');
-      wordBlob = await makeDocx(pages, safeStem(file.name)); wordName = `${safeStem(file.name)}.docx`;
+      if (!pages.some(p => String(p?.plainText || '').trim())) {
+        throw new Error('PDF içinde Word’e aktarılabilecek metin bulunamadı. OCR seçeneğini açıp tekrar deneyin.');
+      }
+      setStatus(section, 'Tablolu Word dosyası hazırlanıyor…');
+      wordBlob = await makeDocx(pages, safeStem(file.name));
+      wordName = `${safeStem(file.name)}.docx`;
       result.hidden = false;
-      const note = $('.pdf-word-result-note', result); note.textContent = `${doc.numPages} sayfa · Düzenlenebilir metin ve sayfa sırası aktarıldı. Karmaşık sütunlar, tablolar ve özgün sayfa tasarımı tam korunmayabilir.`;
+      const note = $('.pdf-word-result-note', result);
+      const extras = [];
+      if (tableCount > 0) extras.push(`${tableCount} tablo/sütun bloğu eklendi`);
+      if (ocrUsedCount > 0) extras.push(`${ocrUsedCount} sayfa Türkçe OCR ile düzeltildi`);
+      const extraText = extras.length ? ` (${extras.join(' · ')})` : '';
+      note.textContent = `${doc.numPages} sayfa · Satır/sütun çizgileri ve düzenlenebilir Türkçe metin aktarıldı${extraText}.`;
       setStatus(section, `Word belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) { setStatus(section, `Word’e dönüştürme başarısız: ${error.message || error}`, true); }
     finally { try { await worker?.terminate(); } catch {} busy = false; run.disabled = !doc; clear.disabled = !doc; }
   });
 }
-
 
 function colLetter(colIndex) {
   let letter = '';
