@@ -20,7 +20,7 @@ self.onmessage=async e=>{
     const result=await transcriber(audio,{
       sampling_rate:16000,language:e.data.language||'turkish',task:'transcribe',
       chunk_length_s:30,stride_length_s:5,
-      max_new_tokens:Math.min(192,Math.max(48,Math.ceil(duration/5)*24)),
+      max_new_tokens:200,
       no_repeat_ngram_size:3,repetition_penalty:1.12,num_beams:2
     });
     const text=(result.text||'').trim();

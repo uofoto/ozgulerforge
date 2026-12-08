@@ -163,7 +163,7 @@ function bindInput(section, onFile) {
   input.addEventListener('change', () => { const file = input.files?.[0]; input.value = ''; if (file) onFile(file); });
   ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, event => { event.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(type => drop.addEventListener(type, event => { event.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', event => { const file = [...(event.dataTransfer?.files || [])].find(isPdf); if (file) onFile(file); else setStatus(section, 'PDF dosyası seçin.', true); });
+  drop.addEventListener('drop', event => { event.stopPropagation(); const file = [...(event.dataTransfer?.files || [])].find(isPdf); if (file) onFile(file); else setStatus(section, 'PDF dosyası seçin.', true); });
 }
 
 function initPdfTextOcr(section, openPdf) {

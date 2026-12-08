@@ -6,6 +6,7 @@ import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
 import { initPhotoEdit } from './photo-edit.js';
 import './video-tools.js';
+import { heicToPngBlob } from './heic.js';
 import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -211,38 +212,8 @@ function addFiles(files) {
   if (state.ready) probePending(); else ensureEngine();
 }
 
-// HEIC / HEIF dosyalarını önce tarayıcının yerleşik çözücüsüyle, desteklemiyorsa (Windows Chrome/Edge gibi)
-// isteğe bağlı hafif WASM HEIC çözücü (heic2any) ile kayıpsız PNG ara katmanına çevirir.
-let heicLibPromise = null;
-function loadHeicDecoder() {
-  if (window.heic2any) return Promise.resolve(window.heic2any);
-  if (!heicLibPromise) {
-    heicLibPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-      s.onload = () => window.heic2any ? resolve(window.heic2any) : reject(new Error('HEIC çözücü yüklenemedi'));
-      s.onerror = () => { heicLibPromise = null; reject(new Error('HEIC çözücü indirilemedi')); };
-      document.head.appendChild(s);
-    });
-  }
-  return heicLibPromise;
-}
-
-async function decodeHeicToPngBlob(file) {
-  // 1. Adım: Tarayıcı yerleşik olarak destekliyorsa (Safari, macOS, yeni Chrome/Android) doğrudan çöz
-  try {
-    const bmp = await createImageBitmap(file, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const c = new OffscreenCanvas(bmp.width, bmp.height);
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    bmp.close();
-    return await c.convertToBlob({ type: 'image/png' });
-  } catch {}
-
-  // 2. Adım: Tarayıcı yerleşik olarak desteklemiyorsa (Windows Chrome/Firefox vb.) heic2any ile çöz
-  const heic2any = await loadHeicDecoder();
-  const res = await heic2any({ blob: file, toType: 'image/png' });
-  return Array.isArray(res) ? res[0] : res;
-}
+// HEIC çözümü ortak modülde (js/heic.js): yerel vendor/heic2any varsa onu, yoksa CDN'i kullanır.
+const decodeHeicToPngBlob = heicToPngBlob;
 
 function probePending() {
   state.chain = state.chain.then(async () => {
@@ -259,7 +230,7 @@ function probePending() {
         it.info = await state.engine.probe(p, it.file);
         it.kind = kindOf(it.info);
         if (it.info.animatedWebp) throw new Error('Hareketli WebP girişi bu FFmpeg sürümünde okunamıyor.');
-        if (it.kind === 'audio') throw new Error('Yalnızca ses içeren dosyalar kapsam dışı. Resim veya video ekleyin.');
+        if (it.kind === 'audio') throw new Error('Bu dosya yalnızca ses içeriyor; Ses Stüdyosu’nu kullanın.');
         if (it.kind === 'unknown') throw new Error('Görüntü akışı bulunamadı.');
         it.status = 'ready';
       } catch (e) {
@@ -457,8 +428,6 @@ async function convertAll(opts = {}) {
     addRunToHistory(run);
     renderRunReport(run, reportCtx);
     document.getElementById('runReport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (finished) {
-    }
   }
 }
 
