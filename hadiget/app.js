@@ -1063,12 +1063,22 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
-// Tek dosya seçici tüm dosya türlerini destekler; mobilde ayrıca belge kartı gösterilmez.
+// Android ve diğer mobil cihazlarda doğrudan görsel/video seçicisini aç.
+// image/* + video/* kullanımı sistemin fotoğraf/video galerisini öne çıkarmasını sağlar.
 const mobilePicker = matchMedia('(pointer: coarse)').matches;
-fileInput.removeAttribute('accept');
+if (mobilePicker) {
+  fileInput.setAttribute('accept', 'image/*,video/*');
+  $('#other-files-btn').hidden = false;
+} else {
+  fileInput.removeAttribute('accept');
+}
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
+};
+$('#other-files-input').onchange = (e) => {
+  sendSelection([...e.target.files]);
+  e.target.value = '';
 };
 
 if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;

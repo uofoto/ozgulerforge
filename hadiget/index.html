@@ -190,12 +190,16 @@
       </div>
 
       <label id="drop" class="drop" tabindex="0">
-        <input type="file" id="file-input" multiple hidden>
+        <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
         <strong data-i18n="live.pick">Dosya seç</strong>
         <span data-i18n="live.dropHint"></span>
       </label>
 
       <div class="quick">
+        <label class="btn" id="other-files-btn" hidden>
+          <input type="file" id="other-files-input" multiple hidden>
+          <span data-i18n="live.otherFiles">Diğer dosyalar</span>
+        </label>
         <label class="btn" id="dir-btn" hidden>
           <input type="file" id="dir-input" webkitdirectory multiple hidden>
           <span data-i18n="live.folder"></span>

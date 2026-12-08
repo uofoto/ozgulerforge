@@ -11,6 +11,7 @@ const ASSETS = [
   'gizlilik.html',
   'kosullar.html',
   'style.css',
+  'doc-nav.js',
   'version.js',
   'i18n.js',
   'zip.js',
