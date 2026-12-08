@@ -57,7 +57,7 @@ App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehber
   if(imp){
    const id=imp.dataset.rhImport;
    let input=document.getElementById('rh-import-file');
-   if(!input){input=document.createElement('input');input.type='file';input.id='rh-import-file';input.accept='.xlsx,.xls,.csv,.docx';input.hidden=true;document.body.appendChild(input);}
+   if(!input){input=document.createElement('input');input.type='file';input.id='rh-import-file';input.accept='.xlsx,.xls,.csv,.docx,.pdf,.png,.jpg,.jpeg,.webp';input.hidden=true;document.body.appendChild(input);}
    input.dataset.table=id;input.click();
   }
  });
@@ -66,11 +66,8 @@ App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehber
   if(e.target.id!=='rh-import-file'||!e.target.files?.length)return;
   const file=e.target.files[0],id=e.target.dataset.table;e.target.value='';
   try{
-   if(!window.XLSX)throw new Error('Excel aktarım bileşeni yüklenemedi.');
-   const buf=await file.arrayBuffer();
-   let rows;
-   if(/\.docx$/i.test(file.name)) rows=await readDocxRows(buf);
-   else {const wb=/\.csv$/i.test(file.name)?XLSX.read(new TextDecoder().decode(buf),{type:'string'}):XLSX.read(buf,{type:'array'});const sheet=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});}
+   if(!A.readImportFile)throw new Error('Akıllı belge aktarım modülü yüklenemedi.');
+   const rows=await A.readImportFile(file);
    if(!rows.length)throw new Error('Dosyada aktarılabilir satır bulunamadı.');
    const cols=A.cfg[id], heads=rows[0].map(x=>String(x||'').toLocaleLowerCase('tr-TR'));
    const norm=x=>String(x||'').toLocaleLowerCase('tr-TR').replace(/[^a-z0-9çğıöşü]/g,'');

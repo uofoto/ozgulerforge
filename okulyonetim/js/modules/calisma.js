@@ -38,16 +38,15 @@ A.mods.calisma=()=>{
  fitAll();
  return A.head('İdarecilerin Yıllık Çalışma Programı','cal')
  +`<div class="cl-title">İDARİ ÇALIŞMA PROGRAMI</div>`
- +`<div class="cl-tools"><label class="cl-btn"><i class="fas fa-file-import mr-1"></i>Excel'den içe aktar<input id="calimp" type="file" accept=".xlsx,.xls" class="hidden"></label>`
+ +`<div class="cl-tools"><label class="cl-btn"><i class="fas fa-file-import mr-1"></i>Excel'den içe aktar<input id="calimp" type="file" accept=".xlsx,.xls,.csv,.docx,.pdf,.png,.jpg,.jpeg,.webp" class="hidden"></label>`
  +(free.length?`<span class="cl-nm"><select id="cal-newm">${free.map(m=>`<option>${m}</option>`).join('')}</select><button type="button" class="cl-btn" data-cmadd="1"><i class="fas fa-plus mr-1"></i>Ay ekle</button></span>`:'')+`</div>`
  +A.box('Aylık Çalışma Planı',(used.length?used.map(card).join(''):'<p class="text-xs text-gray-500">Henüz kayıt yok. "Ay ekle" veya "Excel\'den içe aktar" ile başlayın.</p>')+`<button data-add="${ID}" hidden></button>`);
 };
 
 /* --- Excel'den içe aktarma: İDARE YILLIK ÇALIŞMA PLANI sayfası düzeni (AY | İŞ GÜNÜ | KUTLANACAK / YÖNETİM | EĞİTİM-ÖĞRETİM) --- */
 const strip=s=>String(s==null?'':s).replace(/\s+/g,' ').replace(/^\s*\d{1,2}\s*[-–)]\s+/,'').trim();
-function parse(wb){
- const name=wb.SheetNames.find(n=>up(n).includes('İDARE')&&up(n).includes('ÇALIŞMA'))||wb.SheetNames.find(n=>up(n).includes('İDARE'))||wb.SheetNames[0];
- const data=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});
+function parse(source){
+ let data;if(Array.isArray(source))data=source;else{const name=source.SheetNames.find(n=>up(n).includes('İDARE')&&up(n).includes('ÇALIŞMA'))||source.SheetNames.find(n=>up(n).includes('İDARE'))||source.SheetNames[0];data=XLSX.utils.sheet_to_json(source.Sheets[name],{header:1,defval:''});}
  const out=[];let cur=null,gun='',mode='k';
  const put=(s,t)=>{t=strip(t);if(cur&&t)out.push([cur,gun,SEC[s],t])};
  data.forEach(r=>{
@@ -67,7 +66,7 @@ document.addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
  try{
-  const res=parse(XLSX.read(await f.arrayBuffer(),{type:'array'}));
+  const imported=await A.readImportFile(f);const res=parse(imported);
   if(!res.length){A.toast('Dosyada çalışma programı bulunamadı');return}
   const ay=new Set(res.map(r=>r[0])).size;
   if(!confirm(`${ay} ay, ${res.length} madde bulundu. Mevcut program bu verilerle değiştirilsin mi?`))return;

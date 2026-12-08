@@ -96,8 +96,8 @@
   const btn=e.target.closest('[data-table-import]');if(!btn)return;
   activeTable=btn.dataset.tableImport;
   let input=document.getElementById('global-table-import-file');
-  if(!input){input=document.createElement('input');input.type='file';input.id='global-table-import-file';input.accept='.docx,.xlsx,.xls,.csv';input.hidden=true;document.body.appendChild(input);
-   input.addEventListener('change',async()=>{const file=input.files?.[0],id=activeTable;input.value='';if(!file)return;try{const rows=await parseFile(file);doImport(rows,id);}catch(err){A.toast(err.message||'Dosya okunamadı.');}});
+  if(!input){input=document.createElement('input');input.type='file';input.id='global-table-import-file';input.accept='.docx,.xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp';input.hidden=true;document.body.appendChild(input);
+   input.addEventListener('change',async()=>{const file=input.files?.[0],id=activeTable;input.value='';if(!file)return;try{const rows=await A.readImportFile(file);doImport(rows,id);}catch(err){A.toast(err.message||'Dosya okunamadı.');}});
   }input.click();
  });
 })();
