@@ -66,29 +66,20 @@ function imagePix(desc, table) {
 // group: image | video | anim | frames
 export const TARGETS = [
   { id: 'png',  group: 'image', label: 'PNG', ext: 'png', mime: 'image/png', lossless: true, enc: ['png'], hint: 'Evrensel, 16 bit ve saydamlık destekler' },
-  { id: 'webp', group: 'image', label: 'WebP', ext: 'webp', mime: 'image/webp', lossless: true, enc: ['libwebp'], hint: 'Kayıpsız mod, yalnız 8 bit' },
-  { id: 'tiff', group: 'image', label: 'TIFF', ext: 'tiff', mime: 'image/tiff', lossless: true, enc: ['tiff'], hint: '16 bit destekli, arşiv için' },
-  { id: 'jp2',  group: 'image', label: 'JPEG 2000', ext: 'jp2', mime: 'image/jp2', lossless: true, enc: ['jpeg2000'], hint: 'Tersinir 5/3 dalgacık' },
-  { id: 'bmp',  group: 'image', label: 'BMP', ext: 'bmp', mime: 'image/bmp', lossless: true, enc: ['bmp'], hint: 'Ham, yalnız 8 bit' },
-  { id: 'qoi',  group: 'image', label: 'QOI', ext: 'qoi', mime: 'image/qoi', lossless: true, enc: ['qoi'], hint: 'Çok hızlı, 8 bit' },
-  { id: 'pam',  group: 'image', label: 'PAM (Netpbm)', ext: 'pam', mime: 'image/x-portable-arbitrarymap', lossless: true, enc: ['pam'], hint: 'Sade ham format, 16 bit destekli' },
-  { id: 'tga',  group: 'image', label: 'TGA', ext: 'tga', mime: 'image/x-tga', lossless: true, enc: ['targa'], hint: '8 bit' },
-  { id: 'jpg',  group: 'image', label: 'JPEG', ext: 'jpg', mime: 'image/jpeg', lossless: false, enc: ['mjpeg'], hint: 'Her zaman kayıplı' },
+  { id: 'jpg',  group: 'image', label: 'JPEG', ext: 'jpg', mime: 'image/jpeg', lossless: false, enc: ['mjpeg'], hint: 'Her yerde açılan standart fotoğraf' },
+  { id: 'webp', group: 'image', label: 'WebP', ext: 'webp', mime: 'image/webp', lossless: true, enc: ['libwebp'], hint: 'Web ve mobil için hafif, kayıpsız mod' },
+  { id: 'tiff', group: 'image', label: 'TIFF', ext: 'tiff', mime: 'image/tiff', lossless: true, enc: ['tiff'], hint: '16 bit destekli, arşiv ve baskı için' },
+  { id: 'bmp',  group: 'image', label: 'BMP', ext: 'bmp', mime: 'image/bmp', lossless: true, enc: ['bmp'], hint: 'Sıkıştırmasız ham görsel' },
   { id: 'gif',  group: 'image', label: 'GIF', ext: 'gif', mime: 'image/gif', lossless: false, enc: ['gif'], hint: '256 renk sınırı' },
 
+  { id: 'mp4-h264', group: 'video', label: 'MP4 · H.264', ext: 'mp4', mime: 'video/mp4', lossless: true, enc: ['libx264'], hint: 'qp 0; yaygın oynatıcılarda uyumlu' },
   { id: 'mkv-ffv1', group: 'video', label: 'MKV · FFV1', ext: 'mkv', mime: 'video/x-matroska', lossless: true, enc: ['ffv1'], hint: 'Arşiv standardı, tüm piksel biçimleri' },
-  { id: 'avi-ffv1', group: 'video', label: 'AVI · FFV1', ext: 'avi', mime: 'video/x-msvideo', lossless: true, enc: ['ffv1'], hint: 'FFV1 + PCM ses' },
-  { id: 'mp4-h264', group: 'video', label: 'MP4 · H.264', ext: 'mp4', mime: 'video/mp4', lossless: true, enc: ['libx264'], hint: 'qp 0; yalnız VLC/mpv gibi oynatıcılarda kesin çalışır' },
-  { id: 'mov-h264', group: 'video', label: 'MOV · H.264', ext: 'mov', mime: 'video/quicktime', lossless: true, enc: ['libx264'], hint: 'qp 0 + ALAC/PCM ses' },
-  { id: 'mkv-h264', group: 'video', label: 'MKV · H.264', ext: 'mkv', mime: 'video/x-matroska', lossless: true, enc: ['libx264'], hint: 'FFV1\'den küçük, daha az uyumlu' },
-  { id: 'webm-vp9', group: 'video', label: 'WebM · VP9', ext: 'webm', mime: 'video/webm', lossless: true, enc: ['libvpx-vp9'], hint: 'Görüntü kayıpsız; ses yalnız Opus/Vorbis', unstable: 'Bu ffmpeg.wasm derlemesinde VP9 kodlayıcı birkaç kareden sonra çöküyor (test edildi). WebM dosyalarını girdi olarak okuyabilirsiniz; kayıpsız çıktı için MKV · FFV1 kullanın.' },
+  { id: 'mov-h264', group: 'video', label: 'MOV · H.264', ext: 'mov', mime: 'video/quicktime', lossless: true, enc: ['libx264'], hint: 'QuickTime / Apple uyumlu kapsayıcı' },
 
-  { id: 'apng', group: 'anim', label: 'APNG', ext: 'png', mime: 'image/apng', lossless: true, enc: ['apng'], hint: 'Kayıpsız hareketli PNG' },
-  { id: 'webp-anim', group: 'anim', label: 'WebP animasyon', ext: 'webp', mime: 'image/webp', lossless: true, enc: ['libwebp_anim'], hint: '8 bit; ffmpeg geri okuyamaz, doğrulanamaz' },
   { id: 'gif-anim', group: 'anim', label: 'GIF animasyon', ext: 'gif', mime: 'image/gif', lossless: false, enc: ['gif'], hint: '256 renk sınırı' },
+  { id: 'apng', group: 'anim', label: 'APNG', ext: 'png', mime: 'image/apng', lossless: true, enc: ['apng'], hint: 'Kayıpsız hareketli PNG' },
 
   { id: 'frames-png', group: 'frames', label: 'Kareler · PNG (ZIP)', ext: 'zip', mime: 'application/zip', lossless: true, enc: ['png'], hint: 'Her kare ayrı PNG' },
-  { id: 'frames-tiff', group: 'frames', label: 'Kareler · TIFF (ZIP)', ext: 'zip', mime: 'application/zip', lossless: true, enc: ['tiff'], hint: 'Her kare ayrı TIFF' },
 ];
 export const GROUPS = {
   image: 'Resim', video: 'Video', anim: 'Hareketli resim', frames: 'Kare dizisi',

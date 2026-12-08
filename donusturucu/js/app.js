@@ -62,11 +62,10 @@ const PRESETS = {
 const CARD_DESC = {
   png: 'Saydamlık ve 16 bit destekli', webp: 'Küçük boyutlu web görseli', tiff: '16 bit arşiv görseli',
   bmp: 'Sıkıştırmasız ham görsel', jpg: 'Her yerde açılan fotoğraf', gif: '256 renkli basit görsel',
-  jp2: 'Tersinir dalgacık sıkıştırma', qoi: 'Çok hızlı sıkıştırma', pam: 'Sade ham biçim', tga: '8 bit doku ve grafik',
-  'mkv-ffv1': 'Arşiv için standart video', 'mp4-h264': 'VLC ve mpv ile oynat', 'webm-vp9': 'Şu an kullanılamıyor',
-  'avi-ffv1': 'FFV1 görüntü, PCM ses', 'mov-h264': 'QuickTime kapsayıcısı', 'mkv-h264': 'FFV1’den küçük dosya',
-  apng: 'Kayıpsız hareketli PNG', 'webp-anim': 'Hafif hareketli görsel', 'gif-anim': '256 renkli animasyon',
-  'frames-png': 'Her kareyi ayrı PNG yap', 'frames-tiff': 'Her kareyi ayrı TIFF yap',
+  'mkv-ffv1': 'Arşiv için standart video', 'mp4-h264': 'Yaygın video formatı',
+  'mov-h264': 'QuickTime kapsayıcısı',
+  apng: 'Kayıpsız hareketli PNG', 'gif-anim': '256 renkli animasyon',
+  'frames-png': 'Her kareyi ayrı PNG yap',
 };
 
 const state = {

@@ -487,7 +487,7 @@
           <summary>Gelişmiş araçlar</summary>
           <p class="note">Daha seyrek kullanılan PDF araçları.</p>
           <div class="pdf-cards" role="group" aria-label="Gelişmiş PDF araçları">
-          <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button><button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⌕</span><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button><button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▤</span><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⇩</span><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button><button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button><button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⌕</span><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button><button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▤</span><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="excel" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⊞</span><strong>PDF → Excel</strong><span>Tablo ve satırlardan XLSX çalışma kitabı oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⇩</span><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button><button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
           </div>
         </details>
 
@@ -523,6 +523,7 @@
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
             <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
+            <label class="check"><input type="checkbox" data-opt="force-ocr"> Bozuk fontlu / karışık karakterli PDF’lerde tüm sayfaları OCR ile oku</label>
             <p class="note">Çıktı, Microsoft Word ve uyumlu kelime işlemcilerde açılabilen .docx dosyasıdır. Metin ve sayfa sırası aktarılır; karmaşık tablolar, sütunlar ve özgün tasarım tam korunmayabilir. İşlem tarayıcıda yapılır.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
@@ -533,6 +534,29 @@
               <div class="pdf-result-head"><strong>Word belgesi hazır</strong></div>
               <p class="meta pdf-word-result-note"></p>
               <div class="pt-actions"><button type="button" class="btn primary small" data-act="download">DOCX indir</button></div>
+            </div>
+          </section>
+
+          <!-- PDF → EXCEL -->
+          <section class="pdf-tool" data-tool="excel" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Excel’e dönüştürülecek PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">Satır ve sütun hizaları çözümlenir; taranmış sayfalar OCR ile okunabilir</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
+            <label class="check"><input type="checkbox" data-opt="split-sheets"> Her PDF sayfasını ayrı Excel sekmesine (çalışma sayfasına) aktar</label>
+            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Metin koordinatlarına göre sütun ve satırlar ayrıştırılır, sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions">
+              <button type="button" class="btn primary small" data-act="run" disabled>Excel dosyası oluştur</button>
+              <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
+            </div>
+            <div class="pdf-result" hidden>
+              <div class="pdf-result-head"><strong>Excel çalışma kitabı hazır</strong></div>
+              <p class="meta pdf-excel-result-note"></p>
+              <div class="pt-actions"><button type="button" class="btn primary small" data-act="download">XLSX indir</button></div>
             </div>
           </section>
 
