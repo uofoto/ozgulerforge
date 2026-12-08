@@ -440,29 +440,7 @@
       </section>
   <section class="studio" id="studio-video" data-studio="video" hidden>
     <header class="studio-heading"><h2>Video Stüdyosu</h2><p>Videoları dönüştürün, kare çıkarın ve düzenleyin.</p></header>
-    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="pick" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">⌖</span><strong>Kare seç (anında)</strong><span>Bekleme yok: kareleri gör, istediğini PNG al</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▶</span><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">✂</span><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
-    <section id="framePickerPanel" class="frame-picker" hidden aria-label="Kare seçici">
-      <p class="note">Video eklediğiniz anda kareler, tarayıcının kendi çözücüsüyle (ffmpeg beklemeden) aşağıdaki şeritte belirmeye başlar. Bir kareye tıklayın ya da <kbd>←</kbd> <kbd>→</kbd> ile kare kare gezin (<kbd>Shift</kbd> = 10 kare), istediğinizi PNG olarak alın. Hiçbir şey sunucuya gönderilmez.</p>
-      <label class="audio-field" id="fpSourceLabel" hidden>Video <select id="fpSource"></select></label>
-      <div class="fp-stage"><canvas id="fpStage" width="16" height="9" aria-label="Seçili kare"></canvas></div>
-      <input id="fpSlider" class="fp-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Kare konumu" disabled>
-      <div class="fp-row">
-        <button type="button" class="btn small" data-fp-step="-10" disabled>−10</button>
-        <button type="button" class="btn small" data-fp-step="-1" disabled>◀ −1</button>
-        <span id="fpInfo" class="fp-info" aria-live="polite">—</span>
-        <button type="button" class="btn small" data-fp-step="1" disabled>+1 ▶</button>
-        <button type="button" class="btn small" data-fp-step="10" disabled>+10</button>
-      </div>
-      <div class="fp-row fp-actions">
-        <button type="button" class="btn primary" id="fpDownload" disabled>Bu kareyi PNG indir</button>
-        <button type="button" class="btn" id="fpCopy" disabled>Panoya kopyala</button>
-        <button type="button" class="btn" id="fpAdd" disabled>Seçime ekle / çıkar</button>
-        <button type="button" class="btn" id="fpZip" disabled>Seçilenleri ZIP indir (0)</button>
-      </div>
-      <div id="fpChips" class="fp-chips" aria-label="Seçilen kareler"></div>
-      <div id="fpStrip" class="fp-strip" role="listbox" aria-label="Kare şeridi"></div>
-      <p id="fpStatus" class="note" role="status">Bir video ekleyin; kareler anında burada belirir.</p>
-    </section>
+    <div class="pdf-cards studio-cards" role="group" aria-label="Video araçları"><button type="button" class="pdf-card" data-vmode="convert" aria-pressed="true"><span class="studio-card-icon" aria-hidden="true">⇄</span><strong>Video dönüştür</strong><span>Kayıpsız MKV, MP4, AVI ve MOV</span></button><button type="button" class="pdf-card" data-vmode="frames" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Kare ayıkla</strong><span>Her kareyi ayrı PNG ya da TIFF yap</span></button><button type="button" class="pdf-card" data-vmode="anim" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">▶</span><strong>Hareketli resim</strong><span>Videodan APNG, WebP ya da GIF üret</span></button><button type="button" class="pdf-card" data-vmode="tools" aria-pressed="false"><span class="studio-card-icon" aria-hidden="true">✂</span><strong>Video düzenleme araçları</strong><span>Kırp, sıkıştır, sessize al ve daha fazlası</span></button></div>
     <section id="videoToolsPanel" class="video-tools-panel" hidden aria-label="Video düzenleme araçları">
       <p class="note">Video eklediğinizde burada görünür. Araç veya ayar seçince kısa örnek otomatik güncellenir; tüm videoyu işleyip indirmek için alttaki düğmeye basın. Orijinal dosya korunur.</p>
       <label class="audio-field video-source-field" id="videoToolSourceLabel" hidden>Önizlenecek video <select id="videoToolSource"></select></label>
@@ -1039,13 +1017,11 @@
   const closeTop = document.getElementById('closeModal');
   const closeBottom = document.getElementById('closeModalBtn');
 
-  // Yasal metinlerin son güncelleme tarihi (gün ay yıl). Metinleri değiştirdiğinizde yalnızca burayı güncelleyin.
-  const LEGAL_UPDATED = '9 Aralık 2026';
   const LEGAL_DOCS = {
     privacy: {
       title: 'Gizlilik Politikası',
       html: `
-        <p><strong>Son Güncelleme:</strong> ${LEGAL_UPDATED} · <strong>Sorumlu:</strong> Ozguler Forge (<a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">ozgulerforge.com.tr</a>)</p>
+        <p><strong>Son Güncelleme:</strong> 2026 · <strong>Sorumlu:</strong> Ozguler Forge (<a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">ozgulerforge.com.tr</a>)</p>
         <h3>1. Sıfır Sunucu Aktarımı İlkesi</h3>
         <p>Kontak Studio uygulamasında dönüştürmek üzere seçtiğiniz hiçbir resim, video veya ses dosyası cihazınızdan dışarı çıkarılmaz; Ozguler Forge sunucularına veya üçüncü taraf bulut sistemlerine yüklenmez. Tüm medya işleme süreçleri WebAssembly teknolojisi ile doğrudan tarayıcınızın yerel belleğinde gerçekleşir.</p>
         <h3>2. Toplanan Veriler ve Çerezler</h3>
@@ -1057,7 +1033,6 @@
     kvkk: {
       title: 'KVKK Aydınlatma Metni',
       html: `
-        <p><strong>Son Güncelleme:</strong> ${LEGAL_UPDATED}</p>
         <p><strong>Veri Sorumlusu:</strong> Ozguler Forge · <strong>Web:</strong> ozgulerforge.com.tr · <strong>E-posta:</strong> iletisim@ozgulerforge.com.tr</p>
         <h3>1. İşlenen Kişisel Veriler ve Amaç</h3>
         <p>6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca Kontak Studio, yerel işlem (client-side) mimarisiyle çalışır. Uygulamaya aktardığınız medya dosyaları tarafımızca toplanmaz ve işlenmez.</p>
@@ -1068,7 +1043,6 @@
     terms: {
       title: 'Kullanım Koşulları',
       html: `
-        <p><strong>Son Güncelleme:</strong> ${LEGAL_UPDATED}</p>
         <p><strong>Hizmet Sağlayıcı:</strong> Ozguler Forge (ozgulerforge.com.tr)</p>
         <h3>1. Hizmetin Kapsamı</h3>
         <p>Kontak Studio, kullanıcıların kendi cihazlarındaki medya dosyalarını kayıpsız veya seçilen formatlarda dönüştürmelerine ve kare özetlerini doğrulamalarına olanak tanıyan bir web uygulamasıdır.</p>
@@ -1158,7 +1132,6 @@
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/audio-studio.js"></script>
 <script type="module" src="js/audio-recording.js"></script>
-<script type="module" src="js/frame-picker.js"></script>
 <script src="/oforge-bridge.js" defer></script>
 </body>
 </html>

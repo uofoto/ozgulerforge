@@ -291,11 +291,11 @@ function applyPreset(key) {
 }
 
 // Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
-const VIDEO_MODES = { convert: ['video'], frames: ['frames'], pick: [], anim: ['anim'], tools: [] };
+const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'], tools: [] };
 const groupsOf = () => state.studio === 'photo' ? ['image', 'anim']
   : state.studio === 'video' ? VIDEO_MODES[state.vmode] : Object.keys(GROUPS);
 const presetsOf = () => state.studio === 'photo' ? ['archive', 'web-lossless', 'anim']
-  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], pick: [], anim: ['anim'], tools: [] }[state.vmode] : null;
+  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'], tools: [] }[state.vmode] : null;
 
 function renderTargets() {
   const box = $('#targets'); box.replaceChildren();
@@ -871,7 +871,7 @@ function renderItems() {
     list.append(card);
   }
   updateMemoryUi();
-  if (state.studio === 'video' && state.vmode !== 'tools' && state.vmode !== 'pick') {
+  if (state.studio === 'video' && state.vmode !== 'tools') {
     const firstVideo = state.items.find(it => isVideoFile(it.file));
     if (firstVideo && videoPreviewPanel?.dataset.itemId !== String(firstVideo.id)) openVideoPreview(firstVideo, { scroll: false });
     else if (!firstVideo && videoPreviewPanel?.dataset.itemId) closeVideoPreview();
@@ -980,7 +980,6 @@ function showStudio(id, { push = true, focus = true } = {}) {
   renderTargets(); renderItems(); updateAction();
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (focus) $('#studioName')?.focus({ preventScroll: true });
-  window.dispatchEvent(new Event('video-mode-changed'));
 }
 
 function showTab(k) {
@@ -993,17 +992,15 @@ function showTab(k) {
 }
 function setVideoMode(m) {
   state.vmode = m;
-  if (m === 'tools' || m === 'pick') closeVideoPreview();
+  if (m === 'tools') closeVideoPreview();
   document.body.dataset.vmode = m;
   $('#videoToolsPanel').hidden = m !== 'tools';
-  $('#framePickerPanel').hidden = m !== 'pick';
-  $('#panel').hidden = m === 'tools' || m === 'pick';
+  $('#panel').hidden = m === 'tools';
   document.querySelectorAll('#studio-video [data-vmode]').forEach(t => {
     const on = t.dataset.vmode === m;
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   renderTargets(); renderItems(); updateAction();
-  window.dispatchEvent(new Event('video-mode-changed'));
 }
 
 function initStudios() {
@@ -1037,7 +1034,7 @@ function updateAction() {
   const t = byId[state.targetId];
   const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info);
   const btn = $('#go');
-  btn.hidden = state.studio === 'video' && (state.vmode === 'tools' || state.vmode === 'pick');
+  btn.hidden = state.studio === 'video' && state.vmode === 'tools';
   btn.disabled = !state.ready || state.running || state.videoToolBusy || ready.length === 0;
   if (!state.ready) {
     btn.textContent = state.engineError ? state.engineError : state.engineLoading ? 'Motor yükleniyor…' : 'Önce dosya ekle';
