@@ -1,0 +1,34 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v21
+AKILLI BELGE TANIMA VE DÖNÜŞTÜRME
+
+YENİLİKLER
+- Veri / Tablo Ekle ortak menüsündeki sayfaya tablo ekleme akışı Akıllı Belge Aktarıcı olarak genişletildi.
+- PDF, DOCX, XLSX, XLS, CSV, JPG, PNG ve WEBP dosyaları desteklenir.
+- PDF metin katmanı varsa konumsal metin çıkarımı yapılır; taranmış PDF ve fotoğraflarda Tesseract OCR kullanılır.
+- Çok sayfalı PDF tabloları sayfa bazında algılanır ve aynı sütun yapısındaki ardışık sayfalar birleştirilir.
+- Word dosyalarında birden fazla gerçek tablo okunur; PDF'den Word'e dönüştürülmüş paragraf/sekme düzenleri için ek algılama uygulanır.
+- Excel dosyalarında sayfalar korunur; modül özel aktarımlarında sayfa seçimi desteklenir.
+- OCR sonucu önizlemede satır/sütun yapısıyla gösterilir; hücreler kaydetmeden önce düzenlenebilir.
+- Önizlemeden Excel (.xlsx) veya düzenlenebilir Word (.docx) dosyası üretilebilir.
+- Akıllı aktarım, uygulamanın dosya aktarımı bulunan tüm modüllerindeki ortak okuma fonksiyonuna bağlandı.
+- Taranmış PDF ve fotoğraf verileri tarayıcıda yerel olarak işlenir; dosya içeriği OCR hizmetine yüklenmez.
+
+ÖNEMLİ TEKNİK NOTLAR
+- PDF.js ve Tesseract.js ile Türkçe + İngilizce OCR motoru ilk kullanımda CDN üzerinden yüklenir. İlk kullanımda internet bağlantısı gerekir; Service Worker bunları ve dil paketlerini önbelleğe almaya çalışır. Önbelleğe alma tarayıcı/CDN koşullarına bağlıdır; ilk OCR denemesini internet varken yapın.
+- Belge içeriği OCR için sunucuya gönderilmez; OCR tarayıcıda çalışır.
+- Eski ikili .DOC biçimi doğrudan okunmaz. Word dosyalarını .DOCX olarak kaydedin.
+- OCR yüzde yüz hatasızlık garantisi vermez. Bulanık, eğik veya düşük çözünürlüklü taramalarda hücreler yanlış tanınabilir. Önizleme ekranında tüm satırları, sütunları, öğrenci adlarını ve sayıları kontrol edin; düşük güvenli kelime sayısı gösterilir.
+- Bu nedenle uygulama otomatik olarak sessizce kaydetmez; kullanıcı önizleme ve onayından sonra sayfaya ekler.
+
+KURULUM
+1. Mevcut uygulamanın JSON yedeğini alın.
+2. ZIP içeriğini mevcut proje ana dizinine yükleyin ve dosyaların üzerine yazın.
+3. Tarayıcıda Ctrl+F5 yapın. Gerekirse uygulamayı kapatıp yeniden açın.
+4. Bir PDF veya fotoğrafla ilk OCR testini internet bağlantısı varken yapın.
+5. Sonraki çevrimdışı kullanımı ayrıca test edin; motor/dil dosyalarının önbelleğe alınması tarayıcıya bağlıdır.
+
+TEST DURUMU
+- JavaScript sözdizimi: kontrol edildi.
+- DOCX çıktı ZIP yapısı: kontrol edildi.
+- Kaynak PDF örneği: yerel OCR motoruyla 3 sütun ve 24 veri satırı olarak okunabildi; bazı sınıf etiketlerinde OCR düzeltmesi gerekebileceği görüldü.
+- Gerçek Chrome/PWA ortamında CDN yükleme, OCR worker ve çevrimdışı tekrar testi: bu ortamda çalıştırılamadı.
