@@ -1063,17 +1063,31 @@ $('#btn-trust').onclick = () => {
 
 // Dosya seçici, klasör, kamera
 const fileInput = $('#file-input');
-// Tek seçici tüm dosya türlerini kabul eder; mobilde sistem menüsü galeriyi
-// ve dosyaları birlikte sunar, ayrı bir "diğer dosyalar" düğmesine gerek kalmaz.
+// Mobilde (Android) "Gönder" doğrudan galeriyi açar: yalnızca görsel/video kabul
+// edildiğinde sistem, dosya gezgini yerine fotoğraf seçicisini gösterir.
+// Belgeler mobilde sistemin "Paylaş" menüsünden (share_target) gönderilebilir.
+// Masaüstünde tüm dosya türleri seçilebilir.
 const mobilePicker = matchMedia('(pointer: coarse)').matches;
-fileInput.removeAttribute('accept');
+if (mobilePicker) fileInput.setAttribute('accept', 'image/*,video/*');
+else fileInput.removeAttribute('accept');
 fileInput.onchange = () => {
   sendSelection([...fileInput.files]);
   fileInput.value = '';
 };
 
-if ('webkitdirectory' in HTMLInputElement.prototype) $('#dir-btn').hidden = false;
-if (mobilePicker) $('#cam-btn').hidden = false;
+// Telefonda üçüncü düğme "Belge / Drive": tür kısıtlaması olmadan sistemin dosya
+// seçicisini açar (Dokümanlar, İndirilenler, Drive; PDF dahil her şey).
+// Bilgisayarda bunun yerine "Klasör seç" görünür.
+if (mobilePicker) {
+  $('#cam-btn').hidden = false;
+  $('#docs-btn').hidden = false;
+} else if ('webkitdirectory' in HTMLInputElement.prototype) {
+  $('#dir-btn').hidden = false;
+}
+$('#docs-input').onchange = (e) => {
+  sendSelection([...e.target.files]);
+  e.target.value = '';
+};
 
 $('#dir-input').onchange = (e) => {
   sendSelection([...e.target.files], { folder: true });
