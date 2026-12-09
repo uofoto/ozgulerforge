@@ -793,7 +793,7 @@ export function initPdfTools() {
     if (section) init(section);
   }
   initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
-  initPdfAdvancedTools(openWithPdfJs);
+  initPdfAdvancedTools(openWithPdfJs, loadPdfJs);
 
   const cards = $$('.pdf-card', group);
   const show = id => {

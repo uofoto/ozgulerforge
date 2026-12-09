@@ -570,9 +570,9 @@
               <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
-            <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
+            <label class="check"><input type="checkbox" data-opt="ocr" checked> Taranmış veya görüntü içeren sayfalarda Türkçe OCR kullan</label>
             <label class="check"><input type="checkbox" data-opt="split-sheets"> Her PDF sayfasını ayrı Excel sekmesine (çalışma sayfasına) aktar</label>
-            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Satırlar ve hücreler önce görsel okuma sırasına göre ayrıştırılır; değişken genişlikli sütunlarda konum ipuçları yardımcı olarak kullanılır. Sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
+            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Görüntü içeren sayfalarda OCR, metin katmanıyla birleştirilir; satırlar görsel okuma sırasına göre ayrıştırılır. Sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Excel dosyası oluştur</button>

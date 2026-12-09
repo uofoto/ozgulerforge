@@ -516,7 +516,7 @@ function colLetter(colIndex) {
   return letter;
 }
 
-export function rowsFromContent(content) {
+export function rowsFromContent(content, { includePositions = false } = {}) {
   const items = [];
   for (const item of content.items || []) {
     if (typeof item.str !== 'string' || !item.str.trim()) continue;
@@ -579,7 +579,7 @@ export function rowsFromContent(content) {
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   };
 
-  return groups.flatMap(rows => {
+  const positionedRows = groups.flatMap(rows => {
     const counts = new Map();
     for (const line of rows) {
       if (line.cells.length >= 2) counts.set(line.cells.length, (counts.get(line.cells.length) || 0) + 1);
@@ -622,23 +622,27 @@ export function rowsFromContent(content) {
     };
 
     return rows.map(line => {
-      if (!columnCount) return line.cells.map(c => c.str);
-      if (line.cells.length <= columnCount) return placeIncompleteRow(line.cells);
-
-      // Rare over-segmented rows: retain reading order and fold extra fragments
-      // into the closest reference column instead of inventing new columns.
-      const result = new Array(columnCount).fill('');
-      for (const cell of line.cells) {
-        let best = 0, distance = Infinity;
-        for (let col = 0; col < columnCount; col++) {
-          const d = anchors[col] === null ? col : Math.abs(cell.x - anchors[col]);
-          if (d < distance) { best = col; distance = d; }
+      let cells;
+      if (!columnCount) cells = line.cells.map(c => c.str);
+      else if (line.cells.length <= columnCount) cells = placeIncompleteRow(line.cells);
+      else {
+        // Rare over-segmented rows: retain reading order and fold extra fragments
+        // into the closest reference column instead of inventing new columns.
+        const result = new Array(columnCount).fill('');
+        for (const cell of line.cells) {
+          let best = 0, distance = Infinity;
+          for (let col = 0; col < columnCount; col++) {
+            const d = anchors[col] === null ? col : Math.abs(cell.x - anchors[col]);
+            if (d < distance) { best = col; distance = d; }
+          }
+          result[best] = result[best] ? `${result[best]} ${cell.str}` : cell.str;
         }
-        result[best] = result[best] ? `${result[best]} ${cell.str}` : cell.str;
+        cells = result;
       }
-      return result;
+      return { y: line.y, size: line.size, cells };
     });
   });
+  return includePositions ? positionedRows : positionedRows.map(row => row.cells);
 }
 
 function rowsFromOcrText(text) {
@@ -651,6 +655,99 @@ function rowsFromOcrText(text) {
       const cols = line.split(/\s{2,}|\t+|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
       return cols.length > 1 ? cols : [line];
     });
+}
+
+export async function pageHasRasterImages(page, pdfjs) {
+  const imageOps = new Set(Object.entries(pdfjs?.OPS || {})
+    .filter(([name]) => /^paint(?:Inline)?Image/i.test(name))
+    .map(([, code]) => code));
+  if (!imageOps.size) return false;
+  const operators = await page.getOperatorList();
+  return (operators.fnArray || []).some(code => imageOps.has(code));
+}
+
+const comparableText = cells => String(Array.isArray(cells) ? cells.join(' ') : cells || '')
+  .toLocaleLowerCase('tr')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
+
+function textLooksSame(a, b) {
+  const left = comparableText(a), right = comparableText(b);
+  if (!left || !right) return false;
+  if (left === right) return true;
+  const aWords = new Set(left.split(/\s+/).filter(Boolean));
+  const bWords = new Set(right.split(/\s+/).filter(Boolean));
+  let common = 0;
+  for (const word of aWords) if (bWords.has(word)) common++;
+  return common > 0 && common / Math.min(aWords.size, bWords.size) >= 0.7 && common / Math.max(aWords.size, bWords.size) >= 0.55;
+}
+
+function ocrLineCells(line) {
+  const words = (line.words || [])
+    .filter(word => String(word.text || '').trim())
+    .sort((a, b) => (a.bbox?.x0 ?? 0) - (b.bbox?.x0 ?? 0));
+  if (!words.length) return rowsFromOcrText(line.text || '');
+  const cells = [];
+  let previous = null;
+  for (const word of words) {
+    const text = String(word.text).trim();
+    const x0 = Number(word.bbox?.x0);
+    const x1 = Number(word.bbox?.x1);
+    const y0 = Number(word.bbox?.y0);
+    const y1 = Number(word.bbox?.y1);
+    if (previous && Number.isFinite(x0) && Number.isFinite(previous.x1)) {
+      const gap = x0 - previous.x1;
+      const height = Math.max(1, Number.isFinite(y0) && Number.isFinite(y1) ? y1 - y0 : previous.height);
+      if (gap > Math.max(14, height * 1.25)) cells.push(text);
+      else cells[cells.length - 1] += ` ${text}`;
+    } else if (cells.length) {
+      cells[cells.length - 1] += ` ${text}`;
+    } else cells.push(text);
+    previous = { x1, height: Number.isFinite(y0) && Number.isFinite(y1) ? y1 - y0 : 10 };
+  }
+  return [cells];
+}
+
+export function mergeOcrRows(nativeRows, ocrData, page, canvas) {
+  const text = String(ocrData?.text || '').trim();
+  if (!text) return nativeRows.map(row => row.cells);
+  const viewport = page.getViewport({ scale: 1 });
+  const scale = canvas?.width && viewport.width ? canvas.width / viewport.width : 1;
+  const entries = nativeRows.map((row, index) => ({
+    y: viewport.convertToViewportPoint(0, row.y)[1] * scale,
+    cells: row.cells,
+    native: true,
+    index,
+  }));
+  const ocrLines = (ocrData.lines || []).filter(line => String(line.text || '').trim() && line.bbox);
+
+  if (!ocrLines.length) {
+    // Older Tesseract builds may not expose line boxes; keep any OCR text that
+    // is not already represented in the native text layer.
+    const extras = rowsFromOcrText(text).filter(ocrRow => !nativeRows.some(row => textLooksSame(row.cells, ocrRow)));
+    return [...nativeRows.map(row => row.cells), ...extras];
+  }
+
+  for (const line of ocrLines) {
+    const lineText = String(line.text || '').trim();
+    const lineY = (Number(line.bbox.y0) + Number(line.bbox.y1)) / 2;
+    if (!Number.isFinite(lineY)) continue;
+    const sameLine = entries.filter(entry => entry.native)
+      .map(entry => ({ entry, distance: Math.abs(entry.y - lineY) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (sameLine) {
+      const native = sameLine.entry;
+      const nativeHeight = Math.max(8, Number(nativeRows[native.index].size || 11) * scale * 1.5);
+      const ocrHeight = Math.max(1, Number(line.bbox.y1) - Number(line.bbox.y0));
+      if (sameLine.distance <= Math.max(nativeHeight, ocrHeight * 1.5) && textLooksSame(native.cells, lineText)) continue;
+    }
+    const cells = ocrLineCells(line);
+    for (const row of cells) {
+      if (row.some(cell => String(cell).trim())) entries.push({ y: lineY, cells: row, native: false });
+    }
+  }
+
+  return entries.sort((a, b) => a.y - b.y || Number(b.native) - Number(a.native)).map(entry => entry.cells);
 }
 
 export function makeXlsx(sheets, title) {
@@ -718,7 +815,7 @@ export function makeXlsx(sheets, title) {
   return makeZip(files).then(blob => new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }
 
-function initPdfExcel(section, openPdf) {
+function initPdfExcel(section, openPdf, loadPdfJs) {
   let file = null, doc = null, busy = false;
   const info = $('.pdf-fileinfo', section), run = $('[data-act=run]', section), clear = $('[data-act=clear]', section);
   const result = $('.pdf-result', section), download = $('[data-act=download]', result);
@@ -751,6 +848,8 @@ function initPdfExcel(section, openPdf) {
     const perPageSheets = [];
     const combinedRows = [];
     let worker = null;
+    let pdfjsModule = null;
+    let ocrPageCount = 0;
     const needsOcr = !!ocrToggle?.checked;
     const separateSheets = !!splitPagesToggle?.checked;
 
@@ -758,17 +857,25 @@ function initPdfExcel(section, openPdf) {
       for (let n = 1; n <= doc.numPages; n++) {
         setStatus(section, `Tablo ve satırlar çözümleniyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
-        let rows = rowsFromContent(await page.getTextContent());
-        if (!rows.length && needsOcr) {
+        const nativeRows = rowsFromContent(await page.getTextContent(), { includePositions: true });
+        let rows = nativeRows.map(row => row.cells);
+        let containsImages = false;
+        if (needsOcr) {
+          if (!pdfjsModule) pdfjsModule = await loadPdfJs();
+          try { containsImages = await pageHasRasterImages(page, pdfjsModule); }
+          catch { containsImages = true; }
+        }
+        if (needsOcr && (containsImages || !rows.length)) {
           if (!worker) worker = await createTurkishWorker(message => {
             if (message.status === 'recognizing text' && Number.isFinite(message.progress)) {
               setStatus(section, `Taranmış sayfa tanınıyor · ${n}/${doc.numPages} · %${Math.round(message.progress * 100)}`);
             }
           });
-          setStatus(section, `Taranmış sayfa OCR ile okunuyor · ${n}/${doc.numPages}`);
+          setStatus(section, `${containsImages ? 'Görüntülü sayfa OCR ile tamamlanıyor' : 'Taranmış sayfa OCR ile okunuyor'} · ${n}/${doc.numPages}`);
           const canvas = await renderPage(page);
           const recognized = await worker.recognize(canvas);
-          rows = rowsFromOcrText(recognized.data.text || '');
+          rows = mergeOcrRows(nativeRows, recognized.data, page, canvas);
+          ocrPageCount++;
           canvas.width = canvas.height = 0;
         }
         if (rows.length) {
@@ -790,7 +897,8 @@ function initPdfExcel(section, openPdf) {
       result.hidden = false;
       const note = $('.pdf-excel-result-note', result);
       if (note) {
-        note.textContent = `${doc.numPages} sayfa · ${combinedRows.length} satır ve ${sheetsToWrite.length} çalışma sayfası aktarıldı.`;
+        const ocrNote = ocrPageCount ? ` · ${ocrPageCount} sayfada OCR kullanıldı` : '';
+        note.textContent = `${doc.numPages} sayfa · ${combinedRows.length} satır ve ${sheetsToWrite.length} çalışma sayfası aktarıldı${ocrNote}.`;
       }
       setStatus(section, `Excel belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) {
@@ -802,9 +910,9 @@ function initPdfExcel(section, openPdf) {
   });
 }
 
-export function initPdfAdvancedTools(openPdf) {
+export function initPdfAdvancedTools(openPdf, loadPdfJs) {
   const ocr = $('.pdf-tool[data-tool="ocr"]'), word = $('.pdf-tool[data-tool="word"]'), excel = $('.pdf-tool[data-tool="excel"]');
   if (ocr) initPdfTextOcr(ocr, openPdf);
   if (word) initPdfWord(word, openPdf);
-  if (excel) initPdfExcel(excel, openPdf);
+  if (excel) initPdfExcel(excel, openPdf, loadPdfJs);
 }
