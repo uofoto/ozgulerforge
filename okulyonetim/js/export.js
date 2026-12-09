@@ -132,7 +132,7 @@ A.bar=()=>{
   const uploadAttrs=A.importRecordRoutes?.includes(A.cur)
     ?kind=>`data-page-import="${A.esc(A.cur)}" data-import-kind="${kind}"`
     :kind=>`data-pta-import="${A.esc(A.cur)}" data-import-kind="${kind}"`;
-  return `<div class="tbar" data-bar="1" aria-label="Dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF indir</button><button data-exp="word" class="tb"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><span class="tbar-sep" aria-hidden="true"></span><button ${uploadAttrs('excel')} class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button ${uploadAttrs('word')} class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`;
+  return `<div class="tbar" data-bar="1" aria-label="Dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF indir</button><button data-exp="word" class="tb tb-word"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><span class="tbar-sep" aria-hidden="true"></span><button ${uploadAttrs('excel')} class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button ${uploadAttrs('word')} class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`;
 };
 
 // Yazdırırken giriş kutularını düz metne çevir (uzun açıklamalar kesilmesin)
