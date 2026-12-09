@@ -180,8 +180,8 @@ async function runSingle(engine, item, operation, index, batchSize, id, preview 
       const duration = Number($('videoTrimDuration').value);
       if (!Number.isFinite(duration) || duration <= 0) throw new Error('Kırpma süresi sıfırdan büyük olmalı.');
       if (info.duration && start >= info.duration) throw new Error('Başlangıç zamanı videonun süresinden kısa olmalı.');
-      args.splice(2, 0, '-ss', String(start)); // -i'den önce: hızlı arama
-      args.push('-t', String(preview ? Math.min(duration, 5) : duration), '-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...encoderArgs(23));
+      // -ss parametresi -i sonrasında verilerek anahtar kare kayması önlenir; önizlemede de seçilen süre (en fazla 15 sn) birebir üretilir.
+      args.push('-ss', String(start), '-t', String(preview ? Math.min(duration, 15) : duration), '-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...encoderArgs(23));
     } else if (operation === 'compress') {
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...encoderArgs($('videoCrf').value, 'veryfast'));
     } else if (operation === 'resolution') {

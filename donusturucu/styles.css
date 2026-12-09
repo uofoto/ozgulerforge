@@ -1228,3 +1228,34 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 .fp-chip { padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card); font:inherit; font-size:.8rem; cursor:pointer; }
 .fp-chip:hover { border-color:var(--bad); color:var(--bad); }
 @media(max-width:600px) { .frame-picker { padding:12px; } .fp-thumb canvas { height:52px; } }
+
+
+/* ===== ANASAYFA HIZLI DOSYA YÜKLEME ALANI ===== */
+.hero-upload-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: var(--r);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--card-2) 86%, transparent);
+}
+.hero-upload-box .btn {
+  cursor: pointer;
+}
+.hero-upload-hint {
+  font-size: 0.8rem;
+  color: var(--mute);
+  line-height: 1.4;
+}
+.hero-upload-hint kbd {
+  font: 500 11px/1 var(--mono);
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+}

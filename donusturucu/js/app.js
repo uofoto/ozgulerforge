@@ -947,7 +947,14 @@ const STUDIOS = {
   hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
 };
 const VIDEO_EXT = /\.(mkv|avi|mov|ts|mts|m2ts|flv|wmv|mp4|m4v|webm|mpg|mpeg)$/i;
-const studioOfFile = f => (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) ? 'video' : 'photo';
+const AUDIO_EXT = /\.(mp3|wav|flac|ogg|aac|m4a|opus|wma)$/i;
+const PDF_EXT = /\.pdf$/i;
+const studioOfFile = f => {
+  if (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) return 'video';
+  if (/^audio\//i.test(f?.type || '') || AUDIO_EXT.test(f?.name || '')) return 'audio';
+  if (f?.type === 'application/pdf' || PDF_EXT.test(f?.name || '')) return 'pdf';
+  return 'photo';
+};
 // Dosya kuyruğu (liste, düğmeler, rapor, bırakma alanı, hedef paneli) tek parça; etkin stüdyonun yuvasına taşınır.
 const coreNode = () => $('#convCore');
 const isCoreStudio = id => id === 'photo' || id === 'video' || id === 'hub';
@@ -1112,6 +1119,39 @@ function routeForFiles(files) {
   const target = [...kinds][0];
   if (state.studio !== target && state.studio !== 'hub') showStudio(target, { focus: false });
 }
+
+function handleQuickHomeFiles(files) {
+  const list = [...(files || [])];
+  if (!list.length) return;
+  const targets = new Set(list.map(studioOfFile));
+  if (targets.size === 1) {
+    const only = [...targets][0];
+    if (only === 'pdf') {
+      showStudio('pdf');
+      return;
+    }
+    if (only === 'audio') {
+      showStudio('audio');
+      const af = $('#audioFiles');
+      if (af) {
+        try {
+          const dt = new DataTransfer();
+          list.forEach(f => dt.items.add(f));
+          af.files = dt.files;
+          af.dispatchEvent(new Event('change'));
+        } catch {}
+      }
+      return;
+    }
+  }
+  addFiles(list);
+}
+
+const homeQuickInput = $('#homeQuickFile');
+homeQuickInput?.addEventListener('change', () => {
+  handleQuickHomeFiles([...homeQuickInput.files]);
+  homeQuickInput.value = '';
+});
 
 const drop = $('#drop'), input = $('#file');
 input.addEventListener('change', () => { addFiles([...input.files]); input.value = ''; });
