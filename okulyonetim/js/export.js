@@ -56,6 +56,10 @@ function buildWb(){
     ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:cols.length-1}}];
     XLSX.utils.book_append_sheet(wb,ws,sheetName(t.title,used));
   });
+  if(!d.tables.length){
+    const lines=(view()?.innerText||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    if(lines.length){const ws=XLSX.utils.aoa_to_sheet([['Sayfa içeriği'],...lines.map(x=>[x])]);ws['!cols']=[{wch:90}];XLSX.utils.book_append_sheet(wb,ws,sheetName('Sayfa içeriği',used))}
+  }
   return wb;
 }
 const fname=()=>`${slug(title())}-${stamp()}.xlsx`;
@@ -65,6 +69,21 @@ function xlsx(){
   const wb=buildWb();
   if(!wb.SheetNames.length){A.toast('Dışa aktarılacak veri yok');return}
   XLSX.writeFile(wb,fname());A.toast('Excel dosyası indirildi');
+}
+
+function word(){
+  if(!A.exportDocxTable){A.toast('Word dışa aktarma modülü yüklenemedi');return}
+  const d=collect(),rows=[];
+  d.stats.forEach(s=>rows.push(['Özet','',s.l,fmt(s.f,s.v)]));
+  d.info.forEach((group,i)=>group.forEach((v,j)=>rows.push(['Bilgi',i+1,`Alan ${j+1}`,v])));
+  d.genel.forEach((g,i)=>[['Kaynak',g.name],['Girdi',A.TR(g.i)],['Çıktı',A.TR(g.o)],['Kalan',A.TR(g.k)]].forEach(([k,v])=>rows.push(['Genel durum',i+1,k,v])));
+  d.tables.forEach(t=>t.rows.forEach((r,ri)=>t.cols.forEach((c,ci)=>rows.push([t.title,ri+1,c.l,r[ci]??'']))));
+  if(!d.tables.length){
+    const lines=(view()?.innerText||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    lines.forEach((line,i)=>rows.push(['Sayfa içeriği',i+1,'',line]));
+  }
+  if(!rows.length){A.toast('Word dosyasına aktarılacak içerik yok');return}
+  A.exportDocxTable(title(),['Bölüm','Kayıt','Alan','Değer'],rows);
 }
 
 function pdf(){
@@ -109,9 +128,12 @@ async function fileShare(){
 }
 const canFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.xlsx',{type:XM})]}))}catch(e){return false}};
 
-A.bar=()=>A.cur==='ziyaret'
-  ?`<div class="tbar" data-bar="1" aria-label="Sınıf ziyaretleri dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF indir</button><button data-exp="word" class="tb"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><span class="tbar-sep" aria-hidden="true"></span><button data-page-import="ziyaret" data-import-kind="excel" class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button data-page-import="ziyaret" data-import-kind="word" class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`
-  :`<div class="tbar" data-bar="1"><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF indir</button><button data-sh="wa" class="tb tb-w"><i class="fas fa-comment-dots"></i>WhatsApp</button><button data-sh="mail" class="tb tb-m"><i class="fas fa-envelope"></i>E-posta</button>${canFile()?'<button data-sh="file" class="tb tb-s"><i class="fas fa-share-nodes"></i>Dosya paylaş</button>':''}</div>`;
+A.bar=()=>{
+  const uploadAttrs=A.importRecordRoutes?.includes(A.cur)
+    ?kind=>`data-page-import="${A.esc(A.cur)}" data-import-kind="${kind}"`
+    :kind=>`data-pta-import="${A.esc(A.cur)}" data-import-kind="${kind}"`;
+  return `<div class="tbar" data-bar="1" aria-label="Dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF indir</button><button data-exp="word" class="tb"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><span class="tbar-sep" aria-hidden="true"></span><button ${uploadAttrs('excel')} class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button ${uploadAttrs('word')} class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`;
+};
 
 // Yazdırırken giriş kutularını düz metne çevir (uzun açıklamalar kesilmesin)
 window.addEventListener('beforeprint',()=>{
@@ -125,7 +147,7 @@ window.addEventListener('afterprint',()=>{
 });
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-exp]');if(b){if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:b.dataset.exp},'*')}else b.dataset.exp==='xlsx'?xlsx():pdf();return}
+  const b=e.target.closest('[data-exp]');if(b){if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:b.dataset.exp},'*')}else b.dataset.exp==='xlsx'?xlsx():b.dataset.exp==='word'?word():pdf();return}
   const s=e.target.closest('[data-sh]');if(s){const k=s.dataset.sh;k==='wa'?wa():k==='mail'?mail():fileShare()}
 });
 window.addEventListener('message',e=>{
@@ -140,5 +162,5 @@ window.addEventListener('message',e=>{
     A.exportDocxTable(`${title} · ${stamp()}`,headers,rows);A.toast('Word dosyası indirildi');
   }
 });
-A.exportXlsx=xlsx;A.exportPdf=pdf;
+A.exportXlsx=xlsx;A.exportPdf=pdf;A.exportWord=word;
 })();

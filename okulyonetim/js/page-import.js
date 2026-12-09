@@ -15,6 +15,7 @@
   rehberlik:{key:'mni_guidance_activities',title:'Rehberlik faaliyetleri (kimliksiz)',fields:[['date','Tarih'],['group','Hedef grup'],['kind','Faaliyet türü'],['topic','Konu'],['count','Katılımcı / grup sayısı'],['status','Takip durumu'],['note','Genel faaliyet notu']],required:['date','group','topic']},
   calisma:{key:'mni_admin_annual_plan',title:'Yıllık çalışma programı',fields:[['title','Çalışma / faaliyet'],['owner','Sorumlu'],['area','Alan'],['period','Dönem'],['date','Tarih'],['status','Durum'],['note','Not']],required:['title']}
  };
+ A.importRecordRoutes=Object.keys(configs);
  const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
  const aliases={title:['baslik','gorev','etkinlik','projeadi'],owner:['sorumlu','sorumluogretmen'],due:['son tarih','bitistarihi','termin'],person:['personel','ogretmen','adsoyad'],start:['baslangic','baslangictarihi','izninbaslangici'],end:['bitis','bitistarihi','izninbitisi'],date:['tarih','islemtarihi'],className:['sinif','sinifgrup'],teacher:['ogretmen','ogretmenadi'],name:['ad','demirbasadi','urun'],qty:['adet','miktar','sayisi'],note:['not','aciklama'],room:['derslik','sinif'],subject:['ders','dersadi']};
  let active=null;
