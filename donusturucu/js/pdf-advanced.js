@@ -144,10 +144,14 @@ function bindInput(section, onFile) {
   const drop = $('.pt-drop', section);
   const input = $('input[type=file]', section);
   if (!drop || !input) return;
+  section._applySharedFiles = files => { if (files?.[0]) onFile(files[0], { fromShared: true }); };
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
-    if (file) onFile(file);
+    if (file) {
+      if (isPdf(file)) window.__app?.syncSharedPdfFiles?.([file]);
+      onFile(file);
+    }
   });
   ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, event => {
     event.preventDefault();
@@ -160,8 +164,10 @@ function bindInput(section, onFile) {
   drop.addEventListener('drop', event => {
     event.stopPropagation();
     const file = [...(event.dataTransfer?.files || [])].find(isPdf);
-    if (file) onFile(file);
-    else setStatus(section, 'PDF dosyası seçin.', true);
+    if (file) {
+      window.__app?.syncSharedPdfFiles?.([file]);
+      onFile(file);
+    } else setStatus(section, 'PDF dosyası seçin.', true);
   });
 }
 
@@ -207,7 +213,8 @@ function initPdfTextOcr(section, openPdf) {
     }
   });
 
-  clear?.addEventListener('click', reset);
+  section._hasLoadedFiles = () => !!file;
+  clear?.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
   download?.addEventListener('click', () => {
     const val = output?.value || '';
     if (val.trim()) saveBlob(new Blob([val], { type: 'text/plain;charset=utf-8' }), `${safeStem(file?.name)}-ocr.txt`);
@@ -525,7 +532,8 @@ function initPdfWord(section, openPdf) {
     }
   });
 
-  clear?.addEventListener('click', reset);
+  section._hasLoadedFiles = () => !!file;
+  clear?.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
   download?.addEventListener('click', () => { if (wordBlob) saveBlob(wordBlob, wordName); });
 
   run?.addEventListener('click', async () => {
@@ -969,7 +977,8 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
     }
   });
 
-  clear?.addEventListener('click', reset);
+  section._hasLoadedFiles = () => !!file;
+  clear?.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
   download?.addEventListener('click', () => { if (xlsxBlob) saveBlob(xlsxBlob, xlsxName); });
 
   run?.addEventListener('click', async () => {
