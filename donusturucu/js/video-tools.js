@@ -177,11 +177,14 @@ async function runSingle(engine, item, operation, index, batchSize, id, preview 
     let usedKbps = 0;
     if (operation === 'trim') {
       const start = Math.max(0, Number($('videoTrimStart').value) || 0);
-      const rawDur = Number($('videoTrimDuration').value);
-      if (!Number.isFinite(rawDur) || rawDur <= 0) throw new Error('Kırpma süresi sıfırdan büyük olmalı.');
+      const cutAmount = Math.max(0, Number($('videoTrimDuration').value) || 0);
+      if (!Number.isFinite(cutAmount) || cutAmount <= 0) throw new Error('Kesilecek süre sıfırdan büyük olmalı.');
       if (info.duration && start >= info.duration) throw new Error('Başlangıç zamanı videonun süresinden kısa olmalı.');
-      const duration = info.duration ? Math.min(rawDur, Math.max(0.1, info.duration - start)) : rawDur;
-      // -ss ve -t girişten (-i) sonra uygulanır; önizleme veya tam çıktı fark etmeksizin seçilen kırpma süresi birebir korunur.
+      // Seçenek A: Videodan kesilecek süre (cutAmount) kadar kısaltılır.
+      // Başlangıç X'ten başlar, sondan cutAmount kadar eksiltilir; kalan süre en az 0.1 sn olacak şekilde hesaplanır.
+      const totalDur = Number(info.duration) || 0;
+      const effectiveEnd = totalDur > 0 ? Math.max(start + 0.1, totalDur - cutAmount) : null;
+      const duration = effectiveEnd !== null ? Math.max(0.1, effectiveEnd - start) : cutAmount;
       args.push('-ss', String(start), '-t', String(duration), '-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...encoderArgs(23));
     } else if (operation === 'compress') {
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...encoderArgs($('videoCrf').value, 'veryfast'));
