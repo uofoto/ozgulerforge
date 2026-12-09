@@ -202,7 +202,7 @@ async function runSingle(engine, item, operation, index, batchSize, id, preview 
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', vf, ...encoderArgs(23));
     } else if (operation === 'extractAudio') {
       if (!hasAudio) throw new Error(`${file.name}: ses akışı bulunamadı.`);
-      args = ['-hide_banner', '-y', '-i', path, '-map', '0:a:0', '-vn', ...(preview ? ['-t', '5'] : []), '-c:a', 'libmp3lame', '-b:a', '192k'];
+      args = ['-hide_banner', '-y', '-i', path, '-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '192k'];
     } else if (operation === 'mute') {
       args.push('-map', '0:v:0', '-an', '-vf', preview ? 'scale=-2:480' : EVEN, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
     } else if (operation === 'rotate') {
@@ -215,8 +215,7 @@ async function runSingle(engine, item, operation, index, batchSize, id, preview 
       usedKbps = operation === 'bitrate' ? Math.max(100, Math.min(50000, Number($('videoBitrateKbps').value) || 2000)) : targetKbps(info, hasAudio);
       args.push('-map', '0:v:0', '-map', '0:a:0?', '-vf', preview ? 'scale=-2:480' : EVEN, ...rateArgs(usedKbps));
     }
-    if (preview && !['trim', 'extractAudio'].includes(operation)) args.push('-t', '5');
-    args.push(outPath);
+        args.push(outPath);
     status(`${tools[operation]} · ${index + 1}/${batchSize}: ${file.name}`);
     const result = await engine.run(args, { maxLog: 250 });
     if (result.code !== 0) throw new Error(result.log.split('\n').filter(Boolean).slice(-3).join(' ') || 'FFmpeg işlemi başarısız oldu.');
@@ -281,7 +280,7 @@ async function runMerge(engine, items, id, preview = false) {
     }
     const concatIn = items.map((_, i) => `[v${i}][a${i}]`).join('');
     filters.push(`${concatIn}concat=n=${items.length}:v=1:a=1[vout][aout]`);
-    args.push('-filter_complex', filters.join(';'), '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', ...(preview ? ['-t', '5'] : []), output);
+    args.push('-filter_complex', filters.join(';'), '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', output);
     status(`Birleştiriliyor · ${items.length} video`);
     const result = await engine.run(args, { maxLog: 300 });
     if (result.code !== 0) throw new Error(result.log.split('\n').filter(Boolean).slice(-4).join(' ') || 'Videolar birleştirilemedi.');
