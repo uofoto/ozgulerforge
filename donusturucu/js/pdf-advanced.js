@@ -253,7 +253,56 @@ function looksGarbledTurkish(text) {
   return (weirdTokens / tokens.length) > 0.22;
 }
 
-function buildWordPageBlocks(content) {
+function isStructuredTableContent(rows) {
+  if (!Array.isArray(rows) || rows.length < 2) return false;
+  const populated = rows.map(row => row.filter(cell => String(cell || '').trim()));
+  const multiCellRows = populated.filter(row => row.length >= 2);
+  if (multiCellRows.length < 2) return false;
+
+  const countFrequency = new Map();
+  for (const row of multiCellRows) countFrequency.set(row.length, (countFrequency.get(row.length) || 0) + 1);
+  const [commonCount, commonRows] = [...countFrequency.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+  if (commonRows < 2 || commonRows / multiCellRows.length < 0.75) return false;
+
+  const cells = multiCellRows.filter(row => row.length === commonCount).flat();
+  if (!cells.length) return false;
+  const numericCount = cells.filter(cell => /\d/.test(String(cell))).length;
+  const compactCount = cells.filter(cell => {
+    const value = String(cell).trim();
+    return value.length <= 32 && value.split(/\s+/).filter(Boolean).length <= 4;
+  }).length;
+  const sentenceCount = cells.filter(cell => /[.!?]$/.test(String(cell).trim())).length;
+
+  // Paragraph columns often have stable X positions too. Require additional
+  // table signals: repeated short values or numeric/date-like data, and reject
+  // rows that read like complete sentences.
+  return numericCount / cells.length >= 0.18
+    || (compactCount / cells.length >= 0.75 && sentenceCount / cells.length <= 0.2);
+}
+
+function hasStableTableColumns(rows, activeCols) {
+  let total = 0, stable = 0;
+  const median = values => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  };
+  for (const col of activeCols) {
+    const observations = rows.map(row => row.columnRuns[col]?.[0]).filter(Boolean);
+    if (observations.length < 2) continue;
+    const starts = observations.map(run => run.x);
+    const ends = observations.map(run => run.x + run.width);
+    const startCenter = median(starts), endCenter = median(ends);
+    for (const run of observations) {
+      total++;
+      const tolerance = Math.max(8, run.size * 0.8);
+      if (Math.abs(run.x - startCenter) <= tolerance || Math.abs((run.x + run.width) - endCenter) <= tolerance) stable++;
+    }
+  }
+  return total > 0 && stable / total >= 0.72;
+}
+
+export function buildWordPageBlocks(content) {
   const rawItems = [];
   for (const item of content.items || []) {
     if (typeof item.str !== 'string') continue;
@@ -329,6 +378,7 @@ function buildWordPageBlocks(content) {
   // Assign each run to nearest column anchor
   const structuredRows = mergedLines.map(ml => {
     const cells = new Array(colAnchors.length).fill('');
+    const columnRuns = Array.from({ length: colAnchors.length }, () => []);
     for (const r of ml.runs) {
       let bestIdx = 0;
       let bestDist = Infinity;
@@ -341,9 +391,10 @@ function buildWordPageBlocks(content) {
         }
       }
       cells[bestIdx] = cells[bestIdx] ? `${cells[bestIdx]} ${r.str}` : r.str;
+      columnRuns[bestIdx].push(r);
     }
     const nonEmptyCount = cells.filter(c => c.trim().length > 0).length;
-    return { y: ml.y, size: ml.size, cells, nonEmptyCount };
+    return { y: ml.y, size: ml.size, cells, columnRuns, runs: ml.runs, nonEmptyCount };
   });
 
   // Group consecutive multi-column rows (>= 2 populated cells when >= 2 columns exist) into table blocks
@@ -356,18 +407,22 @@ function buildWordPageBlocks(content) {
   const flushTable = () => {
     if (!pendingTableRows.length) return;
     // Trim completely empty columns across this table block
-    const colCount = Math.max(...pendingTableRows.map(r => r.length));
+    const colCount = Math.max(...pendingTableRows.map(r => r.cells.length));
     const activeCols = [];
     for (let c = 0; c < colCount; c++) {
-      if (pendingTableRows.some(r => String(r[c] || '').trim())) activeCols.push(c);
+      if (pendingTableRows.some(r => String(r.cells[c] || '').trim())) activeCols.push(c);
     }
-    if (activeCols.length >= 2 && pendingTableRows.length >= 2) {
-      const trimmedRows = pendingTableRows.map(r => activeCols.map(c => String(r[c] || '').trim()));
+    const trimmedRows = pendingTableRows.map(row => activeCols.map(c => String(row.cells[c] || '').trim()));
+    const confirmedTable = activeCols.length >= 2
+      && pendingTableRows.length >= 2
+      && hasStableTableColumns(pendingTableRows, activeCols)
+      && isStructuredTableContent(trimmedRows);
+    if (confirmedTable) {
       blocks.push({ type: 'table', rows: trimmedRows });
       for (const tr of trimmedRows) plainParts.push(tr.join(' | '));
     } else {
-      for (const r of pendingTableRows) {
-        const line = r.map(x => String(x || '').trim()).filter(Boolean).join(' \t ');
+      for (const row of pendingTableRows) {
+        const line = row.runs.map(run => run.str.trim()).filter(Boolean).join(' ').trim();
         if (line) {
           blocks.push({ type: 'text', text: line });
           plainParts.push(line);
@@ -383,7 +438,7 @@ function buildWordPageBlocks(content) {
       if (prevY !== null && (prevY - sr.y) > Math.max(sr.size, prevSize) * 3.2 && pendingTableRows.length >= 2) {
         flushTable();
       }
-      pendingTableRows.push(sr.cells);
+      pendingTableRows.push(sr);
       prevY = sr.y;
       prevSize = sr.size;
     } else {
@@ -460,7 +515,7 @@ function initPdfWord(section, openPdf) {
           const ocrRows = rowsFromOcrText(ocrText);
           const multiColRows = ocrRows.filter(r => r.length >= 2);
           if (ocrText && (forceOcr || alphaCount < 25 || garbled || ocrText.length > built.plainText.length * 1.15)) {
-            if (multiColRows.length >= 2) {
+            if (multiColRows.length >= 2 && isStructuredTableContent(multiColRows)) {
               const ocrBlocks = [];
               let tRows = [];
               const flushOcr = () => {
