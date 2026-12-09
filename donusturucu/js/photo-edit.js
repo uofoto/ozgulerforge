@@ -328,9 +328,11 @@ async function updatePreview() {
   } catch { canvas.hidden = true; info.textContent += ' · önizleme çizilemedi'; }
 }
 
-async function addFiles(files) {
+async function addFiles(files, { fromShared = false } = {}) {
   const status = $('#edStatus');
-  for (const rawFile of [...(files || [])]) {
+  const incoming = [...(files || [])].filter(isImageFile);
+  if (incoming.length && !fromShared) window.__app?.syncSharedPhotoFiles?.(incoming, { addToQueue: true });
+  for (const rawFile of incoming) {
     if (!isImageFile(rawFile)) continue;
     try {
       const f = await normalizeImage(rawFile);
@@ -362,7 +364,7 @@ export function initPhotoEdit() {
   $('#edRun').addEventListener('click', runAll);
   $('#edClear').addEventListener('click', () => {
     S.items.forEach(i => i.result && (URL.revokeObjectURL(i.result.url), URL.revokeObjectURL(i.result.refUrl)));
-    S.items = []; S.previewId = null; $('#edStatus').hidden = true; render(); updatePreview();
+    S.items = []; S.previewId = null; if (window.__app) window.__app.sharedPhotoFiles = []; $('#edStatus').hidden = true; render(); updatePreview();
   });
   $('#edZip').addEventListener('click', async () => {
     try {
@@ -372,5 +374,17 @@ export function initPhotoEdit() {
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { alert('ZIP oluşturulamadı: ' + (e.message || e)); }
   });
+  const pullSharedIntoEdit = () => {
+    const shared = window.__app?.sharedPhotoFiles || [];
+    if (shared.length && !S.items.length && !S.running && window.__app?.tab === 'edit') {
+      addFiles(shared, { fromShared: true }).then(() => {
+        if (window.matchMedia('(max-width: 768px)').matches) {
+          document.getElementById('edContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+  };
+  window.addEventListener('photo-tab-changed', pullSharedIntoEdit);
+  window.addEventListener('shared-photos-updated', pullSharedIntoEdit);
   render(); updatePreview();
 }

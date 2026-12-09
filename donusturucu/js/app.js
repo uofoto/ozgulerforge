@@ -75,7 +75,7 @@ const state = {
   memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
-  studio: null, tab: 'convert', vmode: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
+  studio: null, tab: 'convert', vmode: 'convert', sharedPhotoFiles: [], paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -208,9 +208,42 @@ function addFiles(files) {
     });
     queueThumb(state.items[state.items.length - 1]);
   }
+  const imgFiles = [...files].filter(f => /^image\//i.test(f?.type || '') || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif|qoi|jp2)$/i.test(f?.name || ''));
+  if (imgFiles.length) syncSharedPhotoFiles(imgFiles, { addToQueue: false });
   renderItems(); updateAction();
   if (state.ready) probePending(); else ensureEngine();
 }
+
+function syncSharedPhotoFiles(files, { addToQueue = false } = {}) {
+  const incoming = [...(files || [])].filter(f => f && (/^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif|qoi|jp2)$/i.test(f.name || '')));
+  if (!incoming.length) return;
+  const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
+  const seen = new Set(state.sharedPhotoFiles.map(sig));
+  for (const f of incoming) {
+    if (!seen.has(sig(f))) {
+      seen.add(sig(f));
+      state.sharedPhotoFiles.push(f);
+    }
+  }
+  if (addToQueue) {
+    const qSeen = new Set(state.items.map(it => sig(it.file)));
+    const toQueue = incoming.filter(f => !qSeen.has(sig(f)));
+    if (toQueue.length) {
+      for (const f of toQueue) {
+        state.items.push({
+          id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: null,
+          status: 'queued', kind: null, info: null, error: null, result: null,
+          progress: 0, phase: '', elapsedMs: 0,
+        });
+        queueThumb(state.items[state.items.length - 1]);
+      }
+      renderItems(); updateAction();
+      if (state.ready) probePending(); else ensureEngine();
+    }
+  }
+  window.dispatchEvent(new CustomEvent('shared-photos-updated', { detail: { files: state.sharedPhotoFiles } }));
+}
+state.syncSharedPhotoFiles = syncSharedPhotoFiles;
 
 // HEIC çözümü ortak modülde (js/heic.js): yerel vendor/heic2any varsa onu, yoksa CDN'i kullanır.
 const decodeHeicToPngBlob = heicToPngBlob;
@@ -997,6 +1030,7 @@ function showTab(k) {
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+  window.dispatchEvent(new CustomEvent('photo-tab-changed', { detail: { tab: k } }));
 }
 function setVideoMode(m) {
   state.vmode = m;
@@ -1191,7 +1225,7 @@ $('#cancel').addEventListener('click', async () => {
 $('#zipAll').addEventListener('click', downloadAll);
 $('#clear').addEventListener('click', () => {
   state.items.forEach(releaseItemResources);
-  state.items = []; state.runs = []; state.run = null; state.memDismissed = null;
+  state.items = []; state.sharedPhotoFiles = []; state.runs = []; state.run = null; state.memDismissed = null;
   renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });

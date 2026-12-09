@@ -240,9 +240,10 @@ async function processResizeQueue() {
   updateResizeButtons();
 }
 
-async function addResizeFiles(fileList) {
+async function addResizeFiles(fileList, { fromShared = false } = {}) {
   const imgs = [...(fileList || [])].filter(isImageFile);
   if (!imgs.length) return;
+  if (!fromShared) window.__app?.syncSharedPhotoFiles?.(imgs, { addToQueue: true });
   for (const raw of imgs) {
     try {
       const f = await normalizeImage(raw);
@@ -422,6 +423,7 @@ function initResizeTool() {
   $('#rsClearBtn')?.addEventListener('click', () => {
     resizeState.items.forEach(i => i.result?.url && URL.revokeObjectURL(i.result.url));
     resizeState.items = [];
+    if (window.__app) window.__app.sharedPhotoFiles = [];
     renderResizeList();
   });
 }
@@ -559,8 +561,9 @@ function canvasPointerCoords(canvas, e) {
   };
 }
 
-async function loadRedactFile(rawFile) {
+async function loadRedactFile(rawFile, { fromShared = false } = {}) {
   if (!isImageFile(rawFile)) return;
+  if (!fromShared) window.__app?.syncSharedPhotoFiles?.([rawFile], { addToQueue: true });
   const file = await normalizeImage(rawFile);
   const decoded = await decodeImageSource(file);
   if (redactState.img && redactState.closeImg) redactState.closeImg();
@@ -679,6 +682,7 @@ function initRedactTool() {
     redactState.img = null;
     redactState.rects = [];
     redactState.draftRect = null;
+    if (window.__app) window.__app.sharedPhotoFiles = [];
     $('#rdStageWrap')?.setAttribute('hidden', '');
     $('#rdEmptyState')?.removeAttribute('hidden');
     updateRedactMeta();
@@ -720,10 +724,31 @@ function initRedactTool() {
   updateRedactMeta();
 }
 
+function pullSharedIntoPhotoTools() {
+  const shared = window.__app?.sharedPhotoFiles || [];
+  if (!shared.length) return;
+  const tab = window.__app?.tab;
+  if (tab === 'resize' && !resizeState.items.length && !resizeState.running) {
+    addResizeFiles(shared, { fromShared: true });
+  }
+  if (tab === 'redact' && !redactState.img) {
+    loadRedactFile(shared[0], { fromShared: true }).then(() => {
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        document.getElementById('rdContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+  if (!metadataState.items.length && !metadataState.running) {
+    addMetadataFiles(shared, { fromShared: true });
+  }
+}
+
 export function initPhotoTools() {
   initResizeTool();
   initRedactTool();
   initMetadataTool();
+  window.addEventListener('photo-tab-changed', pullSharedIntoPhotoTools);
+  window.addEventListener('shared-photos-updated', pullSharedIntoPhotoTools);
 }
 
 /* ==========================================================================
@@ -849,8 +874,10 @@ function renderMetadataList() {
   if (clear) clear.disabled = metadataState.running || !metadataState.items.length;
 }
 
-async function addMetadataFiles(files) {
-  for (const rawFile of Array.from(files || [])) {
+async function addMetadataFiles(files, { fromShared = false } = {}) {
+  const validImgs = Array.from(files || []).filter(isImageFile);
+  if (validImgs.length && !fromShared) window.__app?.syncSharedPhotoFiles?.(validImgs, { addToQueue: true });
+  for (const rawFile of validImgs) {
     if (!isImageFile(rawFile)) continue;
     const origBufferPromise = rawFile.arrayBuffer().catch(() => null);
     let file = rawFile;
