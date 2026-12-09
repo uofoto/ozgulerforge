@@ -6,8 +6,17 @@
  const PFX='mni:',KEY='mni_denetim_verisi';
  const read=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX))o[k]=localStorage.getItem(k)}}catch(e){}return o};
  const write=o=>{try{Object.keys(o||{}).forEach(k=>{if(k.startsWith(PFX)&&typeof o[k]==='string')localStorage.setItem(k,o[k])})}catch(e){}};
- App.mods.ziyaret=()=>App.head('Sınıf Ziyaretleri','ziyaret')+
-  `<iframe src="js/modules/ziyaret/index.html" title="Öğretmen İzleme ve Değerlendirme" style="width:100%;height:calc(100vh - 13rem);min-height:640px;border:0;border-radius:12px;background:#fff" loading="eager"></iframe>`;
+ App.mods.ziyaret=()=>{
+  /* Denetim ekranı iç kaydırma çubuğu olmadan, içeriği kadar yükseklikte gösterilir; sayfa ana uygulamayla birlikte kayar. */
+  setTimeout(()=>{
+   const f=document.getElementById('ziyaretFrame');if(!f)return;
+   const fit=()=>{try{const d=f.contentDocument;if(!d||!d.body)return;f.style.height=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight,400)+'px'}catch(e){}};
+   const on=()=>{fit();try{const d=f.contentDocument;if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(d.documentElement);ro.observe(d.body)}else setInterval(fit,700)}catch(e){}};
+   f.addEventListener('load',on);
+  },0);
+  return App.head('Sınıf Ziyaretleri','ziyaret')+
+  `<iframe id="ziyaretFrame" src="js/modules/ziyaret/index.html" title="Öğretmen İzleme ve Değerlendirme" scrolling="no" style="display:block;width:100%;height:700px;min-height:400px;border:0;background:transparent" loading="eager"></iframe>`;
+ };
  /* Diğer modüller yüklendikten sonra yedekleme işlevlerine bağlan */
  window.addEventListener('DOMContentLoaded',()=>{
   const cb=App.createBackup;
