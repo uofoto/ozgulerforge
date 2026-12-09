@@ -8,6 +8,8 @@
  const clean=v=>String(v||'').replace(/\u00a0/g,' ').trim();
  const isHeading=r=>r.filter(x=>clean(x)).length===1;
  App.mods.kurul=()=>{
+   // App.render() bu HTML'yi yerleştirdikten sonra, başlangıç verilerini DOM'a çiz.
+   setTimeout(draw,0);
    const data=sourceRows.filter(r=>!(r.length===1&&/20234-2025|2024-2025/.test(r[0])));
    const groups=data.filter(isHeading).length;
    return App.head('Kurul ve Komisyonlar · 2024–2025','kurul')+`
@@ -28,7 +30,7 @@
    </style>
    <section class="committee-wrap">
      <div class="committee-top"><h4>Kurul ve Komisyonlarda Görevli Öğretmen Listesi</h4><p>Mustafa Necati İlkokulu · 2024–2025 Eğitim Öğretim Yılı</p></div>
-     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button><button class="committee-action" type="button" data-committee-export><i class="fas fa-download"></i> Yedeği indir</button><label class="committee-action">Yedek yükle<input id="committee-import" type="file" accept="application/json,.json" hidden></label><button class="committee-print" type="button" onclick="window.print()"><i class="fas fa-print"></i> Yazdır</button></div>
+     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button><button class="committee-print" type="button" onclick="window.print()"><i class="fas fa-print"></i> Yazdır</button></div>
      <div class="committee-scroll"><table class="committee-table"><thead><tr><th>No</th><th>Kurul / Komisyon / Bölüm</th><th>Görev / Şube</th><th>Asıl / Öğretmen</th><th>Yedek / Sabahçı</th><th>Yedek / Öğlenci</th><th aria-label="Satır işlemleri"></th></tr></thead><tbody id="committee-body"></tbody></table></div>
    </section>`;
  };
@@ -38,8 +40,8 @@
    const cnt=document.getElementById('committee-count');if(cnt)cnt.textContent=`${visible} görünür satır · ${sourceRows.filter(r=>/^\d+$/.test(clean(r[0]))).length} numaralı kurul/komisyon · değişiklikler bu tarayıcıya kaydedilir`;
  };
  document.addEventListener('input',e=>{if(e.target.id==='committee-search'){draw();return}const cell=e.target.closest('[data-row][data-col]');if(cell&&cell.isContentEditable){const ri=Number(cell.dataset.row),ci=Number(cell.dataset.col);while(sourceRows[ri].length<=ci)sourceRows[ri].push('');sourceRows[ri][ci]=cell.textContent;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(sourceRows))}catch(_){}}});
- document.addEventListener('click',e=>{const add=e.target.closest('[data-committee-add]');if(add){if(add.dataset.committeeAdd==='section')sourceRows.push(['YENİ BÖLÜM BAŞLIĞI']);else sourceRows.push(['','','','','','']);persist();draw();return}const del=e.target.closest('[data-committee-delete]');if(del){if(confirm('Bu satır/bölüm silinsin mi?')){sourceRows.splice(Number(del.dataset.committeeDelete),1);persist();draw()}return}const exp=e.target.closest('[data-committee-export]');if(exp){const blob=new Blob([JSON.stringify({title:'Kurul ve Komisyonlar 2024-2025',rows:sourceRows},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kurul-komisyon-yedek.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}if(e.target.closest('.committee-print'))setTimeout(draw,0)});
- document.addEventListener('change',e=>{if(e.target.id==='committee-import'&&e.target.files?.[0]){const file=e.target.files[0],reader=new FileReader();reader.onload=()=>{try{const obj=JSON.parse(reader.result),data=Array.isArray(obj)?obj:obj.rows;if(!Array.isArray(data)||!data.every(Array.isArray))throw Error();if(confirm('Yedek yüklensin mi? Mevcut tablo bu yedekle değiştirilecek.')){sourceRows=data.map(r=>r.map(x=>String(x??'')));persist();draw()}}catch(_){App.toast('Yedek dosyası okunamadı')}e.target.value=''};reader.readAsText(file)}});
+ document.addEventListener('click',e=>{const add=e.target.closest('[data-committee-add]');if(add){if(add.dataset.committeeAdd==='section')sourceRows.push(['YENİ BÖLÜM BAŞLIĞI']);else sourceRows.push(['','','','','','']);persist();draw();return}const del=e.target.closest('[data-committee-delete]');if(del){if(confirm('Bu satır/bölüm silinsin mi?')){sourceRows.splice(Number(del.dataset.committeeDelete),1);persist();draw()}return}if(e.target.closest('.committee-print'))setTimeout(draw,0)});
+
  // The module renderer runs on each visit; draw once after its HTML has been inserted.
  setTimeout(draw,0);
 })();
