@@ -417,5 +417,13 @@ $("#bx5").onclick=()=>$("#jsonFile").click();
 $("#jsonFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const raw=JSON.parse(await file.text()),o=raw.records||raw;if(!o||typeof o!=="object"||Array.isArray(o))throw new Error("bad backup");let count=0;Object.keys(o).forEach(k=>{if(P.some(t=>t[0]==k)){DB[k]=o[k];persist(k);count++}});$("#bm").textContent=count?`${count} kayıt JSON dosyasından yüklendi.`:"Bu yedekte tanınan kayıt bulunamadı.";renderRap()}catch(e){$("#bm").textContent="Geçersiz JSON yedek dosyası."}e.target.value=""};
 /* İlk açılışta yeni takip merkeziyle birlikte çalış */
 go("panel");
+function exportSummary(format){
+ const R=rows(),title=`${SCH} · ${YR} Öğretmen İzleme Raporu`;
+ if(format==="pdf"){doPrint(PH("ÖĞRETMEN İZLEME VE DEĞERLENDİRME ÖZET RAPORU")+tbl(R,1)+`<div class="sg"><div>Okul Müdürü<br><b>${PRI}</b><br><br>İmza</div></div>`);return}
+ const headers=["Sıra","Ad Soyad","Görev / Sınıf","Durum",...SH,"Genel","Düzey"];
+ const data=R.map((r,i)=>[i+1,r.t[0],`${r.t[1]}${/^\d-/.test(r.t[2])?" · "+r.t[2]:""}`,["Başlanmadı","Taslak","Tamamlandı"][r.s],...(r.v||A.map(()=>null)).map(x=>x?Math.round(x):""),r.a?Math.round(r.a):"",r.s===2?LN[lvOf(r.a)]:""]);
+ window.parent.postMessage({type:"mni-ziyaret-export-data",format,title,headers,rows:data},"*");
+}
+window.addEventListener("message",e=>{if(e.data?.type==="mni-ziyaret-export")exportSummary(e.data.format)});
 </script>
 </body></html>
