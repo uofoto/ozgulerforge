@@ -516,7 +516,7 @@ function colLetter(colIndex) {
   return letter;
 }
 
-function rowsFromContent(content) {
+export function rowsFromContent(content) {
   const items = [];
   for (const item of content.items || []) {
     if (typeof item.str !== 'string' || !item.str.trim()) continue;
@@ -528,65 +528,116 @@ function rowsFromContent(content) {
   }
   if (!items.length) return [];
 
-  // Sort top-to-bottom (higher Y first in PDF coords), then left-to-right
+  // Build visual rows first; X is used to order the text, not to define fixed columns.
   items.sort((a, b) => b.y - a.y || a.x - b.x);
-
   const lines = [];
   for (const it of items) {
     const tol = Math.max(4, it.size * 0.45);
     let line = lines.find(l => Math.abs(l.y - it.y) <= tol);
     if (!line) {
-      line = { y: it.y, cells: [] };
+      line = { y: it.y, size: it.size, cells: [] };
       lines.push(line);
     }
+    line.size = Math.max(line.size, it.size);
     line.cells.push(it);
   }
-
   lines.sort((a, b) => b.y - a.y);
 
-  // Detect column clusters across lines
-  const allX = [];
   for (const line of lines) {
     line.cells.sort((a, b) => a.x - b.x);
-    // Merge items that are very close horizontally within the same cell
     const merged = [];
     for (const c of line.cells) {
       const prev = merged[merged.length - 1];
       if (prev && (c.x - (prev.x + prev.w)) < Math.max(8, c.size * 0.8)) {
         prev.str += ' ' + c.str;
-        prev.w = (c.x + c.w) - prev.x;
+        prev.w = Math.max(prev.x + prev.w, c.x + c.w) - prev.x;
+        prev.size = Math.max(prev.size, c.size);
       } else {
         merged.push({ ...c });
       }
     }
     line.cells = merged;
-    for (const c of merged) allX.push(c.x);
   }
 
-  allX.sort((a, b) => a - b);
-  const colAnchors = [];
-  for (const x of allX) {
-    if (!colAnchors.length || x - colAnchors[colAnchors.length - 1] > 24) {
-      colAnchors.push(x);
+  // Treat vertically adjacent rows as local groups so separate tables may have
+  // different column counts. A repeated cell count is a stronger signal than X.
+  const groups = [];
+  let group = [];
+  for (const line of lines) {
+    const prev = group[group.length - 1];
+    if (prev && (prev.y - line.y) > Math.max(prev.size, line.size) * 3.2) {
+      groups.push(group);
+      group = [];
     }
+    group.push(line);
   }
+  if (group.length) groups.push(group);
 
-  if (colAnchors.length <= 1) {
-    return lines.map(l => [l.cells.map(c => c.str).join(' ')]);
-  }
+  const median = values => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  };
 
-  return lines.map(line => {
-    const row = new Array(colAnchors.length).fill('');
-    for (const c of line.cells) {
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < colAnchors.length; i++) {
-        const d = Math.abs(c.x - colAnchors[i]);
-        if (d < bestDist) { bestDist = d; bestIdx = i; }
+  return groups.flatMap(rows => {
+    const counts = new Map();
+    for (const line of rows) {
+      if (line.cells.length >= 2) counts.set(line.cells.length, (counts.get(line.cells.length) || 0) + 1);
+    }
+    const rankedCounts = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+    const columnCount = rows.length >= 2 && rankedCounts.length ? rankedCounts[0][0] : 0;
+    const referenceRows = columnCount ? rows.filter(line => line.cells.length === columnCount) : [];
+    const anchors = columnCount
+      ? Array.from({ length: columnCount }, (_, col) => {
+          const positions = referenceRows.map(line => line.cells[col].x);
+          return positions.length ? median(positions) : null;
+        })
+      : [];
+
+    const placeIncompleteRow = cells => {
+      const result = new Array(columnCount).fill('');
+      if (!cells.length) return result;
+      if (cells.length === columnCount || anchors.some(x => x === null)) {
+        cells.forEach((cell, i) => { result[i] = cell.str; });
+        return result;
       }
-      row[bestIdx] = row[bestIdx] ? `${row[bestIdx]} ${c.str}` : c.str;
-    }
-    return row;
+
+      // Monotonic nearest-anchor assignment keeps left-to-right order and allows
+      // empty cells, without allowing a wide value to shift later columns.
+      let lastColumn = -1;
+      for (let i = 0; i < cells.length; i++) {
+        const remaining = cells.length - i - 1;
+        const minColumn = lastColumn + 1;
+        const maxColumn = columnCount - 1 - remaining;
+        let bestColumn = minColumn;
+        let bestDistance = Infinity;
+        for (let col = minColumn; col <= maxColumn; col++) {
+          const distance = Math.abs(cells[i].x - anchors[col]);
+          if (distance < bestDistance) { bestDistance = distance; bestColumn = col; }
+        }
+        result[bestColumn] = result[bestColumn] ? `${result[bestColumn]} ${cells[i].str}` : cells[i].str;
+        lastColumn = bestColumn;
+      }
+      return result;
+    };
+
+    return rows.map(line => {
+      if (!columnCount) return line.cells.map(c => c.str);
+      if (line.cells.length <= columnCount) return placeIncompleteRow(line.cells);
+
+      // Rare over-segmented rows: retain reading order and fold extra fragments
+      // into the closest reference column instead of inventing new columns.
+      const result = new Array(columnCount).fill('');
+      for (const cell of line.cells) {
+        let best = 0, distance = Infinity;
+        for (let col = 0; col < columnCount; col++) {
+          const d = anchors[col] === null ? col : Math.abs(cell.x - anchors[col]);
+          if (d < distance) { best = col; distance = d; }
+        }
+        result[best] = result[best] ? `${result[best]} ${cell.str}` : cell.str;
+      }
+      return result;
+    });
   });
 }
 
