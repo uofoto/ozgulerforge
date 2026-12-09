@@ -20,23 +20,41 @@ function setStatus(section, text, error = false) {
 }
 
 export function makeDocx(pages, title) {
+  const paragraphs = text => {
+    const lines = String(text ?? '').replace(/\r/g, '').split('\n');
+    return lines.map(line => line
+      ? `<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`
+      : '<w:p/>').join('');
+  };
+  const tableXml = rows => {
+    const safeRows = (rows || []).map(row => Array.isArray(row) ? row : [row]);
+    const cols = Math.max(1, ...safeRows.map(row => row.length));
+    const grid = Array.from({ length: cols }, () => '<w:gridCol w:w="2400"/>').join('');
+    const body = safeRows.map((row, ri) => {
+      const cells = Array.from({ length: cols }, (_, ci) => {
+        const value = row[ci] ?? '';
+        const content = paragraphs(value);
+        return `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/>${ri === 0 ? '<w:shd w:fill="EAF0F7"/>' : ''}</w:tcPr>${content || '<w:p/>'}</w:tc>`;
+      }).join('');
+      return `<w:tr>${cells}</w:tr>`;
+    }).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="B8C4D1"/><w:left w:val="single" w:sz="4" w:color="B8C4D1"/><w:bottom w:val="single" w:sz="4" w:color="B8C4D1"/><w:right w:val="single" w:sz="4" w:color="B8C4D1"/><w:insideH w:val="single" w:sz="4" w:color="D7DEE7"/><w:insideV w:val="single" w:sz="4" w:color="D7DEE7"/></w:tblBorders></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
+  };
   const body = [];
   pages.forEach((page, index) => {
-    const lines = String(page || '').replace(/\r/g, '').split('\n');
-    for (const line of lines) {
-      if (!line) {
-        body.push('<w:p/>');
-      } else if (line.includes('\t')) {
-        const runs = line.split('\t').map((part, i) => `${i > 0 ? '<w:tab/>' : ''}<w:t xml:space="preserve">${escapeXml(part)}</w:t>`).join('');
-        body.push(`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r>${runs}</w:r></w:p>`);
-      } else {
-        body.push(`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`);
+    // The page parser returns structured {blocks, plainText}; also accept legacy strings.
+    if (page && typeof page === 'object' && Array.isArray(page.blocks)) {
+      for (const block of page.blocks) {
+        if (block?.type === 'table') body.push(tableXml(block.rows));
+        else if (block?.type === 'text') body.push(paragraphs(block.text));
       }
+    } else {
+      body.push(paragraphs(typeof page === 'string' ? page : page?.plainText || ''));
     }
     if (index < pages.length - 1) body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   });
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
   const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
   const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
   const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
@@ -609,7 +627,11 @@ export function makeXlsx(sheets, title) {
         const ref = `${colLetter(cIdx)}${rNum}`;
         const raw = String(val ?? '').trim();
         if (!raw) return '';
-        const normalizedNum = raw.replace(/\./g, '').replace(',', '.');
+        // Keep identifiers/leading-zero values as text. Normalize Turkish grouped decimals
+        // (1.234,56) without corrupting ordinary decimal points (1.25).
+        let normalizedNum = raw;
+        if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(raw)) normalizedNum = raw.replace(/\./g, '').replace(',', '.');
+        else if (/^-?\d+,\d+$/.test(raw)) normalizedNum = raw.replace(',', '.');
         if (/^-?\d+(\.\d+)?$/.test(normalizedNum) && !/^0\d+/.test(raw) && raw.length <= 15) {
           return `<c r="${ref}"${isHeader ? ' s="1"' : ''}><v>${normalizedNum}</v></c>`;
         }
