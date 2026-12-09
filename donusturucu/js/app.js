@@ -899,8 +899,10 @@ function renderItems() {
           onclick: () => {
             if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
             if (videoPreviewPanel?.dataset.itemId === String(it.id)) closeVideoPreview();
+            const removedSig = `${it.file.name}::${it.file.size}::${it.file.lastModified || 0}`;
             releaseItemResources(it);
             state.items = state.items.filter(i => i !== it);
+            state.sharedPhotoFiles = state.sharedPhotoFiles.filter(f => `${f.name}::${f.size}::${f.lastModified || 0}` !== removedSig);
             renderItems(); renderTargets(); updateAction();
           },
         }, '×')),
@@ -1051,7 +1053,16 @@ function showStudio(id, { push = true, focus = true } = {}) {
   if (isCoreStudio(id)) {
     const slot = document.querySelector(`.slot[data-slot="${id}"]`), core = coreNode();
     if (slot && core && core.parentElement !== slot) slot.append(core);
-    if (id === 'photo') showTab(state.tab);
+    const emptyEl = $('#empty');
+    const fileInput = $('#file');
+    if (id === 'photo') {
+      if (emptyEl) emptyEl.textContent = 'Henüz fotoğraf yok. Bir veya daha fazla fotoğraf ekleyince dönüştürme kuyruğu burada açılır.';
+      if (fileInput) fileInput.setAttribute('accept', 'image/*,.tif,.tiff,.bmp,.qoi,.tga,.pam,.ppm,.pgm,.pbm,.jp2,.j2k,.exr,.psd,.dds,.pcx,.avif,.heic,.heif,.hif,.jxl,.apng,.ico');
+      showTab(state.tab);
+    } else {
+      if (emptyEl) emptyEl.textContent = 'Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.';
+      if (fileInput) fileInput.setAttribute('accept', 'image/*,video/*,.mkv,.avi,.mov,.ts,.mts,.m2ts,.flv,.wmv,.tif,.tiff,.bmp,.qoi,.tga,.pam,.ppm,.pgm,.pbm,.jp2,.j2k,.exr,.psd,.dds,.pcx,.avif,.heic,.heif,.hif,.jxl,.apng,.ico');
+    }
     if (id === 'video') setVideoMode(state.vmode);
   }
   if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
@@ -1059,6 +1070,7 @@ function showStudio(id, { push = true, focus = true } = {}) {
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (focus) $('#studioName')?.focus({ preventScroll: true });
   window.dispatchEvent(new Event('video-mode-changed'));
+  if (typeof syncContextualWorkflow === 'function') syncContextualWorkflow();
 }
 
 function showTab(k) {
@@ -1068,6 +1080,7 @@ function showTab(k) {
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+  if (typeof syncContextualWorkflow === 'function') syncContextualWorkflow();
   window.dispatchEvent(new CustomEvent('photo-tab-changed', { detail: { tab: k } }));
 }
 function setVideoMode(m) {

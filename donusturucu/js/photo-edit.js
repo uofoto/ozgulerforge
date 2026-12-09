@@ -19,7 +19,8 @@ const el = (tag, attrs = {}, ...kids) => {
 const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
 const MAX_PIXELS = 80e6;
 const MAX_SIDE = 16384;
-const S = { items: [], nextId: 1, running: false, previewId: null, rot: 0, flipH: false, flipV: false, zipUrl: null };
+const photoSig = f => f ? `${f.name}::${f.size}::${f.lastModified || 0}` : '';
+const S = { items: [], syncedSigs: new Set(), nextId: 1, running: false, previewId: null, rot: 0, flipH: false, flipV: false, zipUrl: null };
 
 const mk = (w, h) => typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
 const toBlob = (c, mime, q) => c.convertToBlob ? c.convertToBlob({ type: mime, quality: q }) : new Promise(r => c.toBlob(r, mime, q));
@@ -334,10 +335,17 @@ async function addFiles(files, { fromShared = false } = {}) {
   if (incoming.length && !fromShared) window.__app?.syncSharedPhotoFiles?.(incoming, { addToQueue: true });
   for (const rawFile of incoming) {
     if (!isImageFile(rawFile)) continue;
+    const sig = photoSig(rawFile);
+    if (fromShared && S.syncedSigs.has(sig)) continue;
+    if (!fromShared && S.items.some(x => x.sig === sig)) {
+      S.syncedSigs.add(sig);
+      continue;
+    }
+    S.syncedSigs.add(sig);
     try {
       const f = await normalizeImage(rawFile);
       const b = await createImageBitmap(f);
-      S.items.push({ id: S.nextId++, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
+      S.items.push({ id: S.nextId++, sig, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
       b.close();
     } catch (e) {
       status.hidden = false;
@@ -357,14 +365,30 @@ export function initPhotoEdit() {
   drop.addEventListener('drop', e => { e.stopPropagation(); addFiles(e.dataTransfer?.files); });
   document.querySelectorAll('[data-ed-rot]').forEach(b => b.addEventListener('click', () => { S.rot = (S.rot + Number(b.dataset.edRot) + 360) % 360; updatePreview(); }));
   document.querySelectorAll('[data-ed-flip]').forEach(b => b.addEventListener('click', () => { if (b.dataset.edFlip === 'h') S.flipH = !S.flipH; else S.flipV = !S.flipV; updatePreview(); }));
-  $('#edReset').addEventListener('click', () => { S.rot = 0; S.flipH = S.flipV = false; $('#edCrop').value = 'none'; $('#edFx').value = 50; $('#edFy').value = 50; $('#edSizeMode').value = 'none'; updatePreview(); });
+  $('#edReset').addEventListener('click', () => {
+    S.rot = 0;
+    S.flipH = S.flipV = false;
+    $('#edCrop').value = 'none';
+    $('#edFx').value = 50;
+    $('#edFy').value = 50;
+    $('#edSizeMode').value = 'none';
+    $('#edW').value = '';
+    $('#edH').value = '';
+    $('#edPct').value = '';
+    $('#edLock').checked = true;
+    $('#edNoUp').checked = true;
+    $('#edFormat').value = 'same';
+    $('#edQuality').value = 92;
+    $('#edIcc').checked = true;
+    updatePreview();
+  });
   ['#edCrop', '#edFx', '#edFy', '#edSizeMode', '#edW', '#edH', '#edPct', '#edLock', '#edNoUp', '#edFormat', '#edQuality', '#edIcc'].forEach(id => {
     const n = $(id); n.addEventListener('input', updatePreview); n.addEventListener('change', updatePreview);
   });
   $('#edRun').addEventListener('click', runAll);
   $('#edClear').addEventListener('click', () => {
     S.items.forEach(i => i.result && (URL.revokeObjectURL(i.result.url), URL.revokeObjectURL(i.result.refUrl)));
-    S.items = []; S.previewId = null; if (window.__app) window.__app.sharedPhotoFiles = []; $('#edStatus').hidden = true; render(); updatePreview();
+    S.items = []; S.previewId = null; $('#edStatus').hidden = true; render(); updatePreview();
   });
   $('#edZip').addEventListener('click', async () => {
     try {
@@ -376,12 +400,15 @@ export function initPhotoEdit() {
   });
   const pullSharedIntoEdit = () => {
     const shared = window.__app?.sharedPhotoFiles || [];
-    if (shared.length && !S.items.length && !S.running && window.__app?.tab === 'edit') {
-      addFiles(shared, { fromShared: true }).then(() => {
-        if (window.matchMedia('(max-width: 768px)').matches) {
-          document.getElementById('edContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      });
+    if (shared.length && window.__app?.tab === 'edit') {
+      const unseen = shared.filter(f => !S.syncedSigs.has(photoSig(f)));
+      if (unseen.length) {
+        addFiles(unseen, { fromShared: true }).then(() => {
+          if (window.matchMedia('(max-width: 768px)').matches) {
+            document.getElementById('edContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
     }
   };
   window.addEventListener('photo-tab-changed', pullSharedIntoEdit);

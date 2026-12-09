@@ -113,7 +113,7 @@
       <div id="mdDrop" class="pt-drop" tabindex="0">
         <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
         <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
-        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
+        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico" multiple></label>
       </div>
       <ul id="mdList" class="rs-list"></ul>
       <div class="pt-actions">
@@ -128,7 +128,7 @@
 <div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
 
-  <p id="empty" class="empty">Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.</p>
+  <p id="empty" class="empty">Henüz fotoğraf yok. Bir veya daha fazla fotoğraf ekleyince dönüştürme kuyruğu burada açılır.</p>
   <ul id="list" class="list"></ul>
   <section id="videoPreviewPanel" class="queue-video-preview-panel" aria-label="Video önizlemesi" hidden>
     <header><h3 id="videoPreviewTitle">Video önizleme</h3><button type="button" id="closeVideoPreview" class="btn ghost small">Önizlemeyi kapat</button></header>
@@ -211,7 +211,7 @@
         <p class="meta">ya da tıklayıp seçin · JPEG, PNG, WebP</p>
         <label class="btn primary small">
           <span>Fotoğraf Seç</span>
-          <input id="rsFile" type="file" multiple accept="image/*">
+          <input id="rsFile" type="file" multiple accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico">
         </label>
       </div>
 
@@ -291,7 +291,7 @@
       <div id="edDrop" class="pt-drop" tabindex="0">
         <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
         <p class="meta">ya da tıklayıp seçin · birden fazla dosya aynı ayarlarla işlenir</p>
-        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*" hidden></label>
+        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico" hidden></label>
       </div>
 
       <div class="ed-grid">
@@ -382,7 +382,7 @@
             <p class="meta">Yüklendikten sonra fotoğraf üzerinde fare veya parmağınızla sürükleyerek yüz ve plakaları işaretleyin.</p>
             <label class="btn primary small">
               <span>Fotoğraf Seç</span>
-              <input id="rdFile" type="file" accept="image/*">
+              <input id="rdFile" type="file" accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico">
             </label>
           </div>
           <div id="rdStageWrap" class="rd-stage-wrap" hidden>
