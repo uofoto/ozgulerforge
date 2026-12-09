@@ -93,7 +93,23 @@ textarea {
 .error { margin: 12px 0 0; padding: 12px; border-radius: 10px; border: 1px solid var(--err); color: var(--err); }
 
 .check { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: 0.92rem; }
-.check input { margin-top: 4px; }
+
+.check input {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 21px; height: 21px; margin: 1px 0 0; border-radius: 6px;
+  border: 1.5px solid var(--line); background: var(--card);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.check input::after {
+  content: ""; width: 5px; height: 9px; border: solid #fff;
+  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0);
+  margin-top: -2px; transition: transform .14s ease;
+}
+.check input:checked { background: #16a34a; border-color: #16a34a; }
+.check input:checked::after { transform: rotate(45deg) scale(1); }
+.check input:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
 
 
 .qr { align-self: center; width: min(86vw, 380px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
@@ -113,7 +129,12 @@ video { width: 100%; border-radius: 12px; background: #000; max-height: 50vh; ob
 .transfers .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .transfers .name { overflow-wrap: anywhere; font-weight: 600; }
 .transfers .meta { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-.transfers .delivery-check { color: #16a34a; font-weight: 900; letter-spacing: -0.12em; font-size: 1.12rem; display: inline-block; margin-left: 5px; vertical-align: -1px; white-space: nowrap; flex: none; }
+.transfers .delivery-check {
+  color: #16a34a; font-weight: 700; letter-spacing: -0.16em; font-size: .82rem;
+  display: inline-block; margin-left: 5px; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  vertical-align: 1px; white-space: nowrap; flex: none;
+}
 .transfers progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .transfers .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Yasal ve kılavuz sayfaları */
@@ -213,7 +234,6 @@ input#code-input {
 .live-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .live-head .link { padding: 4px 0; font-size: 0.9rem; }
 .quick { display: flex; gap: 8px; }
-.quick:empty, .quick:not(:has(label:not([hidden]))) { display: none; }
 .quick .btn { flex: 1; text-align: center; }
 .btn { font: inherit; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
 .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -229,7 +249,7 @@ input#code-input {
 @media (max-width: 520px) {
   .transfers li .row { flex-direction: column; align-items: flex-start; gap: 3px; }
   .transfers .meta { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
-  .transfers .delivery-check { color: #16a34a !important; font-size: 1.2rem; letter-spacing: -0.1em; margin-left: 6px; }
+  .transfers .delivery-check { color: #16a34a !important; font-size: .82rem; letter-spacing: -0.16em; margin-left: 5px; padding: 0; background: none; border: 0; }
 }
 .transfers a.dl, .transfers button { min-height: 40px; display: inline-flex; align-items: center; }
 .transfers button.danger { border-color: var(--err); color: var(--err); }
@@ -268,33 +288,51 @@ button:disabled { opacity: 0.45; }
 .resume-prompt { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--card); color: var(--text); }
 .resume-prompt button { justify-self: start; }
 
-/* Ses kaydı */
-.voice-recorder {
+/* Bağlantı ve mikrofon kontrolleri */
+.live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trust-btn, .disconnect-btn { min-height: 40px; padding: 8px 13px; border-radius: 999px; font-size: .9rem; font-weight: 600; }
+.trust-btn { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.disconnect-btn { color: var(--err); border-color: color-mix(in srgb, var(--err) 38%, var(--line)); background: color-mix(in srgb, var(--err) 6%, var(--card)); }
+
+/* Hızlı eylemler: mikrofon / fotoğraf / klasör */
+.quick-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; padding: 12px 8px; font-size: 0.95rem; line-height: 1.2; }
+.quick-btn svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.quick-btn.rec { border-color: var(--err); color: var(--err); opacity: 1; }
+.quick-btn.rec svg { stroke: var(--err); animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+.voice-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.voice-bar:has(#voice-stop[hidden]):has(#voice-status:empty) { display: none; }
+.voice-bar .hint { flex: 1 1 180px; margin: 0; }
+.voice-stop { min-height: 44px; border-color: var(--err); color: var(--err); }
+
+
+/* Yasal metinlerde başa/sona hızlı gezinme */
+.doc-jump {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 0 18px;
-  padding: 12px;
+  flex-direction: column;
+  gap: 8px;
+}
+.doc-jump button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50%;
   border: 1px solid var(--line);
-  border-radius: 14px;
   background: var(--card);
+  color: var(--text);
+  box-shadow: 0 2px 10px rgba(0,0,0,.12);
+  font-size: 20px;
+  line-height: 1;
 }
-.voice-recorder button {
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 11px;
-}
-.voice-recorder .voice-start {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-text);
-}
-.voice-recorder .voice-stop {
-  border-color: var(--err);
-  color: var(--err);
-}
-.voice-recorder .hint {
-  flex: 1 1 180px;
-  margin: 0;
+.doc-jump button[hidden] { display: none; }
+.doc-jump button:active { transform: scale(.94); }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }

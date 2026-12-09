@@ -2,10 +2,35 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.13.0`
+Sürüm: `v2.17.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.0 — Kare seç (anında)
+
+Video Stüdyosu'na **“Kare seç (anında)”** modu eklendi. “Kare ayıkla” ffmpeg.wasm ile her kareyi PNG’ye kodlayıp ZIP’lediği için
+10 sn’lik bir videoda bile dakikalarca sürüyordu; yeni mod ffmpeg’i hiç kullanmaz.
+
+- **Hızlı yol (MP4 / MOV / M4V):** `vendor/mp4box` ile ayrıştırılır, tarayıcının **WebCodecs `VideoDecoder`** (donanım) çözücüsüyle çözülür.
+  Şerit iki aşamada dolar: önce yalnızca anahtar karelerle anında (seyrek), sonra arka planda tüm karelerle yoğunlaşır; kullanıcı bir kareye giderken tarama duraklar.
+  Durum satırı hangi modun çalıştığını (“Hızlı mod (WebCodecs)” / “Yedek mod (<video>)”) her zaman gösterir. Seçilen kare, en yakın anahtar kareden itibaren
+  çözülerek **tam çözünürlükte ve kare-doğru** alınır; B-kareler ve telefon videolarındaki 90°/180°/270° döndürme meta verisi dikkate alınır.
+- **Yedek yol (WebM, MKV …, ya da kodek WebCodecs’te yoksa):** `<video>` öğesiyle arama (seek); kare sayısı süre × kare hızından tahmin edilir.
+- Kare kare gezinme (← → / Shift = 10 kare / Home / End), **PNG indir**, **panoya kopyala**, birden çok kareyi seçip **ZIP indir**.
+- Her şey tarayıcıda yapılır; dosya sunucuya gitmez. Eski “Kare ayıkla” (her kare → ZIP) olduğu gibi duruyor.
+- Sınırlar: MP4 hızlı yolunda sıkıştırılmış örnekler belleğe alınır (2 GB üstü dosyalar yedek yola düşer). PNG renkleri tarayıcının
+  gösterdiğiyle aynıdır; etiketsiz (renk matrisi belirtilmemiş) videolarda ffmpeg yolundan çok az farklı olabilir.
+
+Değişen / eklenen dosyalar: `js/frame-picker.js` (yeni), `vendor/mp4box/` (yeni), `index.html`, `js/app.js`, `styles.css`, `sw.js`.
+
+## v2.17.0 — Düzeltmeler ve video araçları
+- **Video:** Tek sayılı boyutlu videolarda kırp/sıkıştır/sessize al/döndür/FPS artık hata vermez; “Çözünürlük” yukarı ölçeklemez; kırpmada `-ss` girişten önce (hızlı); sıkıştırma `veryfast` kullanır ve sonuç kaynaktan büyükse uyarır; birleştirme ilk videonun yönüne/fps'ine göre çerçeve seçer.
+- **Yeni:** “Hedef boyuta sıkıştır” (MB; hedef aşılırsa ikinci geçiş) ve “Bitrate ayarla”. Video araçlarına **İptal** düğmesi, çökme sonrası motoru yeniden başlatma ve işlem öncesi bellek onayı eklendi.
+- **Ses:** Sessizlik kırpma yalnızca baş/son sessizliği siler; `.opus`/`.wma` ile düzenleme çalışır; Ses Stüdyosu artık ana FFmpeg motorunu paylaşır (tek wasm örneği); Whisper worker/kayıt hataları giderildi.
+- **HEIC:** Ana kuyruk `js/heic.js` ortak modülünü kullanır; `vendor/heic2any` yerel kopyası pakete eklendi (çevrimdışı çalışır). HEIC kartlarında PNG ara katmanı uyarısı gösterilir.
+- **Service Worker:** Sürüm artırıldı; `heic.js` ve `heic2any` önbelleğe alınır; manifest sorgu parametresi eşleşir; 206 yanıtlar önbelleğe yazılmaz.
+- **Bilinen sınır:** Whisper modeli ve `transformers.js` hâlâ CDN'den (jsDelivr/Hugging Face) yüklenir; ilk kullanımda internet gerekir.
 
 ## v2.13.0 — Stüdyo çarkı
 - **Yeni ana ekran:** Format seçen halka, beş stüdyodan oluşan çarka dönüştü: Fotoğraf, Video, PDF, Ses, İşlem Merkezi. Çarkın içindeki biçim etiketleri, ortadaki “Dönüştür” düğmesi ve alt açıklama kaldırıldı. Bir dilime dokununca (ya da klavyede Enter) o stüdyoya girilir; dosya çarkın üstüne bırakılırsa türüne uygun stüdyo kendiliğinden açılır.

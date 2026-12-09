@@ -1,4 +1,4 @@
-const VERSION = 'kontak-v2.15.4';
+const VERSION = 'kontak-v2.18.0';
 // FFmpeg WASM (~32 MB) uygulama sürümünden bağımsız, ayrı bir önbellekte tutulur: uygulama sürümü artınca
 // silinip yeniden indirilmesin. Çekirdek sürümü değişirse ad değişir ve eski kopya temizlenir.
 const CORE_CACHE = 'kontak-core-ffmpeg-0.12.9';
@@ -15,6 +15,7 @@ const SHELL = [
   'js/audio-recording.js',
   'js/audio-whisper-worker.js',
   'js/engine.js',
+  'js/heic.js',
   'js/formats.js',
   'js/photo-tools.js',
   'js/zip.js',
@@ -25,7 +26,10 @@ const SHELL = [
   'js/queue-tools.js',
   'js/photo-edit.js',
   'js/memory.js',
+  'js/frame-picker.js',
+  'vendor/mp4box/mp4box.all.min.js',
   'vendor/pdf-lib/pdf-lib.min.js',
+  'vendor/heic2any/heic2any.min.js',
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/ffmpeg/index.js',
@@ -129,7 +133,7 @@ self.addEventListener('fetch', e => {
       const hit = await c.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok && !isHtml(res)) c.put(req, res.clone());
+      if (res.ok && res.status === 200 && !isHtml(res)) c.put(req, res.clone());
       return res;
     })());
     return;
@@ -141,14 +145,14 @@ self.addEventListener('fetch', e => {
     try {
       const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok) {
-        if (!isHtml(res) || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
+        if (res.status === 200 && (!isHtml(res) || url.pathname.endsWith('/') || url.pathname.endsWith('index.html'))) {
           c.put(req, res.clone());
         }
         return res;
       }
       throw new Error('Bad status');
     } catch {
-      const cached = await c.match(req);
+      const cached = await c.match(req, { ignoreSearch: true });
       return cached || Response.error();
     }
   })());

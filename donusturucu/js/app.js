@@ -6,6 +6,7 @@ import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
 import { initPhotoEdit } from './photo-edit.js';
 import './video-tools.js';
+import { heicToPngBlob } from './heic.js';
 import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -62,11 +63,10 @@ const PRESETS = {
 const CARD_DESC = {
   png: 'Saydamlık ve 16 bit destekli', webp: 'Küçük boyutlu web görseli', tiff: '16 bit arşiv görseli',
   bmp: 'Sıkıştırmasız ham görsel', jpg: 'Her yerde açılan fotoğraf', gif: '256 renkli basit görsel',
-  jp2: 'Tersinir dalgacık sıkıştırma', qoi: 'Çok hızlı sıkıştırma', pam: 'Sade ham biçim', tga: '8 bit doku ve grafik',
-  'mkv-ffv1': 'Arşiv için standart video', 'mp4-h264': 'VLC ve mpv ile oynat', 'webm-vp9': 'Şu an kullanılamıyor',
-  'avi-ffv1': 'FFV1 görüntü, PCM ses', 'mov-h264': 'QuickTime kapsayıcısı', 'mkv-h264': 'FFV1’den küçük dosya',
-  apng: 'Kayıpsız hareketli PNG', 'webp-anim': 'Hafif hareketli görsel', 'gif-anim': '256 renkli animasyon',
-  'frames-png': 'Her kareyi ayrı PNG yap', 'frames-tiff': 'Her kareyi ayrı TIFF yap',
+  'mkv-ffv1': 'Arşiv için standart video', 'mp4-h264': 'Yaygın video formatı',
+  'mov-h264': 'QuickTime kapsayıcısı',
+  apng: 'Kayıpsız hareketli PNG', 'gif-anim': '256 renkli animasyon',
+  'frames-png': 'Her kareyi ayrı PNG yap',
 };
 
 const state = {
@@ -212,42 +212,13 @@ function addFiles(files) {
   if (state.ready) probePending(); else ensureEngine();
 }
 
-// HEIC / HEIF dosyalarını önce tarayıcının yerleşik çözücüsüyle, desteklemiyorsa (Windows Chrome/Edge gibi)
-// isteğe bağlı hafif WASM HEIC çözücü (heic2any) ile kayıpsız PNG ara katmanına çevirir.
-let heicLibPromise = null;
-function loadHeicDecoder() {
-  if (window.heic2any) return Promise.resolve(window.heic2any);
-  if (!heicLibPromise) {
-    heicLibPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-      s.onload = () => window.heic2any ? resolve(window.heic2any) : reject(new Error('HEIC çözücü yüklenemedi'));
-      s.onerror = () => { heicLibPromise = null; reject(new Error('HEIC çözücü indirilemedi')); };
-      document.head.appendChild(s);
-    });
-  }
-  return heicLibPromise;
-}
-
-async function decodeHeicToPngBlob(file) {
-  // 1. Adım: Tarayıcı yerleşik olarak destekliyorsa (Safari, macOS, yeni Chrome/Android) doğrudan çöz
-  try {
-    const bmp = await createImageBitmap(file, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const c = new OffscreenCanvas(bmp.width, bmp.height);
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    bmp.close();
-    return await c.convertToBlob({ type: 'image/png' });
-  } catch {}
-
-  // 2. Adım: Tarayıcı yerleşik olarak desteklemiyorsa (Windows Chrome/Firefox vb.) heic2any ile çöz
-  const heic2any = await loadHeicDecoder();
-  const res = await heic2any({ blob: file, toType: 'image/png' });
-  return Array.isArray(res) ? res[0] : res;
-}
+// HEIC çözümü ortak modülde (js/heic.js): yerel vendor/heic2any varsa onu, yoksa CDN'i kullanır.
+const decodeHeicToPngBlob = heicToPngBlob;
 
 function probePending() {
   state.chain = state.chain.then(async () => {
     for (const it of state.items.filter(i => i.status === 'queued')) {
+      while (state.audioBusy) await new Promise(r => setTimeout(r, 300)); // ses işlemi motoru kullanırken probe bekler
       it.status = 'probing'; renderItems();
       try {
         // HEIC/HEIF dosyaları standart FFmpeg.wasm derlemesinde libheif olmadan açılamaz; doğrudan özel çözücüye yönlendir
@@ -260,7 +231,7 @@ function probePending() {
         it.info = await state.engine.probe(p, it.file);
         it.kind = kindOf(it.info);
         if (it.info.animatedWebp) throw new Error('Hareketli WebP girişi bu FFmpeg sürümünde okunamıyor.');
-        if (it.kind === 'audio') throw new Error('Yalnızca ses içeren dosyalar kapsam dışı. Resim veya video ekleyin.');
+        if (it.kind === 'audio') throw new Error('Bu dosya yalnızca ses içeriyor; Ses Stüdyosu’nu kullanın.');
         if (it.kind === 'unknown') throw new Error('Görüntü akışı bulunamadı.');
         it.status = 'ready';
       } catch (e) {
@@ -290,7 +261,7 @@ async function tryBrowserDecode(it) {
     revokeUrl(it.thumbUrl); it.thumbUrl = null;
     it.file = new File([png], base + '.png', { type: 'image/png' });
     queueThumb(it);
-    it.viaBrowser = true; it.error = null; it.status = 'queued';
+    it.viaBrowser = true; it.viaHeic = heic; it.error = null; it.status = 'queued';
     const p = await state.engine.mountInput(it.id, it.file);
     it.info = await state.engine.probe(p, it.file); it.kind = kindOf(it.info);
     it.status = it.kind === 'image' ? 'ready' : 'error';
@@ -320,11 +291,11 @@ function applyPreset(key) {
 }
 
 // Hangi stüdyoda hangi hedef grupları görünür (hub'da hepsi).
-const VIDEO_MODES = { convert: ['video'], frames: ['frames'], anim: ['anim'], tools: [] };
+const VIDEO_MODES = { convert: ['video'], frames: ['frames'], pick: [], anim: ['anim'], tools: [] };
 const groupsOf = () => state.studio === 'photo' ? ['image', 'anim']
   : state.studio === 'video' ? VIDEO_MODES[state.vmode] : Object.keys(GROUPS);
 const presetsOf = () => state.studio === 'photo' ? ['archive', 'web-lossless', 'anim']
-  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], anim: ['anim'], tools: [] }[state.vmode] : null;
+  : state.studio === 'video' ? { convert: ['archive', 'web-lossless'], frames: ['frames'], pick: [], anim: ['anim'], tools: [] }[state.vmode] : null;
 
 function renderTargets() {
   const box = $('#targets'); box.replaceChildren();
@@ -405,7 +376,7 @@ function memoryPreflight(todo, tFor) {
 }
 
 async function convertAll(opts = {}) {
-  if (state.running || state.videoToolBusy) return;
+  if (state.running || state.videoToolBusy || state.audioBusy) return;
   const retry = Array.isArray(opts.items);
   const tSel = byId[state.targetId];
   const tFor = it => (retry && byId[it.failedTarget]) || tSel;
@@ -458,8 +429,6 @@ async function convertAll(opts = {}) {
     addRunToHistory(run);
     renderRunReport(run, reportCtx);
     document.getElementById('runReport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (finished) {
-    }
   }
 }
 
@@ -851,7 +820,7 @@ function renderItems() {
         thumbEl,
         el('div', { class: 'name' },
           el('strong', {}, displayName),
-          el('span', { class: 'meta' }, meta + (it.viaBrowser ? ' · HEIC/tarayıcı çözücüsü' : '') + (it.elapsedMs ? ` · ${fmtDur(it.elapsedMs)}` : ''))),
+          el('span', { class: 'meta' }, meta + (it.viaBrowser ? (it.viaHeic ? ' · HEIC → PNG ara katmanı (doğrulama bu PNG’ye göre; EXIF/renk profili korunmaz)' : ' · tarayıcı çözücüsü') : '') + (it.elapsedMs ? ` · ${fmtDur(it.elapsedMs)}` : ''))),
         el('span', { class: 'status' }, statusText),
         el('button', {
           class: 'x', type: 'button', 'aria-label': displayName + ' dosyasını kaldır',
@@ -902,7 +871,7 @@ function renderItems() {
     list.append(card);
   }
   updateMemoryUi();
-  if (state.studio === 'video' && state.vmode !== 'tools') {
+  if (state.studio === 'video' && state.vmode !== 'tools' && state.vmode !== 'pick') {
     const firstVideo = state.items.find(it => isVideoFile(it.file));
     if (firstVideo && videoPreviewPanel?.dataset.itemId !== String(firstVideo.id)) openVideoPreview(firstVideo, { scroll: false });
     else if (!firstVideo && videoPreviewPanel?.dataset.itemId) closeVideoPreview();
@@ -1011,6 +980,7 @@ function showStudio(id, { push = true, focus = true } = {}) {
   renderTargets(); renderItems(); updateAction();
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (focus) $('#studioName')?.focus({ preventScroll: true });
+  window.dispatchEvent(new Event('video-mode-changed'));
 }
 
 function showTab(k) {
@@ -1023,15 +993,17 @@ function showTab(k) {
 }
 function setVideoMode(m) {
   state.vmode = m;
-  if (m === 'tools') closeVideoPreview();
+  if (m === 'tools' || m === 'pick') closeVideoPreview();
   document.body.dataset.vmode = m;
   $('#videoToolsPanel').hidden = m !== 'tools';
-  $('#panel').hidden = m === 'tools';
+  $('#framePickerPanel').hidden = m !== 'pick';
+  $('#panel').hidden = m === 'tools' || m === 'pick';
   document.querySelectorAll('#studio-video [data-vmode]').forEach(t => {
     const on = t.dataset.vmode === m;
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   renderTargets(); renderItems(); updateAction();
+  window.dispatchEvent(new Event('video-mode-changed'));
 }
 
 function initStudios() {
@@ -1065,7 +1037,7 @@ function updateAction() {
   const t = byId[state.targetId];
   const ready = state.items.filter(i => ['ready', 'done', 'error-run'].includes(i.status) && i.info);
   const btn = $('#go');
-  btn.hidden = state.studio === 'video' && state.vmode === 'tools';
+  btn.hidden = state.studio === 'video' && (state.vmode === 'tools' || state.vmode === 'pick');
   btn.disabled = !state.ready || state.running || state.videoToolBusy || ready.length === 0;
   if (!state.ready) {
     btn.textContent = state.engineError ? state.engineError : state.engineLoading ? 'Motor yükleniyor…' : 'Önce dosya ekle';
