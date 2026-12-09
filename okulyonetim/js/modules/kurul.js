@@ -36,6 +36,6 @@
  };
  document.addEventListener('input',e=>{if(e.target.id==='committee-search')draw()});
  document.addEventListener('click',e=>{if(e.target.closest('.committee-print'))setTimeout(draw,0)});
- const observer=new MutationObserver(()=>{if(document.getElementById('committee-body'))draw()});observer.observe(document.getElementById('view'),{childList:true,subtree:true});
+ // The module renderer runs on each visit; draw once after its HTML has been inserted.
  setTimeout(draw,0);
 })();
