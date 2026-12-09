@@ -1,0 +1,8 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v23
+
+- Sınıf Ziyaretleri modülü yönetim uygulamasının görünümüne uyduruldu (okul adı bandı kaldırıldı, renkler, yazı tipi, kartlar, iç kaydırma çubuğu).
+- Denetim modülündeki iç yedek düğmeleri yönetim içinde gizlendi; yedekleme için sol menüdeki Yedek Al (JSON) kullanılır.
+- Sayfa altında sürüm numarası gösterilir (js/version.js).
+- Önbellek sürümü yenilendi; güncel dosyalar önbellekten değil sunucudan alınır.
+
+Kurulum: Önce JSON yedeği alın. ZIP içeriğini ana dizine yükleyin (js/modules/ziyaret/index.html dosyası dahil). Ardından Ctrl+F5 ile yenileyin.
