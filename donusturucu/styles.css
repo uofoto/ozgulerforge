@@ -1259,3 +1259,33 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
   background: var(--card);
   color: var(--ink);
 }
+
+
+/* ===== BAĞLAMSAL İŞLEM YUVASI (MOBİL & ÖNİZLEME YAKINLIĞI) ===== */
+.contextual-action-slot {
+  display: grid;
+  gap: 12px;
+}
+
+.contextual-action-slot:empty {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .contextual-action-slot .pdf-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contextual-action-slot .video-tool-options {
+    grid-template-columns: 1fr;
+  }
+
+  .contextual-action-slot .fp-row.fp-actions .btn {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .contextual-action-slot .rd-side {
+    display: grid;
+    gap: 10px;
+  }
+}

@@ -351,6 +351,7 @@
           <h3 class="ed-h">Önizleme</h3>
           <canvas id="edPreview" hidden aria-label="Düzenleme önizlemesi"></canvas>
           <p class="meta" id="edPreviewInfo">Önizleme için fotoğraf ekleyin.</p>
+          <div id="edContextualSlot" class="contextual-action-slot" aria-label="Fotoğraf düzenleme araçları"></div>
         </div>
       </div>
 
@@ -387,6 +388,7 @@
           <div id="rdStageWrap" class="rd-stage-wrap" hidden>
             <canvas id="rdCanvas" class="rd-canvas"></canvas>
           </div>
+          <div id="rdContextualSlot" class="contextual-action-slot" aria-label="Gizleme araç ve ayarları"></div>
         </div>
 
         <aside class="rd-side">
@@ -450,6 +452,7 @@
       <p class="note">Video eklediğiniz anda kareler, tarayıcının kendi çözücüsüyle (ffmpeg beklemeden) aşağıdaki şeritte belirmeye başlar. Bir kareye tıklayın ya da <kbd>←</kbd> <kbd>→</kbd> ile kare kare gezin (<kbd>Shift</kbd> = 10 kare), istediğinizi PNG olarak alın. Hiçbir şey sunucuya gönderilmez.</p>
       <label class="audio-field" id="fpSourceLabel" hidden>Video <select id="fpSource"></select></label>
       <div class="fp-stage"><canvas id="fpStage" width="16" height="9" aria-label="Seçili kare"></canvas></div>
+      <div id="fpContextualSlot" class="contextual-action-slot" aria-label="Kare işlemleri"></div>
       <input id="fpSlider" class="fp-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Kare konumu" disabled>
       <div class="fp-row">
         <button type="button" class="btn small" data-fp-step="-10" disabled>−10</button>
@@ -477,6 +480,7 @@
         <audio id="videoToolAudioPreview" controls preload="metadata" hidden></audio>
         <div class="video-preview-actions"><button type="button" class="btn primary" id="videoToolDownload" hidden>Tüm videoya uygula ve indir</button></div>
       </section>
+      <div id="vtContextualSlot" class="contextual-action-slot" aria-label="Video araç ve ayarları"></div>
       <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
         <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
         <button type="button" class="pdf-card" data-video-tool="compress" aria-pressed="false"><strong>Video sıkıştırma</strong><span>Dosya boyutunu küçült</span></button>

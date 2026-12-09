@@ -1206,6 +1206,128 @@ $('#clear').addEventListener('click', () => {
   sync();
 })();
 
+
+// Görsel/video önizleme ile işlem adımlarını bağlamsal yuvaya taşıyıp orijinal konumunu koruyan yardımcı
+const contextualAnchors = new WeakMap();
+
+function parkInSlot(el, slot) {
+  if (!el || !slot) return;
+  if (!contextualAnchors.has(el)) {
+    contextualAnchors.set(el, {
+      parent: el.parentNode,
+      nextSibling: el.nextSibling
+    });
+  }
+  if (el.parentNode !== slot) {
+    slot.appendChild(el);
+  }
+}
+
+function restoreFromSlot(el) {
+  const anchor = el && contextualAnchors.get(el);
+  if (!anchor || !anchor.parent) return;
+  if (el.parentNode !== anchor.parent) {
+    if (anchor.nextSibling && anchor.nextSibling.parentNode === anchor.parent) {
+      anchor.parent.insertBefore(el, anchor.nextSibling);
+    } else {
+      anchor.parent.appendChild(el);
+    }
+  }
+}
+
+function syncContextualWorkflow() {
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
+
+  // 1) Video Stüdyosu -> Kare Seçici (#framePickerPanel)
+  const fpSlot = $('#fpContextualSlot');
+  const fpActions = document.querySelector('#framePickerPanel .fp-row.fp-actions');
+  const fpChips = $('#fpChips');
+  if (fpSlot && fpActions) {
+    if (isMobile) {
+      parkInSlot(fpActions, fpSlot);
+      if (fpChips) parkInSlot(fpChips, fpSlot);
+    } else {
+      if (fpChips) restoreFromSlot(fpChips);
+      restoreFromSlot(fpActions);
+    }
+  }
+
+  // 2) Video Stüdyosu -> Video Düzenleme Araçları (#videoToolsPanel)
+  const vtSlot = $('#vtContextualSlot');
+  const vtCards = document.querySelector('#videoToolsPanel .video-tool-cards');
+  const vtAdv = document.querySelector('#videoToolsPanel .video-advanced-tools');
+  const vtOptions = document.querySelector('#videoToolsPanel .video-tool-options');
+  const vtActions = document.querySelector('#videoToolsPanel .audio-actions');
+  if (vtSlot && vtCards && vtOptions) {
+    if (isMobile && state.studio === 'video' && state.vmode === 'tools') {
+      parkInSlot(vtCards, vtSlot);
+      if (vtAdv) parkInSlot(vtAdv, vtSlot);
+      parkInSlot(vtOptions, vtSlot);
+      if (vtActions) parkInSlot(vtActions, vtSlot);
+    } else {
+      if (vtActions) restoreFromSlot(vtActions);
+      restoreFromSlot(vtOptions);
+      if (vtAdv) restoreFromSlot(vtAdv);
+      restoreFromSlot(vtCards);
+    }
+  }
+
+  // 3) Fotoğraf Stüdyosu -> Düzenle (#pane-edit)
+  const edSlot = $('#edContextualSlot');
+  const edCol = document.querySelector('#pane-edit .ed-grid > .ed-col:first-child');
+  const edActions = document.querySelector('#pane-edit .pt-actions');
+  if (edSlot && edCol) {
+    if (isMobile && state.studio === 'photo' && state.tab === 'edit') {
+      parkInSlot(edCol, edSlot);
+      if (edActions) parkInSlot(edActions, edSlot);
+    } else {
+      if (edActions) restoreFromSlot(edActions);
+      restoreFromSlot(edCol);
+    }
+  }
+
+  // 4) Fotoğraf Stüdyosu -> Yüz ve Plaka Gizleme (#pane-redact)
+  const rdSlot = $('#rdContextualSlot');
+  const rdSide = document.querySelector('#pane-redact .rd-side');
+  const rdFooter = document.querySelector('#pane-redact .rd-footer-bar');
+  if (rdSlot && rdSide) {
+    if (isMobile && state.studio === 'photo' && state.tab === 'redact') {
+      parkInSlot(rdSide, rdSlot);
+      if (rdFooter) parkInSlot(rdFooter, rdSlot);
+    } else {
+      if (rdFooter) restoreFromSlot(rdFooter);
+      restoreFromSlot(rdSide);
+    }
+  }
+}
+
+window.addEventListener('resize', syncContextualWorkflow, { passive: true });
+window.addEventListener('video-mode-changed', syncContextualWorkflow);
+window.addEventListener('video-queue-updated', () => {
+  syncContextualWorkflow();
+  if (window.matchMedia('(max-width: 768px)').matches && state.studio === 'video') {
+    const targetSlot = state.vmode === 'pick' ? $('#fpContextualSlot') : $('#vtContextualSlot');
+    targetSlot?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+});
+
+// Fotoğraf sekmeleri veya dosya seçimi değiştiğinde de bağlamsal yerleşimi güncelle
+document.querySelectorAll('#studio-photo [data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => requestAnimationFrame(syncContextualWorkflow));
+});
+['edFile', 'rdFile'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', () => {
+    requestAnimationFrame(() => {
+      syncContextualWorkflow();
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        const slot = id === 'edFile' ? $('#edContextualSlot') : $('#rdContextualSlot');
+        slot?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+});
+syncContextualWorkflow();
+
 async function pwa() {
   if (!('serviceWorker' in navigator)) return;
   try {
