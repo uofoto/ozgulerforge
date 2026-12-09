@@ -179,10 +179,12 @@ class WcSession {
   }
 
   remember(p, bmp) {
-    this.cache.set(p, bmp); this.cacheBytes += this.srcW * this.srcH * 4;
-    while (this.cacheBytes > CACHE_BYTES && this.cache.size > 1) {
+    const frameBytes = this.srcW * this.srcH * 4;
+    const limit = (this.srcW * this.srcH > BIG_PIXELS) ? Math.min(CACHE_BYTES, 96 * 1024 ** 2) : CACHE_BYTES;
+    this.cache.set(p, bmp); this.cacheBytes += frameBytes;
+    while (this.cacheBytes > limit && this.cache.size > 1) {
       const [k, v] = this.cache.entries().next().value;
-      this.cache.delete(k); v.close(); this.cacheBytes -= this.srcW * this.srcH * 4;
+      this.cache.delete(k); v.close(); this.cacheBytes -= frameBytes;
     }
   }
 

@@ -2,6 +2,7 @@
 // ICC renk profili koruma, EXIF/GPS'siz çıktı ve kalite karşılaştırma (PSNR / yaklaşık SSIM).
 // Her şey tarayıcıda yapılır. Dönüştürme motoruna ve diğer araçlara dokunmaz.
 import { makeZip, crc32 } from './zip.js';
+import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -329,13 +330,17 @@ async function updatePreview() {
 
 async function addFiles(files) {
   const status = $('#edStatus');
-  for (const f of [...(files || [])]) {
-    if (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|avif|heic|heif|gif|bmp)$/i.test(f.name)) continue;
+  for (const rawFile of [...(files || [])]) {
+    if (!isImageFile(rawFile)) continue;
     try {
+      const f = await normalizeImage(rawFile);
       const b = await createImageBitmap(f);
       S.items.push({ id: S.nextId++, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
       b.close();
-    } catch { status.hidden = false; status.textContent = `${f.name} bu tarayıcıda çözülemedi, atlandı.`; }
+    } catch (e) {
+      status.hidden = false;
+      status.textContent = `${rawFile.name} işlenemedi (${e?.message || 'desteklenmeyen biçim'}), atlandı.`;
+    }
   }
   if (S.previewId == null || !S.items.some(i => i.id === S.previewId)) S.previewId = S.items[0]?.id ?? null;
   render(); updatePreview();

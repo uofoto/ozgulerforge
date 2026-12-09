@@ -1,5 +1,6 @@
 // Kontak Studio · Fotoğraf Hedef Boyut (Sıkıştır & Boyutlandır) ve Yüz/Plaka Gizleme Modülü
 import { makeZip } from './zip.js';
+import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -239,19 +240,32 @@ async function processResizeQueue() {
   updateResizeButtons();
 }
 
-function addResizeFiles(fileList) {
-  const imgs = [...(fileList || [])].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(f.name));
+async function addResizeFiles(fileList) {
+  const imgs = [...(fileList || [])].filter(isImageFile);
   if (!imgs.length) return;
-  for (const f of imgs) {
-    resizeState.items.push({
-      id: resizeState.nextId++,
-      file: f,
-      origName: f.name,
-      origSize: f.size,
-      status: 'queued',
-      result: null,
-      error: null,
-    });
+  for (const raw of imgs) {
+    try {
+      const f = await normalizeImage(raw);
+      resizeState.items.push({
+        id: resizeState.nextId++,
+        file: f,
+        origName: raw.name,
+        origSize: raw.size,
+        status: 'queued',
+        result: null,
+        error: null,
+      });
+    } catch {
+      resizeState.items.push({
+        id: resizeState.nextId++,
+        file: raw,
+        origName: raw.name,
+        origSize: raw.size,
+        status: 'error',
+        result: null,
+        error: 'HEIC/görsel çözülemedi',
+      });
+    }
   }
   renderResizeList();
   processResizeQueue();
@@ -545,8 +559,9 @@ function canvasPointerCoords(canvas, e) {
   };
 }
 
-async function loadRedactFile(file) {
-  if (!file || (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(file.name))) return;
+async function loadRedactFile(rawFile) {
+  if (!isImageFile(rawFile)) return;
+  const file = await normalizeImage(rawFile);
   const decoded = await decodeImageSource(file);
   if (redactState.img && redactState.closeImg) redactState.closeImg();
   redactState.img = decoded.src;
@@ -835,19 +850,26 @@ function renderMetadataList() {
 }
 
 async function addMetadataFiles(files) {
-  for (const file of Array.from(files || [])) {
-    if (!file.type.startsWith('image/')) continue;
+  for (const rawFile of Array.from(files || [])) {
+    if (!isImageFile(rawFile)) continue;
+    const origBufferPromise = rawFile.arrayBuffer().catch(() => null);
+    let file = rawFile;
+    try {
+      file = await normalizeImage(rawFile);
+    } catch {
+      // Yerleşik decodeImageSource ile devam etmeyi dener
+    }
     const item = { id: metadataState.nextId++, file, exif: {}, width: 0, height: 0, error: null };
     metadataState.items.push(item);
     renderMetadataList();
     try {
-      if (file.size > 100 * 1024 * 1024) throw new Error('100 MB üzerindeki dosyalar bu araçta işlenmiyor.');
-      const [buffer, decoded] = await Promise.all([file.arrayBuffer(), decodeImageSource(file)]);
+      if (rawFile.size > 100 * 1024 * 1024) throw new Error('100 MB üzerindeki dosyalar bu araçta işlenmiyor.');
+      const [buffer, decoded] = await Promise.all([origBufferPromise, decodeImageSource(file)]);
       item.width = decoded.w; item.height = decoded.h;
       const tooLarge = decoded.w * decoded.h > 80000000;
       decoded.close();
       if (tooLarge) throw new Error('80 megapiksel üzerindeki görseller bellek güvenliği için desteklenmiyor.');
-      if (/jpe?g/i.test(file.type) || /\.jpe?g$/i.test(file.name)) item.exif = readExifFromJpeg(buffer);
+      if (buffer && (/jpe?g/i.test(rawFile.type) || /\.jpe?g$/i.test(rawFile.name))) item.exif = readExifFromJpeg(buffer);
       else item.exif = {};
     } catch (err) { item.error = err?.message || 'Dosya okunamadı.'; }
     renderMetadataList();
