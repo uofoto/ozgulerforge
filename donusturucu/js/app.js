@@ -75,7 +75,7 @@ const state = {
   memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
-  studio: null, tab: 'convert', vmode: 'convert', sharedPhotoFiles: [], sharedPdfFiles: [], activePdfTool: '', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
+  studio: null, tab: 'convert', vmode: 'convert', sharedPhotoFiles: [], sharedPdfFiles: [], sharedAudioFiles: [], activePdfTool: '', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -212,6 +212,8 @@ function addFiles(files) {
   if (imgFiles.length) syncSharedPhotoFiles(imgFiles, { addToQueue: false });
   const pdfFiles = [...files].filter(f => f?.type === 'application/pdf' || /\.pdf$/i.test(f?.name || ''));
   if (pdfFiles.length) syncSharedPdfFiles(pdfFiles);
+  const audioFiles = [...files].filter(f => /^audio\//i.test(f?.type || '') || AUDIO_EXT.test(f?.name || ''));
+  if (audioFiles.length) syncSharedAudioFiles(audioFiles);
   renderItems(); updateAction();
   if (state.ready) probePending(); else ensureEngine();
 }
@@ -261,6 +263,25 @@ function syncSharedPdfFiles(files) {
   window.dispatchEvent(new CustomEvent('shared-pdfs-updated', { detail: { files: state.sharedPdfFiles } }));
 }
 state.syncSharedPdfFiles = syncSharedPdfFiles;
+
+function syncSharedAudioFiles(files, { replace = false } = {}) {
+  const incoming = [...(files || [])].filter(f => f && (/^audio\//i.test(f.type || '') || AUDIO_EXT.test(f.name || '')));
+  if (!incoming.length) return;
+  if (replace) {
+    state.sharedAudioFiles = [...incoming];
+  } else {
+    const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
+    const seen = new Set(state.sharedAudioFiles.map(sig));
+    for (const f of incoming) {
+      if (!seen.has(sig(f))) {
+        seen.add(sig(f));
+        state.sharedAudioFiles.push(f);
+      }
+    }
+  }
+  window.dispatchEvent(new CustomEvent('shared-audio-updated', { detail: { files: state.sharedAudioFiles, replace } }));
+}
+state.syncSharedAudioFiles = syncSharedAudioFiles;
 
 // HEIC çözümü ortak modülde (js/heic.js): yerel vendor/heic2any varsa onu, yoksa CDN'i kullanır.
 const decodeHeicToPngBlob = heicToPngBlob;
@@ -1182,16 +1203,8 @@ function handleQuickHomeFiles(files) {
       return;
     }
     if (only === 'audio') {
+      syncSharedAudioFiles(list);
       showStudio('audio');
-      const af = $('#audioFiles');
-      if (af) {
-        try {
-          const dt = new DataTransfer();
-          list.forEach(f => dt.items.add(f));
-          af.files = dt.files;
-          af.dispatchEvent(new Event('change'));
-        } catch {}
-      }
       return;
     }
   }
@@ -1242,7 +1255,7 @@ $('#cancel').addEventListener('click', async () => {
 $('#zipAll').addEventListener('click', downloadAll);
 $('#clear').addEventListener('click', () => {
   state.items.forEach(releaseItemResources);
-  state.items = []; state.sharedPhotoFiles = []; state.sharedPdfFiles = []; state.runs = []; state.run = null; state.memDismissed = null;
+  state.items = []; state.sharedPhotoFiles = []; state.sharedPdfFiles = []; state.sharedAudioFiles = []; state.runs = []; state.run = null; state.memDismissed = null;
   renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });

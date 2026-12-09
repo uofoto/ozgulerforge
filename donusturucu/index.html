@@ -885,7 +885,7 @@
         <div class="audio-stage-actions"><button type="button" class="btn primary small" id="recordStart">Kaydı başlat</button><button type="button" class="btn small" id="recordStop" disabled>Kaydı durdur</button></div>
         <p id="recordStatus" class="note" role="status">Mikrofon izni kayıt başlatıldığında istenir.</p>
         <audio id="recordPlayback" controls hidden></audio>
-        <button type="button" class="btn small" id="recordTranscribe" disabled>Kaydı cihaz içinde metne çevir</button>
+        <div class="audio-stage-actions"><button type="button" class="btn small" id="recordTranscribe" disabled>Kaydı cihaz içinde metne çevir</button><button type="button" class="btn primary small" id="recordSendToStudio" disabled>Kaydı Ses Stüdyosu’nda düzenle</button></div>
         <a id="recordDownload" class="btn small" hidden>Kaydı indir</a>
         <div class="audio-transcript"><strong>Konuşma metni</strong><textarea id="recordTranscript" rows="7" readonly placeholder="Kaydedilen konuşma burada metne çevrilir."></textarea><button type="button" class="btn small" id="transcriptDownload" disabled>Metni indir (.txt)</button></div>
       </section>
@@ -913,7 +913,7 @@
       <section id="audioResultStage" class="audio-result-stage" aria-label="İşlenmiş ses önizlemesi" hidden>
         <div class="audio-stage-title"><h3>Sonuç önizlemesi</h3><p>Çıktıyı dinleyip kontrol edin. Kaynak dosya henüz değiştirilmedi.</p></div>
         <div id="audioResultPreviews" class="audio-result-previews"></div>
-        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="audioApply">Uygula ve indirme seçeneklerini aç</button><button type="button" class="btn ghost small" id="audioDiscard">Vazgeç, ayarlara dön</button></div>
+        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="audioApply">Uygula ve indirme seçeneklerini aç</button><button type="button" class="btn small" id="audioUseAsInput" hidden>Çıktıyı sonraki işlem için girişe al</button><button type="button" class="btn ghost small" id="audioDiscard">Vazgeç, ayarlara dön</button></div>
       </section>
       <div id="audioDownloads" class="audio-downloads" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a><button type="button" class="btn small" id="audioZip" hidden>Ses çıktılarını ZIP olarak indir</button>
       <p class="note">Ses işlemleri cihazında yerel olarak yapılır. Birden fazla dosya seçerek toplu dönüştürme yapabilir, hazır çıktıları tek tek veya ZIP olarak indirebilirsin.</p>
