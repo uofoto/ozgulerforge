@@ -253,6 +253,61 @@ function looksGarbledTurkish(text) {
   return (weirdTokens / tokens.length) > 0.22;
 }
 
+function textQualityScore(text) {
+  const value = String(text || '').trim();
+  if (!value) return 0;
+  const chars = [...value].filter(char => !/\s/u.test(char));
+  if (!chars.length) return 0;
+  const readable = chars.filter(char => /[\p{L}\p{N}.,;:!?()[\]{}%/$€£₺+\-'"“”‘’…–—]/u.test(char)).length;
+  let score = 100 * readable / chars.length;
+  if (looksGarbledTurkish(value)) score -= 35;
+  if (/\uFFFD|[\u0080-\u009F]/u.test(value)) score -= 30;
+  return Math.max(0, Math.min(100, score));
+}
+
+function getOcrConfidence(data) {
+  const pageConfidence = data?.confidence == null ? NaN : Number(data.confidence);
+  if (Number.isFinite(pageConfidence)) return Math.max(0, Math.min(100, pageConfidence));
+  const wordScores = (data?.words || []).filter(word => word.confidence != null).map(word => Number(word.confidence)).filter(Number.isFinite);
+  return wordScores.length ? wordScores.reduce((sum, value) => sum + value, 0) / wordScores.length : null;
+}
+
+function lexicalSimilarity(a, b) {
+  const words = value => new Set(String(value || '').toLocaleLowerCase('tr').match(/[\p{L}\p{N}]+/gu) || []);
+  const left = words(a), right = words(b);
+  if (!left.size || !right.size) return 0;
+  let common = 0;
+  for (const word of left) if (right.has(word)) common++;
+  return Math.min(common / left.size, common / right.size);
+}
+
+export function shouldReplaceWithOcr(sourceText, ocrData, { force = false } = {}) {
+  const source = String(sourceText || '').trim();
+  const ocr = String(ocrData?.text || '').trim();
+  if (!ocr) return false;
+
+  const sourceAlpha = (source.match(/[\p{L}\p{N}]/gu) || []).length;
+  const ocrAlpha = (ocr.match(/[\p{L}\p{N}]/gu) || []).length;
+  const sourceGarbled = looksGarbledTurkish(source);
+  const ocrGarbled = looksGarbledTurkish(ocr);
+  const sourceQuality = textQualityScore(source);
+  const ocrQuality = textQualityScore(ocr);
+  const confidence = getOcrConfidence(ocrData);
+
+  // OCR confidence is a quality gate, never a proxy for text length.
+  if (confidence !== null && confidence < (force ? 45 : 35)) return false;
+  if (ocrAlpha < 3 || ocrGarbled || ocrQuality < 45) return false;
+
+  // If both versions substantially agree and the PDF text is readable, keep
+  // the native text: it is usually more exact than a second OCR pass.
+  if (!sourceGarbled && sourceQuality >= 65 && lexicalSimilarity(source, ocr) >= 0.78) return false;
+
+  if (force) return ocrQuality >= Math.max(50, sourceQuality - 8);
+  if (sourceGarbled) return !ocrGarbled && ocrQuality >= sourceQuality + 5;
+  if (sourceAlpha < 25) return ocrAlpha >= sourceAlpha + 3 && ocrQuality >= 55;
+  return false;
+}
+
 function isStructuredTableContent(rows) {
   if (!Array.isArray(rows) || rows.length < 2) return false;
   const populated = rows.map(row => row.filter(cell => String(cell || '').trim()));
@@ -514,7 +569,7 @@ function initPdfWord(section, openPdf) {
           const ocrText = (recognized.data.text || '').trim();
           const ocrRows = rowsFromOcrText(ocrText);
           const multiColRows = ocrRows.filter(r => r.length >= 2);
-          if (ocrText && (forceOcr || alphaCount < 25 || garbled || ocrText.length > built.plainText.length * 1.15)) {
+          if (ocrText && shouldReplaceWithOcr(built.plainText, recognized.data, { force: forceOcr })) {
             if (multiColRows.length >= 2 && isStructuredTableContent(multiColRows)) {
               const ocrBlocks = [];
               let tRows = [];
