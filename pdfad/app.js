@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.7.3";
+const APP_VERSION = "v1.7.4";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -1248,4 +1248,21 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+
+const howToUseCard = document.getElementById("howToUseCard");
+const toggleGuideBtn = document.getElementById("toggleGuideBtn");
+const closeGuideBtn = document.getElementById("closeGuideBtn");
+
+if (toggleGuideBtn && howToUseCard) {
+  toggleGuideBtn.addEventListener("click", () => {
+    howToUseCard.classList.toggle("hidden");
+  });
+}
+
+if (closeGuideBtn && howToUseCard) {
+  closeGuideBtn.addEventListener("click", () => {
+    howToUseCard.classList.add("hidden");
+  });
 }

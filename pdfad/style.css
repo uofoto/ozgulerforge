@@ -67,6 +67,13 @@ a:hover {
   flex: 1 1 260px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .logo {
   width: 44px;
   height: 44px;
@@ -104,6 +111,31 @@ h2 {
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.guide-header h2 {
+  margin-bottom: 0;
+}
+
+.guide-steps {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.guide-steps li {
+  line-height: 1.48;
 }
 
 .settings-grid {
@@ -449,8 +481,18 @@ tr.kept-original-row td {
   padding-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  line-height: 1.5;
+  gap: 8px;
+  line-height: 1.52;
+}
+
+.legal-details summary {
+  cursor: pointer;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.legal-details p {
+  margin-bottom: 6px;
 }
 
 .copyright {

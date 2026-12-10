@@ -25,11 +25,26 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="installBtn" class="btn btn-outline hidden">📲 Uygulamayı Yükle</button>
+        <button id="toggleGuideBtn" type="button" class="btn btn-outline">📖 Nasıl Kullanılır?</button>
+        <button id="installBtn" type="button" class="btn btn-outline hidden">📲 Uygulamayı Yükle</button>
       </div>
     </header>
 
     <main>
+      <section class="card guide-card" id="howToUseCard" aria-label="Nasıl kullanılır rehberi">
+        <div class="guide-header">
+          <h2>📖 Nasıl Kullanılır?</h2>
+          <button type="button" id="closeGuideBtn" class="btn btn-outline btn-sm">Gizle</button>
+        </div>
+        <ol class="guide-steps">
+          <li><strong>Kuralları belirleyin:</strong> Başlık kaynağını, dosya adı formatını, tarih yedeğini, azami başlık uzunluğunu ve gerekiyorsa görsel/taranmış PDF'ler için <em>OCR</em> seçeneğini ayarlayın.</li>
+          <li><strong>PDF'leri yükleyin:</strong> Birden fazla PDF dosyasını sürükleyip bırakın veya <em>PDF Dosyaları Seç</em> butonuyla topluca ekleyin. Analiz tamamen tarayıcınızda yerel olarak yapılır.</li>
+          <li><strong>Önizleyin ve düzenleyin:</strong> İlk sayfa küçük resmine tıklayarak büyük önizleme açabilir, <em>Yeni Dosya Adı</em> kutusunu elle düzeltebilir veya belirli dosyaların adını değiştirmemek için altındaki <strong>"Orijinal isim kalsın"</strong> kutusunu işaretleyebilirsiniz.</li>
+          <li><strong>Toplu işlem ve kopya temizliği:</strong> <em>Bul / Şununla değiştir</em> ile toplu metin değişimi yapabilir, aynı içerikli kopya PDF'leri görüntüleyip <em>İlkini Tut</em> veya <em>En Temiz Başlıklıyı Tut</em> seçeneğiyle ayıklayabilirsiniz.</li>
+          <li><strong>ZIP veya CSV indirin:</strong> Hazır listeyi <em>Tümünü ZIP İndir</em> ile tek arşiv olarak veya <em>CSV raporu</em> ile özet tablo halinde bilgisayarınıza kaydedin.</li>
+        </ol>
+      </section>
+
       <section class="card settings-card">
         <h2>⚙️ Toplu İsimlendirme Kuralları</h2>
         <div class="settings-grid">
@@ -143,12 +158,21 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.7.3</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.4</strong></span>
       </div>
       <div class="footer-legal">
-        <p>
-          <strong>Yasal Bilgilendirme:</strong> Bu uygulama tamamen kullanıcının kendi cihazında/tarayıcısında yerel olarak çalışır; seçilen PDF dosyaları veya içerikleri hiçbir uzak sunucuya yüklenmez, kaydedilmez veya üçüncü kişilerle paylaşılmaz. Oluşturulan dosya adlarının ve indirilen arşivlerin doğruluğundan kullanıcı sorumludur. Bu web uygulaması ve içeriği &ldquo;olduğu gibi&rdquo; (as-is) sunulmaktadır.
-        </p>
+        <details class="legal-details" open>
+          <summary><strong>KVKK Aydınlatma, Gizlilik Politikası ve Yasal Bilgilendirme</strong></summary>
+          <p>
+            <strong>KVKK ve Veri İşleme:</strong> 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bu uygulama aracılığıyla seçtiğiniz PDF dosyaları, dosya adları ve belge metinleri yalnızca kendi cihazınızda ve tarayıcınızda yerel olarak işlenir. Hiçbir belge, içerik veya kişisel veri uygulama sunucularına aktarılmaz, bulutta saklanmaz veya üçüncü kişilerle ticari/idari amaçla paylaşılmaz.
+          </p>
+          <p>
+            <strong>Gizlilik Politikası ve Çerez / Yerel Depolama:</strong> Uygulama kullanıcı hesabı veya takip amaçlı profil oluşturmaz. Çevrimdışı PWA çalışma desteği için yalnızca uygulama dosyaları tarayıcı önbelleğinde (Cache Storage) tutulabilir. İsteğe bağlı OCR veya ZIP kütüphaneleri gerektiğinde harici CDN üzerinden tarayıcıya indirilir; belge verileri bu servislere gönderilmez.
+          </p>
+          <p>
+            <strong>Sorumluluk Reddi (&ldquo;Olduğu Gibi&rdquo;):</strong> Otomatik başlık, tarih ve kopya tespit sonuçları algoritmik çıkarıma dayanır; oluşturulan dosya adlarının, arşivlerin ve CSV raporlarının doğruluğunu indirmeden önce kontrol etmek kullanıcının sorumluluğundadır. Bu yazılım ve içerik &ldquo;olduğu gibi&rdquo; (as-is) sunulmaktadır. KVKK kapsamındaki bilgi ve iletişim talepleriniz için <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a> adresine başvurabilirsiniz.
+          </p>
+        </details>
         <p class="copyright">
           © 2026 Ozguler Forge — Tüm hakları saklıdır. <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a> | <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a>
         </p>
