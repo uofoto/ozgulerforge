@@ -1,6 +1,17 @@
-# TopluPDF İsimlendir (v1.7.7)
+# TopluPDF İsimlendir (v1.7.9)
 
 PDF dosyalarını yerel olarak analiz eden, seçilen çalışma grubuna (Genel/Makale, Bilimsel Tez, Kitap, Fatura/Resmi Belge) göre başlık ve tarih çıkaran, önizleme üzerinden metin seçip kopyalayarak adlandırma imkânı sunan ve aynı içerikli kopya PDF'leri ayıklayan PWA.
+
+## v1.7.9 Düzeltmeleri
+- **Türkçe başlık hatası giderildi:** `\b` yalnızca ASCII çalıştığı için "Dünya", "Türk", "Şehir" gibi kelimeler önceki kelimeye yapışıyordu (ör. `veDünya`). Unicode duyarlı kontrollerle değiştirildi; "Vitamin D", "Hepatit B" gibi ifadeler artık korunur.
+- Aynı `\b` sorunu nedeniyle hiç eşleşmeyen filtreler (yayınları, enstitüsü, bakanlığı vb.) düzeltildi.
+- Elle yazılan/önizlemeden seçilen isimler ve toplu değiştirme sonuçları, kurallar yeniden uygulanınca artık ezilmez.
+- Toplu değiştir: büyük/küçük harf duyarsız, geçersiz karakterleri temizler, kaç dosyanın değiştiğini bildirir.
+- Kopya tespiti daha katı (daha uzun metin + sayfa sayısı) ve silmeden önce onay ister.
+- OCR yalnızca metin katmanı olmayan (taranmış) sayfalarda çalışır.
+- Çevrimdışı çalışma: pdf.js ve JSZip service worker ile önbelleğe alınır.
+- **"Uygula ve İndir":** İsim kutusu düzenlenip ⬇️ düğmesine basılınca değişiklik artık kaybolmuyor (tablo yeniden çizilirken tıklama düşüyordu). ZIP ve CSV çıktısı da bekleyen düzenlemeyi uygular.
+- Önizlemede hızlı sayfa geçişi hatası, bellek sızıntısı ve büyük ZIP uyarısı eklendi.
 
 ## v1.7.7 Yenilikleri
 - **Önizleme Üzerinden Metin Seçme ve İsim Olarak Ekleme:**
