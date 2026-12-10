@@ -1,4 +1,4 @@
-const CACHE_NAME = "adlipdf-pwa-v2";
+const CACHE_NAME = "adlipdf-pwa-v3";
 const ASSETS = [
   "./",
   "./index.html",

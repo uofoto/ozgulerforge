@@ -19,7 +19,7 @@
         <img src="icon.svg" alt="AdlıPDF Logo" class="logo" />
         <div>
           <h1>AdlıPDF</h1>
-          <p class="subtitle">Mevcut Türkçe dosya adını koruma veya içerik/tarih ile otomatik adlandırma • %100 Yerel</p>
+          <p class="subtitle">İlk sayfa önizlemesi, Türkçe isim koruma ve tarih/başlık ile adlandırma • %100 Yerel</p>
         </div>
       </div>
       <div class="header-actions">
@@ -95,7 +95,7 @@
         <div class="results-header">
           <div>
             <h2>📋 Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
-            <p class="hint">Yeni dosya adlarına tıklayarak manuel düzeltme yapabilirsiniz.</p>
+            <p class="hint">Sayfa görüntüsüne tıklayarak büyük önizleme açabilir veya yeni adı doğrudan düzenleyebilirsiniz.</p>
           </div>
           <div class="results-actions">
             <button id="reprocessBtn" class="btn btn-secondary">🔄 Kuralları Yeniden Uygula</button>
@@ -108,8 +108,9 @@
           <table>
             <thead>
               <tr>
+                <th>Sayfa Önizleme</th>
                 <th>Mevcut Dosya Adı</th>
-                <th>Tespit Edilen Tarih</th>
+                <th>Tarih</th>
                 <th>Kullanılan Başlık</th>
                 <th>Yeni Dosya Adı (Düzenlenebilir)</th>
                 <th>İşlem</th>
@@ -120,6 +121,20 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Büyük Sayfa Önizleme Penceresi -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Sayfa Önizleme</h3>
+        <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImage" src="" alt="PDF Sayfa Önizlemesi" />
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>

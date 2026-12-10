@@ -48,7 +48,33 @@ const reprocessBtn = document.getElementById("reprocessBtn");
 const clearBtn = document.getElementById("clearBtn");
 const downloadZipBtn = document.getElementById("downloadZipBtn");
 
+const previewModal = document.getElementById("previewModal");
+const modalBackdrop = document.getElementById("modalBackdrop");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const modalTitle = document.getElementById("modalTitle");
+const modalImage = document.getElementById("modalImage");
+
 let processedItems = [];
+
+function openPreviewModal(title, src) {
+  if (!src) return;
+  modalTitle.textContent = title;
+  modalImage.src = src;
+  previewModal.classList.remove("hidden");
+}
+
+function closePreviewModal() {
+  previewModal.classList.add("hidden");
+  modalImage.src = "";
+}
+
+closeModalBtn.addEventListener("click", closePreviewModal);
+modalBackdrop.addEventListener("click", closePreviewModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !previewModal.classList.contains("hidden")) {
+    closePreviewModal();
+  }
+});
 
 selectFilesBtn.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -132,7 +158,7 @@ async function handleFiles(files) {
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    statusText.textContent = `Analiz ediliyor (${i + 1}/${files.length}): ${file.name}`;
+    statusText.textContent = `Analiz ve önizleme hazırlanıyor (${i + 1}/${files.length}): ${file.name}`;
     progressFill.style.width = `${Math.round(((i + 0.5) / files.length) * 100)}%`;
 
     const originalBaseTitle = file.name.replace(/\.pdf$/i, "").trim();
@@ -148,6 +174,8 @@ async function handleFiles(files) {
         extractedDate: analysis.date,
         dateSource: analysis.dateSource,
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
+        thumbnailUrl: analysis.thumbnailUrl || "",
+        previewUrl: analysis.previewUrl || "",
         newName: ""
       };
       item.newName = buildFilename(item);
@@ -163,6 +191,8 @@ async function handleFiles(files) {
         extractedDate: null,
         dateSource: "Okunamadı",
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
+        thumbnailUrl: "",
+        previewUrl: "",
         newName: ""
       };
       item.newName = buildFilename(item);
@@ -178,10 +208,38 @@ async function handleFiles(files) {
   setTimeout(() => statusBar.classList.add("hidden"), 2200);
 }
 
+async function renderPageToDataUrl(page, scale) {
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return { canvas, dataUrl: canvas.toDataURL("image/jpeg", 0.85) };
+}
+
 async function analyzePdf(file) {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const page = await pdf.getPage(1);
+
+  // Sayfa görüntüsü (tablo küçük resmi + büyük önizleme)
+  let thumbnailUrl = "";
+  let previewUrl = "";
+  let renderedCanvas = null;
+
+  try {
+    const thumb = await renderPageToDataUrl(page, 0.45);
+    thumbnailUrl = thumb.dataUrl;
+    const big = await renderPageToDataUrl(page, 1.35);
+    previewUrl = big.dataUrl;
+    renderedCanvas = big.canvas;
+  } catch (renderErr) {
+    console.warn("Sayfa görüntüsü oluşturulamadı:", file.name, renderErr);
+  }
+
   const textContent = await page.getTextContent();
 
   const rawItems = textContent.items
@@ -216,14 +274,8 @@ async function analyzePdf(file) {
 
   if (fullText.trim().length < 10 && enableOcrCheckbox.checked && window.Tesseract) {
     statusText.textContent = `OCR çalıştırılıyor: ${file.name} (taranmış belge)...`;
-    const viewport = page.getViewport({ scale: 2.0 });
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await page.render({ canvasContext: ctx, viewport }).promise;
-
-    const ocrResult = await Tesseract.recognize(canvas, "tur+eng");
+    const ocrSource = renderedCanvas || (await renderPageToDataUrl(page, 2.0)).canvas;
+    const ocrResult = await Tesseract.recognize(ocrSource, "tur+eng");
     fullText = ocrResult.data.text || "";
     const ocrLines = fullText
       .split("\n")
@@ -235,7 +287,9 @@ async function analyzePdf(file) {
     return {
       title,
       date,
-      dateSource: date ? "Belge İçeriği (OCR)" : "Bulunamadı"
+      dateSource: date ? "Belge İçeriği (OCR)" : "Bulunamadı",
+      thumbnailUrl,
+      previewUrl
     };
   }
 
@@ -274,7 +328,9 @@ async function analyzePdf(file) {
   return {
     title: selectedTitle,
     date: detectedDate,
-    dateSource
+    dateSource,
+    thumbnailUrl,
+    previewUrl
   };
 }
 
@@ -370,7 +426,6 @@ function getEffectiveTitle(item) {
   if (mode === "pdfTitle") {
     return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
   }
-  // smartFallback
   return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
 }
 
@@ -436,7 +491,12 @@ function renderTable() {
       ? `<span class="badge">${item.extractedDate}</span><br><small class="hint">${item.dateSource}</small>`
       : `<span class="badge badge-warn">Yok</span><br><small class="hint">Yedek: ${item.fileModifiedDate}</small>`;
 
+    const thumbHtml = item.thumbnailUrl
+      ? `<img src="${item.thumbnailUrl}" alt="${escapeHtml(item.originalName)} ilk sayfa" class="page-thumb" data-id="${item.id}" title="Büyük önizleme için tıklayın" />`
+      : `<div class="thumb-placeholder">Önizleme yok</div>`;
+
     tr.innerHTML = `
+      <td>${thumbHtml}</td>
       <td><small>${escapeHtml(item.originalName)}</small></td>
       <td>${activeDateDisplay}</td>
       <td>${escapeHtml(effectiveTitle)}</td>
@@ -451,6 +511,15 @@ function renderTable() {
 
     resultsBody.appendChild(tr);
   }
+
+  document.querySelectorAll(".page-thumb").forEach((img) => {
+    img.addEventListener("click", (e) => {
+      const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
+      if (target && (target.previewUrl || target.thumbnailUrl)) {
+        openPreviewModal(`${target.newName} — 1. Sayfa`, target.previewUrl || target.thumbnailUrl);
+      }
+    });
+  });
 
   document.querySelectorAll(".rename-input").forEach((input) => {
     input.addEventListener("change", (e) => {
