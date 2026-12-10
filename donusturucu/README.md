@@ -2,10 +2,42 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.17.0`
+Sürüm: `v2.18.4`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.4 — PDF→Word OCR seçiminde kalite denetimi
+
+- OCR çıktısı artık daha uzun olduğu için metin katmanının yerine geçirilmez. Değiştirme kararı okunabilirlik, bozuk karakter işaretleri, anlamlı metin miktarı ve Tesseract güven puanıyla verilir.
+- Kaynak metin okunabilir ve OCR metni büyük ölçüde aynıysa doğru metin katmanı korunur; bozuk veya çok seyrek metinde yalnızca yeterli kalitedeki OCR seçilir. Düşük güvenli OCR, zorla OCR seçeneğinde bile kaynağı ezmez.
+- Word arayüz notu ve Service Worker önbellek sürümü güncellendi.
+
+Değişen dosyalar: `js/pdf-advanced.js`, `index.html`, `sw.js`, `README.md`.
+
+## v2.18.3 — PDF→Word tablo yanlış pozitiflerini azaltma
+
+- Word tablo algılaması artık yalnızca bir satırda birden çok metin parçası görülmesine dayanmaz; sütun hizasının satırlar boyunca kararlılığı ve kısa/değer ya da sayısal hücre yapısı birlikte doğrulanır.
+- Paragraf benzeri uzun cümle satırları Word tablolarına çevrilmez; düzeni belirsiz bloklar normal metin olarak korunur. Aynı güven ölçütü OCR ile çıkarılan satırlara da uygulanır.
+- Word arayüz notu ve Service Worker önbellek sürümü güncellendi.
+
+Değişen dosyalar: `js/pdf-advanced.js`, `index.html`, `sw.js`, `README.md`.
+
+## v2.18.2 — PDF→Excel kısmi tarama OCR düzeltmesi
+
+- OCR artık yalnızca metin katmanı bulunmayan sayfalarda değil, PDF.js operatörlerinden görüntü içeren sayfalarda da çalışır.
+- OCR satırları metin katmanı satırlarıyla sayfa konumuna göre birleştirilir; benzer satırlar yinelenmeden aktarılır. Çıktı notunda OCR kullanılan sayfa sayısı gösterilir.
+- OCR seçeneği ve arayüz açıklaması bu davranışa göre güncellendi; Service Worker önbellek sürümü artırıldı.
+
+Değişen dosyalar: `js/pdf-advanced.js`, `js/pdf-tools.js`, `index.html`, `sw.js`, `README.md`.
+
+## v2.18.1 — PDF→Excel sütun eşleştirme düzeltmesi
+
+- PDF→Excel aktarımında sütunlar artık sayfa genelindeki sabit X başlangıç kümelerine göre değil, her satırdaki hücrelerin soldan sağa sırasına göre eşleştirilir. Bu, değişken genişlikli veya sağa/ortalanmış içeriklerde hücrelerin yanlış sütuna kaymasını önler.
+- Eksik hücreli ve fazla parçalanmış satırlarda yerel sütun konumları yardımcı eşleştirme olarak kullanılır; sayfadaki ayrı tablolar kendi sütun sayılarını belirleyebilir.
+- PDF→Excel açıklaması güncellendi ve Service Worker önbellek sürümü artırıldı.
+
+Değişen dosyalar: `js/pdf-advanced.js`, `index.html`, `sw.js`, `README.md`.
 
 ## v2.18.0 — Kare seç (anında)
 

@@ -164,15 +164,21 @@ function bindDrop(section, accept, onFiles) {
     previewToken++;
     preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
     preview.replaceChildren(); preview.hidden = true;
+    if (accept === isPdf && window.__app) window.__app.sharedPdfFiles = [];
   });
-  const handle = list => {
+  const handle = (list, { fromShared = false } = {}) => {
     const all = [...(list || [])];
     const ok = all.filter(accept);
     if (all.length > ok.length) setStatus(section, `${all.length - ok.length} dosya bu araca uygun olmadığı için atlandı.`, true);
     else setStatus(section, '');
+    if (!fromShared && ok.length) {
+      if (accept === isPdf) window.__app?.syncSharedPdfFiles?.(ok);
+      else if (accept === isImg) window.__app?.syncSharedPhotoFiles?.(ok, { addToQueue: false });
+    }
     renderPreview(ok);
-    if (ok.length) onFiles(ok);
+    if (ok.length) onFiles(ok, { fromShared });
   };
+  section._applySharedFiles = files => handle(files, { fromShared: true });
   input.addEventListener('change', () => { handle(input.files); input.value = ''; });
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -317,6 +323,7 @@ function initMerge(section) {
   const list = $('.pdf-list', section);
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
   const result = makeResult($('.pdf-result', section));
+  section._hasLoadedFiles = () => items.length > 0;
 
   const render = () => {
     list.replaceChildren(...items.map((it, i) => listRow(items, i, render, [
@@ -373,6 +380,7 @@ function initMerge(section) {
    ========================================================================== */
 function initSplit(section) {
   const state = { file: null, bytes: null, count: 0, mode: 'select' };
+  section._hasLoadedFiles = () => !!state.file;
   const opts = $('.pdf-opts', section), info = $('.pdf-fileinfo', section);
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
   const result = makeResult($('.pdf-result', section));
@@ -457,6 +465,7 @@ function initSplit(section) {
    ========================================================================== */
 function initToJpg(section) {
   const state = { file: null, doc: null, count: 0 };
+  section._hasLoadedFiles = () => !!state.file;
   const opts = $('.pdf-opts', section), info = $('.pdf-fileinfo', section);
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
   const dpiSel = $('[data-opt=dpi]', section), qSel = $('[data-opt=quality]', section);
@@ -617,6 +626,7 @@ function drawOriented(page, img, rot, x, y, W, H, degrees) {
 
 function initFromJpg(section) {
   const items = [];
+  section._hasLoadedFiles = () => items.length > 0;
   const list = $('.pdf-list', section);
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
   const sizeSel = $('[data-opt=size]', section), orientSel = $('[data-opt=orient]', section), marginSel = $('[data-opt=margin]', section);
@@ -692,6 +702,7 @@ function initFromJpg(section) {
 /* ==========================================================================\n   5. PDF DÜZENLE (döndürme · sayfa numarası · filigran)\n   ========================================================================== */
 function initPdfEdit(section) {
   let file = null, pageCount = 0;
+  section._hasLoadedFiles = () => !!file;
   const info = $('.pdf-fileinfo', section);
   const opts = $('.pdf-opts', section);
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
@@ -793,13 +804,39 @@ export function initPdfTools() {
     if (section) init(section);
   }
   initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
-  initPdfAdvancedTools(openWithPdfJs);
+  initPdfAdvancedTools(openWithPdfJs, loadPdfJs);
+
+  const pullSharedIntoPdfTool = id => {
+    if (!id) return;
+    const section = $(`.pdf-tool[data-tool="${id}"]`, work);
+    if (!section || section._hasLoadedFiles?.()) return;
+    if (id === 'fromjpg') {
+      const imgs = window.__app?.sharedPhotoFiles || [];
+      if (imgs.length && section._applySharedFiles) section._applySharedFiles(imgs);
+    } else {
+      const pdfs = window.__app?.sharedPdfFiles || [];
+      if (pdfs.length && section._applySharedFiles) section._applySharedFiles(pdfs);
+    }
+  };
 
   const cards = $$('.pdf-card', group);
   const show = id => {
+    if (window.__app) window.__app.activePdfTool = id || '';
     cards.forEach(c => { const on = c.dataset.pdfTool === id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
     $$('.pdf-tool', work).forEach(s => { s.hidden = s.dataset.tool !== id; });
     work.hidden = !id;
+    if (id) {
+      pullSharedIntoPdfTool(id);
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        work.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
   };
   cards.forEach(c => c.addEventListener('click', () => show(c.classList.contains('on') ? '' : c.dataset.pdfTool)));
+  window.addEventListener('shared-pdfs-updated', () => {
+    if (window.__app?.activePdfTool) pullSharedIntoPdfTool(window.__app.activePdfTool);
+  });
+  window.addEventListener('shared-photos-updated', () => {
+    if (window.__app?.activePdfTool === 'fromjpg') pullSharedIntoPdfTool('fromjpg');
+  });
 }

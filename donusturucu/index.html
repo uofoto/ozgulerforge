@@ -73,8 +73,13 @@
       <span class="eyebrow">Kayıpsız · Yerel · Güvenli</span>
       <h1>Piksel kaybı olmadan <span class="hl">stüdyo dönüşümü.</span></h1>
       <p>Dosyaların kendisi cihazından çıkmaz ve dönüştürme yerel olarak yapılır. Dönüşüm sonrası desteklenen görüntü ve ses akışları ayrıca doğrulanır.</p>
-      <div class="hero-badges">
-        <span class="hbadge">Bir stüdyoya dokun · dosyalarını içeride bırak</span>
+      <div class="hero-upload-box" id="homeUploadBox">
+        <label class="btn primary" for="homeQuickFile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Dosya seç veya sürükle bırak</span>
+        </label>
+        <input id="homeQuickFile" type="file" multiple accept="image/*,video/*,audio/*,application/pdf,.pdf,.mkv,.avi,.mov,.ts,.mts,.m2ts,.flv,.wmv,.tif,.tiff,.bmp,.qoi,.tga,.pam,.ppm,.pgm,.pbm,.jp2,.j2k,.exr,.psd,.dds,.pcx,.avif,.heic,.heif,.jxl,.apng,.ico" hidden>
+        <small class="hero-upload-hint">Resim, video, PDF veya ses seçtiğinizde ilgili stüdyo kendiliğinden açılır (<kbd>Ctrl+V</kbd>)</small>
       </div>
     </div>
     <div class="hero-art">
@@ -108,7 +113,7 @@
       <div id="mdDrop" class="pt-drop" tabindex="0">
         <p><strong>İncelenecek fotoğrafları buraya sürükleyin</strong></p>
         <p class="meta">JPEG, PNG, WebP, GIF, BMP ve tarayıcının açabildiği diğer görseller</p>
-        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*" multiple></label>
+        <label class="btn primary small"><span>Fotoğraf Seç</span><input id="mdFile" type="file" accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico" multiple></label>
       </div>
       <ul id="mdList" class="rs-list"></ul>
       <div class="pt-actions">
@@ -123,7 +128,7 @@
 <div class="slot" data-slot="photo"><div id="convCore" class="conv-core"><div id="batchBar" class="batch-bar" hidden></div>
   <div id="memBar" class="mem-bar" hidden></div>
 
-  <p id="empty" class="empty">Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.</p>
+  <p id="empty" class="empty">Henüz fotoğraf yok. Bir veya daha fazla fotoğraf ekleyince dönüştürme kuyruğu burada açılır.</p>
   <ul id="list" class="list"></ul>
   <section id="videoPreviewPanel" class="queue-video-preview-panel" aria-label="Video önizlemesi" hidden>
     <header><h3 id="videoPreviewTitle">Video önizleme</h3><button type="button" id="closeVideoPreview" class="btn ghost small">Önizlemeyi kapat</button></header>
@@ -206,7 +211,7 @@
         <p class="meta">ya da tıklayıp seçin · JPEG, PNG, WebP</p>
         <label class="btn primary small">
           <span>Fotoğraf Seç</span>
-          <input id="rsFile" type="file" multiple accept="image/*">
+          <input id="rsFile" type="file" multiple accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico">
         </label>
       </div>
 
@@ -286,7 +291,7 @@
       <div id="edDrop" class="pt-drop" tabindex="0">
         <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
         <p class="meta">ya da tıklayıp seçin · birden fazla dosya aynı ayarlarla işlenir</p>
-        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*" hidden></label>
+        <label class="btn primary small">Fotoğraf seç<input id="edFile" type="file" multiple accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico" hidden></label>
       </div>
 
       <div class="ed-grid">
@@ -346,6 +351,7 @@
           <h3 class="ed-h">Önizleme</h3>
           <canvas id="edPreview" hidden aria-label="Düzenleme önizlemesi"></canvas>
           <p class="meta" id="edPreviewInfo">Önizleme için fotoğraf ekleyin.</p>
+          <div id="edContextualSlot" class="contextual-action-slot" aria-label="Fotoğraf düzenleme araçları"></div>
         </div>
       </div>
 
@@ -376,12 +382,13 @@
             <p class="meta">Yüklendikten sonra fotoğraf üzerinde fare veya parmağınızla sürükleyerek yüz ve plakaları işaretleyin.</p>
             <label class="btn primary small">
               <span>Fotoğraf Seç</span>
-              <input id="rdFile" type="file" accept="image/*">
+              <input id="rdFile" type="file" accept="image/*,.heic,.heif,.hif,.avif,.tif,.tiff,.bmp,.webp,.jxl,.jp2,.qoi,.ico">
             </label>
           </div>
           <div id="rdStageWrap" class="rd-stage-wrap" hidden>
             <canvas id="rdCanvas" class="rd-canvas"></canvas>
           </div>
+          <div id="rdContextualSlot" class="contextual-action-slot" aria-label="Gizleme araç ve ayarları"></div>
         </div>
 
         <aside class="rd-side">
@@ -445,6 +452,7 @@
       <p class="note">Video eklediğiniz anda kareler, tarayıcının kendi çözücüsüyle (ffmpeg beklemeden) aşağıdaki şeritte belirmeye başlar. Bir kareye tıklayın ya da <kbd>←</kbd> <kbd>→</kbd> ile kare kare gezin (<kbd>Shift</kbd> = 10 kare), istediğinizi PNG olarak alın. Hiçbir şey sunucuya gönderilmez.</p>
       <label class="audio-field" id="fpSourceLabel" hidden>Video <select id="fpSource"></select></label>
       <div class="fp-stage"><canvas id="fpStage" width="16" height="9" aria-label="Seçili kare"></canvas></div>
+      <div id="fpContextualSlot" class="contextual-action-slot" aria-label="Kare işlemleri"></div>
       <input id="fpSlider" class="fp-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Kare konumu" disabled>
       <div class="fp-row">
         <button type="button" class="btn small" data-fp-step="-10" disabled>−10</button>
@@ -472,6 +480,7 @@
         <audio id="videoToolAudioPreview" controls preload="metadata" hidden></audio>
         <div class="video-preview-actions"><button type="button" class="btn primary" id="videoToolDownload" hidden>Tüm videoya uygula ve indir</button></div>
       </section>
+      <div id="vtContextualSlot" class="contextual-action-slot" aria-label="Video araç ve ayarları"></div>
       <div class="pdf-cards video-tool-cards" role="group" aria-label="Video işlemi seçin">
         <button type="button" class="pdf-card on" data-video-tool="trim" aria-pressed="true"><strong>Video kırpma</strong><span>Başlangıç ve süre seç</span></button>
         <button type="button" class="pdf-card" data-video-tool="compress" aria-pressed="false"><strong>Video sıkıştırma</strong><span>Dosya boyutunu küçült</span></button>
@@ -486,7 +495,7 @@
       <details class="studio-advanced-tools video-advanced-tools"><summary>Gelişmiş araçlar</summary><p class="note">Daha seyrek kullanılan video ayarları.</p><div class="pdf-cards video-tool-cards video-advanced-cards" role="group" aria-label="Gelişmiş video araçları"><button type="button" class="pdf-card" data-video-tool="fps" aria-pressed="false"><strong>FPS değiştir</strong><span>Kare hızını ayarla</span></button><button type="button" class="pdf-card" data-video-tool="bitrate" aria-pressed="false"><strong>Bitrate ayarla</strong><span>Video bitrate’ini kbps olarak seç</span></button></div></details>
       <div class="video-tool-options">
         <label class="audio-field" data-video-show="trim">Başlangıç (saniye) <input id="videoTrimStart" type="number" min="0" step="0.1" value="0"></label>
-        <label class="audio-field" data-video-show="trim">Kırpma süresi (saniye) <input id="videoTrimDuration" type="number" min="0.1" step="0.1" value="10"></label>
+        <label class="audio-field" data-video-show="trim">Sondan kesilecek süre (saniye) <input id="videoTrimDuration" type="number" min="0.1" step="0.1" value="1"></label>
         <label class="audio-field" data-video-show="compress">Sıkıştırma kalitesi <select id="videoCrf"><option value="23">Yüksek kalite</option><option value="28" selected>Dengeli</option><option value="32">Daha küçük dosya</option></select></label>
         <label class="audio-field" data-video-show="targetsize">Hedef boyut (MB) <input id="videoTargetMB" type="number" min="0.5" step="0.5" value="25"></label>
         <label class="audio-field" data-video-show="bitrate">Video bitrate (kbps) <input id="videoBitrateKbps" type="number" min="100" max="50000" step="100" value="2000"></label>
@@ -549,7 +558,7 @@
             <p class="meta pdf-fileinfo" hidden></p>
             <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
             <label class="check"><input type="checkbox" data-opt="force-ocr"> Bozuk fontlu / karışık karakterli PDF’lerde tüm sayfaları OCR ile oku</label>
-            <p class="note">Çıktı, Microsoft Word ve uyumlu kelime işlemcilerde açılabilen .docx dosyasıdır. Metin ve sayfa sırası aktarılır; karmaşık tablolar, sütunlar ve özgün tasarım tam korunmayabilir. İşlem tarayıcıda yapılır.</p>
+            <p class="note">Çıktı, Microsoft Word ve uyumlu kelime işlemcilerde açılabilen .docx dosyasıdır. Tekrarlanan sütun hizası ve tabloya özgü hücre yapısı doğrulandığında bloklar tablo olur; belirsiz normal metin satırları paragraf olarak korunur. OCR, yalnızca güven ve okunabilirlik denetimi kaynak metinden iyiyse seçilir; daha uzun olması tek başına yeterli değildir. Karmaşık sayfa tasarımları tam korunmayabilir. İşlem tarayıcıda yapılır.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Word belgesi oluştur</button>
@@ -570,9 +579,9 @@
               <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
-            <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
+            <label class="check"><input type="checkbox" data-opt="ocr" checked> Taranmış veya görüntü içeren sayfalarda Türkçe OCR kullan</label>
             <label class="check"><input type="checkbox" data-opt="split-sheets"> Her PDF sayfasını ayrı Excel sekmesine (çalışma sayfasına) aktar</label>
-            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Metin koordinatlarına göre sütun ve satırlar ayrıştırılır, sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
+            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Görüntü içeren sayfalarda OCR, metin katmanıyla birleştirilir; satırlar görsel okuma sırasına göre ayrıştırılır. Sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Excel dosyası oluştur</button>
@@ -876,7 +885,7 @@
         <div class="audio-stage-actions"><button type="button" class="btn primary small" id="recordStart">Kaydı başlat</button><button type="button" class="btn small" id="recordStop" disabled>Kaydı durdur</button></div>
         <p id="recordStatus" class="note" role="status">Mikrofon izni kayıt başlatıldığında istenir.</p>
         <audio id="recordPlayback" controls hidden></audio>
-        <button type="button" class="btn small" id="recordTranscribe" disabled>Kaydı cihaz içinde metne çevir</button>
+        <div class="audio-stage-actions"><button type="button" class="btn small" id="recordTranscribe" disabled>Kaydı cihaz içinde metne çevir</button><button type="button" class="btn primary small" id="recordSendToStudio" disabled>Kaydı Ses Stüdyosu’nda düzenle</button></div>
         <a id="recordDownload" class="btn small" hidden>Kaydı indir</a>
         <div class="audio-transcript"><strong>Konuşma metni</strong><textarea id="recordTranscript" rows="7" readonly placeholder="Kaydedilen konuşma burada metne çevrilir."></textarea><button type="button" class="btn small" id="transcriptDownload" disabled>Metni indir (.txt)</button></div>
       </section>
@@ -904,7 +913,7 @@
       <section id="audioResultStage" class="audio-result-stage" aria-label="İşlenmiş ses önizlemesi" hidden>
         <div class="audio-stage-title"><h3>Sonuç önizlemesi</h3><p>Çıktıyı dinleyip kontrol edin. Kaynak dosya henüz değiştirilmedi.</p></div>
         <div id="audioResultPreviews" class="audio-result-previews"></div>
-        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="audioApply">Uygula ve indirme seçeneklerini aç</button><button type="button" class="btn ghost small" id="audioDiscard">Vazgeç, ayarlara dön</button></div>
+        <div class="audio-stage-actions"><button type="button" class="btn primary small" id="audioApply">Uygula ve indirme seçeneklerini aç</button><button type="button" class="btn small" id="audioUseAsInput" hidden>Çıktıyı sonraki işlem için girişe al</button><button type="button" class="btn ghost small" id="audioDiscard">Vazgeç, ayarlara dön</button></div>
       </section>
       <div id="audioDownloads" class="audio-downloads" hidden></div><a id="audioDownload" class="btn small" hidden>Çıktıyı indir</a><button type="button" class="btn small" id="audioZip" hidden>Ses çıktılarını ZIP olarak indir</button>
       <p class="note">Ses işlemleri cihazında yerel olarak yapılır. Birden fazla dosya seçerek toplu dönüştürme yapabilir, hazır çıktıları tek tek veya ZIP olarak indirebilirsin.</p>

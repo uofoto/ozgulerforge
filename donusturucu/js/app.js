@@ -75,7 +75,7 @@ const state = {
   memBudget: memoryBudget(), memPressure: { level: 'ok', reasons: [] }, memDismissed: null, sinceReset: 0, thumbChain: Promise.resolve(), cmpUrls: [], items: [], nextId: 1, targetId: 'png',
   activePreset: 'archive', verify: true, running: false, cancelled: false,
   chain: Promise.resolve(), current: null,
-  studio: null, tab: 'convert', vmode: 'convert', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
+  studio: null, tab: 'convert', vmode: 'convert', sharedPhotoFiles: [], sharedPdfFiles: [], sharedAudioFiles: [], activePdfTool: '', paused: false, pauseReached: false, pauseResolve: null, run: null, runs: [], runOrder: null, runTargetFor: null,
 };
 window.__app = state;
 
@@ -208,9 +208,80 @@ function addFiles(files) {
     });
     queueThumb(state.items[state.items.length - 1]);
   }
+  const imgFiles = [...files].filter(f => /^image\//i.test(f?.type || '') || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif|qoi|jp2)$/i.test(f?.name || ''));
+  if (imgFiles.length) syncSharedPhotoFiles(imgFiles, { addToQueue: false });
+  const pdfFiles = [...files].filter(f => f?.type === 'application/pdf' || /\.pdf$/i.test(f?.name || ''));
+  if (pdfFiles.length) syncSharedPdfFiles(pdfFiles);
+  const audioFiles = [...files].filter(f => /^audio\//i.test(f?.type || '') || AUDIO_EXT.test(f?.name || ''));
+  if (audioFiles.length) syncSharedAudioFiles(audioFiles);
   renderItems(); updateAction();
   if (state.ready) probePending(); else ensureEngine();
 }
+
+function syncSharedPhotoFiles(files, { addToQueue = false } = {}) {
+  const incoming = [...(files || [])].filter(f => f && (/^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif|qoi|jp2)$/i.test(f.name || '')));
+  if (!incoming.length) return;
+  const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
+  const seen = new Set(state.sharedPhotoFiles.map(sig));
+  for (const f of incoming) {
+    if (!seen.has(sig(f))) {
+      seen.add(sig(f));
+      state.sharedPhotoFiles.push(f);
+    }
+  }
+  if (addToQueue) {
+    const qSeen = new Set(state.items.map(it => sig(it.file)));
+    const toQueue = incoming.filter(f => !qSeen.has(sig(f)));
+    if (toQueue.length) {
+      for (const f of toQueue) {
+        state.items.push({
+          id: state.nextId++, file: f, origName: f.name, origSize: f.size, thumbUrl: null,
+          status: 'queued', kind: null, info: null, error: null, result: null,
+          progress: 0, phase: '', elapsedMs: 0,
+        });
+        queueThumb(state.items[state.items.length - 1]);
+      }
+      renderItems(); updateAction();
+      if (state.ready) probePending(); else ensureEngine();
+    }
+  }
+  window.dispatchEvent(new CustomEvent('shared-photos-updated', { detail: { files: state.sharedPhotoFiles } }));
+}
+state.syncSharedPhotoFiles = syncSharedPhotoFiles;
+
+function syncSharedPdfFiles(files) {
+  const incoming = [...(files || [])].filter(f => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')));
+  if (!incoming.length) return;
+  const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
+  const seen = new Set(state.sharedPdfFiles.map(sig));
+  for (const f of incoming) {
+    if (!seen.has(sig(f))) {
+      seen.add(sig(f));
+      state.sharedPdfFiles.push(f);
+    }
+  }
+  window.dispatchEvent(new CustomEvent('shared-pdfs-updated', { detail: { files: state.sharedPdfFiles } }));
+}
+state.syncSharedPdfFiles = syncSharedPdfFiles;
+
+function syncSharedAudioFiles(files, { replace = false } = {}) {
+  const incoming = [...(files || [])].filter(f => f && (/^audio\//i.test(f.type || '') || AUDIO_EXT.test(f.name || '')));
+  if (!incoming.length) return;
+  if (replace) {
+    state.sharedAudioFiles = [...incoming];
+  } else {
+    const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
+    const seen = new Set(state.sharedAudioFiles.map(sig));
+    for (const f of incoming) {
+      if (!seen.has(sig(f))) {
+        seen.add(sig(f));
+        state.sharedAudioFiles.push(f);
+      }
+    }
+  }
+  window.dispatchEvent(new CustomEvent('shared-audio-updated', { detail: { files: state.sharedAudioFiles, replace } }));
+}
+state.syncSharedAudioFiles = syncSharedAudioFiles;
 
 // HEIC çözümü ortak modülde (js/heic.js): yerel vendor/heic2any varsa onu, yoksa CDN'i kullanır.
 const decodeHeicToPngBlob = heicToPngBlob;
@@ -828,8 +899,10 @@ function renderItems() {
           onclick: () => {
             if (it.waiting) markCancelled(it, 'Listeden kaldırıldı.');
             if (videoPreviewPanel?.dataset.itemId === String(it.id)) closeVideoPreview();
+            const removedSig = `${it.file.name}::${it.file.size}::${it.file.lastModified || 0}`;
             releaseItemResources(it);
             state.items = state.items.filter(i => i !== it);
+            state.sharedPhotoFiles = state.sharedPhotoFiles.filter(f => `${f.name}::${f.size}::${f.lastModified || 0}` !== removedSig);
             renderItems(); renderTargets(); updateAction();
           },
         }, '×')),
@@ -947,7 +1020,14 @@ const STUDIOS = {
   hub:   { name: 'İşlem Merkezi', sub: 'Bütün dosyalar, işlem kuyruğu, geçmiş ve raporlar' },
 };
 const VIDEO_EXT = /\.(mkv|avi|mov|ts|mts|m2ts|flv|wmv|mp4|m4v|webm|mpg|mpeg)$/i;
-const studioOfFile = f => (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) ? 'video' : 'photo';
+const AUDIO_EXT = /\.(mp3|wav|flac|ogg|aac|m4a|opus|wma)$/i;
+const PDF_EXT = /\.pdf$/i;
+const studioOfFile = f => {
+  if (/^video\//i.test(f?.type || '') || VIDEO_EXT.test(f?.name || '')) return 'video';
+  if (/^audio\//i.test(f?.type || '') || AUDIO_EXT.test(f?.name || '')) return 'audio';
+  if (f?.type === 'application/pdf' || PDF_EXT.test(f?.name || '')) return 'pdf';
+  return 'photo';
+};
 // Dosya kuyruğu (liste, düğmeler, rapor, bırakma alanı, hedef paneli) tek parça; etkin stüdyonun yuvasına taşınır.
 const coreNode = () => $('#convCore');
 const isCoreStudio = id => id === 'photo' || id === 'video' || id === 'hub';
@@ -973,7 +1053,16 @@ function showStudio(id, { push = true, focus = true } = {}) {
   if (isCoreStudio(id)) {
     const slot = document.querySelector(`.slot[data-slot="${id}"]`), core = coreNode();
     if (slot && core && core.parentElement !== slot) slot.append(core);
-    if (id === 'photo') showTab(state.tab);
+    const emptyEl = $('#empty');
+    const fileInput = $('#file');
+    if (id === 'photo') {
+      if (emptyEl) emptyEl.textContent = 'Henüz fotoğraf yok. Bir veya daha fazla fotoğraf ekleyince dönüştürme kuyruğu burada açılır.';
+      if (fileInput) fileInput.setAttribute('accept', 'image/*,.tif,.tiff,.bmp,.qoi,.tga,.pam,.ppm,.pgm,.pbm,.jp2,.j2k,.exr,.psd,.dds,.pcx,.avif,.heic,.heif,.hif,.jxl,.apng,.ico');
+      showTab(state.tab);
+    } else {
+      if (emptyEl) emptyEl.textContent = 'Henüz dosya yok. Bir resim ya da video ekleyince kuyruk burada açılır.';
+      if (fileInput) fileInput.setAttribute('accept', 'image/*,video/*,.mkv,.avi,.mov,.ts,.mts,.m2ts,.flv,.wmv,.tif,.tiff,.bmp,.qoi,.tga,.pam,.ppm,.pgm,.pbm,.jp2,.j2k,.exr,.psd,.dds,.pcx,.avif,.heic,.heif,.hif,.jxl,.apng,.ico');
+    }
     if (id === 'video') setVideoMode(state.vmode);
   }
   if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
@@ -981,6 +1070,7 @@ function showStudio(id, { push = true, focus = true } = {}) {
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (focus) $('#studioName')?.focus({ preventScroll: true });
   window.dispatchEvent(new Event('video-mode-changed'));
+  if (typeof syncContextualWorkflow === 'function') syncContextualWorkflow();
 }
 
 function showTab(k) {
@@ -990,6 +1080,8 @@ function showTab(k) {
     t.setAttribute('aria-pressed', String(on)); t.classList.toggle('on', on);
   });
   document.querySelectorAll('#studio-photo .tabpane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+  if (typeof syncContextualWorkflow === 'function') syncContextualWorkflow();
+  window.dispatchEvent(new CustomEvent('photo-tab-changed', { detail: { tab: k } }));
 }
 function setVideoMode(m) {
   state.vmode = m;
@@ -1113,6 +1205,31 @@ function routeForFiles(files) {
   if (state.studio !== target && state.studio !== 'hub') showStudio(target, { focus: false });
 }
 
+function handleQuickHomeFiles(files) {
+  const list = [...(files || [])];
+  if (!list.length) return;
+  const targets = new Set(list.map(studioOfFile));
+  if (targets.size === 1) {
+    const only = [...targets][0];
+    if (only === 'pdf') {
+      showStudio('pdf');
+      return;
+    }
+    if (only === 'audio') {
+      syncSharedAudioFiles(list);
+      showStudio('audio');
+      return;
+    }
+  }
+  addFiles(list);
+}
+
+const homeQuickInput = $('#homeQuickFile');
+homeQuickInput?.addEventListener('change', () => {
+  handleQuickHomeFiles([...homeQuickInput.files]);
+  homeQuickInput.value = '';
+});
+
 const drop = $('#drop'), input = $('#file');
 input.addEventListener('change', () => { addFiles([...input.files]); input.value = ''; });
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -1151,7 +1268,7 @@ $('#cancel').addEventListener('click', async () => {
 $('#zipAll').addEventListener('click', downloadAll);
 $('#clear').addEventListener('click', () => {
   state.items.forEach(releaseItemResources);
-  state.items = []; state.runs = []; state.run = null; state.memDismissed = null;
+  state.items = []; state.sharedPhotoFiles = []; state.sharedPdfFiles = []; state.sharedAudioFiles = []; state.runs = []; state.run = null; state.memDismissed = null;
   renderRunReport(null);
   renderItems(); renderTargets(); updateAction();
 });
@@ -1165,6 +1282,128 @@ $('#clear').addEventListener('click', () => {
   mq.addEventListener?.('change', sync);
   sync();
 })();
+
+
+// Görsel/video önizleme ile işlem adımlarını bağlamsal yuvaya taşıyıp orijinal konumunu koruyan yardımcı
+const contextualAnchors = new WeakMap();
+
+function parkInSlot(el, slot) {
+  if (!el || !slot) return;
+  if (!contextualAnchors.has(el)) {
+    contextualAnchors.set(el, {
+      parent: el.parentNode,
+      nextSibling: el.nextSibling
+    });
+  }
+  if (el.parentNode !== slot) {
+    slot.appendChild(el);
+  }
+}
+
+function restoreFromSlot(el) {
+  const anchor = el && contextualAnchors.get(el);
+  if (!anchor || !anchor.parent) return;
+  if (el.parentNode !== anchor.parent) {
+    if (anchor.nextSibling && anchor.nextSibling.parentNode === anchor.parent) {
+      anchor.parent.insertBefore(el, anchor.nextSibling);
+    } else {
+      anchor.parent.appendChild(el);
+    }
+  }
+}
+
+function syncContextualWorkflow() {
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
+
+  // 1) Video Stüdyosu -> Kare Seçici (#framePickerPanel)
+  const fpSlot = $('#fpContextualSlot');
+  const fpActions = document.querySelector('#framePickerPanel .fp-row.fp-actions');
+  const fpChips = $('#fpChips');
+  if (fpSlot && fpActions) {
+    if (isMobile) {
+      parkInSlot(fpActions, fpSlot);
+      if (fpChips) parkInSlot(fpChips, fpSlot);
+    } else {
+      if (fpChips) restoreFromSlot(fpChips);
+      restoreFromSlot(fpActions);
+    }
+  }
+
+  // 2) Video Stüdyosu -> Video Düzenleme Araçları (#videoToolsPanel)
+  const vtSlot = $('#vtContextualSlot');
+  const vtCards = document.querySelector('#videoToolsPanel .video-tool-cards');
+  const vtAdv = document.querySelector('#videoToolsPanel .video-advanced-tools');
+  const vtOptions = document.querySelector('#videoToolsPanel .video-tool-options');
+  const vtActions = document.querySelector('#videoToolsPanel .audio-actions');
+  if (vtSlot && vtCards && vtOptions) {
+    if (isMobile && state.studio === 'video' && state.vmode === 'tools') {
+      parkInSlot(vtCards, vtSlot);
+      if (vtAdv) parkInSlot(vtAdv, vtSlot);
+      parkInSlot(vtOptions, vtSlot);
+      if (vtActions) parkInSlot(vtActions, vtSlot);
+    } else {
+      if (vtActions) restoreFromSlot(vtActions);
+      restoreFromSlot(vtOptions);
+      if (vtAdv) restoreFromSlot(vtAdv);
+      restoreFromSlot(vtCards);
+    }
+  }
+
+  // 3) Fotoğraf Stüdyosu -> Düzenle (#pane-edit)
+  const edSlot = $('#edContextualSlot');
+  const edCol = document.querySelector('#pane-edit .ed-grid > .ed-col:first-child');
+  const edActions = document.querySelector('#pane-edit .pt-actions');
+  if (edSlot && edCol) {
+    if (isMobile && state.studio === 'photo' && state.tab === 'edit') {
+      parkInSlot(edCol, edSlot);
+      if (edActions) parkInSlot(edActions, edSlot);
+    } else {
+      if (edActions) restoreFromSlot(edActions);
+      restoreFromSlot(edCol);
+    }
+  }
+
+  // 4) Fotoğraf Stüdyosu -> Yüz ve Plaka Gizleme (#pane-redact)
+  const rdSlot = $('#rdContextualSlot');
+  const rdSide = document.querySelector('#pane-redact .rd-side');
+  const rdFooter = document.querySelector('#pane-redact .rd-footer-bar');
+  if (rdSlot && rdSide) {
+    if (isMobile && state.studio === 'photo' && state.tab === 'redact') {
+      parkInSlot(rdSide, rdSlot);
+      if (rdFooter) parkInSlot(rdFooter, rdSlot);
+    } else {
+      if (rdFooter) restoreFromSlot(rdFooter);
+      restoreFromSlot(rdSide);
+    }
+  }
+}
+
+window.addEventListener('resize', syncContextualWorkflow, { passive: true });
+window.addEventListener('video-mode-changed', syncContextualWorkflow);
+window.addEventListener('video-queue-updated', () => {
+  syncContextualWorkflow();
+  if (window.matchMedia('(max-width: 768px)').matches && state.studio === 'video') {
+    const targetSlot = state.vmode === 'pick' ? $('#fpContextualSlot') : $('#vtContextualSlot');
+    targetSlot?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+});
+
+// Fotoğraf sekmeleri veya dosya seçimi değiştiğinde de bağlamsal yerleşimi güncelle
+document.querySelectorAll('#studio-photo [data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => requestAnimationFrame(syncContextualWorkflow));
+});
+['edFile', 'rdFile'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', () => {
+    requestAnimationFrame(() => {
+      syncContextualWorkflow();
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        const slot = id === 'edFile' ? $('#edContextualSlot') : $('#rdContextualSlot');
+        slot?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+});
+syncContextualWorkflow();
 
 async function pwa() {
   if (!('serviceWorker' in navigator)) return;

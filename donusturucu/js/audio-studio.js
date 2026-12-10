@@ -2,7 +2,7 @@ import { makeZip } from './zip.js';
 
 const $ = id => document.getElementById(id);
 let engine = null; // ana uygulamanın FFmpeg motoru (window.__app.engine) paylaşılır
-let ready = false, busy = false, lastUrl = null, previewUrl = null, previewDuration = 0, peaks = [], outputBlobs = [], resultUrls = [];
+let busy = false, previewUrl = null, previewDuration = 0, peaks = [], outputBlobs = [], resultUrls = [];
 const extOf = f => (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || 'dat').toLowerCase();
 const safe = s => (s || 'ses').replace(/[^\p{L}\p{N}._-]+/gu,'_').slice(0,80);
 async function acquireEngine() {
@@ -26,6 +26,7 @@ $('audioClear').addEventListener('click', clearAudioStudio);
 $('audioZip').addEventListener('click', downloadZip);
 $('audioApply').addEventListener('click', applyOutput);
 $('audioDiscard').addEventListener('click', discardOutput);
+$('audioUseAsInput')?.addEventListener('click', useOutputAsInput);
 $('audioFiles').addEventListener('change', loadPreview);
 $('audioPlayer').addEventListener('loadedmetadata', () => { previewDuration=$('audioPlayer').duration||0; $('audioDuration').textContent=clock(previewDuration); $('visualEnd').max=String(previewDuration); $('visualEnd').value=String(previewDuration); $('audioEnd').value=String(previewDuration.toFixed(2)); $('visualEndLabel').value=clock(previewDuration); drawWave(); });
 $('audioPlayer').addEventListener('timeupdate', () => { if($('audioAction').value==='trim' && $('audioPlayer').currentTime >= Number($('audioEnd').value || Infinity) && !$('audioPlayer').paused) $('audioPlayer').pause(); });
@@ -67,21 +68,67 @@ function drawWave() {
 const OUT_EXTS=['mp3','wav','flac','ogg','aac','m4a'];
 function srcOutExt(file, action) { const e=extOf(file); if(e==='aac')return 'm4a'; if(action==='metadata')return e; return OUT_EXTS.includes(e)?e:'m4a'; }
 function addAudioCodec(args, ext) { if(ext==='mp3')args.push('-c:a','libmp3lame','-b:a','192k'); else if(ext==='wav')args.push('-c:a','pcm_s16le'); else if(ext==='flac')args.push('-c:a','flac'); else if(ext==='ogg')args.push('-c:a','libvorbis','-q:a','5'); else if(ext==='aac'||ext==='m4a')args.push('-c:a','aac','-b:a','192k'); else throw new Error(`Bu çıktı formatı desteklenmiyor: ${ext}`); }
-function stageOutput(entries) { outputBlobs=entries; const host=$('audioResultPreviews'); host.replaceChildren(); entries.forEach(e=>{const card=document.createElement('div');card.className='audio-result-preview';const title=document.createElement('strong');title.textContent=e.name;const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.src=URL.createObjectURL(e.data);resultUrls.push(player.src);card.append(title,player);host.append(card);}); $('audioResultStage').hidden=entries.length===0; $('audioDownloads').hidden=true; $('audioZip').hidden=true; $('audioApply').hidden=entries.length===0; setStatus('Önizleme hazır. Dinleyip kontrol edin; sonucu kaydetmek için “Uygula”ya basın.'); }
-function applyOutput() { if(!outputBlobs.length)return; const host=$('audioDownloads'); host.replaceChildren(); outputBlobs.forEach(e=>{const a=document.createElement('a');a.className='btn small';a.href=URL.createObjectURL(e.data);resultUrls.push(a.href);a.download=e.name;a.textContent=`İndir: ${e.name}`;host.append(a);}); host.hidden=false; $('audioZip').hidden=false; $('audioApply').hidden=true; setStatus('Uygulandı. Çıktıyı tek tek veya ZIP olarak indirebilirsiniz. Kaynak dosyanız değişmeden korunur.'); }
-function discardOutput() { outputBlobs=[]; $('audioResultPreviews').replaceChildren(); $('audioResultStage').hidden=true; $('audioDownloads').replaceChildren(); $('audioDownloads').hidden=true; $('audioZip').hidden=true; $('audioApply').hidden=true; for(const u of resultUrls)URL.revokeObjectURL(u); resultUrls=[]; setStatus('Önizleme iptal edildi. Kaynak dosya değişmedi; ayarları düzenleyip yeniden önizleyebilirsiniz.'); }
+function setStudioFiles(fileList, { syncPool = false, replacePool = false } = {}) {
+ const arr = [...(fileList || [])].filter(Boolean);
+ if (!arr.length) return false;
+ try {
+   const dt = new DataTransfer();
+   arr.forEach(f => dt.items.add(f));
+   $('audioFiles').files = dt.files;
+ } catch {}
+ loadPreview();
+ if (syncPool && window.__app?.syncSharedAudioFiles) {
+   window.__app.syncSharedAudioFiles(arr, { replace: replacePool });
+ }
+ return true;
+}
+window.loadFilesIntoAudioStudio = (fileList, opts = {}) => {
+ const ok = setStudioFiles(fileList, opts);
+ if (ok && opts.statusText) setStatus(opts.statusText);
+ return ok;
+};
+window.addEventListener('shared-audio-updated', e => {
+ const shared = e.detail?.files || window.__app?.sharedAudioFiles || [];
+ if (!shared.length) return;
+ if (e.detail?.replace || !$('audioFiles').files.length) {
+   setStudioFiles(shared, { syncPool: false });
+   setStatus(`${shared.length} ses dosyası havuzdan Ses Stüdyosu’na yüklendi.`);
+ }
+});
+$('audioFiles').addEventListener('change', () => {
+ const chosen = [...($('audioFiles').files || [])];
+ if (chosen.length && window.__app?.syncSharedAudioFiles) {
+   window.__app.syncSharedAudioFiles(chosen, { replace: true });
+ }
+});
+function stageOutput(entries) { for(const u of resultUrls)URL.revokeObjectURL(u); resultUrls=[]; outputBlobs=entries.map(e=>{const url=URL.createObjectURL(e.data);resultUrls.push(url);return {...e,url};}); const host=$('audioResultPreviews'); host.replaceChildren(); outputBlobs.forEach(e=>{const card=document.createElement('div');card.className='audio-result-preview';const title=document.createElement('strong');title.textContent=e.name;const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.src=e.url;card.append(title,player);host.append(card);}); $('audioResultStage').hidden=outputBlobs.length===0; $('audioDownloads').hidden=true; $('audioZip').hidden=true; $('audioApply').hidden=outputBlobs.length===0; if($('audioUseAsInput')) $('audioUseAsInput').hidden=outputBlobs.length===0; setStatus('Önizleme hazır. Dinleyip kontrol edin; sonucu kaydetmek için “Uygula”ya basın.'); }
+function applyOutput() { if(!outputBlobs.length)return; const host=$('audioDownloads'); host.replaceChildren(); outputBlobs.forEach(e=>{const a=document.createElement('a');a.className='btn small';a.href=e.url;a.download=e.name;a.textContent=`İndir: ${e.name}`;host.append(a);}); host.hidden=false; $('audioZip').hidden=false; $('audioApply').hidden=true; if($('audioUseAsInput')) $('audioUseAsInput').hidden=false; setStatus('Uygulandı. Çıktıyı indirebilir veya sonraki işlem için girişe alabilirsiniz.'); }
+function useOutputAsInput() {
+ if(!outputBlobs.length) return;
+ const nextFiles = outputBlobs.map(e => new File([e.data], e.name, { type: e.data.type || 'audio/mpeg', lastModified: Date.now() }));
+ setStudioFiles(nextFiles, { syncPool: true, replacePool: true });
+ $('audioResultPreviews').replaceChildren();
+ $('audioResultStage').hidden = true;
+ $('audioDownloads').replaceChildren();
+ $('audioDownloads').hidden = true;
+ $('audioZip').hidden = true;
+ $('audioApply').hidden = true;
+ if($('audioUseAsInput')) $('audioUseAsInput').hidden = true;
+ setStatus(`${nextFiles.length} çıktı dosyası girişe alındı; yeni düzenleme yapabilirsiniz.`);
+}
+function discardOutput() { outputBlobs=[]; $('audioResultPreviews').replaceChildren(); $('audioResultStage').hidden=true; $('audioDownloads').replaceChildren(); $('audioDownloads').hidden=true; $('audioZip').hidden=true; $('audioApply').hidden=true; if($('audioUseAsInput')) $('audioUseAsInput').hidden=true; for(const u of resultUrls)URL.revokeObjectURL(u); resultUrls=[]; setStatus('Önizleme iptal edildi. Kaynak dosya değişmedi; ayarları düzenleyip yeniden önizleyebilirsiniz.'); }
 function clearAudioStudio() {
  if(busy)return;
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
  for(const u of resultUrls)URL.revokeObjectURL(u);resultUrls=[];
- if(lastUrl){URL.revokeObjectURL(lastUrl);lastUrl=null;}
  const player=$('audioPlayer');player.pause();player.removeAttribute('src');player.load();$('audioWaveform').hidden=false;$('audioMarkers').hidden=false;$('audioFiles').value='';$('audioPreview').hidden=true;$('audioPreviewName').textContent='Ses önizlemesi';$('audioDuration').textContent='—';previewDuration=0;peaks=[];
  $('audioStart').value='0';$('audioEnd').value='';$('visualStart').value='0';$('visualEnd').value='100';$('visualStartLabel').value='0:00';$('visualEndLabel').value='—';
- $('audioInfo').replaceChildren();$('audioInfo').hidden=true;$('audioResultPreviews').replaceChildren();$('audioResultStage').hidden=true;$('audioDownloads').replaceChildren();$('audioDownloads').hidden=true;$('audioZip').hidden=true;$('audioDownload').hidden=true;outputBlobs=[];
+ $('audioInfo').replaceChildren();$('audioInfo').hidden=true;$('audioResultPreviews').replaceChildren();$('audioResultStage').hidden=true;$('audioDownloads').replaceChildren();$('audioDownloads').hidden=true;$('audioZip').hidden=true;$('audioDownload').hidden=true;if($('audioUseAsInput'))$('audioUseAsInput').hidden=true;outputBlobs=[];if(window.__app)window.__app.sharedAudioFiles=[];
  $('audioFormat').value='mp3';$('audioGain').value='0';$('audioSpeed').value='1';$('audioChannels').value='1';$('audioStart').value='0';$('audioEnd').value='';$('audioFadeIn').value='1';$('audioFadeOut').value='1';$('audioTitle').value='';$('audioArtist').value='';$('audioAlbum').value='';
  window.clearAudioRecording?.();selectCategory('convert');document.querySelector('[data-audio-tools="convert"] [data-audio-action="convert"]')?.click();setStatus('Temizlendi. Yeni bir işlem için ses dosyası seçin.');
 }
-async function downloadZip() { try { if(!outputBlobs.length)return; setStatus('ZIP arşivi hazırlanıyor…'); const zip=await makeZip(outputBlobs); const a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download='ses-ciktilari.zip';a.click();setStatus('ZIP arşivi indirildi.'); } catch(e) { setStatus(`ZIP oluşturulamadı: ${e.message}`,true); } }
+async function downloadZip() { try { if(!outputBlobs.length)return; setStatus('ZIP arşivi hazırlanıyor…'); const zip=await makeZip(outputBlobs); const url=URL.createObjectURL(zip); const a=document.createElement('a');a.href=url;a.download='ses-ciktilari.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setStatus('ZIP arşivi indirildi.'); } catch(e) { setStatus(`ZIP oluşturulamadı: ${e.message}`,true); } }
+window.addEventListener('pagehide',()=>{ if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;} for(const u of resultUrls)URL.revokeObjectURL(u); resultUrls=[]; });
 async function batchConvert(files) { const ext=$('audioFormat').value, entries=[]; for(let i=0;i<files.length;i++) { const f=files[i]; if(!/^audio\//i.test(f.type)&&! /\.(mp3|wav|flac|ogg|aac|m4a|opus|wma)$/i.test(f.name)) throw new Error(`${f.name}: ses dosyası olarak tanınmadı.`); setStatus(`Toplu dönüştürme: ${i+1}/${files.length} · ${f.name}`); const path=await engine.mountInput('batch'+i,f), out=`/out/batch_${i}.${ext}`; try { const args=['-hide_banner','-y','-i',path,'-map','0:a:0']; addAudioCodec(args,ext); args.push(out); const res=await engine.run(args); if(res.code!==0) throw new Error(`${f.name}: ${res.log.split('\n').slice(-3).join(' ')}`); const bytes=await engine.readOut(out); entries.push({name:`${safe(f.name.replace(/\.[^.]+$/,''))}.${ext}`,data:new Blob([bytes],{type:({mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',aac:'audio/aac'})[ext]||'audio/mp4'})}); await engine.rm(out); } finally { await engine.unmountInput('batch'+i); } } { const seen=new Map(); for(const e of entries){ const k=e.name.toLowerCase(), n=seen.get(k)||0; seen.set(k,n+1); if(n){ e.name=e.name.replace(/(\.[^.]+)$/,`_${n+1}$1`); } } }
  stageOutput(entries); setStatus(`${entries.length} dosyanın önizlemesi hazır. Dinleyip onaylayın.`); }
 async function run() {
@@ -117,6 +164,6 @@ async function run() {
    args.push(out); setStatus('İşleniyor…'); const result=await engine.run(args); if(result.code!==0) throw new Error(result.log.split('\n').slice(-4).join(' ')||'FFmpeg işlemi başarısız oldu.');
    const bytes=await engine.readOut(out), blob=new Blob([bytes],{type:({mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',aac:'audio/aac',m4a:'audio/mp4'})[actionExt]||'application/octet-stream'});
    const fileName=`${safe(files[0].name.replace(/\.[^.]+$/,''))}_islenmis.${actionExt}`; stageOutput([{name:fileName,data:blob}]); await engine.rm(out);
- } catch(e) { setStatus(e.message||'İşlem sırasında hata oluştu.',true); if(e.fault){ try{ await engine.reset(); }catch{ ready=false; } } }
+ } catch(e) { setStatus(e.message||'İşlem sırasında hata oluştu.',true); if(e.fault){ try{ await engine.reset(); }catch{} } }
  finally { if(engine){ for(let i=0;i<files.length;i++) await engine.unmountInput('studio'+i); } if(claimed&&window.__app) window.__app.audioBusy=false; busy=false; $('audioRun').disabled=false; $('audioRun').textContent='Önizleme oluştur'; }
 }

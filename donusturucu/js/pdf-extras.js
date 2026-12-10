@@ -14,6 +14,7 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
     const clearBtn = $('[data-act="clear"]', section);
     const compare = $('.pdf-size-compare', section);
     const result = makeResult($('.pdf-result', section));
+    section._hasLoadedFiles = () => !!state.file;
     const reset = () => {
       state.token++;
       state.file = null;
@@ -52,7 +53,9 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
         setStatus(section, 'PDF açılamadı: ' + (e?.message || 'Bilinmeyen hata.'), true);
       }
     });
-    clearBtn.addEventListener('click', reset);
+    section._hasLoadedFiles = () => !!state.file || !!state.loading;
+    if (!section._applySharedFiles) section._applySharedFiles = files => { if (files?.[0]) loadFile(files[0], { fromShared: true }); };
+    clearBtn.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
 
     runBtn.addEventListener('click', async () => {
       if (!state.file || !state.doc) return;
@@ -124,12 +127,14 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
   function bindPdfInput(section, onFiles) {
     const drop = $('.pt-drop', section);
     const input = $('input[type="file"]', section);
-    const handle = files => {
+    const handle = (files, { fromShared = false } = {}) => {
       const pdfs = [...(files || [])].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
       if (!pdfs.length) { setStatus(section, 'Lütfen bir PDF dosyası seçin.', true); return; }
+      if (!fromShared) window.__app?.syncSharedPdfFiles?.(pdfs);
       if (pdfs.length > 1) setStatus(section, 'Bu araç tek PDF ile çalışır; ilk dosya kullanılacak.');
       onFiles(pdfs);
     };
+    section._applySharedFiles = files => handle(files, { fromShared: true });
     input.addEventListener('change', () => { handle(input.files); input.value = ''; });
     ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, e => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(type => drop.addEventListener(type, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -210,8 +215,9 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
       updatePositions();
       setStatus(section, `${state.pages.length} sayfa hazır. Sıralayıp düzenleyebilirsiniz.`);
     };
-    const loadFile = async file => {
+    const loadFile = async (file, { fromShared = false } = {}) => {
       if (state.busy) { setStatus(section, 'PDF kaydedilirken yeni dosya seçilemez.'); return; }
+      if (!fromShared && file) window.__app?.syncSharedPdfFiles?.([file]);
       reset();
       const token = state.token;
       state.loading = true;
@@ -239,7 +245,9 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
       const file = [...(e.dataTransfer?.files || [])].find(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
       if (file) loadFile(file); else setStatus(section, 'Lütfen bir PDF dosyası seçin.', true);
     });
-    clearBtn.addEventListener('click', reset);
+    section._hasLoadedFiles = () => !!state.file || !!state.loading;
+    if (!section._applySharedFiles) section._applySharedFiles = files => { if (files?.[0]) loadFile(files[0], { fromShared: true }); };
+    clearBtn.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
 
     const moveItem = (from, to) => {
       if (from < 0 || to < 0 || from >= state.pages.length || to >= state.pages.length || from === to) return;

@@ -2,6 +2,7 @@
 // ICC renk profili koruma, EXIF/GPS'siz çıktı ve kalite karşılaştırma (PSNR / yaklaşık SSIM).
 // Her şey tarayıcıda yapılır. Dönüştürme motoruna ve diğer araçlara dokunmaz.
 import { makeZip, crc32 } from './zip.js';
+import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -18,7 +19,8 @@ const el = (tag, attrs = {}, ...kids) => {
 const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
 const MAX_PIXELS = 80e6;
 const MAX_SIDE = 16384;
-const S = { items: [], nextId: 1, running: false, previewId: null, rot: 0, flipH: false, flipV: false, zipUrl: null };
+const photoSig = f => f ? `${f.name}::${f.size}::${f.lastModified || 0}` : '';
+const S = { items: [], syncedSigs: new Set(), nextId: 1, running: false, previewId: null, rot: 0, flipH: false, flipV: false, zipUrl: null };
 
 const mk = (w, h) => typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
 const toBlob = (c, mime, q) => c.convertToBlob ? c.convertToBlob({ type: mime, quality: q }) : new Promise(r => c.toBlob(r, mime, q));
@@ -327,15 +329,28 @@ async function updatePreview() {
   } catch { canvas.hidden = true; info.textContent += ' · önizleme çizilemedi'; }
 }
 
-async function addFiles(files) {
+async function addFiles(files, { fromShared = false } = {}) {
   const status = $('#edStatus');
-  for (const f of [...(files || [])]) {
-    if (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|avif|heic|heif|gif|bmp)$/i.test(f.name)) continue;
+  const incoming = [...(files || [])].filter(isImageFile);
+  if (incoming.length && !fromShared) window.__app?.syncSharedPhotoFiles?.(incoming, { addToQueue: true });
+  for (const rawFile of incoming) {
+    if (!isImageFile(rawFile)) continue;
+    const sig = photoSig(rawFile);
+    if (fromShared && S.syncedSigs.has(sig)) continue;
+    if (!fromShared && S.items.some(x => x.sig === sig)) {
+      S.syncedSigs.add(sig);
+      continue;
+    }
+    S.syncedSigs.add(sig);
     try {
+      const f = await normalizeImage(rawFile);
       const b = await createImageBitmap(f);
-      S.items.push({ id: S.nextId++, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
+      S.items.push({ id: S.nextId++, sig, file: f, w: b.width, h: b.height, status: 'ready', result: null, error: null });
       b.close();
-    } catch { status.hidden = false; status.textContent = `${f.name} bu tarayıcıda çözülemedi, atlandı.`; }
+    } catch (e) {
+      status.hidden = false;
+      status.textContent = `${rawFile.name} işlenemedi (${e?.message || 'desteklenmeyen biçim'}), atlandı.`;
+    }
   }
   if (S.previewId == null || !S.items.some(i => i.id === S.previewId)) S.previewId = S.items[0]?.id ?? null;
   render(); updatePreview();
@@ -350,7 +365,23 @@ export function initPhotoEdit() {
   drop.addEventListener('drop', e => { e.stopPropagation(); addFiles(e.dataTransfer?.files); });
   document.querySelectorAll('[data-ed-rot]').forEach(b => b.addEventListener('click', () => { S.rot = (S.rot + Number(b.dataset.edRot) + 360) % 360; updatePreview(); }));
   document.querySelectorAll('[data-ed-flip]').forEach(b => b.addEventListener('click', () => { if (b.dataset.edFlip === 'h') S.flipH = !S.flipH; else S.flipV = !S.flipV; updatePreview(); }));
-  $('#edReset').addEventListener('click', () => { S.rot = 0; S.flipH = S.flipV = false; $('#edCrop').value = 'none'; $('#edFx').value = 50; $('#edFy').value = 50; $('#edSizeMode').value = 'none'; updatePreview(); });
+  $('#edReset').addEventListener('click', () => {
+    S.rot = 0;
+    S.flipH = S.flipV = false;
+    $('#edCrop').value = 'none';
+    $('#edFx').value = 50;
+    $('#edFy').value = 50;
+    $('#edSizeMode').value = 'none';
+    $('#edW').value = '';
+    $('#edH').value = '';
+    $('#edPct').value = '';
+    $('#edLock').checked = true;
+    $('#edNoUp').checked = true;
+    $('#edFormat').value = 'same';
+    $('#edQuality').value = 92;
+    $('#edIcc').checked = true;
+    updatePreview();
+  });
   ['#edCrop', '#edFx', '#edFy', '#edSizeMode', '#edW', '#edH', '#edPct', '#edLock', '#edNoUp', '#edFormat', '#edQuality', '#edIcc'].forEach(id => {
     const n = $(id); n.addEventListener('input', updatePreview); n.addEventListener('change', updatePreview);
   });
@@ -367,5 +398,20 @@ export function initPhotoEdit() {
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { alert('ZIP oluşturulamadı: ' + (e.message || e)); }
   });
+  const pullSharedIntoEdit = () => {
+    const shared = window.__app?.sharedPhotoFiles || [];
+    if (shared.length && window.__app?.tab === 'edit') {
+      const unseen = shared.filter(f => !S.syncedSigs.has(photoSig(f)));
+      if (unseen.length) {
+        addFiles(unseen, { fromShared: true }).then(() => {
+          if (window.matchMedia('(max-width: 768px)').matches) {
+            document.getElementById('edContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+    }
+  };
+  window.addEventListener('photo-tab-changed', pullSharedIntoEdit);
+  window.addEventListener('shared-photos-updated', pullSharedIntoEdit);
   render(); updatePreview();
 }

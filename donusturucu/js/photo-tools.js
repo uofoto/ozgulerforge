@@ -1,5 +1,6 @@
 // Kontak Studio · Fotoğraf Hedef Boyut (Sıkıştır & Boyutlandır) ve Yüz/Plaka Gizleme Modülü
 import { makeZip } from './zip.js';
+import { isImageFile, normalizeImage } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -18,6 +19,8 @@ const fmtSize = n => n < 1024 ? n + ' B'
   : n < 1048576 ? (n / 1024).toFixed(1) + ' KB'
   : (n / 1048576).toFixed(2) + ' MB';
 
+const photoSig = f => f ? `${f.name}::${f.size}::${f.lastModified || 0}` : '';
+
 /* ==========================================================================
    1. HEDEF BOYUT / FOTOĞRAF BOYUTLANDIRMA & SIKIŞTIRMA
    ========================================================================== */
@@ -29,10 +32,16 @@ const resizeState = {
   format: 'image/jpeg',    // 'image/jpeg' | 'image/webp' | 'image/png'
   maxEdge: 0,              // 0 = Çözünürlüğü araç seçsin, aksi halde max px (2560, 1920, 1600, 1280, 1024, 800)
   simplifyName: false,
-  items: [],               // { id, file, origName, origSize, w, h, status, result }
+  items: [],               // { id, sig, file, origName, origSize, w, h, status, result, settingsKey }
+  syncedSigs: new Set(),
   nextId: 1,
   running: false,
 };
+
+function getResizeSettingsKey() {
+  const target = getTargetBytes();
+  return `${resizeState.mode}|${target ?? 'keep'}|${resizeState.format}|${Number(resizeState.maxEdge) || 0}|${resizeState.simplifyName ? 1 : 0}`;
+}
 
 function getTargetBytes() {
   if (resizeState.mode === 'keep') return null;
@@ -220,41 +229,88 @@ async function processResizeQueue() {
   if (resizeState.running || !resizeState.items.length) return;
   resizeState.running = true;
   renderResizeList();
-  for (const it of resizeState.items) {
-    it.status = 'running';
-    renderResizeList();
-    try {
-      const res = await smartCompressImage(it.file);
-      if (it.result?.url) URL.revokeObjectURL(it.result.url);
-      res.url = URL.createObjectURL(res.blob);
-      it.result = res;
-      it.status = 'done';
-    } catch (err) {
-      it.status = 'error';
-      it.error = err?.message || 'İşlenemedi';
+  try {
+    while (true) {
+      const currentKey = getResizeSettingsKey();
+      const next = resizeState.items.find(
+        it => it.status === 'queued' || (it.status === 'done' && it.settingsKey !== currentKey)
+      );
+      if (!next) break;
+      next.status = 'running';
+      next.error = null;
+      renderResizeList();
+      try {
+        const res = await smartCompressImage(next.file);
+        if (!resizeState.items.includes(next)) {
+          continue;
+        }
+        if (next.result?.url) URL.revokeObjectURL(next.result.url);
+        res.url = URL.createObjectURL(res.blob);
+        next.result = res;
+        next.settingsKey = currentKey;
+        next.status = 'done';
+      } catch (err) {
+        if (!resizeState.items.includes(next)) continue;
+        next.status = 'error';
+        next.error = err?.message || 'İşlenemedi';
+      }
+      renderResizeList();
     }
-    renderResizeList();
+  } finally {
+    resizeState.running = false;
+    updateResizeButtons();
+    if (resizeState.items.some(it => it.status === 'queued' || (it.status === 'done' && it.settingsKey !== getResizeSettingsKey()))) {
+      processResizeQueue();
+    }
   }
-  resizeState.running = false;
-  updateResizeButtons();
 }
 
-function addResizeFiles(fileList) {
-  const imgs = [...(fileList || [])].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(f.name));
+async function addResizeFiles(fileList, { fromShared = false } = {}) {
+  const imgs = [...(fileList || [])].filter(isImageFile);
   if (!imgs.length) return;
-  for (const f of imgs) {
-    resizeState.items.push({
-      id: resizeState.nextId++,
-      file: f,
-      origName: f.name,
-      origSize: f.size,
-      status: 'queued',
-      result: null,
-      error: null,
-    });
+  if (!fromShared) window.__app?.syncSharedPhotoFiles?.(imgs, { addToQueue: true });
+  let added = 0;
+  for (const raw of imgs) {
+    const sig = photoSig(raw);
+    if (fromShared && resizeState.syncedSigs.has(sig)) continue;
+    if (!fromShared && resizeState.items.some(x => x.sig === sig)) {
+      resizeState.syncedSigs.add(sig);
+      continue;
+    }
+    resizeState.syncedSigs.add(sig);
+    try {
+      const f = await normalizeImage(raw);
+      resizeState.items.push({
+        id: resizeState.nextId++,
+        sig,
+        file: f,
+        origName: raw.name,
+        origSize: raw.size,
+        status: 'queued',
+        result: null,
+        settingsKey: null,
+        error: null,
+      });
+      added++;
+    } catch {
+      resizeState.items.push({
+        id: resizeState.nextId++,
+        sig,
+        file: raw,
+        origName: raw.name,
+        origSize: raw.size,
+        status: 'error',
+        result: null,
+        settingsKey: null,
+        error: 'HEIC/görsel çözülemedi',
+      });
+      added++;
+    }
   }
-  renderResizeList();
-  processResizeQueue();
+  if (added) {
+    renderResizeList();
+    processResizeQueue();
+  }
 }
 
 function updateResizeButtons() {
@@ -448,6 +504,37 @@ function updateRedactMeta() {
   if ($('#rdResetBtn')) $('#rdResetBtn').disabled = !hasImg;
 }
 
+let _canvasFilterBlurSupported = null;
+function supportsCanvasFilterBlur() {
+  if (_canvasFilterBlurSupported !== null) return _canvasFilterBlurSupported;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    const x = c.getContext('2d');
+    if (!x || typeof x.filter !== 'string') {
+      _canvasFilterBlurSupported = false;
+      return false;
+    }
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, 16, 16);
+    x.fillStyle = '#fff';
+    x.fillRect(6, 6, 4, 4);
+    const before = x.getImageData(2, 2, 1, 1).data[0];
+    x.clearRect(0, 0, 16, 16);
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, 16, 16);
+    x.filter = 'blur(4px)';
+    x.fillStyle = '#fff';
+    x.fillRect(6, 6, 4, 4);
+    const after = x.getImageData(2, 2, 1, 1).data[0];
+    _canvasFilterBlurSupported = after > before + 4;
+  } catch {
+    _canvasFilterBlurSupported = false;
+  }
+  return _canvasFilterBlurSupported;
+}
+
 function applyRedactToRegion(ctx, sourceImg, box) {
   const x = Math.max(0, Math.round(box.x));
   const y = Math.max(0, Math.round(box.y));
@@ -485,17 +572,43 @@ function applyRedactToRegion(ctx, sourceImg, box) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(off, 0, 0, sw, sh, x, y, w, h);
   } else {
-    // Doğal bulanıklaştırma (Blur)
+    // Doğal bulanıklaştırma (Blur) — Safari/eski WebView'larda ctx.filter etkisizse çok adımlı küçült-büyüt yedeği kullanılır
     const radius = Math.max(4, Math.round((Math.max(w, h) * (strength / 100)) * 0.22));
-    ctx.filter = `blur(${radius}px)`;
-    // Kenar sızıntısını önlemek için bölgeyi biraz taşırarak çiz
     const pad = radius * 2;
     const sx = Math.max(0, x - pad);
     const sy = Math.max(0, y - pad);
     const sw = Math.min(redactState.origW - sx, w + pad * 2);
     const sh = Math.min(redactState.origH - sy, h + pad * 2);
-    ctx.drawImage(sourceImg, sx, sy, sw, sh, sx, sy, sw, sh);
-    ctx.filter = 'none';
+
+    if (supportsCanvasFilterBlur()) {
+      ctx.filter = `blur(${radius}px)`;
+      ctx.drawImage(sourceImg, sx, sy, sw, sh, sx, sy, sw, sh);
+      ctx.filter = 'none';
+    } else {
+      // Çok adımlı yumuşak downscale/upscale bulanıklaştırma yedeği
+      const factor = Math.max(3, Math.min(28, Math.round(radius * 0.85)));
+      const mw = Math.max(2, Math.round(sw / factor));
+      const mh = Math.max(2, Math.round(sh / factor));
+      const step1 = document.createElement('canvas');
+      step1.width = Math.max(2, Math.round(sw / Math.max(2, Math.sqrt(factor))));
+      step1.height = Math.max(2, Math.round(sh / Math.max(2, Math.sqrt(factor))));
+      const s1ctx = step1.getContext('2d');
+      s1ctx.imageSmoothingEnabled = true;
+      s1ctx.imageSmoothingQuality = 'high';
+      s1ctx.drawImage(sourceImg, sx, sy, sw, sh, 0, 0, step1.width, step1.height);
+
+      const step2 = document.createElement('canvas');
+      step2.width = mw;
+      step2.height = mh;
+      const s2ctx = step2.getContext('2d');
+      s2ctx.imageSmoothingEnabled = true;
+      s2ctx.imageSmoothingQuality = 'high';
+      s2ctx.drawImage(step1, 0, 0, step1.width, step1.height, 0, 0, mw, mh);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(step2, 0, 0, mw, mh, sx, sy, sw, sh);
+    }
   }
 
   ctx.restore();
@@ -545,8 +658,10 @@ function canvasPointerCoords(canvas, e) {
   };
 }
 
-async function loadRedactFile(file) {
-  if (!file || (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|bmp|gif|avif|tiff?)$/i.test(file.name))) return;
+async function loadRedactFile(rawFile, { fromShared = false } = {}) {
+  if (!isImageFile(rawFile)) return;
+  if (!fromShared) window.__app?.syncSharedPhotoFiles?.([rawFile], { addToQueue: true });
+  const file = await normalizeImage(rawFile);
   const decoded = await decodeImageSource(file);
   if (redactState.img && redactState.closeImg) redactState.closeImg();
   redactState.img = decoded.src;
@@ -705,16 +820,39 @@ function initRedactTool() {
   updateRedactMeta();
 }
 
+function pullSharedIntoPhotoTools() {
+  const shared = window.__app?.sharedPhotoFiles || [];
+  if (!shared.length) return;
+  const tab = window.__app?.tab;
+  if (tab === 'resize') {
+    const unseenResize = shared.filter(f => !resizeState.syncedSigs.has(photoSig(f)));
+    if (unseenResize.length) addResizeFiles(unseenResize, { fromShared: true });
+  }
+  if (tab === 'redact' && !redactState.img) {
+    loadRedactFile(shared[0], { fromShared: true }).then(() => {
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        document.getElementById('rdContextualSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+  const unseenMeta = shared.filter(f => !metadataState.syncedSigs.has(photoSig(f)));
+  if (unseenMeta.length) {
+    addMetadataFiles(unseenMeta, { fromShared: true });
+  }
+}
+
 export function initPhotoTools() {
   initResizeTool();
   initRedactTool();
   initMetadataTool();
+  window.addEventListener('photo-tab-changed', pullSharedIntoPhotoTools);
+  window.addEventListener('shared-photos-updated', pullSharedIntoPhotoTools);
 }
 
 /* ==========================================================================
    3. FOTOĞRAF METADATA STÜDYOSU (EXIF inceleme + metadata'sız kopya)
    ========================================================================== */
-const metadataState = { items: [], selectedId: null, nextId: 1, running: false };
+const metadataState = { items: [], syncedSigs: new Set(), selectedId: null, nextId: 1, running: false };
 
 function readExifFromJpeg(buffer) {
   const view = new DataView(buffer);
@@ -834,20 +972,36 @@ function renderMetadataList() {
   if (clear) clear.disabled = metadataState.running || !metadataState.items.length;
 }
 
-async function addMetadataFiles(files) {
-  for (const file of Array.from(files || [])) {
-    if (!file.type.startsWith('image/')) continue;
-    const item = { id: metadataState.nextId++, file, exif: {}, width: 0, height: 0, error: null };
+async function addMetadataFiles(files, { fromShared = false } = {}) {
+  const validImgs = Array.from(files || []).filter(isImageFile);
+  if (validImgs.length && !fromShared) window.__app?.syncSharedPhotoFiles?.(validImgs, { addToQueue: true });
+  for (const rawFile of validImgs) {
+    if (!isImageFile(rawFile)) continue;
+    const sig = photoSig(rawFile);
+    if (fromShared && metadataState.syncedSigs.has(sig)) continue;
+    if (!fromShared && metadataState.items.some(x => x.sig === sig)) {
+      metadataState.syncedSigs.add(sig);
+      continue;
+    }
+    metadataState.syncedSigs.add(sig);
+    const origBufferPromise = rawFile.arrayBuffer().catch(() => null);
+    let file = rawFile;
+    try {
+      file = await normalizeImage(rawFile);
+    } catch {
+      // Yerleşik decodeImageSource ile devam etmeyi dener
+    }
+    const item = { id: metadataState.nextId++, sig, file, exif: {}, width: 0, height: 0, error: null };
     metadataState.items.push(item);
     renderMetadataList();
     try {
-      if (file.size > 100 * 1024 * 1024) throw new Error('100 MB üzerindeki dosyalar bu araçta işlenmiyor.');
-      const [buffer, decoded] = await Promise.all([file.arrayBuffer(), decodeImageSource(file)]);
+      if (rawFile.size > 100 * 1024 * 1024) throw new Error('100 MB üzerindeki dosyalar bu araçta işlenmiyor.');
+      const [buffer, decoded] = await Promise.all([origBufferPromise, decodeImageSource(file)]);
       item.width = decoded.w; item.height = decoded.h;
       const tooLarge = decoded.w * decoded.h > 80000000;
       decoded.close();
       if (tooLarge) throw new Error('80 megapiksel üzerindeki görseller bellek güvenliği için desteklenmiyor.');
-      if (/jpe?g/i.test(file.type) || /\.jpe?g$/i.test(file.name)) item.exif = readExifFromJpeg(buffer);
+      if (buffer && (/jpe?g/i.test(rawFile.type) || /\.jpe?g$/i.test(rawFile.name))) item.exif = readExifFromJpeg(buffer);
       else item.exif = {};
     } catch (err) { item.error = err?.message || 'Dosya okunamadı.'; }
     renderMetadataList();
