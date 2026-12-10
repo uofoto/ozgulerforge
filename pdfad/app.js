@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.6.0";
+const APP_VERSION = "v1.6.1";
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -360,6 +360,53 @@ function buildLinesFromTextItems(textContentItems) {
   }));
 }
 
+function cleanOcrTitleText(text) {
+  // OCR'nin şekil/çizgi olarak algıladığı anlamsız parçaları ayıkla; Türkçe,
+  // İngilizce ve Kiril alfabeli gerçek başlıkları koru.
+  const raw = String(text || "").replace(/[|\\_~=<>]+/g, " ").replace(/[“”‘’]/g, "'");
+  const allowedShort = new Set([
+    "ve", "ile", "ya", "da", "de", "ki", "bu", "bir", "the", "of", "and", "in", "on",
+    "to", "for", "by", "is", "an", "at", "or", "по", "из", "на", "и", "в", "к", "от"
+  ]);
+  const tokens = raw.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
+  const cleaned = [];
+  for (const token of tokens) {
+    const letters = (token.match(/[\p{L}]/gu) || []).length;
+    const digits = (token.match(/[\p{N}]/gu) || []).length;
+    const lower = token.toLocaleLowerCase("tr-TR");
+    if (digits && !letters) {
+      // Başlıklardaki 18 ve 19. yüzyıl gibi sayıları koru.
+      if (token.length <= 4) cleaned.push(token);
+      continue;
+    }
+    if (letters < 2) continue;
+    if (letters === 2 && !allowedShort.has(lower)) continue;
+    if (letters >= 3) {
+      // Ünlüsüz, rastgele OCR karakter kümelerini ele; Kiril ve Latin ünlüler dahil.
+      if (!/[aeıioöuüâîûəёаеиоуыэюя]/iu.test(token)) continue;
+    }
+    cleaned.push(token);
+  }
+  return cleaned.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function isPlausibleTitle(text) {
+  const value = String(text || "").trim();
+  if (value.length < 9 || value.length > 180) return false;
+  const letters = (value.match(/[\p{L}]/gu) || []).length;
+  const visible = (value.match(/[\p{L}\p{N}]/gu) || []).length;
+  const tokens = value.split(/\s+/).filter(Boolean);
+  const meaningful = tokens.filter(token => {
+    const n = (token.match(/[\p{L}]/gu) || []).length;
+    return n >= 3 || (n === 2 && /^(ve|ile|ya|da|de|ki|bu|bir|the|of|and|in|on|to|по|из|на|и|в)$/iu.test(token));
+  });
+  if (letters < 8 || !visible || letters / visible < 0.68) return false;
+  if (tokens.length < 2 || meaningful.length < 2) return false;
+  if (meaningful.length / tokens.length < 0.55) return false;
+  if (/[\p{S}]{2,}/u.test(value)) return false;
+  return true;
+}
+
 function isNoiseOrMetadataLine(text) {
   if (!text) return true;
   const t = text.trim();
@@ -418,6 +465,7 @@ function extractWorkSubjectTitle(lines) {
       score += 10;
     }
 
+    if (!isPlausibleTitle(mergedText)) continue;
     candidates.push({
       title: mergedText.trim(),
       score,
@@ -467,6 +515,7 @@ async function analyzePdf(file) {
     const lines = buildLinesFromTextItems(textContent.items);
     let pageText = lines.map(line => line.clean).join("\n");
     let pageTitle = extractWorkSubjectTitle(lines);
+    if (pageTitle && !isPlausibleTitle(pageTitle)) pageTitle = "";
     let source = pageTitle ? "PDF metni" : "";
     const pageScore = pageTitle ? scoreTitleCandidate(pageTitle, pageNo, lines) : -Infinity;
     if ((!pageTitle || pageText.trim().length < 35) && enableOcrCheckbox.checked && window.Tesseract) {
@@ -476,17 +525,26 @@ async function analyzePdf(file) {
         const ocrResult = await Tesseract.recognize(ocrCanvas, "tur+eng");
         const ocrText = ocrResult.data.text || "";
         if (ocrText.trim().length > pageText.trim().length) pageText = ocrText;
-        const ocrLines = ocrText.split("\n").map((text, i) => ({ y: 1000 - i * 18, minX: 50, maxFont: 14, clean: text.replace(/\s+/g, " ").trim() })).filter(line => line.clean.length > 2);
+        const sourceLines = Array.isArray(ocrResult.data.lines) && ocrResult.data.lines.length
+          ? ocrResult.data.lines
+          : ocrText.split("\n").map(text => ({ text, confidence: 50 }));
+        const ocrLines = sourceLines
+          .filter(line => Number(line.confidence ?? 50) >= 18)
+          .map((line, i) => ({
+            y: 1000 - i * 18, minX: 50, maxFont: 14,
+            clean: cleanOcrTitleText(line.text || "")
+          }))
+          .filter(line => line.clean.length > 2);
         const ocrTitle = extractWorkSubjectTitle(ocrLines);
-        if (ocrTitle && (!pageTitle || scoreTitleCandidate(ocrTitle, pageNo, ocrLines) > pageScore)) {
+        if (ocrTitle && isPlausibleTitle(ocrTitle) && (!pageTitle || !isPlausibleTitle(pageTitle) || scoreTitleCandidate(ocrTitle, pageNo, ocrLines) > pageScore)) {
           pageTitle = ocrTitle;
-          source = "OCR";
+          source = "OCR · temizlenmiş metin";
         }
       } catch (ocrErr) { console.warn("OCR başarısız:", file.name, pageNo, ocrErr); }
     }
     combinedText += `\n${pageText}`;
-    if (pageTitle) {
-      const score = scoreTitleCandidate(pageTitle, pageNo, lines) + (source === "OCR" ? -2 : 0);
+    if (pageTitle && isPlausibleTitle(pageTitle)) {
+      const score = scoreTitleCandidate(pageTitle, pageNo, lines) + (source.startsWith("OCR") ? -2 : 0);
       if (score > bestScore) { bestScore = score; bestTitle = pageTitle; titleSourceNote = source; titlePage = pageNo; }
     }
     if (bestScore > 75 && pageNo >= 2) break;
@@ -516,6 +574,7 @@ function scoreTitleCandidate(title, pageNo, lines) {
   if (pageNo === 2) score += 3;
   if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|süreci|araştırması)/i.test(normalized)) score += 8;
   if (isNoiseOrMetadataLine(normalized)) score -= 30;
+  if (!isPlausibleTitle(normalized)) score -= 100;
   if (normalized.length > 150) score -= 15;
   return score;
 }
