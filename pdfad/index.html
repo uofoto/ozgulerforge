@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Akıllı PDF İsimlendirici (PWA)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- PDF.js & JSZip CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Tesseract.js (Taranmış PDF'ler için isteğe bağlı OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="brand">
+        <img src="icon.svg" alt="Logo" class="logo" />
+        <div>
+          <h1>Akıllı PDF İsimlendirici</h1>
+          <p class="subtitle">İlk başlık ve tarih analizine göre toplu PDF yeniden adlandırma • %100 Yerel & Gizli</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="installBtn" class="btn btn-outline hidden">📲 Uygulamayı Yükle</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Ayarlar Paneli -->
+      <section class="card settings-card">
+        <h2>⚙️ İsimlendirme Kuralları</h2>
+        <div class="settings-grid">
+          <div class="form-group">
+            <label for="formatSelect">Dosya Adı Formatı</label>
+            <select id="formatSelect">
+              <option value="date-title">YYYY-AA-GG - İlk Başlık.pdf</option>
+              <option value="date_title">YYYY-AA-GG_İlk_Başlık.pdf</option>
+              <option value="title-date">İlk Başlık - YYYY-AA-GG.pdf</option>
+              <option value="only-title">İlk Başlık.pdf</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dateFallback">Tarih Bulunamazsa Ne Kullanılsın?</label>
+            <select id="dateFallback">
+              <option value="fileDate">Dosyanın Son Değiştirilme Tarihi</option>
+              <option value="today">Bugünün Tarihi</option>
+              <option value="none">Tarih Ekleme (Sadece Başlık)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="maxLength">Maksimum Başlık Uzunluğu</label>
+            <input type="number" id="maxLength" value="65" min="15" max="150" />
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="enableOcr" />
+              <span>Metin yoksa OCR (Türkçe/İngilizce) dene</span>
+            </label>
+            <small class="hint">Taranmış/resim PDF'ler için yavaştır ama yazıyı okur.</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Yükleme Alanı -->
+      <section class="card drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
+        <div class="drop-content">
+          <div class="drop-icon">📄</div>
+          <h3>PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
+          <p>Dosyalarınız sunucuya yüklenmez, tamamen tarayıcınızda işlenir.</p>
+          <button type="button" class="btn btn-primary" id="selectFilesBtn">PDF Dosyaları Seç</button>
+        </div>
+      </section>
+
+      <!-- İşlem Durumu -->
+      <div id="statusBar" class="status-bar hidden">
+        <span id="statusText">Dosyalar analiz ediliyor...</span>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Sonuç Tablosu -->
+      <section class="card results-card hidden" id="resultsCard">
+        <div class="results-header">
+          <div>
+            <h2>📋 Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
+            <p class="hint">Yeni dosya adlarına tıklayarak manuel düzeltme yapabilirsiniz.</p>
+          </div>
+          <div class="results-actions">
+            <button id="reprocessBtn" class="btn btn-secondary">🔄 Kuralları Yeniden Uygula</button>
+            <button id="clearBtn" class="btn btn-danger">🗑️ Temizle</button>
+            <button id="downloadZipBtn" class="btn btn-success">📦 Tümünü ZIP İndir</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Mevcut Dosya Adı</th>
+                <th>Tespit Edilen Tarih</th>
+                <th>Tespit Edilen İlk Başlık</th>
+                <th>Yeni Dosya Adı (Düzenlenebilir)</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
