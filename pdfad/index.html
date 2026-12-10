@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f8fafc" />
-  <title>AdlıPDF — Akıllı PDF İsimlendirici (PWA)</title>
+  <title>AdlıPDF (v1.2.0) — Akıllı PDF İsimlendirici</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
@@ -18,7 +18,10 @@
       <div class="brand">
         <img src="icon.svg" alt="AdlıPDF Logo" class="logo" />
         <div>
-          <h1>AdlıPDF</h1>
+          <div class="title-row">
+            <h1>AdlıPDF</h1>
+            <span class="version-badge" title="Uygulama Sürümü">v1.2.0</span>
+          </div>
           <p class="subtitle">İlk sayfa önizlemesi, Türkçe isim koruma ve tarih/başlık ile adlandırma • %100 Yerel</p>
         </div>
       </div>
@@ -108,11 +111,11 @@
           <table>
             <thead>
               <tr>
-                <th>Sayfa Önizleme</th>
-                <th>Mevcut Dosya Adı</th>
+                <th>Sayfa</th>
+                <th>Mevcut Ad</th>
                 <th>Tarih</th>
-                <th>Kullanılan Başlık</th>
-                <th>Yeni Dosya Adı (Düzenlenebilir)</th>
+                <th>Başlık</th>
+                <th>Yeni Dosya Adı</th>
                 <th>İşlem</th>
               </tr>
             </thead>
@@ -121,6 +124,24 @@
         </div>
       </section>
     </main>
+
+    <footer class="app-footer">
+      <div class="footer-main">
+        <span class="footer-brand">AdlıPDF • <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a></span>
+        <span class="footer-sep">•</span>
+        <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
+        <span class="footer-sep">•</span>
+        <span class="footer-version">Sürüm: <strong>v1.2.0</strong></span>
+      </div>
+      <div class="footer-legal">
+        <p>
+          <strong>Yasal Bilgilendirme:</strong> Bu uygulama tamamen kullanıcının kendi cihazında/tarayıcısında yerel olarak çalışır; seçilen PDF dosyaları veya içerikleri hiçbir uzak sunucuya yüklenmez, kaydedilmez veya üçüncü kişilerle paylaşılmaz. Oluşturulan dosya adlarının ve indirilen arşivlerin doğruluğundan kullanıcı sorumludur. Bu web uygulaması ve içeriği &ldquo;olduğu gibi&rdquo; (as-is) sunulmaktadır.
+        </p>
+        <p class="copyright">
+          © 2026 Ozguler Forge — Tüm hakları saklıdır. <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a> | <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a>
+        </p>
+      </div>
+    </footer>
   </div>
 
   <!-- Büyük Sayfa Önizleme Penceresi -->

@@ -1,3 +1,5 @@
+const APP_VERSION = "v1.2.0";
+
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -225,7 +227,6 @@ async function analyzePdf(file) {
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const page = await pdf.getPage(1);
 
-  // Sayfa görüntüsü (tablo küçük resmi + büyük önizleme)
   let thumbnailUrl = "";
   let previewUrl = "";
   let renderedCanvas = null;
@@ -497,13 +498,13 @@ function renderTable() {
 
     tr.innerHTML = `
       <td>${thumbHtml}</td>
-      <td><small>${escapeHtml(item.originalName)}</small></td>
+      <td><small class="orig-name">${escapeHtml(item.originalName)}</small></td>
       <td>${activeDateDisplay}</td>
-      <td>${escapeHtml(effectiveTitle)}</td>
+      <td><span class="title-cell">${escapeHtml(effectiveTitle)}</span></td>
       <td>
         <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" />
       </td>
-      <td>
+      <td class="action-cell">
         <button class="btn btn-primary btn-sm single-dl-btn" data-id="${item.id}" title="Tekil İndir">⬇️</button>
         <button class="btn btn-danger btn-sm remove-btn" data-id="${item.id}" title="Listeden Çıkar">✕</button>
       </td>
@@ -516,7 +517,7 @@ function renderTable() {
     img.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
       if (target && (target.previewUrl || target.thumbnailUrl)) {
-        openPreviewModal(`${target.newName} — 1. Sayfa`, target.previewUrl || target.thumbnailUrl);
+        openPreviewModal(`${target.newName} — 1. Sayfa (${APP_VERSION})`, target.previewUrl || target.thumbnailUrl);
       }
     });
   });
