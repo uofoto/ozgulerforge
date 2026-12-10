@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.7.0";
+const APP_VERSION = "v1.7.1";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -321,8 +321,7 @@ function uniqueDownloadName(requestedName, seen) {
 }
 
 function ensurePdfExtension(name) {
-  let value = String(name || "Belge").trim().replace(/[\/:*?"<>|
-	]+/g, " ").replace(/\s+/g, " ");
+  let value = String(name || "Belge").trim().replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ");
   value = value.replace(/(?:\.pdf)+$/i, "").trim() || "Belge";
   return `${value}.pdf`;
 }
@@ -341,8 +340,7 @@ function downloadCsvReport() {
       item.workTitle ? "Kontrol edildi" : "Başlık kontrolü gerekli"
     ])
   );
-  const csv = "﻿" + rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("
-");
+  const csv = "\uFEFF" + rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), `toplupdf-rapor-${formatDateObj(new Date())}.csv`);
 }
 
@@ -463,7 +461,18 @@ async function renderPageToDataUrl(page, scale, topRatio = 1) {
   return { canvas, dataUrl: canvas.toDataURL("image/jpeg", 0.82) };
 }
 
-function buildLinesFromTextItems(textContentItems) {
+function normalizeSpacingArtifacts(text) {
+  let s = String(text || "").replace(/\s+/g, " ").trim();
+  // PDF metin katmanındaki "hayatlar ı ndaki" veya "yan ı s ı ra" gibi tek harf kopmalarını onar
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(/([\p{L}]{2,})\s+([ıiuüoöae])\s+([\p{L}]{2,})/giu, "$1$2$3");
+    s = s.replace(/([\p{L}]{2,})\s+([ıiuüoöae])\b/giu, "$1$2");
+  }
+  s = s.replace(/\s+([,.;:!?])/g, "$1");
+  return s.replace(/\s+/g, " ").trim();
+}
+
+function buildLinesFromTextItems(textContentItems, pageHeight = 842) {
   const rawItems = textContentItems
     .filter((it) => it.str && it.str.trim().length > 0)
     .map((it) => {
@@ -481,26 +490,31 @@ function buildLinesFromTextItems(textContentItems) {
   for (const item of rawItems) {
     const existingLine = lines.find((l) => Math.abs(l.y - item.y) < 4.5);
     if (existingLine) {
-      existingLine.text += " " + item.str;
+      const gap = item.x - existingLine.lastX;
+      const joiner = gap > 0 && gap < 2.2 ? "" : " ";
+      existingLine.text += joiner + item.str;
+      existingLine.lastX = item.x + (item.str.length * item.fontSize * 0.45);
       existingLine.maxFont = Math.max(existingLine.maxFont, item.fontSize);
       existingLine.minX = Math.min(existingLine.minX, item.x);
     } else {
       lines.push({
         y: item.y,
         minX: item.x,
+        lastX: item.x + (item.str.length * item.fontSize * 0.45),
         text: item.str,
-        maxFont: item.fontSize
+        maxFont: item.fontSize,
+        relY: pageHeight > 0 ? 1 - (item.y / pageHeight) : 0.5
       });
     }
   }
   return lines.map((l) => ({
     ...l,
-    clean: l.text.replace(/\s+/g, " ").trim()
+    clean: normalizeSpacingArtifacts(l.text)
   }));
 }
 
 function cleanOcrTitleText(text) {
-  const raw = String(text || "").replace(/[|\_~=<>]+/g, " ").replace(/[“”‘’]/g, "'");
+  const raw = String(text || "").replace(/[|\\_~=<>]+/g, " ").replace(/[“”‘’]/g, "'");
   const allowedShort = new Set([
     "ve", "ile", "ya", "da", "de", "ki", "bu", "bir", "the", "of", "and", "in", "on",
     "to", "for", "by", "is", "an", "at", "or", "по", "из", "на", "и", "в", "к", "от"
@@ -522,12 +536,14 @@ function cleanOcrTitleText(text) {
     }
     cleaned.push(token);
   }
-  return cleaned.join(" ").replace(/\s+/g, " ").trim();
+  return normalizeSpacingArtifacts(cleaned.join(" "));
 }
 
 function isPlausibleTitle(text) {
   const value = String(text || "").trim();
   if (value.length < 9 || value.length > 180) return false;
+  if (isNoiseOrMetadataLine(value)) return false;
+
   const letters = (value.match(/[\p{L}]/gu) || []).length;
   const visible = (value.match(/[\p{L}\p{N}]/gu) || []).length;
   const tokens = value.split(/\s+/).filter(Boolean);
@@ -539,6 +555,15 @@ function isPlausibleTitle(text) {
   if (tokens.length < 2 || meaningful.length < 2) return false;
   if (meaningful.length / tokens.length < 0.55) return false;
   if (/[\p{S}]{2,}/u.test(value)) return false;
+
+  // Birden fazla tam cümle içeren gövde metinlerini başlık olarak kabul etme
+  const sentenceBreaks = value.match(/[.!?]\s+[\p{Lu}]/gu) || [];
+  if (sentenceBreaks.length >= 1) return false;
+  if (/[.!?]$/.test(value) && tokens.length > 10) return false;
+
+  // Küçük harfle başlayan gövde parçalarını reddet
+  if (/^[\p{Ll}]/u.test(value)) return false;
+
   return true;
 }
 
@@ -547,29 +572,52 @@ function isNoiseOrMetadataLine(text) {
   const t = text.trim();
   if (t.length < 4) return true;
   if (/^[\d\s./:;-]+$/.test(t)) return true;
+  if (/\.{4,}/.test(t)) return true;
   if (/^(sayfa|page|cilt|vol\.?|sayı|no\.?|issue|ss\.?|pp\.?)\s*[:.]?\s*\d+/i.test(t)) return true;
   if (/^(doi|issn|e-?issn|isbn|orcid|http|https|www\.)/i.test(t)) return true;
   if (/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/i.test(t)) return true;
   if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(t)) return true;
-  if (/^(özet|abstract|anahtar kelimeler|keywords|giriş|introduction|kaynakça|references)\s*:?$/i.test(t)) return true;
-  if (/^(araştırma makalesi|derleme makalesi|research article|review article)$/i.test(t)) return true;
-  if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute)/i.test(t) && t.length < 75 && !/(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi)/i.test(t)) {
+  if (/^(özet|abstract|anahtar kelimeler|keywords|giriş|introduction|kaynakça|references|içindekiler|contents)\s*:?$/i.test(t)) return true;
+  if (/^(araştırma makalesi|derleme makalesi|research article|review article|kitap incelemesi|book review)$/i.test(t)) return true;
+
+  // Tez onay / jüri / künye / editorial board kalıplarını kesin reddet
+  if (/(jüri üyeleri|tarafından kabul edil|kabul edilmiştir|enstitü yönetim kurulu|sayılı kararıyla|anabilim dalı|bilim dalı|yüksek lisans tezi|doktora tezi|danışman|tez savunma|editorial board|head of foreign|public,\s*media relations|publication and utilization department|all rights reserved|her hakkı saklıdır)/i.test(t)) {
     return true;
   }
-  const words = t.split(/\s+/);
-  if (words.length >= 2 && words.length <= 4 && t.length < 45) {
-    const allUpperCount = words.filter((w) => /^[A-ZÇĞİÖŞÜ]{2,}$/.test(w)).length;
-    if (allUpperCount === words.length) return true;
+
+  // Kurum / dergi / unvan satırlarını ele
+  if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute|öğretim görevlisi|öğretim üyesi|prof\.?\s*dr|doç\.?\s*dr|dr\.?\s*öğr)\b/i.test(t) && t.length < 95 && !/\b(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi|menşei)\b/i.test(t)) {
+    return true;
   }
+
+  // Tek başına yazar adı satırı (örn. "Mustafa KALKAN")
+  const words = t.split(/\s+/);
+  if (words.length >= 2 && words.length <= 3 && t.length < 36) {
+    const looksLikePersonName = words.every((w, i) =>
+      i < words.length - 1
+        ? /^[\p{Lu}][\p{Ll}çğıöşü]+$/u.test(w)
+        : /^[\p{Lu}ÇĞİÖŞÜ]{2,}$/u.test(w)
+    );
+    if (looksLikePersonName) return true;
+  }
+
   return false;
 }
 
-function extractWorkSubjectTitle(lines) {
+function extractWorkSubjectTitle(lines, pageNo = 1) {
+  if (!lines || !lines.length) return "";
   const candidates = [];
+
+  // Sayfadaki en büyük gövde-üstü yazı tipini referans al
+  const bodyFonts = lines.map((l) => l.maxFont).filter((f) => f > 6);
+  const maxPageFont = bodyFonts.length ? Math.max(...bodyFonts) : 12;
 
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx];
     if (isNoiseOrMetadataLine(line.clean)) continue;
+
+    // İlk sayfanın alt %35'indeki metinler (özet gövdesi / dipnot) başlık adayı olmasın
+    if (pageNo === 1 && typeof line.relY === "number" && line.relY > 0.65) continue;
 
     let mergedText = line.clean;
     let avgFont = line.maxFont;
@@ -580,7 +628,7 @@ function extractWorkSubjectTitle(lines) {
       if (isNoiseOrMetadataLine(nextLine.clean)) break;
       const yGap = Math.abs(lines[j - 1].y - nextLine.y);
       const fontDiff = Math.abs(nextLine.maxFont - line.maxFont);
-      if (yGap < 26 && fontDiff < 2.5 && (mergedText + " " + nextLine.clean).length <= 160) {
+      if (yGap < 28 && fontDiff < 2.2 && (mergedText + " " + nextLine.clean).length <= 155) {
         mergedText += " " + nextLine.clean;
         avgFont = Math.max(avgFont, nextLine.maxFont);
         consumed++;
@@ -589,18 +637,31 @@ function extractWorkSubjectTitle(lines) {
       }
     }
 
-    let score = avgFont * 3;
-    if (mergedText.length >= 12 && mergedText.length <= 140) score += 18;
-    else if (mergedText.length > 140) score -= 8;
+    if (!isPlausibleTitle(mergedText)) continue;
 
-    if (idx <= 1 && avgFont < 11.5) score -= 12;
-    if (idx >= 2 && idx <= 16) score += 8;
+    let score = avgFont * 4.2;
+    if (avgFont >= maxPageFont * 0.92) score += 24;
+    if (mergedText.length >= 14 && mergedText.length <= 135) score += 16;
+    else if (mergedText.length > 135) score -= 10;
 
-    if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|seyyah|seyahat|kiliseler|bölgesi|süreci|araştırması)/i.test(mergedText)) {
-      score += 10;
+    // Sayfanın üst bölgesindeki başlık bloklarına güçlü öncelik
+    if (typeof line.relY === "number") {
+      if (line.relY >= 0.08 && line.relY <= 0.42) score += 22;
+      else if (line.relY > 0.42 && line.relY <= 0.58) score += 6;
+      else if (line.relY > 0.58) score -= 25;
     }
 
-    if (!isPlausibleTitle(mergedText)) continue;
+    // Tamamı büyük harfli akademik makale başlıklarına ek puan (örn. AHISKA TÜRKLERİNİN MENŞEİ...)
+    const upperLetters = (mergedText.match(/[\p{Lu}]/gu) || []).length;
+    const allLetters = (mergedText.match(/[\p{L}]/gu) || []).length;
+    if (allLetters > 10 && upperLetters / allLetters > 0.85 && mergedText.split(/\s+/).length >= 3) {
+      score += 18;
+    }
+
+    if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|seyyah|seyahat|kiliseler|bölgesi|süreci|araştırması|menşei|seyirleri|sicili|kaynak)/i.test(mergedText)) {
+      score += 12;
+    }
+
     candidates.push({
       title: mergedText.trim(),
       score,
@@ -632,10 +693,12 @@ async function analyzePdf(file) {
   let titleSourceNote = "";
   let titlePage = 1;
   let combinedText = "";
+  let foundStrongFirstPageTitle = false;
 
   for (let pageNo = 1; pageNo <= pagesToInspect; pageNo++) {
     if (cancelRequested) break;
     const page = await pdf.getPage(pageNo);
+    const viewport = page.getViewport({ scale: 1 });
 
     if (pageNo === 1) {
       try {
@@ -647,10 +710,9 @@ async function analyzePdf(file) {
     }
 
     const textContent = await page.getTextContent();
-    const lines = buildLinesFromTextItems(textContent.items);
-    let pageText = lines.map((line) => line.clean).join("
-");
-    let pageTitle = extractWorkSubjectTitle(lines);
+    const lines = buildLinesFromTextItems(textContent.items, viewport.height);
+    let pageText = lines.map((line) => line.clean).join("\n");
+    let pageTitle = extractWorkSubjectTitle(lines, pageNo);
     if (pageTitle && !isPlausibleTitle(pageTitle)) pageTitle = "";
     let source = pageTitle ? "PDF metni" : "";
     const pageScore = pageTitle ? scoreTitleCandidate(pageTitle, pageNo, lines) : -Infinity;
@@ -658,26 +720,26 @@ async function analyzePdf(file) {
     if ((!pageTitle || pageText.trim().length < 35) && enableOcrCheckbox.checked) {
       try {
         statusText.textContent = `OCR ile başlık aranıyor (${pageNo}/${pagesToInspect}): ${file.name}`;
-        const ocrRendered = await renderPageToDataUrl(page, 1.3, 0.58);
+        const ocrRendered = await renderPageToDataUrl(page, 1.35, 0.55);
         const ocrResult = await runOcrSerialized(ocrRendered.canvas);
         const ocrText = ocrResult.data.text || "";
         if (ocrText.trim().length > pageText.trim().length) pageText = ocrText;
 
         const sourceLines = Array.isArray(ocrResult.data.lines) && ocrResult.data.lines.length
           ? ocrResult.data.lines
-          : ocrText.split("
-").map((text) => ({ text, confidence: 50 }));
+          : ocrText.split("\n").map((text) => ({ text, confidence: 50 }));
         const ocrLines = sourceLines
-          .filter((line) => Number(line.confidence ?? 50) >= 18)
+          .filter((line) => Number(line.confidence ?? 50) >= 20)
           .map((line, i) => ({
             y: 1000 - i * 18,
             minX: 50,
             maxFont: 14,
+            relY: Math.min(0.6, 0.08 + i * 0.035),
             clean: cleanOcrTitleText(line.text || "")
           }))
           .filter((line) => line.clean.length > 2);
 
-        const ocrTitle = extractWorkSubjectTitle(ocrLines);
+        const ocrTitle = extractWorkSubjectTitle(ocrLines, pageNo);
         if (
           ocrTitle &&
           isPlausibleTitle(ocrTitle) &&
@@ -691,11 +753,18 @@ async function analyzePdf(file) {
       }
     }
 
-    combinedText += `
-${pageText}`;
+    combinedText += `\n${pageText}`;
+
+    // 1. sayfada geçerli bir başlık bulunduysa 2. veya 3. sayfadaki metnin onu ezmesine izin verme
     if (pageTitle && isPlausibleTitle(pageTitle)) {
       const score = scoreTitleCandidate(pageTitle, pageNo, lines) + (source.startsWith("OCR") ? -2 : 0);
-      if (score > bestScore) {
+      if (pageNo === 1) {
+        bestScore = score;
+        bestTitle = pageTitle;
+        titleSourceNote = source;
+        titlePage = 1;
+        foundStrongFirstPageTitle = true;
+      } else if (!foundStrongFirstPageTitle && score > bestScore) {
         bestScore = score;
         bestTitle = pageTitle;
         titleSourceNote = source;
@@ -703,8 +772,9 @@ ${pageText}`;
       }
     }
 
-    if (bestScore > 48 && pageNo === 1 && extractDateFromText(combinedText)) break;
-    if (bestScore > 70 && pageNo >= 2) break;
+    // 1. sayfada başlık bulunduysa sonraki sayfalara geçmeden erken çık
+    if (foundStrongFirstPageTitle && pageNo === 1) break;
+    if (bestScore > 65 && pageNo >= 2) break;
   }
 
   let detectedDate = extractDateFromText(combinedText);
@@ -738,14 +808,14 @@ ${pageText}`;
 
 function scoreTitleCandidate(title, pageNo, lines) {
   const normalized = String(title || "").trim();
+  if (!isPlausibleTitle(normalized)) return -100;
   const words = normalized.split(/\s+/).length;
-  let score = Math.min(normalized.length, 120) * 0.35 + Math.min(words, 18) * 1.4;
-  if (pageNo === 1) score += 7;
-  if (pageNo === 2) score += 3;
-  if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|süreci|araştırması)/i.test(normalized)) score += 8;
-  if (isNoiseOrMetadataLine(normalized)) score -= 30;
-  if (!isPlausibleTitle(normalized)) score -= 100;
-  if (normalized.length > 150) score -= 15;
+  let score = Math.min(normalized.length, 120) * 0.3 + Math.min(words, 16) * 1.5;
+  if (pageNo === 1) score += 35;
+  else if (pageNo === 2) score += 5;
+  else score -= 15;
+  if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|süreci|araştırması|menşei|seyirleri|sicili|kaynak)/i.test(normalized)) score += 10;
+  if (normalized.length > 150) score -= 20;
   return score;
 }
 
@@ -756,12 +826,12 @@ function extractDateFromText(text) {
     const date = new Date(Number(year), Number(month) - 1, Number(day));
     return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day);
   };
-  const isoMatch = text.match(/(20\d{2}|19\d{2})[-./](0?[1-9]|1[0-2])[-./](0?[1-9]|[12]\d|3[01])/);
+  const isoMatch = text.match(/\b(20\d{2}|19\d{2})[-./](0?[1-9]|1[0-2])[-./](0?[1-9]|[12]\d|3[01])\b/);
   if (isoMatch && validDate(isoMatch[1], isoMatch[2], isoMatch[3])) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
   }
 
-  const dmyMatch = text.match(/(0?[1-9]|[12]\d|3[01])[-./](0?[1-9]|1[0-2])[-./](20\d{2}|19\d{2})/);
+  const dmyMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[-./](0?[1-9]|1[0-2])[-./](20\d{2}|19\d{2})\b/);
   if (dmyMatch && validDate(dmyMatch[3], dmyMatch[2], dmyMatch[1])) {
     return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
   }
@@ -788,7 +858,7 @@ function extractDateFromText(text) {
   };
 
   const trRegex = new RegExp(
-    `\b(0?[1-9]|[12]\d|3[01])\s+(${Object.keys(trMonths).join("|")})\s+(20\d{2}|19\d{2})\b`,
+    `\\b(0?[1-9]|[12]\\d|3[01])\\s+(${Object.keys(trMonths).join("|")})\\s+(20\\d{2}|19\\d{2})\\b`,
     "i"
   );
   const trMatch = text.match(trRegex);
@@ -822,8 +892,7 @@ function sanitizeFilename(name) {
   const requested = Number.parseInt(maxLengthInput.value, 10);
   const maxLen = Number.isFinite(requested) ? Math.min(200, Math.max(20, requested)) : 95;
   return String(name || "")
-    .replace(/[\/:*?"<>|
-	]+/g, " ")
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
     .replace(/[. ]+$/g, "")
     .replace(/\s+/g, " ")
     .trim()

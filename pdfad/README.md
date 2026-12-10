@@ -1,13 +1,11 @@
-# TopluPDF İsimlendir (v1.7.0)
+# TopluPDF İsimlendir (v1.7.1)
 
 PDF dosyalarını yerel olarak analiz eden, başlık ve tarih bilgisine göre yeniden adlandıran ve ZIP olarak indiren hızlı PWA.
 
-## v1.7.0 hız ve performans iyileştirmeleri
-- **Tembel Kütüphane Yükleme:** `tesseract.min.js` ve `jszip.min.js` ilk açılışta yüklenmez; yalnızca OCR gerektiğinde veya ZIP indirilirken yüklenir.
-- **Paralel Analiz Havuzu:** Yüklenen PDF dosyaları donanım çekirdek sayısına göre paralel işçi kuyruğunda (2–4 dosya eşzamanlı) işlenir.
-- **Tek Seferlik Küçük Önizleme:** Her PDF için yalnızca küçük önizleme (`0.42` ölçek) üretilir; yüksek çözünürlüklü büyük önizleme kullanıcı tıkladığında anlık hazırlanır ve önbelleğe alınır.
-- **Paylaşımlı OCR Worker ve Üst Bölge Kırpma:** Tek bir `Tesseract` worker oturum boyunca yeniden kullanılır ve OCR yalnızca sayfanın üst %58 başlık bölgesinde çalıştırılır.
-- **Erken Çıkış:** 1. sayfada geçerli başlık ve tarih bulunduğunda sonraki sayfalara geçmeden analiz tamamlanır.
-- **Anında ZIP Paketleme (`STORE`):** Zaten sıkıştırılmış PDF'lere gereksiz DEFLATE sıkıştırması uygulanmadan doğrudan ZIP oluşturulur.
+## v1.7.1 başlık tespiti ve hız iyileştirmeleri
+- **1. Sayfa Önceliği:** 1. sayfada geçerli başlık bulunduğunda 2. veya 3. sayfadaki gövde paragraflarının başlığı ezmesi engellendi.
+- **Tez Onay ve Künye Filtresi:** Jüri onay cümleleri, enstitü/anabilim dalı kalıpları, `editorial board` satırları ve yazar/kurum satırları başlık adaylarından elendi.
+- **Konum ve Yazı Boyutu Puanlaması:** 1. sayfanın üst başlık bölgesinde (`relY` 0.08–0.42) büyük puntoyla yer alan başlık bloklarına öncelik verildi.
+- **Boşluk ve Cümle Temizliği:** PDF metin katmanındaki kopuk harfler (`hayatlar ı ndaki` gibi) birleştirildi ve birden fazla tam cümle içeren gövde metinleri elendi.
 
 Web: https://ozgulerforge.com.tr | İletişim: iletisim@ozgulerforge.com.tr
