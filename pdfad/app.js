@@ -174,16 +174,34 @@ function renderTextSelectionLayer(textContent, viewport, containerEl) {
   containerEl.innerHTML = "";
   containerEl.style.width = `${viewport.width}px`;
   containerEl.style.height = `${viewport.height}px`;
+  containerEl.style.setProperty("--scale-factor", String(viewport.scale || 1));
 
   const items = Array.isArray(textContent?.items) ? textContent.items : [];
   if (!items.length) {
     previewSelectionStatus.textContent =
-      "Bu sayfada seçilebilir gömülü metin katmanı bulunamadı (taranmış sayfa olabilir); yukarıdaki kutuya elle yazıp yapıştırabilirsiniz.";
+      "Bu sayfada seçilebilir gömülü metin katmanı bulunamadı (taranmış sayfa olabilir); metni yukarıdaki kutuya elle yazabilir veya yapıştırabilirsiniz.";
     return;
   }
 
   previewSelectionStatus.textContent =
-    "Sayfa üzerinde metni fareyle seçip bırakın; seçilen metin kutuya gelir, ardından 'Dosya Adı Yap' veya 'Başlık Yap' ile uygulayın.";
+    "Sayfa üzerinde metni sürükleyip bırakın; seçilen metin yukarıdaki kutuya gelir. Seçilmiyorsa kutuya doğrudan yazıp 'Dosya Adı Yap' veya 'Başlık Yap' deyin.";
+
+  if (typeof pdfjsLib.renderTextLayer === "function") {
+    try {
+      const textDivs = [];
+      const task = pdfjsLib.renderTextLayer({
+        textContentSource: textContent,
+        container: containerEl,
+        viewport,
+        textDivs,
+        enhanceTextSelection: true
+      });
+      if (task && task.promise) {
+        task.promise.catch(() => {});
+      }
+      return;
+    } catch (_) {}
+  }
 
   const frag = document.createDocumentFragment();
   for (const item of items) {
@@ -193,7 +211,7 @@ function renderTextSelectionLayer(textContent, viewport, containerEl) {
     const span = document.createElement("span");
     span.textContent = item.str;
     span.style.left = `${tx[4]}px`;
-    span.style.top = `${tx[5] - fontHeight}px`;
+    span.style.top = `${tx[5] - fontHeight * 0.85}px`;
     span.style.fontSize = `${fontHeight}px`;
     if (tx[0] && tx[3] && Math.abs(tx[0]) !== Math.abs(tx[3])) {
       const scaleX = Math.hypot(tx[0], tx[1]) / fontHeight;
@@ -285,8 +303,15 @@ function captureCurrentSelectionToInput() {
   return raw;
 }
 
-modalTextLayer.addEventListener("mouseup", () => {
-  setTimeout(captureCurrentSelectionToInput, 0);
+document.addEventListener("mouseup", () => {
+  if (!previewModal.classList.contains("hidden")) {
+    setTimeout(captureCurrentSelectionToInput, 10);
+  }
+});
+document.addEventListener("selectionchange", () => {
+  if (!previewModal.classList.contains("hidden")) {
+    captureCurrentSelectionToInput();
+  }
 });
 
 copySelectedTextBtn.addEventListener("click", async () => {
