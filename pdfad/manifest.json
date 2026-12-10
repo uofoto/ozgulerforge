@@ -1,7 +1,7 @@
 {
   "name": "TopluPDF İsimlendir — Toplu PDF İsimlendirme Aracı",
   "short_name": "TopluPDF İsimlendir",
-  "description": "PDF dosyalarınızı çalışma başlığı ve tarihe göre toplu yeniden adlandırıp kopyaları ayıklayarak ZIP olarak indiren PWA.",
+  "description": "PDF dosyalarınızı çalışma grubuna (makale, tez, kitap, fatura), başlık ve tarihe göre toplu yeniden adlandırıp kopyaları ayıklayarak ZIP olarak indiren PWA.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",

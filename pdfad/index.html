@@ -21,7 +21,7 @@
           <div class="title-row">
             <h1>TopluPDF İsimlendir</h1>
           </div>
-          <p class="subtitle">PDF dosyalarınızı çalışma konusu ve tarihine göre toplu adlandırın, kopyaları ayıklayın ve ZIP indirin • %100 Yerel</p>
+          <p class="subtitle">PDF dosyalarınızı belge türüne, çalışma konusuna ve tarihine göre toplu adlandırın, kopyaları ayıklayın ve ZIP indirin • %100 Yerel</p>
         </div>
       </div>
       <div class="header-actions">
@@ -37,17 +37,28 @@
           <button type="button" id="closeGuideBtn" class="btn btn-outline btn-sm">Gizle</button>
         </div>
         <ol class="guide-steps">
-          <li><strong>Kuralları belirleyin:</strong> Başlık kaynağını, dosya adı formatını, tarih yedeğini, azami başlık uzunluğunu ve gerekiyorsa görsel/taranmış PDF'ler için <em>OCR</em> seçeneğini ayarlayın.</li>
+          <li><strong>Çalışma grubunu (belge profilini) seçin:</strong> <em>Genel / Makale &amp; Rapor</em>, <em>Bilimsel Tez</em>, <em>Kitap</em> veya <em>Fatura / Resmi Belge</em> seçeneklerinden uygun profili belirleyin. Profil değiştiğinde yüklü dosyalar yeniden analiz edilerek o türe özel başlık, kurum/fatura no veya kitap adı çıkarılır.</li>
+          <li><strong>Adlandırma kurallarını ayarlayın:</strong> Başlık kaynağını, dosya adı formatını, tarih yedeğini, azami başlık uzunluğunu ve gerekiyorsa taranmış belgeler için <em>OCR</em> seçeneğini belirleyin.</li>
           <li><strong>PDF'leri yükleyin:</strong> Birden fazla PDF dosyasını sürükleyip bırakın veya <em>PDF Dosyaları Seç</em> butonuyla topluca ekleyin. Analiz tamamen tarayıcınızda yerel olarak yapılır.</li>
           <li><strong>Önizleyin ve düzenleyin:</strong> İlk sayfa küçük resmine tıklayarak büyük önizleme açabilir, <em>Yeni Dosya Adı</em> kutusunu elle düzeltebilir veya belirli dosyaların adını değiştirmemek için altındaki <strong>"Orijinal isim kalsın"</strong> kutusunu işaretleyebilirsiniz.</li>
-          <li><strong>Toplu işlem ve kopya temizliği:</strong> <em>Bul / Şununla değiştir</em> ile toplu metin değişimi yapabilir, aynı içerikli kopya PDF'leri görüntüleyip <em>İlkini Tut</em> veya <em>En Temiz Başlıklıyı Tut</em> seçeneğiyle ayıklayabilirsiniz.</li>
-          <li><strong>ZIP veya CSV indirin:</strong> Hazır listeyi <em>Tümünü ZIP İndir</em> ile tek arşiv olarak veya <em>CSV raporu</em> ile özet tablo halinde bilgisayarınıza kaydedin.</li>
+          <li><strong>Toplu işlem, kopya temizliği ve indirme:</strong> <em>Bul / Şununla değiştir</em> ile toplu metin değişimi yapabilir, aynı içerikli kopya PDF'leri ayıklayabilir ve <em>Tümünü ZIP İndir</em> ya da <em>CSV raporu</em> ile çıktıyı alabilirsiniz.</li>
         </ol>
       </section>
 
       <section class="card settings-card">
         <h2>⚙️ Toplu İsimlendirme Kuralları</h2>
         <div class="settings-grid">
+          <div class="form-group">
+            <label for="docProfile">Çalışma Grubu (Belge Profili)</label>
+            <select id="docProfile">
+              <option value="general">Genel / Makale &amp; Rapor (Varsayılan)</option>
+              <option value="thesis">Bilimsel Tez (Yüksek Lisans / Doktora)</option>
+              <option value="book">Kitap / E-Kitap</option>
+              <option value="invoice">Fatura / Makbuz &amp; Resmi Belge</option>
+            </select>
+            <small class="hint" id="profileHint">Makale, bildiri ve raporlarda ana çalışma başlığı ile tarihi çıkarır.</small>
+          </div>
+
           <div class="form-group">
             <label for="titleSource">Başlık Kaynağı</label>
             <select id="titleSource">
@@ -96,7 +107,7 @@
         <div class="drop-content">
           <div class="drop-icon">📄</div>
           <h3>Toplu PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
-          <p>Onlarca PDF'i tek seferde yükleyin; çalışma konusu ve tarihe göre toplu isimlendirip ZIP olarak indirin.</p>
+          <p>Onlarca PDF'i tek seferde yükleyin; seçtiğiniz çalışma grubuna ve tarihe göre toplu isimlendirip ZIP olarak indirin.</p>
           <button type="button" class="btn btn-primary" id="selectFilesBtn">PDF Dosyaları Seç</button>
         </div>
       </section>
@@ -141,7 +152,7 @@
                 <th>Sayfa</th>
                 <th>Mevcut Ad</th>
                 <th>Tarih</th>
-                <th>Tespit Edilen Çalışma Başlığı</th>
+                <th>Tespit Edilen Başlık / Konu</th>
                 <th>Yeni Dosya Adı</th>
                 <th>İşlem</th>
               </tr>
@@ -158,7 +169,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.7.4</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.5</strong></span>
       </div>
       <div class="footer-legal">
         <details class="legal-details" open>
