@@ -9,6 +9,8 @@
   --primary-hover: #1d4ed8;
   --success: #059669;
   --success-hover: #047857;
+  --warning: #d97706;
+  --warning-hover: #b45309;
   --danger: #dc2626;
   --radius: 12px;
 }
@@ -140,6 +142,12 @@ select:focus, input:focus {
   border-color: transparent;
 }
 
+input:disabled {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
 .checkbox-group {
   justify-content: center;
   padding-top: 4px;
@@ -209,6 +217,9 @@ select:focus, input:focus {
 .btn-success { background: var(--success); color: #fff; }
 .btn-success:hover { background: var(--success-hover); }
 
+.btn-warning { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.btn-warning:hover { background: #fde68a; }
+
 .btn-secondary { background: #e2e8f0; color: #0f172a; }
 .btn-secondary:hover { background: #cbd5e1; }
 
@@ -217,6 +228,7 @@ select:focus, input:focus {
 
 .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .btn-outline:hover { background: var(--surface-alt); }
+.btn-outline.active { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
 
 .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
 
@@ -289,6 +301,18 @@ tr:hover td {
   background: #f8fafc;
 }
 
+tr.duplicate-row td {
+  background: #fffbeb;
+}
+
+tr.duplicate-row:hover td {
+  background: #fef3c7;
+}
+
+tr.kept-original-row td {
+  background: #f8fafc;
+}
+
 .orig-name {
   display: inline-block;
   max-width: 200px;
@@ -304,6 +328,35 @@ tr:hover td {
 
 .action-cell {
   white-space: nowrap;
+}
+
+.rename-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keep-original-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.keep-original-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.keep-original-label.active {
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .page-thumb {
@@ -353,6 +406,12 @@ tr:hover td {
 .badge-warn {
   background: #fef3c7;
   color: #92400e;
+}
+
+.badge-dup {
+  background: #fee2e2;
+  color: #991b1b;
+  margin-top: 4px;
 }
 
 .rename-input {
@@ -473,7 +532,7 @@ tr:hover td {
   border-radius: 10px;
   background: var(--surface-alt);
 }
-.bulk-field { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1 1 180px; }
+.bulk-field { display: flex; flex-direction: column; gap: 4px; min-width: 170px; flex: 1 1 170px; }
 .bulk-field label { font-size: .78rem; color: var(--text-muted); font-weight: 600; }
 .bulk-field input { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
 .result-summary { color: var(--text-muted); font-size: .84rem; margin: 4px 2px 10px; }

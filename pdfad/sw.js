@@ -1,4 +1,4 @@
-const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-7-1";
+const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-7-3";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

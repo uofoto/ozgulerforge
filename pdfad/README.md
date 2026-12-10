@@ -1,11 +1,8 @@
-# TopluPDF İsimlendir (v1.7.1)
+# TopluPDF İsimlendir (v1.7.3)
 
-PDF dosyalarını yerel olarak analiz eden, başlık ve tarih bilgisine göre yeniden adlandıran ve ZIP olarak indiren hızlı PWA.
+PDF dosyalarını yerel olarak analiz eden, başlık ve tarih bilgisine göre yeniden adlandıran, aynı içerikli kopya PDF'leri otomatik tespit edip ayıklayan ve ZIP olarak indiren PWA.
 
-## v1.7.1 başlık tespiti ve hız iyileştirmeleri
-- **1. Sayfa Önceliği:** 1. sayfada geçerli başlık bulunduğunda 2. veya 3. sayfadaki gövde paragraflarının başlığı ezmesi engellendi.
-- **Tez Onay ve Künye Filtresi:** Jüri onay cümleleri, enstitü/anabilim dalı kalıpları, `editorial board` satırları ve yazar/kurum satırları başlık adaylarından elendi.
-- **Konum ve Yazı Boyutu Puanlaması:** 1. sayfanın üst başlık bölgesinde (`relY` 0.08–0.42) büyük puntoyla yer alan başlık bloklarına öncelik verildi.
-- **Boşluk ve Cümle Temizliği:** PDF metin katmanındaki kopuk harfler (`hayatlar ı ndaki` gibi) birleştirildi ve birden fazla tam cümle içeren gövde metinleri elendi.
+## v1.7.3 yenilikleri
+- **Satır Bazlı "Orijinal isim kalsın" Seçeneği:** Tablodaki her PDF satırının yeni dosya adı kutusunun hemen altına **Orijinal isim kalsın** onay kutusu eklendi. İşaretlendiğinde dosyanın orijinal adı korunur, toplu kural/bul-değiştir işlemlerinden etkilenmez ve ZIP/tekil indirmede orijinal adıyla indirilir.
 
 Web: https://ozgulerforge.com.tr | İletişim: iletisim@ozgulerforge.com.tr

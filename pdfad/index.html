@@ -21,7 +21,7 @@
           <div class="title-row">
             <h1>TopluPDF İsimlendir</h1>
           </div>
-          <p class="subtitle">PDF dosyalarınızı çalışma konusu ve tarihine göre toplu adlandırın, düzenleyin ve ZIP indirin • %100 Yerel</p>
+          <p class="subtitle">PDF dosyalarınızı çalışma konusu ve tarihine göre toplu adlandırın, kopyaları ayıklayın ve ZIP indirin • %100 Yerel</p>
         </div>
       </div>
       <div class="header-actions">
@@ -100,7 +100,7 @@
         <div class="results-header">
           <div>
             <h2>📋 Toplu Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
-            <p class="hint">Sayfa görüntüsüne tıklayarak büyük önizleme açabilir veya yeni adı doğrudan düzenleyebilirsiniz.</p>
+            <p class="hint">Sayfa görüntüsüne tıklayarak büyük önizleme açabilir, yeni adı düzenleyebilir veya satır bazında "Orijinal isim kalsın" seçeneğini işaretleyebilirsiniz.</p>
           </div>
           <div class="results-actions">
             <button id="reprocessBtn" class="btn btn-secondary">🔄 Kuralları Yeniden Uygula</button>
@@ -113,6 +113,9 @@
           <div class="bulk-field"><label for="replaceFind">Bul</label><input id="replaceFind" type="text" placeholder="Değiştirilecek ifade" /></div>
           <div class="bulk-field"><label for="replaceWith">Şununla değiştir</label><input id="replaceWith" type="text" placeholder="Yeni ifade" /></div>
           <button id="bulkReplaceBtn" class="btn btn-secondary">Toplu değiştir</button>
+          <button id="toggleDuplicatesBtn" class="btn btn-outline">🔍 Sadece Kopyaları Göster</button>
+          <button id="removeDuplicatesKeepFirstBtn" class="btn btn-warning hidden">🧹 Kopyaları Sil (İlkini Tut)</button>
+          <button id="removeDuplicatesKeepCleanBtn" class="btn btn-warning hidden">✨ Kopyaları Sil (En Temiz Başlıklıyı Tut)</button>
           <button id="downloadReportBtn" class="btn btn-outline">CSV raporu</button>
         </div>
         <div id="resultSummary" class="result-summary" aria-live="polite"></div>
@@ -140,7 +143,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.7.1</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.3</strong></span>
       </div>
       <div class="footer-legal">
         <p>
