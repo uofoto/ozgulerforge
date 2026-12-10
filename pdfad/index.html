@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8fafc" />
+  <title>TopluPDF İsimlendir — Toplu PDF İsimlendirme Aracı</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="brand">
+        <img src="icon.svg" alt="TopluPDF İsimlendir Logo" class="logo" />
+        <div>
+          <div class="title-row">
+            <h1>TopluPDF İsimlendir</h1>
+          </div>
+          <p class="subtitle">PDF dosyalarınızı belge türüne, çalışma konusuna ve tarihine göre toplu adlandırın, kopyaları ayıklayın ve ZIP indirin • %100 Yerel</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="toggleGuideBtn" type="button" class="btn btn-outline">📖 Nasıl Kullanılır?</button>
+        <button id="installBtn" type="button" class="btn btn-outline hidden">📲 Uygulamayı Yükle</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card guide-card hidden" id="howToUseCard" aria-label="Nasıl kullanılır rehberi">
+        <div class="guide-header">
+          <h2>📖 Nasıl Kullanılır?</h2>
+          <button type="button" id="closeGuideBtn" class="btn btn-outline btn-sm">Gizle</button>
+        </div>
+        <ol class="guide-steps">
+          <li><strong>Çalışma grubunu (belge profilini) seçin:</strong> <em>Genel / Makale &amp; Rapor</em>, <em>Bilimsel Tez</em>, <em>Kitap</em> veya <em>Fatura / Resmi Belge</em> seçeneklerinden uygun profili belirleyin. Profil değiştiğinde yüklü dosyalar yeniden analiz edilerek o türe özel başlık, kurum/fatura no veya kitap adı çıkarılır.</li>
+          <li><strong>Adlandırma kurallarını ayarlayın:</strong> Başlık kaynağını, dosya adı formatını, tarih yedeğini, azami başlık uzunluğunu ve gerekiyorsa taranmış belgeler için <em>OCR</em> seçeneğini belirleyin.</li>
+          <li><strong>PDF'leri yükleyin:</strong> Birden fazla PDF dosyasını sürükleyip bırakın veya <em>PDF Dosyaları Seç</em> butonuyla topluca ekleyin. Analiz tamamen tarayıcınızda yerel olarak yapılır.</li>
+          <li><strong>Önizleme üzerinden metin seçip isim ekleyin:</strong> İlk sayfa küçük resmine tıklayarak önizleme penceresini açın; PDF sayfasında metin katmanı varsa doğrudan fareyle metin seçip <strong>"Seçili Metni İsim Yap"</strong> butonuna basabilir veya metin kutusundan kopyalayıp ekleyebilirsiniz.</li>
+          <li><strong>Toplu işlem, kopya temizliği ve indirme:</strong> <em>Bul / Şununla değiştir</em> ile toplu metin değişimi yapabilir, aynı içerikli kopya PDF'leri ayıklayabilir ve <em>Tümünü ZIP İndir</em> ya da <em>CSV raporu</em> ile çıktıyı alabilirsiniz.</li>
+        </ol>
+      </section>
+
+      <section class="card settings-card">
+        <h2>⚙️ Toplu İsimlendirme Kuralları</h2>
+        <div class="settings-grid">
+          <div class="form-group">
+            <label for="docProfile">Çalışma Grubu (Belge Profili)</label>
+            <select id="docProfile">
+              <option value="general">Genel / Makale &amp; Rapor (Varsayılan)</option>
+              <option value="thesis">Bilimsel Tez (Yüksek Lisans / Doktora)</option>
+              <option value="book">Kitap / E-Kitap</option>
+              <option value="invoice">Fatura / Makbuz &amp; Resmi Belge</option>
+            </select>
+            <small class="hint" id="profileHint">Makale, bildiri ve raporlarda ana çalışma başlığı ile tarihi çıkarır.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="titleSource">Başlık Kaynağı</label>
+            <select id="titleSource">
+              <option value="workSubject">PDF Çalışma Başlığı / Konusu (Önerilen)</option>
+              <option value="workSubjectOrOriginal">Çalışma Başlığı, Bulunamazsa Mevcut Ad</option>
+              <option value="keepOriginal">Mevcut Dosya Adını Koru</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="formatSelect">Dosya Adı Formatı</label>
+            <select id="formatSelect">
+              <option value="date-title">YYYY-AA-GG - Çalışma Başlığı.pdf</option>
+              <option value="only-title">Sadece Çalışma Başlığı.pdf</option>
+              <option value="date_title">YYYY-AA-GG_Çalışma_Başlığı.pdf</option>
+              <option value="title-date">Çalışma Başlığı - YYYY-AA-GG.pdf</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dateFallback">Tarih Bulunamazsa Ne Kullanılsın?</label>
+            <select id="dateFallback">
+              <option value="fileDate">Dosyanın Son Değiştirilme Tarihi</option>
+              <option value="today">Bugünün Tarihi</option>
+              <option value="none">Tarih Ekleme (Sadece Başlık)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="maxLength">Maksimum Başlık Uzunluğu</label>
+            <input type="number" id="maxLength" value="95" min="20" max="200" />
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="enableOcr" checked />
+              <span>Taranmış / görsel PDF'lerde OCR dene</span>
+            </label>
+            <small class="hint">Makale logosu veya taranmış sayfalardaki başlığı okur (yalnızca gerektiğinde yüklenir).</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="card drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
+        <div class="drop-content">
+          <div class="drop-icon">📄</div>
+          <h3>Toplu PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
+          <p>Onlarca PDF'i tek seferde yükleyin; seçtiğiniz çalışma grubuna ve tarihe göre toplu isimlendirip ZIP olarak indirin.</p>
+          <button type="button" class="btn btn-primary" id="selectFilesBtn">PDF Dosyaları Seç</button>
+        </div>
+      </section>
+
+      <div id="statusBar" class="status-bar hidden">
+        <div class="status-line">
+          <span id="statusText">Çalışma başlıkları analiz ediliyor...</span>
+          <button id="cancelBtn" class="btn btn-outline btn-sm">İşlemi durdur</button>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <section class="card results-card hidden" id="resultsCard">
+        <div class="results-header">
+          <div>
+            <h2>📋 Toplu Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
+            <p class="hint">Sayfa görüntüsüne tıklayarak PDF üzerinden metin seçip isim ekleyebilir, yeni adı düzenleyebilir veya satır bazında "Orijinal isim kalsın" seçeneğini işaretleyebilirsiniz.</p>
+          </div>
+          <div class="results-actions">
+            <button id="reprocessBtn" class="btn btn-secondary">🔄 Kuralları Yeniden Uygula</button>
+            <button id="clearBtn" class="btn btn-danger">🗑️ Temizle</button>
+            <button id="downloadZipBtn" class="btn btn-success">📦 Tümünü ZIP İndir</button>
+          </div>
+        </div>
+
+        <div class="bulk-tools" aria-label="Toplu düzenleme araçları">
+          <div class="bulk-field"><label for="replaceFind">Bul</label><input id="replaceFind" type="text" placeholder="Değiştirilecek ifade" /></div>
+          <div class="bulk-field"><label for="replaceWith">Şununla değiştir</label><input id="replaceWith" type="text" placeholder="Yeni ifade" /></div>
+          <button id="bulkReplaceBtn" class="btn btn-secondary">Toplu değiştir</button>
+          <button id="toggleDuplicatesBtn" class="btn btn-outline">🔍 Sadece Kopyaları Göster</button>
+          <button id="removeDuplicatesKeepFirstBtn" class="btn btn-warning hidden">🧹 Kopyaları Sil (İlkini Tut)</button>
+          <button id="removeDuplicatesKeepCleanBtn" class="btn btn-warning hidden">✨ Kopyaları Sil (En Temiz Başlıklıyı Tut)</button>
+          <button id="downloadReportBtn" class="btn btn-outline">CSV raporu</button>
+        </div>
+        <div id="resultSummary" class="result-summary" aria-live="polite"></div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Sayfa</th>
+                <th>Mevcut Ad</th>
+                <th>Tarih</th>
+                <th>Tespit Edilen Başlık / Konu</th>
+                <th>Yeni Dosya Adı</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-main">
+        <span class="footer-brand">TopluPDF İsimlendir • <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a></span>
+        <span class="footer-sep">•</span>
+        <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
+        <span class="footer-sep">•</span>
+        <span class="footer-version">Sürüm: <strong>v1.7.6</strong></span>
+      </div>
+      <div class="footer-legal">
+        <details class="legal-details">
+          <summary><strong>KVKK Aydınlatma, Gizlilik Politikası ve Yasal Bilgilendirme</strong></summary>
+          <p>
+            <strong>KVKK ve Veri İşleme:</strong> 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bu uygulama aracılığıyla seçtiğiniz PDF dosyaları, dosya adları ve belge metinleri yalnızca kendi cihazınızda ve tarayıcınızda yerel olarak işlenir. Hiçbir belge, içerik veya kişisel veri uygulama sunucularına aktarılmaz, bulutta saklanmaz veya üçüncü kişilerle ticari/idari amaçla paylaşılmaz.
+          </p>
+          <p>
+            <strong>Gizlilik Politikası ve Çerez / Yerel Depolama:</strong> Uygulama kullanıcı hesabı veya takip amaçlı profil oluşturmaz. Çevrimdışı PWA çalışma desteği için yalnızca uygulama dosyaları tarayıcı önbelleğinde (Cache Storage) tutulabilir. İsteğe bağlı OCR veya ZIP kütüphaneleri gerektiğinde harici CDN üzerinden tarayıcıya indirilir; belge verileri bu servislere gönderilmez.
+          </p>
+          <p>
+            <strong>Sorumluluk Reddi (&ldquo;Olduğu Gibi&rdquo;):</strong> Otomatik başlık, tarih ve kopya tespit sonuçları algoritmik çıkarıma dayanır; oluşturulan dosya adlarının, arşivlerin ve CSV raporlarının doğruluğunu indirmeden önce kontrol etmek kullanıcının sorumluluğundadır. Bu yazılım ve içerik &ldquo;olduğu gibi&rdquo; (as-is) sunulmaktadır. KVKK kapsamındaki bilgi ve iletişim talepleriniz için <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a> adresine başvurabilirsiniz.
+          </p>
+        </details>
+        <p class="copyright">
+          © 2026 Ozguler Forge — Tüm hakları saklıdır. <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a> | <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a>
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Seçilebilir Metin Katmanlı Sayfa Önizleme Penceresi -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Sayfa Önizleme</h3>
+        <div class="preview-actions">
+          <button type="button" id="prevPageBtn" class="btn btn-outline btn-sm">← Önceki</button>
+          <span id="previewPageLabel" class="hint">1 / 1</span>
+          <button type="button" id="nextPageBtn" class="btn btn-outline btn-sm">Sonraki →</button>
+          <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button>
+        </div>
+      </div>
+
+      <div class="preview-selection-bar">
+        <div class="selection-input-group">
+          <label for="selectedTextInput">Seçilen / Kopyalanan İsim Metni</label>
+          <input id="selectedTextInput" type="text" placeholder="PDF sayfasında metin seçin (veya buraya yapıştırın)..." />
+        </div>
+        <div class="selection-buttons">
+          <button type="button" id="copySelectedTextBtn" class="btn btn-outline btn-sm">📋 Kopyala</button>
+          <button type="button" id="applySelectedAsTitleBtn" class="btn btn-secondary btn-sm">🏷️ Başlık Yap</button>
+          <button type="button" id="applySelectedAsNameBtn" class="btn btn-primary btn-sm">✅ Dosya Adı Yap</button>
+        </div>
+      </div>
+      <p class="hint preview-select-hint" id="previewSelectionStatus">
+        PDF metin katmanı açıksa sayfa üzerinde sürükleyerek metin seçebilirsiniz; seçilen metin otomatik olarak yukarıdaki kutuya gelir.
+      </p>
+
+      <div class="modal-body" id="modalBody">
+        <div class="pdf-page-stage" id="pdfPageStage">
+          <canvas id="modalCanvas"></canvas>
+          <div class="textLayer" id="modalTextLayer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
