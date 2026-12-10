@@ -7,10 +7,10 @@
   <title>TopluPDF İsimlendir — Toplu PDF İsimlendirme Aracı</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="style.css" />
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -71,7 +71,7 @@
               <input type="checkbox" id="enableOcr" checked />
               <span>Taranmış / görsel PDF'lerde OCR dene</span>
             </label>
-            <small class="hint">Makale logosu veya taranmış sayfalardaki başlığı okur.</small>
+            <small class="hint">Makale logosu veya taranmış sayfalardaki başlığı okur (yalnızca gerektiğinde yüklenir).</small>
           </div>
         </div>
       </section>
@@ -87,7 +87,10 @@
       </section>
 
       <div id="statusBar" class="status-bar hidden">
-        <div class="status-line"><span id="statusText">Çalışma başlıkları analiz ediliyor...</span><button id="cancelBtn" class="btn btn-outline btn-sm">İşlemi durdur</button></div>
+        <div class="status-line">
+          <span id="statusText">Çalışma başlıkları analiz ediliyor...</span>
+          <button id="cancelBtn" class="btn btn-outline btn-sm">İşlemi durdur</button>
+        </div>
         <div class="progress-track">
           <div id="progressFill" class="progress-fill"></div>
         </div>
@@ -137,7 +140,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.6.1</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.0</strong></span>
       </div>
       <div class="footer-legal">
         <p>
@@ -156,7 +159,12 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="modalTitle">Sayfa Önizleme</h3>
-        <div class="preview-actions"><button type="button" id="prevPageBtn" class="btn btn-outline btn-sm">← Önceki</button><span id="previewPageLabel" class="hint">1 / 1</span><button type="button" id="nextPageBtn" class="btn btn-outline btn-sm">Sonraki →</button><button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button></div>
+        <div class="preview-actions">
+          <button type="button" id="prevPageBtn" class="btn btn-outline btn-sm">← Önceki</button>
+          <span id="previewPageLabel" class="hint">1 / 1</span>
+          <button type="button" id="nextPageBtn" class="btn btn-outline btn-sm">Sonraki →</button>
+          <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button>
+        </div>
       </div>
       <div class="modal-body">
         <img id="modalImage" src="" alt="PDF Sayfa Önizlemesi" />
