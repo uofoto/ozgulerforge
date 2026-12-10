@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.5.0";
+const APP_VERSION = "v1.6.0";
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -50,26 +50,68 @@ const enableOcrCheckbox = document.getElementById("enableOcr");
 const reprocessBtn = document.getElementById("reprocessBtn");
 const clearBtn = document.getElementById("clearBtn");
 const downloadZipBtn = document.getElementById("downloadZipBtn");
+const cancelBtn = document.getElementById("cancelBtn");
+const replaceFind = document.getElementById("replaceFind");
+const replaceWith = document.getElementById("replaceWith");
+const bulkReplaceBtn = document.getElementById("bulkReplaceBtn");
+const downloadReportBtn = document.getElementById("downloadReportBtn");
+const resultSummary = document.getElementById("resultSummary");
 
 const previewModal = document.getElementById("previewModal");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const modalTitle = document.getElementById("modalTitle");
 const modalImage = document.getElementById("modalImage");
+const prevPageBtn = document.getElementById("prevPageBtn");
+const nextPageBtn = document.getElementById("nextPageBtn");
+const previewPageLabel = document.getElementById("previewPageLabel");
+let previewItemId = null;
+let previewPageNumber = 1;
 
 let processedItems = [];
+let cancelRequested = false;
+let isProcessing = false;
 
-function openPreviewModal(title, src) {
-  if (!src) return;
-  modalTitle.textContent = title;
-  modalImage.src = src;
+async function openPreviewModal(item, pageNumber = 1) {
+  if (!item) return;
+  previewItemId = item.id;
+  previewPageNumber = Math.max(1, Math.min(item.pageCount || 1, pageNumber));
   previewModal.classList.remove("hidden");
+  modalTitle.textContent = item.newName;
+  previewPageLabel.textContent = `${previewPageNumber} / ${item.pageCount || 1}`;
+  prevPageBtn.disabled = previewPageNumber <= 1;
+  nextPageBtn.disabled = previewPageNumber >= (item.pageCount || 1);
+  modalImage.alt = `${item.originalName} ${previewPageNumber}. sayfa`;
+  modalImage.src = "";
+  try {
+    if (previewPageNumber === 1 && item.previewUrl) modalImage.src = item.previewUrl;
+    else {
+      const pdf = await pdfjsLib.getDocument({ data: await item.file.arrayBuffer() }).promise;
+      const page = await pdf.getPage(previewPageNumber);
+      const rendered = await renderPageToDataUrl(page, 1.25);
+      modalImage.src = rendered.dataUrl;
+      try { await pdf.destroy(); } catch (_) {}
+    }
+  } catch (err) {
+    console.error("Sayfa önizlemesi açılamadı:", err);
+    modalTitle.textContent = "Sayfa önizlemesi oluşturulamadı";
+  }
 }
 
 function closePreviewModal() {
   previewModal.classList.add("hidden");
   modalImage.src = "";
+  previewItemId = null;
 }
+
+prevPageBtn.addEventListener("click", () => {
+  const item = processedItems.find(entry => entry.id === previewItemId);
+  if (item && previewPageNumber > 1) openPreviewModal(item, previewPageNumber - 1);
+});
+nextPageBtn.addEventListener("click", () => {
+  const item = processedItems.find(entry => entry.id === previewItemId);
+  if (item && previewPageNumber < item.pageCount) openPreviewModal(item, previewPageNumber + 1);
+});
 
 closeModalBtn.addEventListener("click", closePreviewModal);
 modalBackdrop.addEventListener("click", closePreviewModal);
@@ -98,119 +140,176 @@ dropZone.addEventListener("dragleave", () => {
 dropZone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropZone.classList.remove("dragover");
-  const files = Array.from(e.dataTransfer.files).filter(
-    (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
-  );
+  const files = Array.from(e.dataTransfer.files).filter(isPdfFile);
   if (files.length) handleFiles(files);
 });
 
 fileInput.addEventListener("change", (e) => {
-  const files = Array.from(e.target.files);
+  const files = Array.from(e.target.files).filter(isPdfFile);
   if (files.length) handleFiles(files);
   fileInput.value = "";
 });
 
 function applyCurrentRulesToAll() {
-  processedItems = processedItems.map((item) => ({
-    ...item,
-    newName: buildFilename(item)
-  }));
+  processedItems = processedItems.map((item) => ({ ...item, newName: buildFilename(item) }));
   ensureUniqueNames();
   renderTable();
 }
 
+function isPdfFile(file) {
+  return file && (file.type === "application/pdf" || /\.pdf$/i.test(file.name));
+}
+
 reprocessBtn.addEventListener("click", applyCurrentRulesToAll);
+cancelBtn.addEventListener("click", () => { cancelRequested = true; cancelBtn.disabled = true; statusText.textContent = "Durdurma isteği alındı; mevcut dosya tamamlanıyor..."; });
+bulkReplaceBtn.addEventListener("click", () => {
+  const find = replaceFind.value;
+  if (!find) { replaceFind.focus(); return; }
+  processedItems.forEach(item => {
+    const raw = item.newName.replace(/\.pdf$/i, "");
+    item.newName = `${raw.split(find).join(replaceWith.value)}.pdf`;
+  });
+  ensureUniqueNames();
+  renderTable();
+});
+downloadReportBtn.addEventListener("click", downloadCsvReport);
 titleSourceSelect.addEventListener("change", applyCurrentRulesToAll);
 formatSelect.addEventListener("change", applyCurrentRulesToAll);
 dateFallback.addEventListener("change", applyCurrentRulesToAll);
+maxLengthInput.addEventListener("change", applyCurrentRulesToAll);
 
 clearBtn.addEventListener("click", () => {
+  if (isProcessing) { alert("Önce devam eden işlemi durdurun."); return; }
   processedItems = [];
   resultsBody.innerHTML = "";
   resultsCard.classList.add("hidden");
 });
 
 downloadZipBtn.addEventListener("click", async () => {
-  if (!processedItems.length) return;
+  if (!processedItems.length || downloadZipBtn.disabled) return;
   downloadZipBtn.disabled = true;
   downloadZipBtn.textContent = "⏳ ZIP Hazırlanıyor...";
-
   try {
     const zip = new JSZip();
-    for (const item of processedItems) {
-      const arrayBuffer = await item.file.arrayBuffer();
-      zip.file(item.newName, arrayBuffer);
+    const names = new Set();
+    const entries = processedItems.map(item => ({ item, name: uniqueDownloadName(item.newName, names) }));
+    for (let i = 0; i < entries.length; i++) {
+      const { item, name } = entries[i];
+      zip.file(name, item.file);
+      statusText.textContent = `ZIP hazırlanıyor (${i + 1}/${entries.length})`;
     }
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const today = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `toplupdf-isimlendir-${today}.zip`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const blob = await zip.generateAsync({ type: "blob" }, meta => {
+      progressFill.style.width = `${Math.round(meta.percent)}%`;
+    });
+    triggerDownload(blob, `toplupdf-isimlendir-${formatDateObj(new Date())}.zip`);
+    statusBar.classList.remove("hidden");
+    statusText.textContent = `${entries.length} PDF ZIP arşivine eklendi.`;
+    setTimeout(() => statusBar.classList.add("hidden"), 3500);
+  } catch (err) {
+    console.error("ZIP oluşturma hatası:", err);
+    alert(`ZIP oluşturulamadı: ${err.message || err}`);
   } finally {
     downloadZipBtn.disabled = false;
     downloadZipBtn.textContent = "📦 Tümünü ZIP İndir";
   }
 });
 
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Bazı tarayıcılar indirme başlatmayı asenkron tamamlar.
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function uniqueDownloadName(requestedName, seen) {
+  const safe = ensurePdfExtension(requestedName);
+  const base = safe.replace(/\.pdf$/i, "");
+  let candidate = `${base}.pdf`;
+  let n = 2;
+  while (seen.has(candidate.toLocaleLowerCase("tr-TR"))) candidate = `${base} (${n++}).pdf`;
+  seen.add(candidate.toLocaleLowerCase("tr-TR"));
+  return candidate;
+}
+
+function ensurePdfExtension(name) {
+  let value = String(name || "Belge").trim().replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ");
+  value = value.replace(/(?:\.pdf)+$/i, "").trim() || "Belge";
+  return `${value}.pdf`;
+}
+
+function downloadCsvReport() {
+  const rows = [["Mevcut dosya adı", "Yeni dosya adı", "Tespit edilen başlık", "Başlık kaynağı", "Tarih", "Tarih kaynağı", "Sayfa sayısı", "Durum"]];
+  processedItems.forEach(item => rows.push([
+    item.originalName, item.newName, item.workTitle || "", item.titleSourceNote || "",
+    item.extractedDate || "", item.dateSource || "", item.pageCount || "", item.workTitle ? "Kontrol edildi" : "Başlık kontrolü gerekli"
+  ]));
+  const csv = "\uFEFF" + rows.map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), `toplupdf-rapor-${formatDateObj(new Date())}.csv`);
+}
+
 async function handleFiles(files) {
+  if (isProcessing) { alert("Bir dosya grubu hâlihazırda işleniyor. Bitmesini veya durdurulmasını bekleyin."); return; }
+  const validFiles = files.filter(isPdfFile);
+  if (!validFiles.length) return;
+  isProcessing = true;
+  cancelRequested = false;
+  cancelBtn.disabled = false;
   statusBar.classList.remove("hidden");
   progressFill.style.width = "0%";
-
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    statusText.textContent = `Çalışma başlığı aranıyor (${i + 1}/${files.length}): ${file.name}`;
-    progressFill.style.width = `${Math.round(((i + 0.5) / files.length) * 100)}%`;
-
-    const originalBaseTitle = file.name.replace(/\.pdf$/i, "").trim();
-
-    try {
-      const analysis = await analyzePdf(file);
-      const item = {
-        id: crypto.randomUUID(),
-        file,
-        originalName: file.name,
-        originalBaseTitle,
-        workTitle: analysis.title,
-        titleSourceNote: analysis.titleSourceNote || "",
-        extractedDate: analysis.date,
-        dateSource: analysis.dateSource,
-        fileModifiedDate: formatDateObj(new Date(file.lastModified)),
-        thumbnailUrl: analysis.thumbnailUrl || "",
-        previewUrl: analysis.previewUrl || "",
-        newName: ""
-      };
-      item.newName = buildFilename(item);
-      processedItems.push(item);
-    } catch (err) {
-      console.error("PDF okuma hatası:", file.name, err);
-      const item = {
-        id: crypto.randomUUID(),
-        file,
-        originalName: file.name,
-        originalBaseTitle,
-        workTitle: "",
-        titleSourceNote: "Okunamadı",
-        extractedDate: null,
-        dateSource: "Okunamadı",
-        fileModifiedDate: formatDateObj(new Date(file.lastModified)),
-        thumbnailUrl: "",
-        previewUrl: "",
-        newName: ""
-      };
-      item.newName = buildFilename(item);
-      processedItems.push(item);
+  let completed = 0;
+  try {
+    for (let i = 0; i < validFiles.length; i++) {
+      if (cancelRequested) break;
+      const file = validFiles[i];
+      statusText.textContent = `PDF analiz ediliyor (${i + 1}/${validFiles.length}): ${file.name}`;
+      progressFill.style.width = `${Math.round((i / validFiles.length) * 100)}%`;
+      const originalBaseTitle = file.name.replace(/\.pdf$/i, "").trim();
+      try {
+        const analysis = await analyzePdf(file);
+        if (analysis.fileHash && processedItems.some(item => item.fileHash && item.fileHash === analysis.fileHash)) {
+          console.info("Aynı PDF listede zaten var, tekrar eklenmedi:", file.name);
+          completed++;
+          continue;
+        }
+        const item = {
+          id: crypto.randomUUID(), file, originalName: file.name, originalBaseTitle,
+          workTitle: analysis.title, titleSourceNote: analysis.titleSourceNote || "",
+          titlePage: analysis.titlePage || 1, extractedDate: analysis.date, dateSource: analysis.dateSource, fileHash: analysis.fileHash || "",
+          fileModifiedDate: formatDateObj(new Date(file.lastModified)), pageCount: analysis.pageCount || 0,
+          thumbnailUrl: analysis.thumbnailUrl || "", previewUrl: analysis.previewUrl || "", newName: ""
+        };
+        item.newName = buildFilename(item);
+        processedItems.push(item);
+      } catch (err) {
+        console.error("PDF okuma hatası:", file.name, err);
+        const item = {
+          id: crypto.randomUUID(), file, originalName: file.name, originalBaseTitle,
+          workTitle: "", titleSourceNote: "Okunamadı", titlePage: 1, extractedDate: null,
+          dateSource: "Okunamadı", fileModifiedDate: formatDateObj(new Date(file.lastModified)),
+          pageCount: 0, thumbnailUrl: "", previewUrl: "", newName: ""
+        };
+        item.newName = buildFilename(item);
+        processedItems.push(item);
+      }
+      completed++;
+      progressFill.style.width = `${Math.round(((i + 1) / validFiles.length) * 100)}%`;
     }
-
-    progressFill.style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
+  } finally {
+    ensureUniqueNames();
+    renderTable();
+    isProcessing = false;
+    cancelBtn.disabled = false;
+    statusText.textContent = cancelRequested
+      ? `İşlem durduruldu. ${completed} dosya işlendi; liste korunuyor.`
+      : `Tamamlandı! ${completed} dosya işlendi.`;
+    setTimeout(() => statusBar.classList.add("hidden"), 4500);
   }
-
-  ensureUniqueNames();
-  renderTable();
-  statusText.textContent = `Tamamlandı! ${files.length} dosya işlendi.`;
-  setTimeout(() => statusBar.classList.add("hidden"), 2200);
 }
 
 async function renderPageToDataUrl(page, scale) {
@@ -335,92 +434,106 @@ function extractWorkSubjectTitle(lines) {
 
 async function analyzePdf(file) {
   const buffer = await file.arrayBuffer();
+  let fileHash = "";
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", buffer);
+    fileHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  } catch (_) { /* Güvenli bağlam yoksa hash olmadan devam edilir. */ }
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-  const page = await pdf.getPage(1);
-
+  const pageCount = pdf.numPages || 0;
+  const pagesToInspect = Math.min(3, pageCount);
   let thumbnailUrl = "";
   let previewUrl = "";
-  let renderedCanvas = null;
+  let bestTitle = "";
+  let bestScore = -Infinity;
+  let titleSourceNote = "";
+  let titlePage = 1;
+  let combinedText = "";
 
-  try {
-    const thumb = await renderPageToDataUrl(page, 0.45);
-    thumbnailUrl = thumb.dataUrl;
-    const big = await renderPageToDataUrl(page, 1.35);
-    previewUrl = big.dataUrl;
-    renderedCanvas = big.canvas;
-  } catch (renderErr) {
-    console.warn("Sayfa görüntüsü oluşturulamadı:", file.name, renderErr);
+  for (let pageNo = 1; pageNo <= pagesToInspect; pageNo++) {
+    if (cancelRequested) break;
+    const page = await pdf.getPage(pageNo);
+    let canvas = null;
+    if (pageNo === 1) {
+      try {
+        const thumb = await renderPageToDataUrl(page, 0.45);
+        thumbnailUrl = thumb.dataUrl;
+        const big = await renderPageToDataUrl(page, 1.25);
+        previewUrl = big.dataUrl;
+        canvas = big.canvas;
+      } catch (renderErr) { console.warn("Önizleme oluşturulamadı:", file.name, renderErr); }
+    }
+    const textContent = await page.getTextContent();
+    const lines = buildLinesFromTextItems(textContent.items);
+    let pageText = lines.map(line => line.clean).join("\n");
+    let pageTitle = extractWorkSubjectTitle(lines);
+    let source = pageTitle ? "PDF metni" : "";
+    const pageScore = pageTitle ? scoreTitleCandidate(pageTitle, pageNo, lines) : -Infinity;
+    if ((!pageTitle || pageText.trim().length < 35) && enableOcrCheckbox.checked && window.Tesseract) {
+      try {
+        statusText.textContent = `OCR ile başlık aranıyor (${pageNo}/${pagesToInspect}): ${file.name}`;
+        const ocrCanvas = canvas || (await renderPageToDataUrl(page, 1.65)).canvas;
+        const ocrResult = await Tesseract.recognize(ocrCanvas, "tur+eng");
+        const ocrText = ocrResult.data.text || "";
+        if (ocrText.trim().length > pageText.trim().length) pageText = ocrText;
+        const ocrLines = ocrText.split("\n").map((text, i) => ({ y: 1000 - i * 18, minX: 50, maxFont: 14, clean: text.replace(/\s+/g, " ").trim() })).filter(line => line.clean.length > 2);
+        const ocrTitle = extractWorkSubjectTitle(ocrLines);
+        if (ocrTitle && (!pageTitle || scoreTitleCandidate(ocrTitle, pageNo, ocrLines) > pageScore)) {
+          pageTitle = ocrTitle;
+          source = "OCR";
+        }
+      } catch (ocrErr) { console.warn("OCR başarısız:", file.name, pageNo, ocrErr); }
+    }
+    combinedText += `\n${pageText}`;
+    if (pageTitle) {
+      const score = scoreTitleCandidate(pageTitle, pageNo, lines) + (source === "OCR" ? -2 : 0);
+      if (score > bestScore) { bestScore = score; bestTitle = pageTitle; titleSourceNote = source; titlePage = pageNo; }
+    }
+    if (bestScore > 75 && pageNo >= 2) break;
   }
 
-  const textContent = await page.getTextContent();
-  const lines = buildLinesFromTextItems(textContent.items);
-  let fullText = lines.map((l) => l.clean).join("\n");
-  let workTitle = extractWorkSubjectTitle(lines);
-  let titleSourceNote = workTitle ? "Sayfa Metni" : "";
-
-  if ((!workTitle || fullText.trim().length < 25) && enableOcrCheckbox.checked && window.Tesseract) {
-    statusText.textContent = `Çalışma başlığı için OCR okunuyor: ${file.name}...`;
-    const ocrSource = renderedCanvas || (await renderPageToDataUrl(page, 2.0)).canvas;
-    const ocrResult = await Tesseract.recognize(ocrSource, "tur+eng");
-    const ocrText = ocrResult.data.text || "";
-    if (ocrText.trim().length > fullText.trim().length) {
-      fullText = ocrText;
-    }
-
-    const ocrLines = ocrText
-      .split("\n")
-      .map((t, i) => ({
-        y: 1000 - i * 18,
-        minX: 50,
-        maxFont: 14,
-        clean: t.replace(/\s+/g, " ").trim()
-      }))
-      .filter((l) => l.clean.length > 2);
-
-    const ocrTitle = extractWorkSubjectTitle(ocrLines);
-    if (ocrTitle) {
-      workTitle = ocrTitle;
-      titleSourceNote = "OCR Başlık";
-    }
-  }
-
-  let detectedDate = extractDateFromText(fullText);
-  let dateSource = detectedDate ? "Belge İçeriği" : "Bulunamadı";
-
+  let detectedDate = extractDateFromText(combinedText);
+  let dateSource = detectedDate ? "İlk 3 sayfa · belge içeriği" : "Bulunamadı";
   if (!detectedDate) {
     try {
       const meta = await pdf.getMetadata();
       const rawMetaDate = meta?.info?.CreationDate || meta?.info?.ModDate;
       if (rawMetaDate) {
         const parsedMeta = parsePdfMetaDate(rawMetaDate);
-        if (parsedMeta) {
-          detectedDate = parsedMeta;
-          dateSource = "PDF Metadata";
-        }
+        if (parsedMeta) { detectedDate = parsedMeta; dateSource = "PDF metadata (yayın tarihi olmayabilir)"; }
       }
     } catch (_) {}
   }
+  try { await pdf.destroy(); } catch (_) {}
+  return { title: bestTitle, titleSourceNote, titlePage, date: detectedDate, dateSource, thumbnailUrl, previewUrl, pageCount, fileHash };
+}
 
-  return {
-    title: workTitle,
-    titleSourceNote,
-    date: detectedDate,
-    dateSource,
-    thumbnailUrl,
-    previewUrl
-  };
+function scoreTitleCandidate(title, pageNo, lines) {
+  const normalized = String(title || "").trim();
+  const words = normalized.split(/\s+/).length;
+  let score = Math.min(normalized.length, 120) * 0.35 + Math.min(words, 18) * 1.4;
+  if (pageNo === 1) score += 7;
+  if (pageNo === 2) score += 3;
+  if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|süreci|araştırması)/i.test(normalized)) score += 8;
+  if (isNoiseOrMetadataLine(normalized)) score -= 30;
+  if (normalized.length > 150) score -= 15;
+  return score;
 }
 
 function extractDateFromText(text) {
   if (!text) return null;
 
+  const validDate = (year, month, day) => {
+    const date = new Date(Number(year), Number(month) - 1, Number(day));
+    return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day);
+  };
   const isoMatch = text.match(/\b(20\d{2}|19\d{2})[-./](0?[1-9]|1[0-2])[-./](0?[1-9]|[12]\d|3[01])\b/);
-  if (isoMatch) {
+  if (isoMatch && validDate(isoMatch[1], isoMatch[2], isoMatch[3])) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
   }
 
   const dmyMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[-./](0?[1-9]|1[0-2])[-./](20\d{2}|19\d{2})\b/);
-  if (dmyMatch) {
+  if (dmyMatch && validDate(dmyMatch[3], dmyMatch[2], dmyMatch[1])) {
     return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
   }
 
@@ -454,7 +567,7 @@ function extractDateFromText(text) {
     const day = trMatch[1].padStart(2, "0");
     const month = trMonths[trMatch[2].toLocaleLowerCase("tr-TR")];
     const year = trMatch[3];
-    if (month) return `${year}-${month}-${day}`;
+    if (month && validDate(year, month, day)) return `${year}-${month}-${day}`;
   }
 
   return null;
@@ -463,6 +576,8 @@ function extractDateFromText(text) {
 function parsePdfMetaDate(metaStr) {
   const m = metaStr.match(/D:(\d{4})(\d{2})(\d{2})/);
   if (!m) return null;
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (date.getFullYear() !== Number(m[1]) || date.getMonth() !== Number(m[2]) - 1 || date.getDate() !== Number(m[3])) return null;
   return `${m[1]}-${m[2]}-${m[3]}`;
 }
 
@@ -475,13 +590,13 @@ function formatDateObj(dateObj) {
 }
 
 function sanitizeFilename(name) {
-  const maxLen = parseInt(maxLengthInput.value, 10) || 95;
-  return name
+  const requested = Number.parseInt(maxLengthInput.value, 10);
+  const maxLen = Number.isFinite(requested) ? Math.min(200, Math.max(20, requested)) : 95;
+  return String(name || "")
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
+    .replace(/[. ]+$/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, maxLen)
-    .trim();
+    .trim().slice(0, maxLen).trim() || "Isimsiz_Calisma";
 }
 
 function getEffectiveTitle(item) {
@@ -524,18 +639,17 @@ function buildFilename(item) {
 }
 
 function ensureUniqueNames() {
-  const seen = new Map();
+  const seen = new Set();
   for (const item of processedItems) {
-    const base = item.newName.replace(/\.pdf$/i, "");
-    const key = base.toLowerCase();
-    if (!seen.has(key)) {
-      seen.set(key, 1);
-      item.newName = `${base}.pdf`;
-    } else {
-      const count = seen.get(key) + 1;
-      seen.set(key, count);
-      item.newName = `${base} (${count}).pdf`;
+    const safe = ensurePdfExtension(item.newName);
+    const base = safe.replace(/\.pdf$/i, "");
+    let candidate = `${base}.pdf`;
+    let suffix = 2;
+    while (seen.has(candidate.toLocaleLowerCase("tr-TR"))) {
+      candidate = `${base} (${suffix++}).pdf`;
     }
+    seen.add(candidate.toLocaleLowerCase("tr-TR"));
+    item.newName = candidate;
   }
 }
 
@@ -548,6 +662,8 @@ function renderTable() {
 
   resultsCard.classList.remove("hidden");
   resultsBody.innerHTML = "";
+  const needsReview = processedItems.filter(item => !item.workTitle || !item.extractedDate).length;
+  resultSummary.textContent = `${processedItems.length} dosya hazır · ${needsReview} dosyada başlık veya tarih kontrolü önerilir.`;
 
   for (const item of processedItems) {
     const tr = document.createElement("tr");
@@ -570,7 +686,7 @@ function renderTable() {
       <td>${activeDateDisplay}</td>
       <td>
         <span class="title-cell">${escapeHtml(effectiveTitle)}</span>
-        <small class="hint">${escapeHtml(noteText)}</small>
+        <small class="hint">${escapeHtml(noteText)} · ${item.titlePage || 1}. sayfa</small>
       </td>
       <td>
         <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" />
@@ -588,7 +704,7 @@ function renderTable() {
     img.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
       if (target && (target.previewUrl || target.thumbnailUrl)) {
-        openPreviewModal(`${target.newName} — 1. Sayfa (${APP_NAME})`, target.previewUrl || target.thumbnailUrl);
+        openPreviewModal(target, 1);
       }
     });
   });
@@ -597,10 +713,10 @@ function renderTable() {
     input.addEventListener("change", (e) => {
       const target = processedItems.find((i) => i.id === e.target.dataset.id);
       if (target) {
-        let val = e.target.value.trim();
-        if (!val.toLowerCase().endsWith(".pdf")) val += ".pdf";
+        const val = ensurePdfExtension(e.target.value);
         target.newName = val;
-        e.target.value = val;
+        ensureUniqueNames();
+        renderTable();
       }
     });
   });
@@ -609,12 +725,7 @@ function renderTable() {
     btn.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
       if (!target) return;
-      const url = URL.createObjectURL(target.file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = target.newName;
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(target.file, target.newName);
     });
   });
 

@@ -8,9 +8,9 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -87,7 +87,7 @@
       </section>
 
       <div id="statusBar" class="status-bar hidden">
-        <span id="statusText">Çalışma başlıkları analiz ediliyor...</span>
+        <div class="status-line"><span id="statusText">Çalışma başlıkları analiz ediliyor...</span><button id="cancelBtn" class="btn btn-outline btn-sm">İşlemi durdur</button></div>
         <div class="progress-track">
           <div id="progressFill" class="progress-fill"></div>
         </div>
@@ -106,6 +106,13 @@
           </div>
         </div>
 
+        <div class="bulk-tools" aria-label="Toplu düzenleme araçları">
+          <div class="bulk-field"><label for="replaceFind">Bul</label><input id="replaceFind" type="text" placeholder="Değiştirilecek ifade" /></div>
+          <div class="bulk-field"><label for="replaceWith">Şununla değiştir</label><input id="replaceWith" type="text" placeholder="Yeni ifade" /></div>
+          <button id="bulkReplaceBtn" class="btn btn-secondary">Toplu değiştir</button>
+          <button id="downloadReportBtn" class="btn btn-outline">CSV raporu</button>
+        </div>
+        <div id="resultSummary" class="result-summary" aria-live="polite"></div>
         <div class="table-wrapper">
           <table>
             <thead>
@@ -130,7 +137,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.5.0</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.6.0</strong></span>
       </div>
       <div class="footer-legal">
         <p>
@@ -149,7 +156,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="modalTitle">Sayfa Önizleme</h3>
-        <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button>
+        <div class="preview-actions"><button type="button" id="prevPageBtn" class="btn btn-outline btn-sm">← Önceki</button><span id="previewPageLabel" class="hint">1 / 1</span><button type="button" id="nextPageBtn" class="btn btn-outline btn-sm">Sonraki →</button><button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button></div>
       </div>
       <div class="modal-body">
         <img id="modalImage" src="" alt="PDF Sayfa Önizlemesi" />
@@ -157,6 +164,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script defer src="app.js"></script>
 </body>
 </html>
