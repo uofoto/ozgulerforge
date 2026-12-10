@@ -1,11 +1,11 @@
 {
-  "name": "Akıllı PDF İsimlendirici",
-  "short_name": "PDF İsimlendir",
-  "description": "PDF dosyalarını ilk başlık ve tarih bilgisine göre otomatik adlandıran PWA uygulaması.",
+  "name": "AdlıPDF — Akıllı PDF İsimlendirici",
+  "short_name": "AdlıPDF",
+  "description": "PDF dosyalarını mevcut Türkçe adıyla koruyarak veya içerik/tarih bilgisine göre adlandıran PWA.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f8fafc",
+  "theme_color": "#f8fafc",
   "icons": [
     {
       "src": "icon.svg",

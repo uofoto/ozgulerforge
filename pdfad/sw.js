@@ -1,4 +1,4 @@
-const CACHE_NAME = "pdf-renamer-pwa-v1";
+const CACHE_NAME = "adlipdf-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",

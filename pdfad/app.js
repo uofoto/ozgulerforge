@@ -1,10 +1,8 @@
-// PDF.js worker yapılandırması
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
-// Service Worker kaydı (PWA)
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
@@ -13,7 +11,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// PWA Kurulum (Install Prompt)
 let deferredPrompt;
 const installBtn = document.getElementById("installBtn");
 
@@ -31,7 +28,6 @@ installBtn.addEventListener("click", async () => {
   installBtn.classList.add("hidden");
 });
 
-// DOM Elemanları
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 const selectFilesBtn = document.getElementById("selectFilesBtn");
@@ -42,6 +38,7 @@ const resultsCard = document.getElementById("resultsCard");
 const resultsBody = document.getElementById("resultsBody");
 const fileCountEl = document.getElementById("fileCount");
 
+const titleSourceSelect = document.getElementById("titleSource");
 const formatSelect = document.getElementById("formatSelect");
 const dateFallback = document.getElementById("dateFallback");
 const maxLengthInput = document.getElementById("maxLength");
@@ -51,10 +48,8 @@ const reprocessBtn = document.getElementById("reprocessBtn");
 const clearBtn = document.getElementById("clearBtn");
 const downloadZipBtn = document.getElementById("downloadZipBtn");
 
-// İşlenen dosyaların bellekteki listesi
 let processedItems = [];
 
-// Olay Dinleyicileri
 selectFilesBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   fileInput.click();
@@ -86,14 +81,19 @@ fileInput.addEventListener("change", (e) => {
   fileInput.value = "";
 });
 
-reprocessBtn.addEventListener("click", () => {
-  processedItems = processedItems.map((item) => {
-    const newName = buildFilename(item);
-    return { ...item, newName };
-  });
+function applyCurrentRulesToAll() {
+  processedItems = processedItems.map((item) => ({
+    ...item,
+    newName: buildFilename(item)
+  }));
   ensureUniqueNames();
   renderTable();
-});
+}
+
+reprocessBtn.addEventListener("click", applyCurrentRulesToAll);
+titleSourceSelect.addEventListener("change", applyCurrentRulesToAll);
+formatSelect.addEventListener("change", applyCurrentRulesToAll);
+dateFallback.addEventListener("change", applyCurrentRulesToAll);
 
 clearBtn.addEventListener("click", () => {
   processedItems = [];
@@ -117,7 +117,7 @@ downloadZipBtn.addEventListener("click", async () => {
     const a = document.createElement("a");
     const today = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `isimlendirilmis-pdfler-${today}.zip`;
+    a.download = `adlipdf-${today}.zip`;
     a.click();
     URL.revokeObjectURL(url);
   } finally {
@@ -126,7 +126,6 @@ downloadZipBtn.addEventListener("click", async () => {
   }
 });
 
-// Ana İşleme Fonksiyonu
 async function handleFiles(files) {
   statusBar.classList.remove("hidden");
   progressFill.style.width = "0%";
@@ -136,13 +135,16 @@ async function handleFiles(files) {
     statusText.textContent = `Analiz ediliyor (${i + 1}/${files.length}): ${file.name}`;
     progressFill.style.width = `${Math.round(((i + 0.5) / files.length) * 100)}%`;
 
+    const originalBaseTitle = file.name.replace(/\.pdf$/i, "").trim();
+
     try {
       const analysis = await analyzePdf(file);
       const item = {
         id: crypto.randomUUID(),
         file,
         originalName: file.name,
-        extractedTitle: analysis.title,
+        originalBaseTitle,
+        pdfTitle: analysis.title,
         extractedDate: analysis.date,
         dateSource: analysis.dateSource,
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
@@ -152,12 +154,12 @@ async function handleFiles(files) {
       processedItems.push(item);
     } catch (err) {
       console.error("PDF okuma hatası:", file.name, err);
-      const fallbackTitle = sanitizeFilename(file.name.replace(/\.pdf$/i, ""));
       const item = {
         id: crypto.randomUUID(),
         file,
         originalName: file.name,
-        extractedTitle: fallbackTitle,
+        originalBaseTitle,
+        pdfTitle: originalBaseTitle,
         extractedDate: null,
         dateSource: "Okunamadı",
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
@@ -173,17 +175,15 @@ async function handleFiles(files) {
   ensureUniqueNames();
   renderTable();
   statusText.textContent = `Tamamlandı! ${files.length} dosya işlendi.`;
-  setTimeout(() => statusBar.classList.add("hidden"), 2500);
+  setTimeout(() => statusBar.classList.add("hidden"), 2200);
 }
 
-// PDF İçinden İlk Başlık ve Tarih Çıkarma
 async function analyzePdf(file) {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const page = await pdf.getPage(1);
   const textContent = await page.getTextContent();
 
-  // Metin öğelerini Y koordinatına (yukarıdan aşağı) ve X koordinatına göre sırala
   const rawItems = textContent.items
     .filter((it) => it.str && it.str.trim().length > 0)
     .map((it) => {
@@ -196,7 +196,6 @@ async function analyzePdf(file) {
       };
     });
 
-  // Aynı satırdaki parçaları birleştir (Y farkı < 4px)
   rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
   const lines = [];
   for (const item of rawItems) {
@@ -215,7 +214,6 @@ async function analyzePdf(file) {
 
   let fullText = lines.map((l) => l.text).join("\n");
 
-  // Eğer sayfada seçilebilir metin yoksa ve OCR açıksa Tesseract çalıştır
   if (fullText.trim().length < 10 && enableOcrCheckbox.checked && window.Tesseract) {
     statusText.textContent = `OCR çalıştırılıyor: ${file.name} (taranmış belge)...`;
     const viewport = page.getViewport({ scale: 2.0 });
@@ -232,7 +230,7 @@ async function analyzePdf(file) {
       .map((t) => t.trim())
       .filter((t) => t.length > 2);
 
-    const title = pickBestTitleFromStrings(ocrLines) || file.name.replace(/\.pdf$/i, "");
+    const title = pickBestTitleFromStrings(ocrLines) || "";
     const date = extractDateFromText(fullText);
     return {
       title,
@@ -241,8 +239,6 @@ async function analyzePdf(file) {
     };
   }
 
-  // İlk başlığı belirle:
-  // Sayfanın üst yarısındaki anlamlı satırlar içinden en büyük puntolu veya ilk anlamlı başlık satırını seç
   const meaningfulLines = lines
     .map((l) => ({
       ...l,
@@ -252,17 +248,12 @@ async function analyzePdf(file) {
 
   let selectedTitle = "";
   if (meaningfulLines.length > 0) {
-    // İlk 12 anlamlı satır içinde maksimum puntoyu bul
     const topCandidates = meaningfulLines.slice(0, 12);
     const maxFont = Math.max(...topCandidates.map((c) => c.maxFont));
-    // Maksimum puntoya yakın (%90+) ilk satırı başlık olarak al
     const prominentLine = topCandidates.find((c) => c.maxFont >= maxFont * 0.9);
     selectedTitle = prominentLine ? prominentLine.clean : topCandidates[0].clean;
-  } else {
-    selectedTitle = file.name.replace(/\.pdf$/i, "");
   }
 
-  // Tarih tespiti (önce metin içi, sonra PDF metadata)
   let detectedDate = extractDateFromText(fullText);
   let dateSource = detectedDate ? "Belge İçeriği" : "Bulunamadı";
 
@@ -289,9 +280,7 @@ async function analyzePdf(file) {
 
 function isValidTitleCandidate(text) {
   if (!text || text.length < 3) return false;
-  // Sadece rakam, tarih veya sembollerden oluşan satırları başlık sayma
   if (/^[\d\s./:-]+$/.test(text)) return false;
-  // Sayfa numarası kalıplarını ele
   if (/^(sayfa|page)\s*\d+/i.test(text)) return false;
   return true;
 }
@@ -300,23 +289,19 @@ function pickBestTitleFromStrings(strList) {
   return strList.find((s) => isValidTitleCandidate(s)) || "";
 }
 
-// Metin İçinden Tarih Çıkarma (GG.AA.YYYY, YYYY-AA-GG, "10 Aralık 2026" vb.)
 function extractDateFromText(text) {
   if (!text) return null;
 
-  // 1. YYYY-MM-DD veya YYYY.MM.DD veya YYYY/MM/DD
   const isoMatch = text.match(/\b(20\d{2}|19\d{2})[-./](0?[1-9]|1[0-2])[-./](0?[1-9]|[12]\d|3[01])\b/);
   if (isoMatch) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
   }
 
-  // 2. DD.MM.YYYY veya DD/MM/YYYY veya DD-MM-YYYY
   const dmyMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[-./](0?[1-9]|1[0-2])[-./](20\d{2}|19\d{2})\b/);
   if (dmyMatch) {
     return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
   }
 
-  // 3. Türkçe Ay İsimleri (ör: 10 Aralık 2026)
   const trMonths = {
     ocak: "01",
     şubat: "02",
@@ -354,7 +339,6 @@ function extractDateFromText(text) {
 }
 
 function parsePdfMetaDate(metaStr) {
-  // Format genelde: D:20261210082500+03'00'
   const m = metaStr.match(/D:(\d{4})(\d{2})(\d{2})/);
   if (!m) return null;
   return `${m[1]}-${m[2]}-${m[3]}`;
@@ -369,13 +353,25 @@ function formatDateObj(dateObj) {
 }
 
 function sanitizeFilename(name) {
-  const maxLen = parseInt(maxLengthInput.value, 10) || 65;
+  const maxLen = parseInt(maxLengthInput.value, 10) || 80;
   return name
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen)
     .trim();
+}
+
+function getEffectiveTitle(item) {
+  const mode = titleSourceSelect.value;
+  if (mode === "keepOriginal") {
+    return item.originalBaseTitle || item.pdfTitle || "Isimsiz_Belge";
+  }
+  if (mode === "pdfTitle") {
+    return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
+  }
+  // smartFallback
+  return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
 }
 
 function buildFilename(item) {
@@ -389,7 +385,7 @@ function buildFilename(item) {
     else activeDate = "";
   }
 
-  const cleanTitle = sanitizeFilename(item.extractedTitle) || "Isimsiz_Belge";
+  const cleanTitle = sanitizeFilename(getEffectiveTitle(item)) || "Isimsiz_Belge";
 
   if (!activeDate || format === "only-title") {
     return `${cleanTitle}.pdf`;
@@ -434,6 +430,7 @@ function renderTable() {
 
   for (const item of processedItems) {
     const tr = document.createElement("tr");
+    const effectiveTitle = getEffectiveTitle(item);
 
     const activeDateDisplay = item.extractedDate
       ? `<span class="badge">${item.extractedDate}</span><br><small class="hint">${item.dateSource}</small>`
@@ -442,7 +439,7 @@ function renderTable() {
     tr.innerHTML = `
       <td><small>${escapeHtml(item.originalName)}</small></td>
       <td>${activeDateDisplay}</td>
-      <td>${escapeHtml(item.extractedTitle)}</td>
+      <td>${escapeHtml(effectiveTitle)}</td>
       <td>
         <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" />
       </td>
@@ -455,7 +452,6 @@ function renderTable() {
     resultsBody.appendChild(tr);
   }
 
-  // Manuel isim düzenleme
   document.querySelectorAll(".rename-input").forEach((input) => {
     input.addEventListener("change", (e) => {
       const target = processedItems.find((i) => i.id === e.target.dataset.id);
@@ -468,7 +464,6 @@ function renderTable() {
     });
   });
 
-  // Tekil indirme
   document.querySelectorAll(".single-dl-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
@@ -482,7 +477,6 @@ function renderTable() {
     });
   });
 
-  // Satır silme
   document.querySelectorAll(".remove-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       processedItems = processedItems.filter((i) => i.id !== e.currentTarget.dataset.id);
