@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.7.5";
+const APP_VERSION = "v1.7.6";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -121,12 +121,21 @@ const previewModal = document.getElementById("previewModal");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const modalTitle = document.getElementById("modalTitle");
-const modalImage = document.getElementById("modalImage");
+const modalCanvas = document.getElementById("modalCanvas");
+const modalTextLayer = document.getElementById("modalTextLayer");
 const prevPageBtn = document.getElementById("prevPageBtn");
 const nextPageBtn = document.getElementById("nextPageBtn");
 const previewPageLabel = document.getElementById("previewPageLabel");
+const selectedTextInput = document.getElementById("selectedTextInput");
+const copySelectedTextBtn = document.getElementById("copySelectedTextBtn");
+const applySelectedAsTitleBtn = document.getElementById("applySelectedAsTitleBtn");
+const applySelectedAsNameBtn = document.getElementById("applySelectedAsNameBtn");
+const previewSelectionStatus = document.getElementById("previewSelectionStatus");
+
 let previewItemId = null;
 let previewPageNumber = 1;
+let previewPdfDoc = null;
+let previewRenderToken = 0;
 
 let processedItems = [];
 let cancelRequested = false;
@@ -161,46 +170,181 @@ function updateProfileUiHint() {
 
 updateProfileUiHint();
 
+function renderTextSelectionLayer(textContent, viewport, containerEl) {
+  containerEl.innerHTML = "";
+  containerEl.style.width = `${viewport.width}px`;
+  containerEl.style.height = `${viewport.height}px`;
+
+  const items = Array.isArray(textContent?.items) ? textContent.items : [];
+  if (!items.length) {
+    previewSelectionStatus.textContent =
+      "Bu sayfada seçilebilir gömülü metin katmanı bulunamadı (taranmış sayfa olabilir); yukarıdaki kutuya elle yazıp yapıştırabilirsiniz.";
+    return;
+  }
+
+  previewSelectionStatus.textContent =
+    "Sayfa üzerinde metni fareyle seçip bırakın; seçilen metin kutuya gelir, ardından 'Dosya Adı Yap' veya 'Başlık Yap' ile uygulayın.";
+
+  const frag = document.createDocumentFragment();
+  for (const item of items) {
+    if (!item || typeof item.str !== "string" || !item.str.trim()) continue;
+    const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+    const fontHeight = Math.hypot(tx[2], tx[3]) || Math.hypot(tx[0], tx[1]) || 12;
+    const span = document.createElement("span");
+    span.textContent = item.str;
+    span.style.left = `${tx[4]}px`;
+    span.style.top = `${tx[5] - fontHeight}px`;
+    span.style.fontSize = `${fontHeight}px`;
+    if (tx[0] && tx[3] && Math.abs(tx[0]) !== Math.abs(tx[3])) {
+      const scaleX = Math.hypot(tx[0], tx[1]) / fontHeight;
+      if (Number.isFinite(scaleX) && scaleX > 0.1 && scaleX < 5) {
+        span.style.transform = `scaleX(${scaleX})`;
+      }
+    }
+    frag.appendChild(span);
+  }
+  containerEl.appendChild(frag);
+}
+
 async function openPreviewModal(item, pageNumber = 1) {
   if (!item) return;
+  const token = ++previewRenderToken;
+  const targetPage = Math.max(1, Math.min(item.pageCount || 1, pageNumber));
+  const isNewItem = previewItemId !== item.id;
+
   previewItemId = item.id;
-  previewPageNumber = Math.max(1, Math.min(item.pageCount || 1, pageNumber));
+  previewPageNumber = targetPage;
   previewModal.classList.remove("hidden");
   modalTitle.textContent = item.newName;
   previewPageLabel.textContent = `${previewPageNumber} / ${item.pageCount || 1}`;
   prevPageBtn.disabled = previewPageNumber <= 1;
   nextPageBtn.disabled = previewPageNumber >= (item.pageCount || 1);
-  modalImage.alt = `${item.originalName} ${previewPageNumber}. sayfa`;
-  modalImage.src = previewPageNumber === 1 && item.thumbnailUrl ? item.thumbnailUrl : "";
+
+  if (isNewItem) {
+    selectedTextInput.value = item.workTitle || "";
+  }
 
   try {
-    if (previewPageNumber === 1 && item.previewUrl) {
-      modalImage.src = item.previewUrl;
-      return;
+    if (!previewPdfDoc || previewPdfDoc._forItemId !== item.id) {
+      if (previewPdfDoc && typeof previewPdfDoc.destroy === "function") {
+        try { await previewPdfDoc.destroy(); } catch (_) {}
+      }
+      const bufferCopy = await item.file.arrayBuffer();
+      const doc = await pdfjsLib.getDocument({ data: bufferCopy }).promise;
+      doc._forItemId = item.id;
+      previewPdfDoc = doc;
     }
-    const pdf = await pdfjsLib.getDocument({ data: await item.file.arrayBuffer() }).promise;
-    const page = await pdf.getPage(previewPageNumber);
-    const rendered = await renderPageToDataUrl(page, 1.25);
-    if (previewPageNumber === 1) {
-      item.previewUrl = rendered.dataUrl;
-    }
-    if (previewItemId === item.id) {
-      modalImage.src = rendered.dataUrl;
-    }
-    try { await pdf.destroy(); } catch (_) {}
+
+    if (token !== previewRenderToken || previewItemId !== item.id) return;
+
+    const page = await previewPdfDoc.getPage(previewPageNumber);
+    if (token !== previewRenderToken || previewItemId !== item.id) return;
+
+    const baseViewport = page.getViewport({ scale: 1 });
+    const maxStageWidth = Math.max(300, Math.min(820, (document.getElementById("modalBody")?.clientWidth || 820) - 36));
+    const scale = Math.min(1.6, Math.max(0.85, maxStageWidth / baseViewport.width));
+    const viewport = page.getViewport({ scale });
+
+    const ctx = modalCanvas.getContext("2d", { alpha: false });
+    modalCanvas.width = Math.max(1, Math.floor(viewport.width));
+    modalCanvas.height = Math.max(1, Math.floor(viewport.height));
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, modalCanvas.width, modalCanvas.height);
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const textContent = await page.getTextContent();
+
+    if (token !== previewRenderToken || previewItemId !== item.id) return;
+    renderTextSelectionLayer(textContent, viewport, modalTextLayer);
   } catch (err) {
     console.error("Sayfa önizlemesi açılamadı:", err);
-    if (!modalImage.src) {
-      modalTitle.textContent = "Sayfa önizlemesi oluşturulamadı";
-    }
+    previewSelectionStatus.textContent = "Sayfa önizlemesi yüklenemedi.";
   }
 }
 
-function closePreviewModal() {
+async function closePreviewModal() {
+  previewRenderToken++;
   previewModal.classList.add("hidden");
-  modalImage.src = "";
+  modalTextLayer.innerHTML = "";
   previewItemId = null;
+  if (previewPdfDoc && typeof previewPdfDoc.destroy === "function") {
+    try { await previewPdfDoc.destroy(); } catch (_) {}
+  }
+  previewPdfDoc = null;
 }
+
+function captureCurrentSelectionToInput() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return "";
+  const range = sel.getRangeAt(0);
+  if (!modalTextLayer.contains(range.commonAncestorContainer)) return "";
+  const raw = normalizeSpacingArtifacts(sel.toString());
+  if (!raw) return "";
+  selectedTextInput.value = raw;
+  previewSelectionStatus.textContent = `Seçilen metin alındı: "${raw}"`;
+  return raw;
+}
+
+modalTextLayer.addEventListener("mouseup", () => {
+  setTimeout(captureCurrentSelectionToInput, 0);
+});
+
+copySelectedTextBtn.addEventListener("click", async () => {
+  captureCurrentSelectionToInput();
+  const textToCopy = normalizeSpacingArtifacts(selectedTextInput.value);
+  if (!textToCopy) {
+    selectedTextInput.focus();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(textToCopy);
+    previewSelectionStatus.textContent = `Panoya kopyalandı: "${textToCopy}"`;
+  } catch (_) {
+    selectedTextInput.select();
+    document.execCommand("copy");
+    previewSelectionStatus.textContent = `Kopyalandı: "${textToCopy}"`;
+  }
+});
+
+applySelectedAsTitleBtn.addEventListener("click", () => {
+  captureCurrentSelectionToInput();
+  const chosen = normalizeSpacingArtifacts(selectedTextInput.value);
+  const item = processedItems.find((entry) => entry.id === previewItemId);
+  if (!item || !chosen) {
+    selectedTextInput.focus();
+    return;
+  }
+  item.workTitle = chosen;
+  item.titleSourceNote = `Önizlemeden seçildi (${previewPageNumber}. sayfa)`;
+  item.titlePage = previewPageNumber;
+  if (!item.keepOriginalName) {
+    item.newName = buildFilename(item);
+  }
+  ensureUniqueNames();
+  renderTable();
+  modalTitle.textContent = item.newName;
+  previewSelectionStatus.textContent = `Başlık güncellendi ve dosya adı oluşturuldu: ${item.newName}`;
+});
+
+applySelectedAsNameBtn.addEventListener("click", () => {
+  captureCurrentSelectionToInput();
+  const chosen = normalizeSpacingArtifacts(selectedTextInput.value);
+  const item = processedItems.find((entry) => entry.id === previewItemId);
+  if (!item || !chosen) {
+    selectedTextInput.focus();
+    return;
+  }
+  item.workTitle = chosen;
+  item.titleSourceNote = `Önizlemeden isim seçildi (${previewPageNumber}. sayfa)`;
+  item.titlePage = previewPageNumber;
+  item.keepOriginalName = false;
+  const cleanPart = sanitizeFilename(chosen);
+  item.newName = ensurePdfExtension(cleanPart);
+  ensureUniqueNames();
+  renderTable();
+  modalTitle.textContent = item.newName;
+  previewSelectionStatus.textContent = `Yeni dosya adı uygulandı: ${item.newName}`;
+});
 
 prevPageBtn.addEventListener("click", () => {
   const item = processedItems.find((entry) => entry.id === previewItemId);
@@ -596,7 +740,6 @@ async function handleFiles(files) {
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
         pageCount: analysis.pageCount || 0,
         thumbnailUrl: analysis.thumbnailUrl || "",
-        previewUrl: "",
         keepOriginalName: false,
         newName: ""
       };
@@ -621,7 +764,6 @@ async function handleFiles(files) {
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
         pageCount: 0,
         thumbnailUrl: "",
-        previewUrl: "",
         keepOriginalName: false,
         newName: ""
       };
@@ -851,7 +993,6 @@ function isNoiseOrMetadataLine(text, profile = "general") {
   return false;
 }
 
-// Fatura / Makbuz & Resmi Belge özel çıkarıcı
 function extractInvoiceSubject(lines, combinedText) {
   const fullText = normalizeSpacingArtifacts(combinedText || "");
   if (!fullText) return null;
@@ -1358,7 +1499,7 @@ function renderTable() {
       : "";
 
     const thumbHtml = item.thumbnailUrl
-      ? `<img src="${item.thumbnailUrl}" loading="lazy" alt="${escapeHtml(item.originalName)} ilk sayfa" class="page-thumb" data-id="${item.id}" title="Büyük önizleme için tıklayın" />`
+      ? `<img src="${item.thumbnailUrl}" loading="lazy" alt="${escapeHtml(item.originalName)} ilk sayfa" class="page-thumb" data-id="${item.id}" title="Metin seçmek ve büyük önizlemek için tıklayın" />`
       : `<div class="thumb-placeholder">Önizleme yok</div>`;
 
     tr.innerHTML = `
@@ -1395,7 +1536,7 @@ function renderTable() {
   document.querySelectorAll(".page-thumb").forEach((img) => {
     img.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
-      if (target && (target.previewUrl || target.thumbnailUrl)) {
+      if (target) {
         openPreviewModal(target, 1);
       }
     });

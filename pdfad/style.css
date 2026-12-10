@@ -528,9 +528,9 @@ tr.kept-original-row td {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  max-width: 820px;
+  max-width: 920px;
   width: 100%;
-  max-height: 90vh;
+  max-height: 92vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -553,20 +553,79 @@ tr.kept-original-row td {
   word-break: break-word;
 }
 
+.preview-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 10px 16px 6px;
+  background: var(--surface);
+}
+
+.selection-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 280px;
+  min-width: 200px;
+}
+
+.selection-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preview-select-hint {
+  padding: 0 16px 10px;
+}
+
 .modal-body {
   padding: 14px;
   overflow: auto;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   background: #e2e8f0;
+  flex: 1 1 auto;
 }
 
-.modal-body img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 6px;
+.pdf-page-stage {
+  position: relative;
+  display: inline-block;
   background: #ffffff;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pdf-page-stage canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.textLayer span {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+  transform-origin: 0% 0%;
+  cursor: text;
+}
+
+.textLayer span::selection,
+.textLayer ::selection {
+  background: rgba(37, 99, 235, 0.32);
+  color: transparent;
 }
 
 .bulk-tools {
@@ -620,6 +679,7 @@ tr.kept-original-row td {
   .status-line { align-items: flex-start; flex-direction: column; }
   .preview-actions { width: 100%; justify-content: flex-start; }
   .modal-header { align-items: flex-start; flex-direction: column; }
+  .selection-buttons .btn { flex: 1 1 auto; }
   .rename-input { min-width: 190px; font-size: 0.85rem; }
 
   .footer-sep {

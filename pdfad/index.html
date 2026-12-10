@@ -40,7 +40,7 @@
           <li><strong>Çalışma grubunu (belge profilini) seçin:</strong> <em>Genel / Makale &amp; Rapor</em>, <em>Bilimsel Tez</em>, <em>Kitap</em> veya <em>Fatura / Resmi Belge</em> seçeneklerinden uygun profili belirleyin. Profil değiştiğinde yüklü dosyalar yeniden analiz edilerek o türe özel başlık, kurum/fatura no veya kitap adı çıkarılır.</li>
           <li><strong>Adlandırma kurallarını ayarlayın:</strong> Başlık kaynağını, dosya adı formatını, tarih yedeğini, azami başlık uzunluğunu ve gerekiyorsa taranmış belgeler için <em>OCR</em> seçeneğini belirleyin.</li>
           <li><strong>PDF'leri yükleyin:</strong> Birden fazla PDF dosyasını sürükleyip bırakın veya <em>PDF Dosyaları Seç</em> butonuyla topluca ekleyin. Analiz tamamen tarayıcınızda yerel olarak yapılır.</li>
-          <li><strong>Önizleyin ve düzenleyin:</strong> İlk sayfa küçük resmine tıklayarak büyük önizleme açabilir, <em>Yeni Dosya Adı</em> kutusunu elle düzeltebilir veya belirli dosyaların adını değiştirmemek için altındaki <strong>"Orijinal isim kalsın"</strong> kutusunu işaretleyebilirsiniz.</li>
+          <li><strong>Önizleme üzerinden metin seçip isim ekleyin:</strong> İlk sayfa küçük resmine tıklayarak önizleme penceresini açın; PDF sayfasında metin katmanı varsa doğrudan fareyle metin seçip <strong>"Seçili Metni İsim Yap"</strong> butonuna basabilir veya metin kutusundan kopyalayıp ekleyebilirsiniz.</li>
           <li><strong>Toplu işlem, kopya temizliği ve indirme:</strong> <em>Bul / Şununla değiştir</em> ile toplu metin değişimi yapabilir, aynı içerikli kopya PDF'leri ayıklayabilir ve <em>Tümünü ZIP İndir</em> ya da <em>CSV raporu</em> ile çıktıyı alabilirsiniz.</li>
         </ol>
       </section>
@@ -126,7 +126,7 @@
         <div class="results-header">
           <div>
             <h2>📋 Toplu Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
-            <p class="hint">Sayfa görüntüsüne tıklayarak büyük önizleme açabilir, yeni adı düzenleyebilir veya satır bazında "Orijinal isim kalsın" seçeneğini işaretleyebilirsiniz.</p>
+            <p class="hint">Sayfa görüntüsüne tıklayarak PDF üzerinden metin seçip isim ekleyebilir, yeni adı düzenleyebilir veya satır bazında "Orijinal isim kalsın" seçeneğini işaretleyebilirsiniz.</p>
           </div>
           <div class="results-actions">
             <button id="reprocessBtn" class="btn btn-secondary">🔄 Kuralları Yeniden Uygula</button>
@@ -169,7 +169,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.7.5</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.6</strong></span>
       </div>
       <div class="footer-legal">
         <details class="legal-details" open>
@@ -191,7 +191,7 @@
     </footer>
   </div>
 
-  <!-- Büyük Sayfa Önizleme Penceresi -->
+  <!-- Seçilebilir Metin Katmanlı Sayfa Önizleme Penceresi -->
   <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-content">
@@ -204,8 +204,27 @@
           <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">✕ Kapat</button>
         </div>
       </div>
-      <div class="modal-body">
-        <img id="modalImage" src="" alt="PDF Sayfa Önizlemesi" />
+
+      <div class="preview-selection-bar">
+        <div class="selection-input-group">
+          <label for="selectedTextInput">Seçilen / Kopyalanan İsim Metni</label>
+          <input id="selectedTextInput" type="text" placeholder="PDF sayfasında metin seçin (veya buraya yapıştırın)..." />
+        </div>
+        <div class="selection-buttons">
+          <button type="button" id="copySelectedTextBtn" class="btn btn-outline btn-sm">📋 Kopyala</button>
+          <button type="button" id="applySelectedAsTitleBtn" class="btn btn-secondary btn-sm">🏷️ Başlık Yap</button>
+          <button type="button" id="applySelectedAsNameBtn" class="btn btn-primary btn-sm">✅ Dosya Adı Yap</button>
+        </div>
+      </div>
+      <p class="hint preview-select-hint" id="previewSelectionStatus">
+        PDF metin katmanı açıksa sayfa üzerinde sürükleyerek metin seçebilirsiniz; seçilen metin otomatik olarak yukarıdaki kutuya gelir.
+      </p>
+
+      <div class="modal-body" id="modalBody">
+        <div class="pdf-page-stage" id="pdfPageStage">
+          <canvas id="modalCanvas"></canvas>
+          <div class="textLayer" id="modalTextLayer"></div>
+        </div>
       </div>
     </div>
   </div>
