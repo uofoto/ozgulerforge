@@ -85,17 +85,6 @@ h1 {
   color: var(--text);
 }
 
-.version-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-}
-
 h2 {
   font-size: 1.05rem;
   margin-bottom: 12px;

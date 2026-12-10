@@ -1,4 +1,4 @@
-# AdlıPDF (v1.3.0)
+# TopluPDF İsimlendir (v1.5.0)
 
-PDF içindeki çalışmanın asıl başlığına/konusuna ve tarih bilgisine göre adlandıran, sayfa önizlemeli ve mobil uyumlu PWA uygulaması.
+PDF dosyalarınızı çalışma başlığı ve tarihe göre toplu yeniden adlandırma, düzenleme ve ZIP indirme PWA uygulaması.
 Web: https://ozgulerforge.com.tr | İletişim: iletisim@ozgulerforge.com.tr

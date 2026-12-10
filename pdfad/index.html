@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f8fafc" />
-  <title>AdlıPDF (v1.3.0) — Çalışma Başlığına Göre PDF İsimlendirici</title>
+  <title>TopluPDF İsimlendir — Toplu PDF İsimlendirme Aracı</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
@@ -16,13 +16,12 @@
   <div class="app-container">
     <header class="app-header">
       <div class="brand">
-        <img src="icon.svg" alt="AdlıPDF Logo" class="logo" />
+        <img src="icon.svg" alt="TopluPDF İsimlendir Logo" class="logo" />
         <div>
           <div class="title-row">
-            <h1>AdlıPDF</h1>
-            <span class="version-badge" title="Uygulama Sürümü">v1.3.0</span>
+            <h1>TopluPDF İsimlendir</h1>
           </div>
-          <p class="subtitle">PDF içindeki çalışmanın asıl başlığına ve tarihine göre akıllı adlandırma • %100 Yerel</p>
+          <p class="subtitle">PDF dosyalarınızı çalışma konusu ve tarihine göre toplu adlandırın, düzenleyin ve ZIP indirin • %100 Yerel</p>
         </div>
       </div>
       <div class="header-actions">
@@ -32,7 +31,7 @@
 
     <main>
       <section class="card settings-card">
-        <h2>⚙️ İsimlendirme Kuralları</h2>
+        <h2>⚙️ Toplu İsimlendirme Kuralları</h2>
         <div class="settings-grid">
           <div class="form-group">
             <label for="titleSource">Başlık Kaynağı</label>
@@ -81,8 +80,8 @@
         <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
         <div class="drop-content">
           <div class="drop-icon">📄</div>
-          <h3>PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
-          <p>Dergi künyesi, DOI, yazar adı veya sayfa numarası yerine çalışmanın asıl konusu/başlığı ayıklanır.</p>
+          <h3>Toplu PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
+          <p>Onlarca PDF'i tek seferde yükleyin; çalışma konusu ve tarihe göre toplu isimlendirip ZIP olarak indirin.</p>
           <button type="button" class="btn btn-primary" id="selectFilesBtn">PDF Dosyaları Seç</button>
         </div>
       </section>
@@ -97,7 +96,7 @@
       <section class="card results-card hidden" id="resultsCard">
         <div class="results-header">
           <div>
-            <h2>📋 Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
+            <h2>📋 Toplu Önizleme ve Düzenleme (<span id="fileCount">0</span> dosya)</h2>
             <p class="hint">Sayfa görüntüsüne tıklayarak büyük önizleme açabilir veya yeni adı doğrudan düzenleyebilirsiniz.</p>
           </div>
           <div class="results-actions">
@@ -127,11 +126,11 @@
 
     <footer class="app-footer">
       <div class="footer-main">
-        <span class="footer-brand">AdlıPDF • <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a></span>
+        <span class="footer-brand">TopluPDF İsimlendir • <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.3.0</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.5.0</strong></span>
       </div>
       <div class="footer-legal">
         <p>

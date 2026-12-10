@@ -1,4 +1,5 @@
-const APP_VERSION = "v1.3.0";
+const APP_NAME = "TopluPDF İsimlendir";
+const APP_VERSION = "v1.5.0";
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -145,7 +146,7 @@ downloadZipBtn.addEventListener("click", async () => {
     const a = document.createElement("a");
     const today = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `adlipdf-${today}.zip`;
+    a.download = `toplupdf-isimlendir-${today}.zip`;
     a.click();
     URL.revokeObjectURL(url);
   } finally {
@@ -260,7 +261,6 @@ function buildLinesFromTextItems(textContentItems) {
   }));
 }
 
-// Dergi künyesi, DOI, ORCID, e-posta, kurum adresi, özet etiketi gibi başlık olmayan satırları elemek için kontrol
 function isNoiseOrMetadataLine(text) {
   if (!text) return true;
   const t = text.trim();
@@ -272,10 +272,9 @@ function isNoiseOrMetadataLine(text) {
   if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(t)) return true;
   if (/^(özet|abstract|anahtar kelimeler|keywords|giriş|introduction|kaynakça|references)\s*:?$/i.test(t)) return true;
   if (/^(araştırma makalesi|derleme makalesi|research article|review article)$/i.test(t)) return true;
-  if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute)/i.test(t) && t.length < 75 && !/\b(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi)\b/i.test(t)) {
+  if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute)\b/i.test(t) && t.length < 75 && !/\b(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi)\b/i.test(t)) {
     return true;
   }
-  // Tamamı büyük harfli kısa yazar adı kalıbı (ör: Özgür YILMAZ, AHMET KAYA)
   const words = t.split(/\s+/);
   if (words.length >= 2 && words.length <= 4 && t.length < 45) {
     const allUpperCount = words.filter((w) => /^[A-ZÇĞİÖŞÜ]{2,}$/.test(w)).length;
@@ -284,7 +283,6 @@ function isNoiseOrMetadataLine(text) {
   return false;
 }
 
-// Çalışmanın asıl konusunu/başlığını seçen skorlama mekanizması
 function extractWorkSubjectTitle(lines) {
   const candidates = [];
 
@@ -292,7 +290,6 @@ function extractWorkSubjectTitle(lines) {
     const line = lines[idx];
     if (isNoiseOrMetadataLine(line.clean)) continue;
 
-    // Bitişik devam eden başlık satırlarını (aynı punto ve yakın Y) birleştirmeyi dene
     let mergedText = line.clean;
     let avgFont = line.maxFont;
     let consumed = 0;
@@ -311,16 +308,13 @@ function extractWorkSubjectTitle(lines) {
       }
     }
 
-    // Skor hesapla: büyük punto + makul başlık uzunluğu + sayfanın üst/orta kısmında yer alma + künye/kaynakça olmaması
     let score = avgFont * 3;
     if (mergedText.length >= 12 && mergedText.length <= 140) score += 18;
     else if (mergedText.length > 140) score -= 8;
 
-    // İlk sayfanın en üstündeki künye şeridine (ilk 2 satır küçük puntoluysa) hafif ceza
     if (idx <= 1 && avgFont < 11.5) score -= 12;
     if (idx >= 2 && idx <= 16) score += 8;
 
-    // Başlıkta soru/konu/tarih/coğrafya/çalışma anlamı taşıyan ifadeler varsa artı puan
     if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|seyyah|seyahat|kiliseler|bölgesi|süreci|araştırması)/i.test(mergedText)) {
       score += 10;
     }
@@ -364,7 +358,6 @@ async function analyzePdf(file) {
   let workTitle = extractWorkSubjectTitle(lines);
   let titleSourceNote = workTitle ? "Sayfa Metni" : "";
 
-  // Eğer seçilebilir metinden çalışma başlığı çıkarılamazsa veya sayfa görsel/tarama ağırlıklıysa OCR dene
   if ((!workTitle || fullText.trim().length < 25) && enableOcrCheckbox.checked && window.Tesseract) {
     statusText.textContent = `Çalışma başlığı için OCR okunuyor: ${file.name}...`;
     const ocrSource = renderedCanvas || (await renderPageToDataUrl(page, 2.0)).canvas;
@@ -374,7 +367,6 @@ async function analyzePdf(file) {
       fullText = ocrText;
     }
 
-    // OCR satırlarını üstten alta sıralayıp gürültü satırlarını atlayarak başlık adayı bul
     const ocrLines = ocrText
       .split("\n")
       .map((t, i) => ({
@@ -500,7 +492,6 @@ function getEffectiveTitle(item) {
   if (mode === "workSubjectOrOriginal") {
     return item.workTitle || item.originalBaseTitle || "Isimsiz_Calisma";
   }
-  // workSubject (varsayılan: PDF içindeki çalışmanın başlığı/konusu)
   return item.workTitle || item.originalBaseTitle || "Isimsiz_Calisma";
 }
 
@@ -597,7 +588,7 @@ function renderTable() {
     img.addEventListener("click", (e) => {
       const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
       if (target && (target.previewUrl || target.thumbnailUrl)) {
-        openPreviewModal(`${target.newName} — 1. Sayfa (${APP_VERSION})`, target.previewUrl || target.thumbnailUrl);
+        openPreviewModal(`${target.newName} — 1. Sayfa (${APP_NAME})`, target.previewUrl || target.thumbnailUrl);
       }
     });
   });

@@ -1,7 +1,7 @@
 {
-  "name": "AdlıPDF — Çalışma Başlığına Göre PDF İsimlendirici",
-  "short_name": "AdlıPDF",
-  "description": "PDF içindeki çalışmanın asıl başlığına/konusuna ve tarih bilgisine göre adlandıran mobil uyumlu PWA.",
+  "name": "TopluPDF İsimlendir — Toplu PDF İsimlendirme Aracı",
+  "short_name": "TopluPDF İsimlendir",
+  "description": "PDF dosyalarınızı çalışma başlığı ve tarihe göre toplu yeniden adlandırıp ZIP olarak indiren PWA.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",
