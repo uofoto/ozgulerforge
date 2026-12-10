@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f8fafc" />
-  <title>AdlıPDF (v1.2.0) — Akıllı PDF İsimlendirici</title>
+  <title>AdlıPDF (v1.3.0) — Çalışma Başlığına Göre PDF İsimlendirici</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
@@ -20,9 +20,9 @@
         <div>
           <div class="title-row">
             <h1>AdlıPDF</h1>
-            <span class="version-badge" title="Uygulama Sürümü">v1.2.0</span>
+            <span class="version-badge" title="Uygulama Sürümü">v1.3.0</span>
           </div>
-          <p class="subtitle">İlk sayfa önizlemesi, Türkçe isim koruma ve tarih/başlık ile adlandırma • %100 Yerel</p>
+          <p class="subtitle">PDF içindeki çalışmanın asıl başlığına ve tarihine göre akıllı adlandırma • %100 Yerel</p>
         </div>
       </div>
       <div class="header-actions">
@@ -37,19 +37,19 @@
           <div class="form-group">
             <label for="titleSource">Başlık Kaynağı</label>
             <select id="titleSource">
-              <option value="keepOriginal">Mevcut Dosya Adını Koru (Türkçe/Özel İsim)</option>
-              <option value="pdfTitle">PDF İçindeki İlk Başlık</option>
-              <option value="smartFallback">Önce PDF Başlığı, Bulunamazsa Mevcut Ad</option>
+              <option value="workSubject">PDF Çalışma Başlığı / Konusu (Önerilen)</option>
+              <option value="workSubjectOrOriginal">Çalışma Başlığı, Bulunamazsa Mevcut Ad</option>
+              <option value="keepOriginal">Mevcut Dosya Adını Koru</option>
             </select>
           </div>
 
           <div class="form-group">
             <label for="formatSelect">Dosya Adı Formatı</label>
             <select id="formatSelect">
-              <option value="date-title">YYYY-AA-GG - Başlık.pdf</option>
-              <option value="only-title">Sadece Başlık.pdf (Tarihsiz)</option>
-              <option value="date_title">YYYY-AA-GG_Başlık.pdf</option>
-              <option value="title-date">Başlık - YYYY-AA-GG.pdf</option>
+              <option value="date-title">YYYY-AA-GG - Çalışma Başlığı.pdf</option>
+              <option value="only-title">Sadece Çalışma Başlığı.pdf</option>
+              <option value="date_title">YYYY-AA-GG_Çalışma_Başlığı.pdf</option>
+              <option value="title-date">Çalışma Başlığı - YYYY-AA-GG.pdf</option>
             </select>
           </div>
 
@@ -63,16 +63,16 @@
           </div>
 
           <div class="form-group">
-            <label for="maxLength">Maksimum Ad Uzunluğu</label>
-            <input type="number" id="maxLength" value="80" min="15" max="180" />
+            <label for="maxLength">Maksimum Başlık Uzunluğu</label>
+            <input type="number" id="maxLength" value="95" min="20" max="200" />
           </div>
 
           <div class="form-group checkbox-group">
             <label class="checkbox-label">
-              <input type="checkbox" id="enableOcr" />
-              <span>Metin yoksa OCR (Türkçe/İngilizce) dene</span>
+              <input type="checkbox" id="enableOcr" checked />
+              <span>Taranmış / görsel PDF'lerde OCR dene</span>
             </label>
-            <small class="hint">Sadece PDF içeriğinden başlık/tarih ararken kullanılır.</small>
+            <small class="hint">Makale logosu veya taranmış sayfalardaki başlığı okur.</small>
           </div>
         </div>
       </section>
@@ -82,13 +82,13 @@
         <div class="drop-content">
           <div class="drop-icon">📄</div>
           <h3>PDF Dosyalarını Buraya Sürükleyin veya Seçin</h3>
-          <p>Dosyalarınız tarayıcınızdan dışarı çıkmaz, tamamen yerel işlenir.</p>
+          <p>Dergi künyesi, DOI, yazar adı veya sayfa numarası yerine çalışmanın asıl konusu/başlığı ayıklanır.</p>
           <button type="button" class="btn btn-primary" id="selectFilesBtn">PDF Dosyaları Seç</button>
         </div>
       </section>
 
       <div id="statusBar" class="status-bar hidden">
-        <span id="statusText">Dosyalar analiz ediliyor...</span>
+        <span id="statusText">Çalışma başlıkları analiz ediliyor...</span>
         <div class="progress-track">
           <div id="progressFill" class="progress-fill"></div>
         </div>
@@ -114,7 +114,7 @@
                 <th>Sayfa</th>
                 <th>Mevcut Ad</th>
                 <th>Tarih</th>
-                <th>Başlık</th>
+                <th>Tespit Edilen Çalışma Başlığı</th>
                 <th>Yeni Dosya Adı</th>
                 <th>İşlem</th>
               </tr>
@@ -131,7 +131,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.2.0</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.3.0</strong></span>
       </div>
       <div class="footer-legal">
         <p>

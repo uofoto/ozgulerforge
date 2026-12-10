@@ -1,4 +1,4 @@
-# AdlıPDF (v1.2.0)
+# AdlıPDF (v1.3.0)
 
-Mobil uyumlu, açık temalı, sayfa önizlemeli ve yerel çalışan PDF adlandırma PWA uygulaması.
+PDF içindeki çalışmanın asıl başlığına/konusuna ve tarih bilgisine göre adlandıran, sayfa önizlemeli ve mobil uyumlu PWA uygulaması.
 Web: https://ozgulerforge.com.tr | İletişim: iletisim@ozgulerforge.com.tr

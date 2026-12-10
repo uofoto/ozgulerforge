@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.2.0";
+const APP_VERSION = "v1.3.0";
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -160,7 +160,7 @@ async function handleFiles(files) {
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    statusText.textContent = `Analiz ve önizleme hazırlanıyor (${i + 1}/${files.length}): ${file.name}`;
+    statusText.textContent = `Çalışma başlığı aranıyor (${i + 1}/${files.length}): ${file.name}`;
     progressFill.style.width = `${Math.round(((i + 0.5) / files.length) * 100)}%`;
 
     const originalBaseTitle = file.name.replace(/\.pdf$/i, "").trim();
@@ -172,7 +172,8 @@ async function handleFiles(files) {
         file,
         originalName: file.name,
         originalBaseTitle,
-        pdfTitle: analysis.title,
+        workTitle: analysis.title,
+        titleSourceNote: analysis.titleSourceNote || "",
         extractedDate: analysis.date,
         dateSource: analysis.dateSource,
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
@@ -189,7 +190,8 @@ async function handleFiles(files) {
         file,
         originalName: file.name,
         originalBaseTitle,
-        pdfTitle: originalBaseTitle,
+        workTitle: "",
+        titleSourceNote: "Okunamadı",
         extractedDate: null,
         dateSource: "Okunamadı",
         fileModifiedDate: formatDateObj(new Date(file.lastModified)),
@@ -222,6 +224,121 @@ async function renderPageToDataUrl(page, scale) {
   return { canvas, dataUrl: canvas.toDataURL("image/jpeg", 0.85) };
 }
 
+function buildLinesFromTextItems(textContentItems) {
+  const rawItems = textContentItems
+    .filter((it) => it.str && it.str.trim().length > 0)
+    .map((it) => {
+      const fontSize = Math.hypot(it.transform[0], it.transform[1]);
+      return {
+        str: it.str.trim(),
+        x: it.transform[4],
+        y: it.transform[5],
+        fontSize
+      };
+    });
+
+  rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
+  const lines = [];
+  for (const item of rawItems) {
+    const existingLine = lines.find((l) => Math.abs(l.y - item.y) < 4.5);
+    if (existingLine) {
+      existingLine.text += " " + item.str;
+      existingLine.maxFont = Math.max(existingLine.maxFont, item.fontSize);
+      existingLine.minX = Math.min(existingLine.minX, item.x);
+    } else {
+      lines.push({
+        y: item.y,
+        minX: item.x,
+        text: item.str,
+        maxFont: item.fontSize
+      });
+    }
+  }
+  return lines.map((l) => ({
+    ...l,
+    clean: l.text.replace(/\s+/g, " ").trim()
+  }));
+}
+
+// Dergi künyesi, DOI, ORCID, e-posta, kurum adresi, özet etiketi gibi başlık olmayan satırları elemek için kontrol
+function isNoiseOrMetadataLine(text) {
+  if (!text) return true;
+  const t = text.trim();
+  if (t.length < 4) return true;
+  if (/^[\d\s./:;-]+$/.test(t)) return true;
+  if (/^(sayfa|page|cilt|vol\.?|sayı|no\.?|issue|ss\.?|pp\.?)\s*[:.]?\s*\d+/i.test(t)) return true;
+  if (/^(doi|issn|e-?issn|isbn|orcid|http|https|www\.)/i.test(t)) return true;
+  if (/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/i.test(t)) return true;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(t)) return true;
+  if (/^(özet|abstract|anahtar kelimeler|keywords|giriş|introduction|kaynakça|references)\s*:?$/i.test(t)) return true;
+  if (/^(araştırma makalesi|derleme makalesi|research article|review article)$/i.test(t)) return true;
+  if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute)/i.test(t) && t.length < 75 && !/\b(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi)\b/i.test(t)) {
+    return true;
+  }
+  // Tamamı büyük harfli kısa yazar adı kalıbı (ör: Özgür YILMAZ, AHMET KAYA)
+  const words = t.split(/\s+/);
+  if (words.length >= 2 && words.length <= 4 && t.length < 45) {
+    const allUpperCount = words.filter((w) => /^[A-ZÇĞİÖŞÜ]{2,}$/.test(w)).length;
+    if (allUpperCount === words.length) return true;
+  }
+  return false;
+}
+
+// Çalışmanın asıl konusunu/başlığını seçen skorlama mekanizması
+function extractWorkSubjectTitle(lines) {
+  const candidates = [];
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    if (isNoiseOrMetadataLine(line.clean)) continue;
+
+    // Bitişik devam eden başlık satırlarını (aynı punto ve yakın Y) birleştirmeyi dene
+    let mergedText = line.clean;
+    let avgFont = line.maxFont;
+    let consumed = 0;
+
+    for (let j = idx + 1; j < Math.min(lines.length, idx + 4); j++) {
+      const nextLine = lines[j];
+      if (isNoiseOrMetadataLine(nextLine.clean)) break;
+      const yGap = Math.abs(lines[j - 1].y - nextLine.y);
+      const fontDiff = Math.abs(nextLine.maxFont - line.maxFont);
+      if (yGap < 26 && fontDiff < 2.5 && (mergedText + " " + nextLine.clean).length <= 160) {
+        mergedText += " " + nextLine.clean;
+        avgFont = Math.max(avgFont, nextLine.maxFont);
+        consumed++;
+      } else {
+        break;
+      }
+    }
+
+    // Skor hesapla: büyük punto + makul başlık uzunluğu + sayfanın üst/orta kısmında yer alma + künye/kaynakça olmaması
+    let score = avgFont * 3;
+    if (mergedText.length >= 12 && mergedText.length <= 140) score += 18;
+    else if (mergedText.length > 140) score -= 8;
+
+    // İlk sayfanın en üstündeki künye şeridine (ilk 2 satır küçük puntoluysa) hafif ceza
+    if (idx <= 1 && avgFont < 11.5) score -= 12;
+    if (idx >= 2 && idx <= 16) score += 8;
+
+    // Başlıkta soru/konu/tarih/coğrafya/çalışma anlamı taşıyan ifadeler varsa artı puan
+    if (/(üzerine|hakkında|incelemesi|değerlendirmesi|analizi|tarihi|coğrafyası|mimarisi|kültürü|seyyah|seyahat|kiliseler|bölgesi|süreci|araştırması)/i.test(mergedText)) {
+      score += 10;
+    }
+
+    candidates.push({
+      title: mergedText.trim(),
+      score,
+      idx
+    });
+
+    idx += consumed;
+  }
+
+  if (!candidates.length) return "";
+  candidates.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return candidates[0].title;
+}
+
 async function analyzePdf(file) {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
@@ -242,71 +359,37 @@ async function analyzePdf(file) {
   }
 
   const textContent = await page.getTextContent();
+  const lines = buildLinesFromTextItems(textContent.items);
+  let fullText = lines.map((l) => l.clean).join("\n");
+  let workTitle = extractWorkSubjectTitle(lines);
+  let titleSourceNote = workTitle ? "Sayfa Metni" : "";
 
-  const rawItems = textContent.items
-    .filter((it) => it.str && it.str.trim().length > 0)
-    .map((it) => {
-      const fontSize = Math.hypot(it.transform[0], it.transform[1]);
-      return {
-        str: it.str.trim(),
-        x: it.transform[4],
-        y: it.transform[5],
-        fontSize
-      };
-    });
-
-  rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
-  const lines = [];
-  for (const item of rawItems) {
-    const existingLine = lines.find((l) => Math.abs(l.y - item.y) < 4.5);
-    if (existingLine) {
-      existingLine.text += " " + item.str;
-      existingLine.maxFont = Math.max(existingLine.maxFont, item.fontSize);
-    } else {
-      lines.push({
-        y: item.y,
-        text: item.str,
-        maxFont: item.fontSize
-      });
-    }
-  }
-
-  let fullText = lines.map((l) => l.text).join("\n");
-
-  if (fullText.trim().length < 10 && enableOcrCheckbox.checked && window.Tesseract) {
-    statusText.textContent = `OCR çalıştırılıyor: ${file.name} (taranmış belge)...`;
+  // Eğer seçilebilir metinden çalışma başlığı çıkarılamazsa veya sayfa görsel/tarama ağırlıklıysa OCR dene
+  if ((!workTitle || fullText.trim().length < 25) && enableOcrCheckbox.checked && window.Tesseract) {
+    statusText.textContent = `Çalışma başlığı için OCR okunuyor: ${file.name}...`;
     const ocrSource = renderedCanvas || (await renderPageToDataUrl(page, 2.0)).canvas;
     const ocrResult = await Tesseract.recognize(ocrSource, "tur+eng");
-    fullText = ocrResult.data.text || "";
-    const ocrLines = fullText
+    const ocrText = ocrResult.data.text || "";
+    if (ocrText.trim().length > fullText.trim().length) {
+      fullText = ocrText;
+    }
+
+    // OCR satırlarını üstten alta sıralayıp gürültü satırlarını atlayarak başlık adayı bul
+    const ocrLines = ocrText
       .split("\n")
-      .map((t) => t.trim())
-      .filter((t) => t.length > 2);
+      .map((t, i) => ({
+        y: 1000 - i * 18,
+        minX: 50,
+        maxFont: 14,
+        clean: t.replace(/\s+/g, " ").trim()
+      }))
+      .filter((l) => l.clean.length > 2);
 
-    const title = pickBestTitleFromStrings(ocrLines) || "";
-    const date = extractDateFromText(fullText);
-    return {
-      title,
-      date,
-      dateSource: date ? "Belge İçeriği (OCR)" : "Bulunamadı",
-      thumbnailUrl,
-      previewUrl
-    };
-  }
-
-  const meaningfulLines = lines
-    .map((l) => ({
-      ...l,
-      clean: l.text.replace(/\s+/g, " ").trim()
-    }))
-    .filter((l) => isValidTitleCandidate(l.clean));
-
-  let selectedTitle = "";
-  if (meaningfulLines.length > 0) {
-    const topCandidates = meaningfulLines.slice(0, 12);
-    const maxFont = Math.max(...topCandidates.map((c) => c.maxFont));
-    const prominentLine = topCandidates.find((c) => c.maxFont >= maxFont * 0.9);
-    selectedTitle = prominentLine ? prominentLine.clean : topCandidates[0].clean;
+    const ocrTitle = extractWorkSubjectTitle(ocrLines);
+    if (ocrTitle) {
+      workTitle = ocrTitle;
+      titleSourceNote = "OCR Başlık";
+    }
   }
 
   let detectedDate = extractDateFromText(fullText);
@@ -327,23 +410,13 @@ async function analyzePdf(file) {
   }
 
   return {
-    title: selectedTitle,
+    title: workTitle,
+    titleSourceNote,
     date: detectedDate,
     dateSource,
     thumbnailUrl,
     previewUrl
   };
-}
-
-function isValidTitleCandidate(text) {
-  if (!text || text.length < 3) return false;
-  if (/^[\d\s./:-]+$/.test(text)) return false;
-  if (/^(sayfa|page)\s*\d+/i.test(text)) return false;
-  return true;
-}
-
-function pickBestTitleFromStrings(strList) {
-  return strList.find((s) => isValidTitleCandidate(s)) || "";
 }
 
 function extractDateFromText(text) {
@@ -410,7 +483,7 @@ function formatDateObj(dateObj) {
 }
 
 function sanitizeFilename(name) {
-  const maxLen = parseInt(maxLengthInput.value, 10) || 80;
+  const maxLen = parseInt(maxLengthInput.value, 10) || 95;
   return name
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
@@ -422,12 +495,13 @@ function sanitizeFilename(name) {
 function getEffectiveTitle(item) {
   const mode = titleSourceSelect.value;
   if (mode === "keepOriginal") {
-    return item.originalBaseTitle || item.pdfTitle || "Isimsiz_Belge";
+    return item.originalBaseTitle || item.workTitle || "Isimsiz_Calisma";
   }
-  if (mode === "pdfTitle") {
-    return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
+  if (mode === "workSubjectOrOriginal") {
+    return item.workTitle || item.originalBaseTitle || "Isimsiz_Calisma";
   }
-  return item.pdfTitle || item.originalBaseTitle || "Isimsiz_Belge";
+  // workSubject (varsayılan: PDF içindeki çalışmanın başlığı/konusu)
+  return item.workTitle || item.originalBaseTitle || "Isimsiz_Calisma";
 }
 
 function buildFilename(item) {
@@ -441,7 +515,7 @@ function buildFilename(item) {
     else activeDate = "";
   }
 
-  const cleanTitle = sanitizeFilename(getEffectiveTitle(item)) || "Isimsiz_Belge";
+  const cleanTitle = sanitizeFilename(getEffectiveTitle(item)) || "Isimsiz_Calisma";
 
   if (!activeDate || format === "only-title") {
     return `${cleanTitle}.pdf`;
@@ -487,6 +561,9 @@ function renderTable() {
   for (const item of processedItems) {
     const tr = document.createElement("tr");
     const effectiveTitle = getEffectiveTitle(item);
+    const noteText = item.workTitle
+      ? (item.titleSourceNote || "Çalışma Başlığı")
+      : "Başlık bulunamadı, dosya adı kullanıldı";
 
     const activeDateDisplay = item.extractedDate
       ? `<span class="badge">${item.extractedDate}</span><br><small class="hint">${item.dateSource}</small>`
@@ -500,7 +577,10 @@ function renderTable() {
       <td>${thumbHtml}</td>
       <td><small class="orig-name">${escapeHtml(item.originalName)}</small></td>
       <td>${activeDateDisplay}</td>
-      <td><span class="title-cell">${escapeHtml(effectiveTitle)}</span></td>
+      <td>
+        <span class="title-cell">${escapeHtml(effectiveTitle)}</span>
+        <small class="hint">${escapeHtml(noteText)}</small>
+      </td>
       <td>
         <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" />
       </td>

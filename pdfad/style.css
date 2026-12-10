@@ -38,7 +38,7 @@ a:hover {
 }
 
 .app-container {
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -302,13 +302,15 @@ tr:hover td {
 
 .orig-name {
   display: inline-block;
-  max-width: 220px;
+  max-width: 200px;
   word-break: break-word;
 }
 
 .title-cell {
-  max-width: 240px;
+  display: block;
+  max-width: 310px;
   word-break: break-word;
+  font-weight: 500;
 }
 
 .action-cell {
@@ -365,11 +367,10 @@ tr:hover td {
 }
 
 .rename-input {
-  min-width: 220px;
+  min-width: 240px;
   font-weight: 500;
 }
 
-/* Footer & Yasal Metinler */
 .app-footer {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -409,7 +410,6 @@ tr:hover td {
   color: var(--text-muted);
 }
 
-/* Büyük Önizleme Modalı */
 .modal {
   position: fixed;
   inset: 0;
@@ -473,7 +473,6 @@ tr:hover td {
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
 }
 
-/* Mobil Uyumluluk */
 @media (max-width: 640px) {
   body {
     padding: 10px 8px;

@@ -1,7 +1,7 @@
 {
-  "name": "AdlıPDF — Akıllı PDF İsimlendirici",
+  "name": "AdlıPDF — Çalışma Başlığına Göre PDF İsimlendirici",
   "short_name": "AdlıPDF",
-  "description": "PDF sayfalarının önizlemesini göstererek mevcut Türkçe adıyla veya içerik/tarih bilgisine göre adlandıran mobil uyumlu PWA.",
+  "description": "PDF içindeki çalışmanın asıl başlığına/konusuna ve tarih bilgisine göre adlandıran mobil uyumlu PWA.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",
