@@ -224,11 +224,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 /* Official Kontak Studio and Foto Ritim artwork */
 .app-icon-img.official-app-logo { background: transparent; border-radius: 0; filter: none; }
 
-/* Uniform application-logo system: identical visual canvas and alignment */
+/* Uniform application-logo system: transparent assets, identical visual canvas and alignment */
 .app-top .app-icon-img {
   width:64px !important; height:64px !important; min-width:64px; max-width:64px;
   flex:0 0 64px; box-sizing:border-box; display:block; object-fit:contain;
-  object-position:center; padding:0; border-radius:0; background:transparent;
+  object-position:center; padding:0; margin:0; border:0 !important;
+  border-radius:0; background:transparent !important; box-shadow:none !important;
   filter:none;
 }
 .app-top .app-icon { width:64px; height:64px; flex:0 0 64px; box-sizing:border-box; }
@@ -237,6 +238,16 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
  .app-top .app-icon { width:54px; height:54px; flex-basis:54px; border-radius:0; background:transparent; filter:none; }
 }
 
+
+/* No white tile, border or shadow around application marks in either theme. */
+.app-top img.app-icon-img,
+.app-top img.app-icon-img.official-app-logo,
+.app-top img.app-icon-img.hadiget-official-logo {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
 </style>
 </head>
 <body>

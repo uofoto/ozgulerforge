@@ -1,9 +1,9 @@
 /**
- * OForge Ecosystem Bridge v17
+ * OForge Ecosystem Bridge v18
  * Güncel uygulama logoları ve kompakt, responsive uygulama paneli.
  */
 (function initOForgeBridge() {
-  const VERSION = '17';
+  const VERSION = '18';
   if (window.__OFORGE_BRIDGE_VERSION__ === VERSION) return;
 
   // Eski sürüm aynı sayfada varsa kök düğümünü temizle.
@@ -15,8 +15,8 @@
 
   const PATH = location.pathname;
   const APPS = [
-    { id: 'home', name: 'OForge Merkez', desc: 'Ana stüdyo vitrini', url: '/', color: '#e07a38', icon: '⌂', logo: '/assets/oforge-symbol.png' },
-    { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/index.html', color: '#d97706', icon: '✦' },
+    { id: 'home', name: 'OForge Merkez', desc: 'Ana stüdyo vitrini', url: '/', color: '#e07a38', icon: '⌂', logo: '/assets/oforge-center-wordmark.webp', logoDark: '/assets/oforge-center-wordmark-dark.webp' },
+    { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/index.html', color: '#d97706', icon: '✦', logo: '/assets/oforge-ai-mark.webp' },
     { id: 'donusturucu', name: 'Kontak Studio', desc: 'Kayıpsız medya dönüştürücü', url: '/donusturucu/', color: '#635bff', icon: '⇄', logo: '/assets/app-kontak-studio-uniform.webp' },
     { id: 'hadiget', name: 'hadiGET', desc: 'Cihazlar arası hızlı aktarım', url: '/hadiget/', color: '#0ea5e9', icon: '↗', logo: '/assets/hadiget-logo-uniform.webp' },
     { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈', logo: '/assets/app-filigran-uniform.webp' },
@@ -147,11 +147,14 @@
           width: 35px; height: 35px; flex: 0 0 35px; min-width: 35px;
           display: grid; place-items: center; overflow: hidden;
           border-radius: 9px; font-size: 14px; font-weight: 700; color: #fff;
+          background: transparent;
         }
+        .ico.home-logo { width: 52px; flex-basis: 52px; min-width: 52px; }
+        .ico.ai-logo { width: 35px; flex-basis: 35px; min-width: 35px; }
         .ico img {
           width: 100%; height: 100%; display: block; object-fit: contain;
-          object-position: center; padding: 0; border: 0; border-radius: 0;
-          background: transparent;
+          object-position: center; padding: 0; margin: 0; border: 0; border-radius: 0;
+          background: transparent; box-shadow: none;
         }
         .meta { flex: 1 1 auto; min-width: 0; overflow: hidden; }
         .meta b {
@@ -167,6 +170,8 @@
           .grid { gap: 5px; }
           .item { min-height: 46px; padding: 5px 6px; gap: 6px; }
           .ico { width: 32px; height: 32px; flex-basis: 32px; min-width: 32px; }
+          .ico.home-logo { width: 48px; flex-basis: 48px; min-width: 48px; }
+          .ico.ai-logo { width: 32px; flex-basis: 32px; min-width: 32px; }
           .meta b { font-size: 10px; }
           .meta small { font-size: 8.5px; }
         }
@@ -184,7 +189,7 @@
                                 (app.id !== 'home' && PATH.includes('/' + app.id));
               return `
                 <a class="item ${isCurrent ? 'active' : ''}" href="${app.url}" title="${app.name} — ${app.desc}">
-                  <span class="ico" style="background:${app.color}">${app.logo ? `<img src="${app.logo}" alt="${app.name} logosu" loading="eager" decoding="async">` : app.icon}</span>
+                  <span class="ico ${app.id === 'home' ? 'home-logo' : app.id === 'ai' ? 'ai-logo' : ''}" style="background:${app.logo ? 'transparent' : app.color}">${app.logo ? `<img src="${app.logo}" ${app.logoDark ? `data-dark-src="${app.logoDark}"` : ''} alt="${app.name} logosu" loading="eager" decoding="async">` : app.icon}</span>
                   <span class="meta"><b>${app.name}</b><small>${app.desc}</small></span>
                 </a>
               `;
@@ -198,7 +203,15 @@
       </div>
     `;
 
-    const syncTheme = () => host.classList.toggle('dark', detectIsDarkTheme());
+    const syncTheme = () => {
+      const dark = detectIsDarkTheme();
+      host.classList.toggle('dark', dark);
+      shadow.querySelectorAll('img[data-dark-src]').forEach((img) => {
+        const lightSrc = img.getAttribute('data-light-src') || img.getAttribute('src');
+        if (!img.hasAttribute('data-light-src')) img.setAttribute('data-light-src', lightSrc);
+        img.setAttribute('src', dark ? img.getAttribute('data-dark-src') : lightSrc);
+      });
+    };
     syncTheme();
     const themeObs = new MutationObserver(syncTheme);
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });

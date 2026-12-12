@@ -90,3 +90,13 @@ LOGO GÜNCELLEMESİ: Ana sayfa ve yasal sayfalarda kullanıcının sağladığı
 - Kart görsellerindeki beyaz kutu zemini, köşe yuvarlama ve gölge kaldırıldı; bütün logolar aynı 64x64 px (mobilde 54x54 px) görsel alanda tutuldu.
 - oforge-bridge.js uygulama listesindeki tüm araçlara aynı logo varlıkları bağlandı.
 - Service Worker önbellek sürümü v16'ya yükseltildi.
+
+
+OForge v18 logo ve ekosistem paneli güncellemesi (12.12.2026)
+- OForge Merkez menü girdisinde kullanıcının sağladığı tam OForge wordmark logosu kullanılır.
+- OForge AI menü girdisinde kullanıcının sağladığı şeffaf OF amblemi kullanılır.
+- Merkez wordmark için açık/koyu tema uyumlu iki şeffaf varyant eklendi.
+- Uygulama logoları ortak 640x640 şeffaf tuvalde normalize edildi; görsel boyutları tutarlılaştırıldı.
+- Anasayfa uygulama logolarındaki beyaz arka plan, kenarlık ve gölge stilleri kaldırıldı.
+- Ekosistem paneli 310px kompakt genişlikte tutuldu; logo alanları taşma yapmayacak şekilde ayarlandı.
+- Service worker önbelleği v18'e yükseltildi ve yeni logo dosyaları önbellek listesine eklendi.

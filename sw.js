@@ -1,5 +1,5 @@
-// OForge ana site service worker — v17
-const V = 'oforge-site-v17';
+// OForge ana site service worker — v18
+const V = 'oforge-site-v18';
 const CORE = [
   '/oforge-bridge.js',
   '/assets/hadiget-logo-uniform.webp',
@@ -10,6 +10,9 @@ const CORE = [
   '/assets/app-foto-ritim-uniform.webp',
   '/assets/app-pdfad-uniform.webp',
   '/assets/oforge-symbol.png',
+  '/assets/oforge-center-wordmark.webp',
+  '/assets/oforge-center-wordmark-dark.webp',
+  '/assets/oforge-ai-mark.webp',
   '/', '/index.html', '/yasal.html', '/manifest.webmanifest',
   '/assets/oforge-mark.svg', '/assets/oforge-hero.webp',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
