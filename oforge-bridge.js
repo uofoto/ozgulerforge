@@ -15,7 +15,8 @@
     { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈' },
     { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
     { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
-    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' }
+    { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶' },
+    { id: 'pdfad', name: 'Pdfad', desc: 'Toplu PDF isimlendir ve ayıkla', url: '/pdfad/', color: '#2563eb', icon: '▤' }
   ];
 
   /* --------------------------------------------------------------------------

@@ -131,7 +131,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .app-top{display:flex;align-items:center;justify-content:space-between;position:relative}
 .app-icon{width:64px;height:64px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,var(--app-color),var(--app-deep));box-shadow:0 10px 24px color-mix(in srgb,var(--app-color) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.24)}
 .app-icon svg{width:35px;height:35px;stroke:white;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.app-icon-img{width:64px;height:64px;display:block;border-radius:19px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.22))}
+.app-icon-img{width:64px;height:64px;display:block;object-fit:contain;border-radius:19px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.22));visibility:visible;opacity:1}
 .hadiget-wordmark{height:64px;min-width:116px;padding:0 15px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#168cff,#0750c7);color:#fff;font:800 21px Outfit,sans-serif;letter-spacing:-.06em;box-shadow:0 10px 24px rgba(22,140,255,.25),inset 0 1px 0 rgba(255,255,255,.4)}
 .app-number{font:10px "DM Mono",monospace;letter-spacing:.12em;color:var(--muted)}
 .app-card h3{position:relative;font:600 20px/1.2 Outfit,sans-serif;letter-spacing:-.035em;margin:22px 0 6px}
@@ -141,7 +141,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 /* App availability and direct launch links */
 .app-status{display:inline-flex;align-items:center;margin:8px 0 9px;padding:6px 10px;border-radius:999px;font:800 9px/1 "DM Mono",monospace;letter-spacing:.08em}
 .app-status.yayinda{color:#087b55;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.38)}
-.app-status.beta{color:#9a5a08;background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4)}
+.app-status.beta{color:#ea580c;background:rgba(255,116,27,.14);border:1px solid rgba(255,116,27,.45)}
 .app-link{position:relative;display:inline-flex;align-items:center;gap:9px;margin-top:15px;padding:9px 13px;border-radius:10px;background:var(--app-color);color:#fff;text-decoration:none;font:700 11px/1.2 Outfit,sans-serif;box-shadow:0 6px 16px color-mix(in srgb,var(--app-color) 24%,transparent);transition:transform .2s,filter .2s}
 .app-link:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .app-link span{font-size:15px}
@@ -193,6 +193,28 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 .upd{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(420px,calc(100% - 32px));display:flex;align-items:center;gap:12px;padding:12px 14px 12px 18px;border-radius:16px;background:#102440;color:#fff;box-shadow:0 18px 40px rgba(0,0,0,.28);font-size:12px}
 .upd span{flex:1}.upd button{border:0;border-radius:999px;padding:9px 15px;font-size:11px;font-weight:700;background:#ff8a1e;color:#fff}.upd button#updLater{background:transparent;color:rgba(255,255,255,.7);padding:9px 8px}
 [hidden]{display:none!important}
+/* OForge product-family launch and growth panels */
+.play-launch{padding:18px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--orange) 10%,var(--bg)),var(--panel));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.play-launch-inner{display:flex;align-items:center;gap:16px}
+.play-launch-mark{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,var(--orange),#ff4d16);color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 20px rgba(255,92,18,.18)}
+.play-launch-copy{display:grid;gap:2px;min-width:0}
+.play-launch-copy .eyebrow{font-size:8px;letter-spacing:.16em}
+.play-launch-copy strong{font:600 16px/1.35 Outfit,Manrope,sans-serif;letter-spacing:-.02em}
+.play-launch-copy p{color:var(--muted);font-size:10px;line-height:1.6}
+.play-launch-tag{margin-left:auto;flex:none;padding:8px 12px;border:1px solid color-mix(in srgb,var(--orange) 45%,var(--line));border-radius:999px;color:var(--orange2);font:700 9px "DM Mono",monospace;letter-spacing:.12em}
+.official-app-logo{object-fit:contain;background:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 24px rgba(0,0,0,.16);visibility:visible;opacity:1}
+.next-wave{margin-top:24px;padding:clamp(22px,4vw,36px);display:flex;align-items:center;justify-content:space-between;gap:24px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,var(--panel2),color-mix(in srgb,var(--orange) 7%,var(--panel)))}
+.next-wave-copy{max-width:650px}
+.next-wave h3{font:600 clamp(25px,3vw,36px)/1.08 Outfit,Manrope,sans-serif;letter-spacing:-.05em;margin:10px 0}
+.next-wave h3 em{font-style:normal;color:var(--orange2)}
+.next-wave p{max-width:570px;color:var(--muted);font-size:11px;line-height:1.8}
+.next-wave-link{display:inline-flex;align-items:center;gap:18px;flex:none;padding:12px 17px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:10px;font-weight:800;transition:border-color .2s,transform .2s}
+.next-wave-link:hover{border-color:var(--orange);transform:translateY(-2px)}
+.next-wave-link span{color:var(--orange2);font-size:16px}
+@media(max-width:680px){
+ .play-launch{padding:15px 0}.play-launch-inner{gap:11px}.play-launch-mark{width:36px;height:36px;border-radius:11px}.play-launch-copy strong{font-size:14px}.play-launch-copy p{font-size:9px;max-width:245px}.play-launch-tag{padding:7px 9px;font-size:8px}
+ .next-wave{margin-top:16px;display:block;padding:21px 17px;border-radius:18px}.next-wave h3{font-size:27px}.next-wave p{font-size:10px}.next-wave-link{margin-top:17px}
+}
 /* Responsive */
 @media(max-width:980px){.wrap{width:calc(100% - 44px)}.nav-links{gap:18px}.hero{padding-top:130px;min-height:0}.hero-grid{grid-template-columns:1fr 1fr;gap:10px}.hero h1{font-size:clamp(54px,8vw,78px)}.hero-visual img{width:130%;margin-left:-13%}.app-grid{grid-template-columns:repeat(2,1fr)}.app-card.featured{grid-column:span 2}}
 @media(max-width:680px){html{scroll-padding-top:76px}.wrap{width:calc(100% - 34px)}.nav-inner{height:70px}.logo-mark{width:39px;height:39px;padding:3px;border-radius:10px}.brand{font-size:22px}.brand-sub{font-size:7px;letter-spacing:.16em;margin-top:4px}.nav-links{display:none}.nav-cta{padding:10px 13px;font-size:9px}.theme{width:40px;height:40px;font-size:19px}.hero{padding:118px 0 40px}.hero-grid{grid-template-columns:1fr;gap:0}.hero h1{font-size:clamp(54px,14vw,78px);margin:20px 0 16px}.hero-signature{font-size:10px}.hero-description{font-size:12px;max-width:430px}.hero-actions{margin-top:22px}.hero-visual{margin-top:-5px}.hero-visual img{width:115%;margin-left:-7%;margin-top:-8px}.hero-proof{margin-top:8px;gap:12px}.value-grid{grid-template-columns:repeat(2,1fr)}.value-item{padding:14px 9px;border-bottom:1px solid var(--line)}.value-item:nth-child(2){border-right:0}.value-item:nth-child(3),.value-item:nth-child(4){border-bottom:0}.value-item:first-child{padding-left:9px}.value-item b{font-size:10px}.value-item small{font-size:8px}.apps{padding:76px 0 70px}.section-head{display:block;margin-bottom:27px}.section-head h2{font-size:47px}.section-intro{margin-top:15px;font-size:11px}.app-grid{gap:10px}.app-card{min-height:215px;padding:17px 14px;border-radius:17px}.app-icon{width:54px;height:54px;border-radius:16px}.app-icon svg{width:29px;height:29px}.app-icon-img{width:54px;height:54px;border-radius:16px}.hadiget-wordmark{height:54px;min-width:104px;font-size:19px}.app-card h3{font-size:17px;margin-top:18px}.app-card p{font-size:10px;min-height:48px}.app-foot{font-size:8px;margin-top:13px}.app-card.featured{padding:18px 15px;min-height:215px;grid-template-columns:1fr auto;gap:8px}.app-card.featured .app-icon{width:57px;height:57px;border-radius:17px}.app-card.featured .app-icon svg{width:31px;height:31px}.app-card.featured .app-icon-img{width:57px;height:57px;border-radius:17px}.app-card.featured h3{font-size:19px}.app-card.featured .app-visual-word{display:none}.studio{padding:70px 0}.studio-grid{grid-template-columns:1fr;gap:24px}.studio h2{font-size:52px}.studio-copy{font-size:12px}.studio-quote{font-size:17px}.footer-top{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}.footer-bottom{font-size:8px}}
@@ -226,6 +248,17 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <div class="value-item"><span class="value-icon">↗</span><div><b>Kolay ve anlaşılır</b><small>İhtiyaca odaklanan araçlar</small></div></div>
 <div class="value-item"><span class="value-icon">∞</span><div><b>Özenle geliştiriliyor</b><small>Bağımsız tasarım atölyesi</small></div></div>
 </div></section>
+<section class="play-launch" aria-label="Google Play duyurusu">
+  <div class="wrap play-launch-inner">
+    <div class="play-launch-mark" aria-hidden="true">↗</div>
+    <div class="play-launch-copy">
+      <span class="eyebrow">MOBİLDE DE YANINIZDA</span>
+      <strong>Yakında Google Play'de.</strong>
+      <p>OForge ürün ailesinin mobil mağaza hazırlıkları sürüyor. Yayınlandıkça resmî bağlantılar burada yer alacak.</p>
+    </div>
+    <span class="play-launch-tag">YAKINDA</span>
+  </div>
+</section>
 <main>
 <section class="ai-feature" id="oforge-ai" aria-labelledby="ai-feature-title"><div class="wrap"><div class="ai-feature-card">
 <div class="ai-feature-copy">
@@ -243,7 +276,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <div class="ai-panel"><div class="ai-panel-label">Live Preview</div><div class="ai-file"><span class="ai-file-icon">PDF</span><span>rapor.pdf</span></div><div class="ai-file"><span class="ai-file-icon">DOC</span><span>notlar.docx</span></div><div class="ai-preview-lines orange"></div><div class="ai-preview-lines"></div><div class="ai-preview-lines short"></div><div class="ai-preview-lines"></div></div></div></div></div></div>
 </div></div></section>
 <section class="apps" id="uygulamalar"><div class="wrap">
-<div class="section-head"><div><div class="eyebrow">OForge ürün koleksiyonu · 2026</div><h2>Her ihtiyaca bir<br><em>araç.</em></h2></div><p class="section-intro">Aktarımdan düzenlemeye, ses arşivinden yaratıcı üretime. Yedi farklı mobil araç; ortak bir tasarım anlayışıyla, işini kolaylaştırmak için bir arada.</p></div>
+<div class="section-head"><div><div class="eyebrow">OForge ürün koleksiyonu · 2026</div><h2>Her ihtiyaca bir<br><em>araç.</em></h2></div><p class="section-intro">Aktarımdan düzenlemeye, ses arşivinden belge yönetimine ve yaratıcı üretime. Yedi dijital araç; ortak bir tasarım anlayışıyla, işini kolaylaştırmak için bir arada.</p></div>
 <div class="app-grid">
 <article class="app-card" style="--app-color:#168cff;--app-deep:#0750c7;--app-glow:#168cff">
 <div class="app-top"><img class="app-icon-img hadiget-official-logo" src="/assets/hadiget-logo.webp" alt="hadiGET resmî uygulama logosu" width="54" height="54"><span class="app-number">01 / TRANSFER</span></div>
@@ -253,21 +286,32 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <a class="app-link" href="/hadiget/" aria-label="hadiGET uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a>
 </article>
 <article class="app-card" style="--app-color:#8b5cf6;--app-deep:#4c1d95;--app-glow:#8b5cf6">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-kontak-studio.svg" alt="" loading="lazy"><span class="app-number">02 / MEDIA</span></div><h3>Kontak Studio</h3><span class="app-status yayinda">YAYINDA</span><p>Fotoğraf, video ve PDF dosyaları için pratik düzenleme ve dönüştürme araçları.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Geniş resim ve video biçimi desteği</li><li>PDF birleştirme, bölme ve dönüştürme</li><li>Boyutlandırma, sıkıştırma ve gizleme araçları</li></ul></details>
+<div class="app-top"><img class="app-icon-img" src="/assets/app-kontak-studio.svg" alt="" loading="eager" decoding="async"><span class="app-number">02 / MEDIA</span></div><h3>Kontak Studio</h3><span class="app-status yayinda">YAYINDA</span><p>Fotoğraf, video ve PDF dosyaları için pratik düzenleme ve dönüştürme araçları.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Geniş resim ve video biçimi desteği</li><li>PDF birleştirme, bölme ve dönüştürme</li><li>Boyutlandırma, sıkıştırma ve gizleme araçları</li></ul></details>
 <a class="app-link" href="/donusturucu/" aria-label="Kontak Studio uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#0bb7c8;--app-deep:#075985;--app-glow:#0bb7c8">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-filigran.svg" alt="" loading="lazy"><span class="app-number">03 / SIGNATURE</span></div><h3>Filigran</h3><span class="app-status beta">BETA</span><p>Dijital içerikler için görünmez imza yaklaşımı ve sahiplik işaretleme aracı.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Görünmez dijital imza</li><li>Dijital içeriklere yönelik imza aracı</li><li>İçerik sahipliğini işaretlemeye odaklı yaklaşım</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-filigran-official.webp" alt="Filigran uygulama logosu" loading="eager" decoding="async"><span class="app-number">03 / SIGNATURE</span></div><h3>Filigran</h3><span class="app-status beta">BETA</span><p>Dijital içerikler için görünmez imza yaklaşımı ve sahiplik işaretleme aracı.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Görünmez dijital imza</li><li>Dijital içeriklere yönelik imza aracı</li><li>İçerik sahipliğini işaretlemeye odaklı yaklaşım</li></ul></details>
 <a class="app-link" href="/filigran/" aria-label="Filigran uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#ec4899;--app-deep:#9d174d;--app-glow:#ec4899">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-ses-cebi.svg" alt="" loading="lazy"><span class="app-number">04 / AUDIO</span></div><h3>Ses Cebi</h3><span class="app-status beta">BETA</span><p>Kişisel ses arşivini bir arada tutmaya odaklanan sade bir deneyim.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Kişisel ses cebi</li><li>PWA olarak ana ekrana ekleme</li><li>Ses odaklı sade deneyim</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-ses-cebi-official.webp" alt="Ses Cebi uygulama logosu" loading="eager" decoding="async"><span class="app-number">04 / AUDIO</span></div><h3>Ses Cebi</h3><span class="app-status beta">BETA</span><p>Kişisel ses arşivini bir arada tutmaya odaklanan sade bir deneyim.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Kişisel ses cebi</li><li>PWA olarak ana ekrana ekleme</li><li>Ses odaklı sade deneyim</li></ul></details>
 <a class="app-link" href="/sescebi/" aria-label="Ses Cebi uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#ff741b;--app-deep:#c2410c;--app-glow:#ff741b">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-posterforge.svg" alt="" loading="lazy"><span class="app-number">05 / DESIGN</span></div><h3>PosterForge Studio Pro</h3><span class="app-status beta">BETA</span><p>Poster ve duvar baskısı tasarımlarını düzenle, baskıya hazır çalışmalar oluştur.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Poster ve duvar baskısı düzeni</li><li>Görsel yerleşimi ve tasarım alanı</li><li>Baskıya hazır PDF oluşturma</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-posterforge-official.webp" alt="PosterForge uygulama logosu" loading="eager" decoding="async"><span class="app-number">05 / DESIGN</span></div><h3>PosterForge Studio Pro</h3><span class="app-status beta">BETA</span><p>Poster ve duvar baskısı tasarımlarını düzenle, baskıya hazır çalışmalar oluştur.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Poster ve duvar baskısı düzeni</li><li>Görsel yerleşimi ve tasarım alanı</li><li>Baskıya hazır PDF oluşturma</li></ul></details>
 <a class="app-link" href="/posterforge/" aria-label="PosterForge Studio Pro uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#7c3aed;--app-deep:#4c1d95;--app-glow:#7c3aed">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-foto-ritim.svg" alt="" loading="lazy"><span class="app-number">06 / RHYTHM</span></div><h3>Foto Ritim</h3><span class="app-status beta">BETA</span><p>Fotoğraf ve videolarını müzikle buluştur, ritim odaklı klipler hazırla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Müzik ritmi ve vurgu analizi</li><li>Hazır video şablonları ve sinematik efektler</li><li>MP4 olarak dışa aktarma</li></ul></details>
+<div class="app-top"><img class="app-icon-img" src="/assets/app-foto-ritim.svg" alt="" loading="eager" decoding="async"><span class="app-number">06 / RHYTHM</span></div><h3>Foto Ritim</h3><span class="app-status beta">BETA</span><p>Fotoğraf ve videolarını müzikle buluştur, ritim odaklı klipler hazırla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Müzik ritmi ve vurgu analizi</li><li>Hazır video şablonları ve sinematik efektler</li><li>MP4 olarak dışa aktarma</li></ul></details>
 <a class="app-link" href="/fotoritm/" aria-label="Foto Ritim uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
+<article class="app-card" style="--app-color:#2563eb;--app-deep:#1e40af;--app-glow:#3b82f6">
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-pdfad-official.webp" alt="TopluPDF uygulama logosu" loading="eager" decoding="async"><span class="app-number">07 / PDF</span></div><h3>Pdfad · TopluPDF İsimlendir</h3><span class="app-status beta">BETA</span><p>PDF belgelerini içeriğinden veya kural şablonlarıyla topluca adlandır, mükerrer kopyaları ayıkla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>İçerikten otomatik adlandırma ve akıllı şablonlar</li><li>Birebir ve içerik bazlı mükerrer PDF ayıklama</li><li>Tarayıcıda yerel işlem, tek tıkla ZIP indirme</li></ul></details>
+<a class="app-link" href="/pdfad/" aria-label="Pdfad TopluPDF İsimlendir uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 
+</div>
+<div class="next-wave">
+  <div class="next-wave-copy">
+    <span class="eyebrow">SÜREKLİ GELİŞEN ÜRÜN AİLESİ</span>
+    <h3>Bugün yedi araç.<br><em>Yarın yeni çözümler.</em></h3>
+    <p>OForge, gerçek ihtiyaçlardan doğan yeni dijital araçlarla gelişmeye devam ediyor. Yeni ürünler hazır oldukça bu koleksiyona katılacak.</p>
+  </div>
+  <a class="next-wave-link" href="mailto:iletisim@ozgulerforge.com.tr?subject=OForge%20%C3%BCr%C3%BCn%20%C3%B6nerisi">Fikrini paylaş <span>↗</span></a>
 </div>
 </div></section>
 <section class="studio" id="stüdyo"><div class="wrap studio-grid">
