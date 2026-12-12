@@ -223,6 +223,20 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 
 /* Official Kontak Studio and Foto Ritim artwork */
 .app-icon-img.official-app-logo { width: 78px; height: 78px; padding: 0; border-radius: 19px; object-fit: contain; background: #fff; }
+
+/* Uniform application-logo system: identical visual canvas and alignment */
+.app-top .app-icon-img {
+  width:64px !important; height:64px !important; min-width:64px; max-width:64px;
+  flex:0 0 64px; box-sizing:border-box; display:block; object-fit:contain;
+  object-position:center; padding:0; border-radius:16px; background:#fff;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.14));
+}
+.app-top .app-icon { width:64px; height:64px; flex:0 0 64px; box-sizing:border-box; }
+@media(max-width:600px){
+ .app-top .app-icon-img { width:54px !important; height:54px !important; min-width:54px; max-width:54px; flex-basis:54px; border-radius:14px; }
+ .app-top .app-icon { width:54px; height:54px; flex-basis:54px; border-radius:14px; }
+}
+
 </style>
 </head>
 <body>
@@ -282,29 +296,29 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange2);outline-of
 <div class="section-head"><div><div class="eyebrow">OForge ürün koleksiyonu · 2026</div><h2>Her ihtiyaca bir<br><em>araç.</em></h2></div><p class="section-intro">Aktarımdan düzenlemeye, ses arşivinden belge yönetimine ve yaratıcı üretime. Yedi dijital araç; ortak bir tasarım anlayışıyla, işini kolaylaştırmak için bir arada.</p></div>
 <div class="app-grid">
 <article class="app-card" style="--app-color:#168cff;--app-deep:#0750c7;--app-glow:#168cff">
-<div class="app-top"><img class="app-icon-img hadiget-official-logo" src="/assets/hadiget-logo.webp" alt="hadiGET resmî uygulama logosu" width="54" height="54"><span class="app-number">01 / TRANSFER</span></div>
+<div class="app-top"><img class="app-icon-img hadiget-official-logo" src="/assets/hadiget-logo-uniform.webp" alt="hadiGET resmî uygulama logosu" width="54" height="54"><span class="app-number">01 / TRANSFER</span></div>
 <h3>hadiGET</h3><span class="app-status yayinda">YAYINDA</span>
 <p>Telefon ve bilgisayar arasında pratik dosya aktarımı. Yakındaki cihazlarla bağlantı kur, dosyalarını kolayca gönder.</p>
 <details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Telefon ve bilgisayar arasında dosya aktarımı</li><li>Yakındaki cihazlarla bağlantı</li><li>Kod veya QR ile eşleştirme</li></ul></details>
 <a class="app-link" href="/hadiget/" aria-label="hadiGET uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a>
 </article>
 <article class="app-card" style="--app-color:#8b5cf6;--app-deep:#4c1d95;--app-glow:#8b5cf6">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-kontak-studio-official.webp" alt="" loading="eager" decoding="async"><span class="app-number">02 / MEDIA</span></div><h3>Kontak Studio</h3><span class="app-status yayinda">YAYINDA</span><p>Fotoğraf, video ve PDF dosyaları için pratik düzenleme ve dönüştürme araçları.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Geniş resim ve video biçimi desteği</li><li>PDF birleştirme, bölme ve dönüştürme</li><li>Boyutlandırma, sıkıştırma ve gizleme araçları</li></ul></details>
+<div class="app-top"><img class="app-icon-img" src="/assets/app-kontak-studio-uniform.webp" alt="" loading="eager" decoding="async"><span class="app-number">02 / MEDIA</span></div><h3>Kontak Studio</h3><span class="app-status yayinda">YAYINDA</span><p>Fotoğraf, video ve PDF dosyaları için pratik düzenleme ve dönüştürme araçları.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Geniş resim ve video biçimi desteği</li><li>PDF birleştirme, bölme ve dönüştürme</li><li>Boyutlandırma, sıkıştırma ve gizleme araçları</li></ul></details>
 <a class="app-link" href="/donusturucu/" aria-label="Kontak Studio uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#0bb7c8;--app-deep:#075985;--app-glow:#0bb7c8">
-<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-filigran-official.webp" alt="Filigran uygulama logosu" loading="eager" decoding="async"><span class="app-number">03 / SIGNATURE</span></div><h3>Filigran</h3><span class="app-status beta">BETA</span><p>Dijital içerikler için görünmez imza yaklaşımı ve sahiplik işaretleme aracı.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Görünmez dijital imza</li><li>Dijital içeriklere yönelik imza aracı</li><li>İçerik sahipliğini işaretlemeye odaklı yaklaşım</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-filigran-uniform.webp" alt="Filigran uygulama logosu" loading="eager" decoding="async"><span class="app-number">03 / SIGNATURE</span></div><h3>Filigran</h3><span class="app-status beta">BETA</span><p>Dijital içerikler için görünmez imza yaklaşımı ve sahiplik işaretleme aracı.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Görünmez dijital imza</li><li>Dijital içeriklere yönelik imza aracı</li><li>İçerik sahipliğini işaretlemeye odaklı yaklaşım</li></ul></details>
 <a class="app-link" href="/filigran/" aria-label="Filigran uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#ec4899;--app-deep:#9d174d;--app-glow:#ec4899">
-<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-ses-cebi-official.webp" alt="Ses Cebi uygulama logosu" loading="eager" decoding="async"><span class="app-number">04 / AUDIO</span></div><h3>Ses Cebi</h3><span class="app-status beta">BETA</span><p>Kişisel ses arşivini bir arada tutmaya odaklanan sade bir deneyim.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Kişisel ses cebi</li><li>PWA olarak ana ekrana ekleme</li><li>Ses odaklı sade deneyim</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-ses-cebi-uniform.webp" alt="Ses Cebi uygulama logosu" loading="eager" decoding="async"><span class="app-number">04 / AUDIO</span></div><h3>Ses Cebi</h3><span class="app-status beta">BETA</span><p>Kişisel ses arşivini bir arada tutmaya odaklanan sade bir deneyim.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Kişisel ses cebi</li><li>PWA olarak ana ekrana ekleme</li><li>Ses odaklı sade deneyim</li></ul></details>
 <a class="app-link" href="/sescebi/" aria-label="Ses Cebi uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#ff741b;--app-deep:#c2410c;--app-glow:#ff741b">
-<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-posterforge-official.webp" alt="PosterForge uygulama logosu" loading="eager" decoding="async"><span class="app-number">05 / DESIGN</span></div><h3>PosterForge Studio Pro</h3><span class="app-status beta">BETA</span><p>Poster ve duvar baskısı tasarımlarını düzenle, baskıya hazır çalışmalar oluştur.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Poster ve duvar baskısı düzeni</li><li>Görsel yerleşimi ve tasarım alanı</li><li>Baskıya hazır PDF oluşturma</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-posterforge-uniform.webp" alt="PosterForge uygulama logosu" loading="eager" decoding="async"><span class="app-number">05 / DESIGN</span></div><h3>PosterForge Studio Pro</h3><span class="app-status beta">BETA</span><p>Poster ve duvar baskısı tasarımlarını düzenle, baskıya hazır çalışmalar oluştur.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Poster ve duvar baskısı düzeni</li><li>Görsel yerleşimi ve tasarım alanı</li><li>Baskıya hazır PDF oluşturma</li></ul></details>
 <a class="app-link" href="/posterforge/" aria-label="PosterForge Studio Pro uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#7c3aed;--app-deep:#4c1d95;--app-glow:#7c3aed">
-<div class="app-top"><img class="app-icon-img" src="/assets/app-foto-ritim-official.webp" alt="" loading="eager" decoding="async"><span class="app-number">06 / RHYTHM</span></div><h3>Foto Ritim</h3><span class="app-status beta">BETA</span><p>Fotoğraf ve videolarını müzikle buluştur, ritim odaklı klipler hazırla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Müzik ritmi ve vurgu analizi</li><li>Hazır video şablonları ve sinematik efektler</li><li>MP4 olarak dışa aktarma</li></ul></details>
+<div class="app-top"><img class="app-icon-img" src="/assets/app-foto-ritim-uniform.webp" alt="" loading="eager" decoding="async"><span class="app-number">06 / RHYTHM</span></div><h3>Foto Ritim</h3><span class="app-status beta">BETA</span><p>Fotoğraf ve videolarını müzikle buluştur, ritim odaklı klipler hazırla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>Müzik ritmi ve vurgu analizi</li><li>Hazır video şablonları ve sinematik efektler</li><li>MP4 olarak dışa aktarma</li></ul></details>
 <a class="app-link" href="/fotoritm/" aria-label="Foto Ritim uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 <article class="app-card" style="--app-color:#2563eb;--app-deep:#1e40af;--app-glow:#3b82f6">
-<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-pdfad-official.webp" alt="TopluPDF uygulama logosu" loading="eager" decoding="async"><span class="app-number">07 / PDF</span></div><h3>Pdfad · TopluPDF İsimlendir</h3><span class="app-status beta">BETA</span><p>PDF belgelerini içeriğinden veya kural şablonlarıyla topluca adlandır, mükerrer kopyaları ayıkla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>İçerikten otomatik adlandırma ve akıllı şablonlar</li><li>Birebir ve içerik bazlı mükerrer PDF ayıklama</li><li>Tarayıcıda yerel işlem, tek tıkla ZIP indirme</li></ul></details>
+<div class="app-top"><img class="app-icon-img official-app-logo" src="/assets/app-pdfad-uniform.webp" alt="TopluPDF uygulama logosu" loading="eager" decoding="async"><span class="app-number">07 / PDF</span></div><h3>Pdfad · TopluPDF İsimlendir</h3><span class="app-status beta">BETA</span><p>PDF belgelerini içeriğinden veya kural şablonlarıyla topluca adlandır, mükerrer kopyaları ayıkla.</p><details class="app-details"><summary>Özellikleri gör <span>＋</span></summary><ul><li>İçerikten otomatik adlandırma ve akıllı şablonlar</li><li>Birebir ve içerik bazlı mükerrer PDF ayıklama</li><li>Tarayıcıda yerel işlem, tek tıkla ZIP indirme</li></ul></details>
 <a class="app-link" href="/pdfad/" aria-label="Pdfad TopluPDF İsimlendir uygulamasını aç">Hemen dene <span aria-hidden="true">↗</span></a></article>
 
 </div>

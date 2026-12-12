@@ -66,3 +66,19 @@ LOGO GÜNCELLEMESİ: Ana sayfa ve yasal sayfalarda kullanıcının sağladığı
 - `oforge-bridge.js` içindeki ekosistem menüsünde aynı iki logo görsel olarak kullanılıyor.
 - `sw.js` önbellek sürümü v13'e yükseltildi ve yeni logolar önbellek listesine eklendi.
 - Logo yolları kök dizine göre `/assets/...` biçimindedir; GitHub Pages / alan adı kökünde `assets` klasörünü yayınlamak yeterlidir.
+
+
+## Yasal metinlerin ürün ailesiyle eşleştirilmesi (v14)
+- `yasal.html` içindeki eski ve artık sitede sunulmayan “X'ten Video İndir”, “Cep Temizlik”, “Fotoğraf Ustası” ve “İzsiz Foto” atıfları kaldırıldı.
+- Kullanım koşulları, gizlilik politikası, KVKK aydınlatma metni, çerez/yerel depolama, sorumluluk reddi ve telif bölümleri mevcut OForge ürün ailesine göre yeniden düzenlendi: hadiGET, Kontak Studio, Filigran, Ses Cebi, PosterForge Studio Pro, Foto Ritim, TopluPDF ve OForge AI.
+- Dosyaların her uygulamada kesinlikle cihazda kaldığı gibi doğrulanmamış genel iddialar çıkarıldı. Yerel işlem, sunucu ve üçüncü taraf hizmet kullanımının uygulama/özellik bazında değişebileceği açıklandı.
+- Güncelleme tarihi 12 Aralık 2026 olarak yenilendi.
+- Service worker önbellek sürümü v14'e yükseltildi.
+- Not: Metinler ürün portföyüyle tutarlı ve ihtiyatlı bir taslak olarak düzenlenmiştir; yayına almadan önce gerçek veri akışları, sağlayıcı sözleşmeleri ve hukuki yükümlülükler bakımından hukukçu tarafından kontrol edilmelidir.
+
+
+## Uygulama logolarında görsel ölçü standardı (v15)
+- Ana sayfadaki yedi uygulama logosu ortak 640×640 tuvale normalize edildi; logoların özgün en-boy oranları korunarak eşit görsel alana yerleştirildi.
+- Masaüstünde tüm logo alanları 64×64 px, mobilde 54×54 px olacak şekilde sabitlendi.
+- `oforge-bridge.js` içindeki Kontak Studio ve Foto Ritim görselleri de aynı normalize edilmiş varlıkları kullanacak şekilde güncellendi; köprü menüsündeki görsel alanı eşitlendi.
+- Service worker önbellek sürümü v15'e yükseltildi.

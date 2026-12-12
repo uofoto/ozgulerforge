@@ -1,7 +1,14 @@
 // Özgüler Forge ana site service worker.
 // Alt uygulamalara (/filigran/, /izsizfoto/ vb.) dokunmaz; yalnızca ana sitenin dosyalarını yönetir.
-const V = 'oforge-site-v13';
-const CORE = ['/', '/index.html', '/yasal.html', '/manifest.webmanifest', '/assets/oforge-mark.svg', '/assets/oforge-symbol.png', '/assets/oforge-hero.webp', '/assets/app-filigran-official.webp', '/assets/app-ses-cebi-official.webp', '/assets/app-posterforge-official.webp', '/assets/app-pdfad-official.webp', '/assets/hadget-logo.webp', '/assets/app-kontak-studio-official.webp', '/assets/app-foto-ritim-official.webp', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-48.png'];
+const V = 'oforge-site-v15';
+const CORE = [
+  '/assets/hadiget-logo-uniform.webp',
+  '/assets/app-kontak-studio-uniform.webp',
+  '/assets/app-filigran-uniform.webp',
+  '/assets/app-ses-cebi-uniform.webp',
+  '/assets/app-posterforge-uniform.webp',
+  '/assets/app-foto-ritim-uniform.webp',
+  '/assets/app-pdfad-uniform.webp','/', '/index.html', '/yasal.html', '/manifest.webmanifest', '/assets/oforge-mark.svg', '/assets/oforge-symbol.png', '/assets/oforge-hero.webp', '/assets/app-filigran-official.webp', '/assets/app-ses-cebi-official.webp', '/assets/app-posterforge-official.webp', '/assets/app-pdfad-official.webp', '/assets/hadget-logo.webp', '/assets/app-kontak-studio-official.webp', '/assets/app-foto-ritim-official.webp', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-48.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
