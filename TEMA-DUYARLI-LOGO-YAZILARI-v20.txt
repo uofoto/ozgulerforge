@@ -1,0 +1,10 @@
+OForge v20 — Tema Duyarlı Uygulama Adları
+
+- Uygulama isimleri logo görselinin içine gömülü metin olarak kullanılmaz; ayrı HTML metni olarak gösterilir.
+- Ana sayfa kart başlıkları --ink tema değişkenini kullanır: açık temada koyu, koyu temada açık renk.
+- OForge Bridge menüsündeki uygulama adları --text-main değişkenini kullanır ve tema değişimini otomatik izler.
+- Bridge menüsünde Kontak Studio, Filigran, Ses Cebi, PosterForge, Foto Ritim ve Pdfad için yazısız/işaret odaklı logo görselleri kullanılır.
+- Logo görsellerinin renkleri filtrelenmez; beyaz kutu veya arka plan eklenmez.
+- Service Worker önbelleği v20 olarak yükseltildi; yeni Ses Cebi işaret görseli önbelleğe eklendi.
+
+Dağıtım: ZIP içeriğini sitenin kök dizinine mevcut dosyaların üzerine yükleyin.

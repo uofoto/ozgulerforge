@@ -1,0 +1,10 @@
+OForge v19 — Koyu Tema Logo Okunabilirliği Düzeltmesi
+
+- Kontak Studio, Filigran, PosterForge ve Foto Ritim için uygulama adı yazısı görselden ayrıldı.
+- Kart başlıkları HTML metni olarak gösterilir ve --ink tema değişkenini kullanır; koyu temada açık, açık temada koyu görünür.
+- Logo görselleri şeffaf arka planlıdır; beyaz kutu, kenarlık ve gölge kaldırılmıştır.
+- hadiGET, Ses Cebi ve Pdfad logolarının mevcut özgün işaretleri korunmuştur.
+- OForge Bridge menüsünde OForge AI için OForge'un beyaz “of” sembolü kullanılır.
+- Service worker önbelleği v19 olarak yükseltildi ve yeni logo varlıkları eklendi.
+
+Dağıtım: ZIP içeriğini sitenin kök dizinine mevcut dosyaların üzerine yükleyin.
