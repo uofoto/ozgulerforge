@@ -1,0 +1,9 @@
+OForge v21 — Theme-aware original wordmark
+
+- Replaced the separate OF symbol + typed OForge wordmark in the site header and footer with the exact two user-supplied OForge wordmark artworks.
+- Light theme uses the user's black-lettering artwork. The white matte was removed to make the background transparent; the logo artwork and proportions were preserved.
+- Dark theme uses the user's white-lettering transparent PNG artwork.
+- Automatic switching follows the existing forge_theme / data-theme setting; no CSS inversion or color filters are used.
+- Applied consistently to index.html and yasal.html, in both header and footer.
+- Added both transparent logo assets to the service-worker precache and bumped cache version to oforge-site-v21.
+- Kept the existing app cards, tool links, bridge widget, and all other site behavior unchanged.
