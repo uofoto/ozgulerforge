@@ -1,0 +1,7 @@
+OFORGE v22 — UYGULAMA LOGOLARINDA TEKRAR EDEN İSİMLERİN KALDIRILMASI
+
+- Ses Cebi ana sayfa kartında mevcut yazısız app-ses-cebi-mark.webp kullanıldı.
+- TopluPDF için mevcut resmi logonun simge bölümü ayrılarak app-pdfad-mark.webp üretildi; alttaki TopluPDF yazısı kaldırıldı. Simgenin içindeki PDF ibaresi belge işaretinin parçası olarak korundu.
+- Araç kartlarının başlıkları uygulama adını göstermeye devam eder; logo üzerinde ad ikinci kez yazmaz.
+- Service Worker önbelleği oforge-site-v22 olarak güncellendi.
+- oforge-bridge.js içindeki ikon tanımları ve diğer uygulama işlevleri değiştirilmedi.

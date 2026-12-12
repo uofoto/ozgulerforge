@@ -1,14 +1,14 @@
 // OForge ana site service worker — v20
-const V = 'oforge-site-v21';
+const V = 'oforge-site-v22';
 const CORE = [
   '/oforge-bridge.js',
   '/assets/hadiget-logo-uniform.webp',
   '/assets/app-kontak-studio-uniform.webp',
   '/assets/app-filigran-uniform.webp',
-  '/assets/app-ses-cebi-uniform.webp',
+  '/assets/app-ses-cebi-mark.webp',
   '/assets/app-posterforge-uniform.webp',
   '/assets/app-foto-ritim-uniform.webp',
-  '/assets/app-pdfad-uniform.webp',
+  '/assets/app-pdfad-mark.webp',
   '/assets/app-filigran-mark.webp',
   '/assets/app-kontak-studio-mark.webp',
   '/assets/app-posterforge-mark.webp',
