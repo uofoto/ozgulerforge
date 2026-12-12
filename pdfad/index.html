@@ -31,7 +31,7 @@
     </header>
 
     <main>
-      <section class="card guide-card" id="howToUseCard" aria-label="Nasıl kullanılır rehberi">
+      <section class="card guide-card hidden" id="howToUseCard" aria-label="Nasıl kullanılır rehberi">
         <div class="guide-header">
           <h2>📖 Nasıl Kullanılır?</h2>
           <button type="button" id="closeGuideBtn" class="btn btn-outline btn-sm">Gizle</button>
@@ -169,10 +169,10 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong>v1.7.6</strong></span>
+        <span class="footer-version">Sürüm: <strong>v1.7.9</strong></span>
       </div>
       <div class="footer-legal">
-        <details class="legal-details" open>
+        <details class="legal-details">
           <summary><strong>KVKK Aydınlatma, Gizlilik Politikası ve Yasal Bilgilendirme</strong></summary>
           <p>
             <strong>KVKK ve Veri İşleme:</strong> 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında bu uygulama aracılığıyla seçtiğiniz PDF dosyaları, dosya adları ve belge metinleri yalnızca kendi cihazınızda ve tarayıcınızda yerel olarak işlenir. Hiçbir belge, içerik veya kişisel veri uygulama sunucularına aktarılmaz, bulutta saklanmaz veya üçüncü kişilerle ticari/idari amaçla paylaşılmaz.
@@ -230,5 +230,6 @@
   </div>
 
   <script defer src="app.js"></script>
+  <script src="/oforge-bridge.js?v=2" defer onerror="this.remove()"></script>
 </body>
 </html>

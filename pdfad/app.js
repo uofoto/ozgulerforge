@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.7.6";
+const APP_VERSION = "v1.7.9";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -136,6 +136,7 @@ let previewItemId = null;
 let previewPageNumber = 1;
 let previewPdfDoc = null;
 let previewRenderToken = 0;
+let previewRenderTask = null;
 
 let processedItems = [];
 let cancelRequested = false;
@@ -227,6 +228,12 @@ function renderTextSelectionLayer(textContent, viewport, containerEl) {
 async function openPreviewModal(item, pageNumber = 1) {
   if (!item) return;
   const token = ++previewRenderToken;
+  const staleTask = previewRenderTask;
+  previewRenderTask = null;
+  if (staleTask) {
+    try { staleTask.cancel(); } catch (_) {}
+    try { await staleTask.promise; } catch (_) {}
+  }
   const targetPage = Math.max(1, Math.min(item.pageCount || 1, pageNumber));
   const isNewItem = previewItemId !== item.id;
 
@@ -269,12 +276,23 @@ async function openPreviewModal(item, pageNumber = 1) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, modalCanvas.width, modalCanvas.height);
 
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    modalTextLayer.innerHTML = "";
+    const renderTask = page.render({ canvasContext: ctx, viewport });
+    previewRenderTask = renderTask;
+    try {
+      await renderTask.promise;
+    } catch (renderErr) {
+      if (renderErr && renderErr.name === "RenderingCancelledException") return;
+      throw renderErr;
+    } finally {
+      if (previewRenderTask === renderTask) previewRenderTask = null;
+    }
     const textContent = await page.getTextContent();
 
     if (token !== previewRenderToken || previewItemId !== item.id) return;
     renderTextSelectionLayer(textContent, viewport, modalTextLayer);
   } catch (err) {
+    if (token !== previewRenderToken) return;
     console.error("Sayfa önizlemesi açılamadı:", err);
     previewSelectionStatus.textContent = "Sayfa önizlemesi yüklenemedi.";
   }
@@ -282,6 +300,10 @@ async function openPreviewModal(item, pageNumber = 1) {
 
 async function closePreviewModal() {
   previewRenderToken++;
+  if (previewRenderTask) {
+    try { previewRenderTask.cancel(); } catch (_) {}
+    previewRenderTask = null;
+  }
   previewModal.classList.add("hidden");
   modalTextLayer.innerHTML = "";
   previewItemId = null;
@@ -296,7 +318,7 @@ function captureCurrentSelectionToInput() {
   if (!sel || sel.isCollapsed || !sel.rangeCount) return "";
   const range = sel.getRangeAt(0);
   if (!modalTextLayer.contains(range.commonAncestorContainer)) return "";
-  const raw = normalizeSpacingArtifacts(sel.toString());
+  const raw = cleanWhitespace(sel.toString());
   if (!raw) return "";
   selectedTextInput.value = raw;
   previewSelectionStatus.textContent = `Seçilen metin alındı: "${raw}"`;
@@ -316,7 +338,7 @@ document.addEventListener("selectionchange", () => {
 
 copySelectedTextBtn.addEventListener("click", async () => {
   captureCurrentSelectionToInput();
-  const textToCopy = normalizeSpacingArtifacts(selectedTextInput.value);
+  const textToCopy = cleanWhitespace(selectedTextInput.value);
   if (!textToCopy) {
     selectedTextInput.focus();
     return;
@@ -333,13 +355,14 @@ copySelectedTextBtn.addEventListener("click", async () => {
 
 applySelectedAsTitleBtn.addEventListener("click", () => {
   captureCurrentSelectionToInput();
-  const chosen = normalizeSpacingArtifacts(selectedTextInput.value);
+  const chosen = cleanWhitespace(selectedTextInput.value);
   const item = processedItems.find((entry) => entry.id === previewItemId);
   if (!item || !chosen) {
     selectedTextInput.focus();
     return;
   }
   item.workTitle = chosen;
+  item.titleLocked = true;
   item.titleSourceNote = `Önizlemeden seçildi (${previewPageNumber}. sayfa)`;
   item.titlePage = previewPageNumber;
   if (!item.keepOriginalName) {
@@ -353,17 +376,19 @@ applySelectedAsTitleBtn.addEventListener("click", () => {
 
 applySelectedAsNameBtn.addEventListener("click", () => {
   captureCurrentSelectionToInput();
-  const chosen = normalizeSpacingArtifacts(selectedTextInput.value);
+  const chosen = cleanWhitespace(selectedTextInput.value);
   const item = processedItems.find((entry) => entry.id === previewItemId);
   if (!item || !chosen) {
     selectedTextInput.focus();
     return;
   }
   item.workTitle = chosen;
+  item.titleLocked = true;
+  item.nameLocked = true;
   item.titleSourceNote = `Önizlemeden isim seçildi (${previewPageNumber}. sayfa)`;
   item.titlePage = previewPageNumber;
   item.keepOriginalName = false;
-  const cleanPart = sanitizeFilename(chosen);
+  const cleanPart = sanitizeFilename(chosen, true);
   item.newName = ensurePdfExtension(cleanPart);
   ensureUniqueNames();
   renderTable();
@@ -422,7 +447,11 @@ function applyCurrentRulesToAll() {
   processedItems = processedItems.map((item) => ({
     ...item,
     docProfile: activeProfile,
-    newName: item.keepOriginalName ? ensurePdfExtension(item.originalName) : buildFilename({ ...item, docProfile: activeProfile })
+    newName: item.keepOriginalName
+      ? ensurePdfExtension(item.originalName)
+      : item.nameLocked
+        ? item.newName
+        : buildFilename({ ...item, docProfile: activeProfile })
   }));
   ensureUniqueNames();
   renderTable();
@@ -450,6 +479,10 @@ async function reanalyzeExistingItemsForProfile() {
       const item = processedItems[i];
       statusText.textContent = `Profil (${PROFILE_META[profile]?.label || profile}) uygulanıyor (${i + 1}/${total}): ${item.originalName}`;
       progressFill.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
+      if (item.titleLocked) {
+        item.docProfile = profile;
+        continue;
+      }
       try {
         const analysis = await analyzePdf(item.file, profile);
         item.docProfile = profile;
@@ -459,7 +492,7 @@ async function reanalyzeExistingItemsForProfile() {
         item.extractedDate = analysis.date;
         item.dateSource = analysis.dateSource;
         item.invoiceMeta = analysis.invoiceMeta || null;
-        if (!item.keepOriginalName) {
+        if (!item.keepOriginalName && !item.nameLocked) {
           item.newName = buildFilename(item);
         }
       } catch (err) {
@@ -492,13 +525,26 @@ bulkReplaceBtn.addEventListener("click", () => {
     replaceFind.focus();
     return;
   }
+  const pattern = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+  let changed = 0;
   processedItems.forEach((item) => {
     if (item.keepOriginalName) return;
     const raw = item.newName.replace(/\.pdf$/i, "");
-    item.newName = `${raw.split(find).join(replaceWith.value)}.pdf`;
+    const replaced = raw.replace(pattern, () => replaceWith.value);
+    if (replaced !== raw) {
+      item.newName = ensurePdfExtension(replaced);
+      item.nameLocked = true;
+      changed++;
+    }
   });
   ensureUniqueNames();
   renderTable();
+  statusBar.classList.remove("hidden");
+  statusText.textContent = changed
+    ? `${changed} dosya adında değişiklik yapıldı (büyük/küçük harf ayırt edilmez).`
+    : "Aranan ifade hiçbir dosya adında bulunamadı.";
+  progressFill.style.width = "100%";
+  setTimeout(() => { if (!isProcessing) statusBar.classList.add("hidden"); }, 3200);
 });
 
 toggleDuplicatesBtn.addEventListener("click", () => {
@@ -538,6 +584,10 @@ clearBtn.addEventListener("click", () => {
 
 downloadZipBtn.addEventListener("click", async () => {
   if (!processedItems.length || downloadZipBtn.disabled) return;
+  commitAllRenameInputs();
+  const totalBytes = processedItems.reduce((sum, it) => sum + (it.file?.size || 0), 0);
+  if (totalBytes > 600 * 1024 * 1024 &&
+      !confirm(`Toplam boyut yaklaşık ${Math.round(totalBytes / 1048576)} MB. ZIP tarayıcı belleğinde oluşturulur; tarayıcı yavaşlayabilir veya çökebilir. Dosyaları daha küçük gruplar halinde indirmeniz önerilir. Yine de devam edilsin mi?`)) return;
   downloadZipBtn.disabled = true;
   downloadZipBtn.textContent = "⏳ ZIP Hazırlanıyor...";
   try {
@@ -604,6 +654,7 @@ function ensurePdfExtension(name) {
 }
 
 function downloadCsvReport() {
+  commitAllRenameInputs();
   const rows = [["Çalışma Grubu", "Mevcut dosya adı", "Yeni dosya adı", "Orijinal isim korundu", "Tespit edilen başlık / konu", "Başlık kaynağı", "Tarih", "Tarih kaynağı", "Sayfa sayısı", "Kopya Durumu"]];
   processedItems.forEach((item) =>
     rows.push([
@@ -625,8 +676,8 @@ function downloadCsvReport() {
 
 // Aynı içerik tespiti (birebir dosya özeti veya normalize metin parmak izi)
 function getItemContentSignature(item) {
-  if (item.textFingerprint && item.textFingerprint.length >= 24) {
-    return { key: `txt:${item.textFingerprint}`, reason: "Aynı metin içeriği" };
+  if (item.textFingerprint && item.textFingerprint.length >= 120) {
+    return { key: `txt:${item.pageCount || 0}:${item.textFingerprint}`, reason: "Aynı metin içeriği" };
   }
   if (item.fileHash) {
     return { key: `sha:${item.fileHash}`, reason: "Birebir aynı dosya" };
@@ -698,6 +749,18 @@ function removeDuplicatesByStrategy(strategy) {
         seenGroup.set(item.contentSignature, item);
       }
     }
+  }
+
+  const pendingRemoval = processedItems.filter((item) => {
+    if (item.duplicateGroupSize <= 1) return false;
+    const keeper = seenGroup.get(item.contentSignature);
+    return !(keeper && keeper.id === item.id);
+  });
+  if (pendingRemoval.length) {
+    const preview = pendingRemoval.slice(0, 8).map((i) => "• " + i.originalName).join("\n");
+    const more = pendingRemoval.length > 8 ? "\n…" : "";
+    const ok = confirm(`${pendingRemoval.length} dosya listeden (ve ZIP çıktısından) çıkarılacak:\n\n${preview}${more}\n\nOrijinal dosyalarınıza dokunulmaz. Devam edilsin mi?`);
+    if (!ok) return;
   }
 
   const before = processedItems.length;
@@ -841,32 +904,35 @@ async function renderPageToDataUrl(page, scale, topRatio = 1) {
   return { canvas, dataUrl: canvas.toDataURL("image/jpeg", 0.78) };
 }
 
+function cleanWhitespace(text) {
+  return String(text || "").replace(/\s+/g, " ").trim();
+}
+
+// NOT: JS'de \b yalnızca ASCII'dir; ü, ö, ş, ç, ğ, ı "kelime harfi" sayılmaz ve
+// "Dünya" içinde sahte kelime sınırı oluşur. Bu yüzden burada Unicode bakış-ileri/arkası kullanılır.
 function normalizeSpacingArtifacts(text) {
-  let s = String(text || "").replace(/\s+/g, " ").trim();
+  let s = cleanWhitespace(text);
   if (!s) return "";
 
+  const keepSingle = /^[oa]$/i;
   for (let i = 0; i < 5; i++) {
-    s = s.replace(/([\p{L}]{2,})\s+([\p{L}])\s+([\p{L}]{2,})/gu, "$1$2$3");
-    s = s.replace(/([\p{L}]{2,})\s+([\p{L}])\b/gu, (match, prev, single) => {
-      if (/^[oa]$/i.test(single)) return match;
-      return prev + single;
-    });
+    const before = s;
+    // "Ank ara", "Ankar a ve" gibi harf aralığı artıklarını birleştir (yalnızca tek KÜÇÜK harf).
+    s = s.replace(/(\p{L}{2,})\s+(\p{Ll})\s+(\p{L}{2,})/gu, (m, a, b, c) => (keepSingle.test(b) ? m : a + b + c));
+    s = s.replace(/(\p{L}{2,})\s+(\p{Ll})(?![\p{L}\p{N}])/gu, (m, prev, single) => (keepSingle.test(single) ? m : prev + single));
+    if (s === before) break;
   }
 
-  for (let i = 0; i < 4; i++) {
-    s = s.replace(/\b([\p{L}])\s+([\p{L}]{2,})/gu, (match, single, next) => {
-      if (/^[oa]$/i.test(single)) return match;
-      return single + next;
-    });
-  }
+  // Büyük harfli ilk harf ("D ünya") yalnızca metnin başında birleştirilir; "Vitamin D", "Hepatit B" korunur.
+  s = s.replace(/^(\p{L})\s+(\p{Ll}{2,})(?![\p{L}\p{N}])/u, (m, single, next) => (/^[oai]$/i.test(single) ? m : single + next));
 
-  s = s.replace(/([\p{L}]{3,}(?:ğı|ği|ğu|ğü|sı|si|su|sü|nı|ni|nu|nü|yı|yi|yu|yü))(olan|olarak|için|ile|ve|veya|ya|da|de|hakkında|üzerine|arasında|sonra|önce|kadar|gibi|büyük|yeni|eski|tarihi|türk)\b/giu, "$1 $2");
+  s = s.replace(/(\p{L}{3,}(?:ğı|ği|ğu|ğü|sı|si|su|sü|nı|ni|nu|nü|yı|yi|yu|yü))(olan|olarak|için|ile|ve|veya|ya|da|de|hakkında|üzerine|arasında|sonra|önce|kadar|gibi|büyük|yeni|eski|tarihi|türk)(?![\p{L}\p{N}])/giu, "$1 $2");
 
   s = s.replace(/\s+([,.;:!?])/g, "$1");
   s = s.replace(/([,;:])([^\s\d”’'")\]])/g, "$1 $2");
   s = s.replace(/(['’])\s+([\p{L}])/gu, "$1$2");
 
-  return s.replace(/\s+/g, " ").trim();
+  return cleanWhitespace(s);
 }
 
 function buildLinesFromTextItems(textContentItems, pageHeight = 842) {
@@ -988,19 +1054,19 @@ function isNoiseOrMetadataLine(text, profile = "general") {
   }
 
   if (profile === "book") {
-    if (/(yayınları|yayınevi|kitabevi|matbaası|basımevi|baskı|basım|bandrol|sertifika no|dağıtım|kapak tasarımı|editör|çeviren|hazırlayan|isbn|kültür bakanlığı)\b/i.test(t)) {
+    if (/(yayınları|yayınevi|kitabevi|matbaası|basımevi|baskı|basım|bandrol|sertifika no|dağıtım|kapak tasarımı|editör|çeviren|hazırlayan|isbn|kültür bakanlığı)(?![\p{L}\p{N}])/iu.test(t)) {
       return true;
     }
   }
 
   if (profile === "thesis") {
-    if (/^(t\.?\s*c\.?|tc)\b/i.test(t) || /\b(enstitüsü|fakültesi|üniversitesi|bölümü|ana\s*bilim\s*dalı|anabilim\s*dalı)\b/i.test(t)) {
+    if (/^(t\.?\s*c\.?|tc)\b/i.test(t) || /(?<![\p{L}\p{N}])(enstitüsü|fakültesi|üniversitesi|bölümü|ana\s*bilim\s*dalı|anabilim\s*dalı)(?![\p{L}\p{N}])/iu.test(t)) {
       return true;
     }
   }
 
   if (profile !== "invoice") {
-    if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute|öğretim görevlisi|öğretim üyesi|prof\.?\s*dr|doç\.?\s*dr|dr\.?\s*öğr)\b/i.test(t) && t.length < 110 && !/\b(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi|menşei)\b/i.test(t)) {
+    if (/(üniversitesi|fakültesi|enstitüsü|yüksekokulu|bakanlığı|müdürlüğü|dergisi|journal|press|university|institute|öğretim görevlisi|öğretim üyesi|prof\.?\s*dr|doç\.?\s*dr|dr\.?\s*öğr)(?![\p{L}\p{N}])/iu.test(t) && t.length < 110 && !/(?<![\p{L}\p{N}])(nedir|nasıl|üzerine|hakkında|incelemesi|analizi|tarihi|mimarisi|menşei)(?![\p{L}\p{N}])/iu.test(t)) {
       return true;
     }
   }
@@ -1023,7 +1089,7 @@ function extractInvoiceSubject(lines, combinedText) {
   if (!fullText) return null;
 
   let vendor = "";
-  const corporateRegex = /([A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.,'’ -]{3,75}?\b(?:A\.?\s*Ş\.?|LTD\.?\s*ŞTİ\.?|LİMİTED\s+ŞİRKETİ|ANONİM\s+ŞİRKETİ|SAN\.?\s*VE\s*TİC\.?|HOLDİNG|BELEDİYESİ|BAKANLIĞI|MÜDÜRLÜĞÜ|BANKASI|SİGORTA|ENERJİ|TELEKOM|İLETİŞİM|ELEKTRİK|DOĞALGAZ|SU\s+VE\s+KANALİZASYON))/u;
+  const corporateRegex = /([A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.,'’ -]{3,75}?(?<![\p{L}\p{N}])(?:A\.?\s*Ş\.?|LTD\.?\s*ŞTİ\.?|LİMİTED\s+ŞİRKETİ|ANONİM\s+ŞİRKETİ|SAN\.?\s*VE\s*TİC\.?|HOLDİNG|BELEDİYESİ|BAKANLIĞI|MÜDÜRLÜĞÜ|BANKASI|SİGORTA|ENERJİ|TELEKOM|İLETİŞİM|ELEKTRİK|DOĞALGAZ|SU\s+VE\s+KANALİZASYON))/u;
   for (const line of lines.slice(0, 26)) {
     const t = line.clean;
     if (/^(sayın|alıcı|müşteri|teslimat|ettn|fatura|e-?arşiv|e-?fatura|vergi\s+dairesi|vkn|tckn)/i.test(t)) continue;
@@ -1150,9 +1216,9 @@ function extractWorkSubjectTitle(lines, pageNo = 1, profile = "general") {
 function buildTextFingerprint(text) {
   const cleaned = normalizeSpacingArtifacts(text)
     .toLocaleLowerCase("tr-TR")
-    .replace(/\b(sayfa|page|cilt|vol|sayı|no|issn|doi)\b\s*[:.]?\s*\d*/gi, " ")
+    .replace(/(?<![\p{L}\p{N}])(sayfa|page|cilt|vol|sayı|no|issn|doi)(?![\p{L}\p{N}])\s*[:.]?\s*\d*/giu, " ")
     .replace(/[^\p{L}\p{N}]+/gu, "")
-    .slice(0, 700);
+    .slice(0, 3000);
   return cleaned;
 }
 
@@ -1165,6 +1231,7 @@ async function analyzePdf(file, profile = "general") {
   } catch (_) {}
 
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+  try {
   const pageCount = pdf.numPages || 0;
   const pagesToInspect = Math.min(profile === "book" ? 4 : 3, pageCount);
   let thumbnailUrl = "";
@@ -1201,7 +1268,7 @@ async function analyzePdf(file, profile = "general") {
     let source = pageTitle ? `${PROFILE_META[profile]?.label || "Genel"} · PDF metni` : "";
     const pageScore = pageTitle ? scoreTitleCandidate(pageTitle, pageNo, lines, profile) : -Infinity;
 
-    if ((!pageTitle || pageText.trim().length < 35) && enableOcrCheckbox.checked) {
+    if (pageText.trim().length < 35 && enableOcrCheckbox.checked) {
       try {
         statusText.textContent = `OCR ile başlık aranıyor (${pageNo}/${pagesToInspect}): ${file.name}`;
         const ocrRendered = await renderPageToDataUrl(page, 1.25, profile === "invoice" ? 0.85 : 0.68);
@@ -1291,7 +1358,6 @@ async function analyzePdf(file, profile = "general") {
   }
 
   const textFingerprint = buildTextFingerprint(combinedText);
-  try { await pdf.destroy(); } catch (_) {}
   return {
     title: bestTitle,
     titleSourceNote,
@@ -1304,6 +1370,9 @@ async function analyzePdf(file, profile = "general") {
     fileHash,
     textFingerprint
   };
+  } finally {
+    try { await pdf.destroy(); } catch (_) {}
+  }
 }
 
 function scoreTitleCandidate(title, pageNo, lines, profile = "general") {
@@ -1406,10 +1475,10 @@ function formatDateObj(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
-function sanitizeFilename(name) {
+function sanitizeFilename(name, literal = false) {
   const requested = Number.parseInt(maxLengthInput.value, 10);
   const maxLen = Number.isFinite(requested) ? Math.min(200, Math.max(20, requested)) : 95;
-  const cleaned = normalizeSpacingArtifacts(name)
+  const cleaned = (literal ? cleanWhitespace(name) : normalizeSpacingArtifacts(name))
     .replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
     .replace(/[. ]+$/g, "")
     .replace(/\s+/g, " ")
@@ -1444,7 +1513,7 @@ function buildFilename(item) {
     else activeDate = "";
   }
 
-  const cleanTitle = sanitizeFilename(getEffectiveTitle(item)) || "Isimsiz_Calisma";
+  const cleanTitle = sanitizeFilename(getEffectiveTitle(item), Boolean(item.titleLocked)) || "Isimsiz_Calisma";
 
   if (!activeDate || format === "only-title") {
     return `${cleanTitle}.pdf`;
@@ -1474,6 +1543,39 @@ function ensureUniqueNames() {
     seen.add(candidate.toLocaleLowerCase("tr-TR"));
     item.newName = candidate;
   }
+}
+
+function syncRenameInputs() {
+  document.querySelectorAll(".rename-input").forEach((inp) => {
+    const it = processedItems.find((i) => i.id === inp.dataset.id);
+    if (it) inp.value = it.keepOriginalName ? ensurePdfExtension(it.originalName) : it.newName;
+  });
+}
+
+// Satırdaki isim kutusunun değerini veriye işler. Tabloyu YENİDEN ÇİZMEZ; böylece
+// kutudan çıkarken basılan düğmenin (indir, ZIP vb.) tıklaması kaybolmaz.
+function commitRenameInput(input, sync = true) {
+  const target = processedItems.find((i) => i.id === input.dataset.id);
+  if (!target || target.keepOriginalName) return false;
+  const val = ensurePdfExtension(input.value);
+  if (val === target.newName) {
+    if (sync) input.value = val;
+    return false;
+  }
+  target.newName = val;
+  target.nameLocked = true;
+  ensureUniqueNames();
+  if (sync) syncRenameInputs();
+  return true;
+}
+
+function commitAllRenameInputs() {
+  let changed = false;
+  document.querySelectorAll(".rename-input:not([disabled])").forEach((input) => {
+    if (commitRenameInput(input, false)) changed = true;
+  });
+  if (changed) syncRenameInputs();
+  return changed;
 }
 
 function renderTable() {
@@ -1507,7 +1609,7 @@ function renderTable() {
     if (item.duplicateGroupSize > 1) tr.classList.add("duplicate-row");
     if (item.keepOriginalName) tr.classList.add("kept-original-row");
 
-    const effectiveTitle = normalizeSpacingArtifacts(getEffectiveTitle(item));
+    const effectiveTitle = item.titleLocked ? cleanWhitespace(getEffectiveTitle(item)) : normalizeSpacingArtifacts(getEffectiveTitle(item));
     const profileTag = PROFILE_META[item.docProfile || "general"]?.label || "Genel";
     const noteText = item.keepOriginalName
       ? "Orijinal dosya adı korundu"
@@ -1548,7 +1650,7 @@ function renderTable() {
         </div>
       </td>
       <td class="action-cell">
-        <button class="btn btn-primary btn-sm single-dl-btn" data-id="${item.id}" title="Tekil İndir">⬇️</button>
+        <button class="btn btn-primary btn-sm single-dl-btn" data-id="${item.id}" title="Değişikliği uygula ve indir" aria-label="Uygula ve indir">⬇️</button>
         <button class="btn btn-danger btn-sm remove-btn" data-id="${item.id}" title="Listeden Çıkar">✕</button>
       </td>
     `;
@@ -1568,13 +1670,11 @@ function renderTable() {
   });
 
   document.querySelectorAll(".rename-input").forEach((input) => {
-    input.addEventListener("change", (e) => {
-      const target = processedItems.find((i) => i.id === e.target.dataset.id);
-      if (target && !target.keepOriginalName) {
-        const val = ensurePdfExtension(e.target.value);
-        target.newName = val;
-        ensureUniqueNames();
-        renderTable();
+    input.addEventListener("change", (e) => commitRenameInput(e.target));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitRenameInput(e.target);
       }
     });
   });
@@ -1584,6 +1684,7 @@ function renderTable() {
       const target = processedItems.find((i) => i.id === e.target.dataset.id);
       if (!target) return;
       target.keepOriginalName = Boolean(e.target.checked);
+      target.nameLocked = false;
       target.newName = target.keepOriginalName
         ? ensurePdfExtension(target.originalName)
         : buildFilename(target);
@@ -1594,9 +1695,12 @@ function renderTable() {
 
   document.querySelectorAll(".single-dl-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
-      const target = processedItems.find((i) => i.id === e.currentTarget.dataset.id);
+      const btnEl = e.currentTarget;
+      const input = btnEl.closest("tr")?.querySelector(".rename-input");
+      if (input) commitRenameInput(input);
+      const target = processedItems.find((i) => i.id === btnEl.dataset.id);
       if (!target) return;
-      triggerDownload(target.file, target.newName);
+      triggerDownload(target.file, ensurePdfExtension(target.keepOriginalName ? target.originalName : target.newName));
     });
   });
 
