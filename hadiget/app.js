@@ -57,10 +57,15 @@ function save(key, val) {
 }
 
 const settings = Object.assign(
-  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false },
+  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true },
   load('hg.settings', {})
 );
 const trusted = load('hg.trusted', {}); // { pid: ad }
+// Kaydetme konumu seçimi yalnızca masaüstü Chrome/Edge'de vardır (File System Access API).
+// Android Chrome, Safari ve Firefox'ta yoktur; orada eski "indir" davranışı sürer.
+const canPickSave = typeof window.showSaveFilePicker === 'function';
+const canPickDir = typeof window.showDirectoryPicker === 'function';
+const askWhere = () => settings.askSave !== false && canPickSave;
 const persist = () => save('hg.settings', settings);
 
 // Bu cihaza özgü, kalıcı kimlik: "güvenilen cihaz" eşleşmesi için.
@@ -170,8 +175,14 @@ function makePeer() {
   });
 }
 
-function dropPeer() {
-  peer?.close();
+function dropPeer(graceful = false) {
+  const p = peer;
+  if (graceful) {
+    p?.bye?.(); // karşı tarafa "ayrıldım" de, mesajın gitmesi için kısa süre sonra kapat
+    setTimeout(() => p?.close(), 300);
+  } else {
+    p?.close();
+  }
   peer = null;
   outgoing = null;
   peerName = null;
@@ -194,6 +205,8 @@ function bindCheck(id, key, after) {
 bindCheck('#opt-stun', 'stun');
 bindCheck('#opt-sound', 'sound');
 bindCheck('#opt-zip', 'zip');
+if (canPickSave) $('#opt-asksave-row').hidden = false;
+bindCheck('#opt-asksave', 'askSave');
 bindCheck('#opt-auto', 'auto');
 bindCheck('#opt-notif', 'notif', async (el) => {
   if (!el.checked) return;
@@ -822,6 +835,7 @@ document.addEventListener('visibilitychange', () => {
     document.title = BASE_TITLE;
     // iOS/Android ekran seçicisi veya başka uygulamadan dönüşte Wake Lock'u yenile.
     keepAwake();
+    peer?.checkNow?.(); // arka plandayken kopan bağlantıyı hemen yenile
   }
 });
 
@@ -1001,9 +1015,19 @@ function leaveLive() {
   clearItems();
 }
 
-function onLost() {
+function onLost(left) {
   clearTimeout(connTimer);
   const wasLive = !$('#v-live').hidden;
+  if (left === true && wasLive) {
+    // Karşı taraf bağlantıyı kendisi kesti: yeniden bağlanmayı deneme.
+    leaveLive();
+    dropPeer();
+    peerDeviceId = null;
+    peerPid = null;
+    show('home');
+    showError(t('err.peerLeft'));
+    return;
+  }
   // Yeniden bağlantı denemesi de başarısız olursa oturumu sıfırlama;
   // 5 dakikalık pencere içinde sonraki sinyalleşme denemesine geç.
   if (reconnecting && !wasLive) {
@@ -1094,7 +1118,7 @@ $('#btn-disconnect').onclick = () => {
   reconnectPeer = null;
   peerDeviceId = null;
   peerPid = null;
-  dropPeer();
+  dropPeer(true);
   leaveLive();
   show('home');
 };
@@ -1401,6 +1425,58 @@ async function deleteReceivedFile(id) {
     tx.onabort = () => reject(tx.error || new Error('indexeddb-delete-aborted'));
   });
 }
+function markSaved(a, name, picked) {
+  a.classList.add('saved');
+  a.textContent = t('tr.saved');
+  a.setAttribute('aria-label', `${name}: ${t('tr.saved')}`);
+  a.title = t(picked ? 'tr.savedTo' : 'tr.savedHint');
+  updateSaveAll();
+}
+
+// Blob'u (büyük dosyada diske dayalı File) belleğe almadan seçilen dosyaya akıtır.
+async function writeBlob(handle, blob) {
+  const w = await handle.createWritable();
+  try {
+    await blob.stream().pipeTo(w);
+  } catch (e) {
+    try { await w.abort(); } catch {}
+    throw e;
+  }
+}
+
+async function pickAndSave(a, blob, name) {
+  try {
+    const handle = await window.showSaveFilePicker({ suggestedName: safeName(name) });
+    await writeBlob(handle, blob);
+    markSaved(a, name, true);
+  } catch (e) {
+    if (e?.name === 'AbortError') return; // vazgeçti
+    if (e?.name === 'SecurityError') { // seçici bu bağlamda engelli: eski yönteme dön
+      download(blob, name);
+      markSaved(a, name, false);
+      return;
+    }
+    showError(t('tr.saveFailed', { msg: e?.message || e?.name || name }));
+  }
+}
+
+// Aynı adlı dosyanın üzerine yazmamak için "ad (1).uzantı" üretir.
+async function uniqueName(dir, name) {
+  const dot = name.lastIndexOf('.');
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  for (let i = 0; i < 1000; i++) {
+    const cand = i ? `${base} (${i})${ext}` : name;
+    try {
+      await dir.getFileHandle(cand);
+    } catch (e) {
+      if (e?.name === 'NotFoundError') return cand;
+      throw e;
+    }
+  }
+  return `${base}-${Date.now()}${ext}`;
+}
+
 function addReceivedActions(item, blob, name, id) {
   const saveButton = document.createElement('a');
   saveButton.className = 'dl save-file';
@@ -1408,12 +1484,14 @@ function addReceivedActions(item, blob, name, id) {
   saveButton.download = safeName(name);
   saveButton.textContent = t('tr.save');
   saveButton.setAttribute('aria-label', `${t('tr.save')}: ${name}`);
-  saveButton.addEventListener('click', () => {
-    saveButton.classList.add('saved');
-    saveButton.textContent = t('tr.saved');
-    saveButton.setAttribute('aria-label', `${name}: ${t('tr.saved')}`);
-    saveButton.title = t('tr.savedHint');
-    updateSaveAll();
+  saveButton.addEventListener('click', (ev) => {
+    if (askWhere()) {
+      // Konum seçtir: tarayıcının kendi indirmesini durdur (senkron), seçiciyi aç.
+      ev.preventDefault();
+      pickAndSave(saveButton, blob, name);
+      return;
+    }
+    markSaved(saveButton, name, false);
   });
   item.actions.append(saveButton);
 
@@ -1477,6 +1555,31 @@ function updateSaveAll() {
 $('#save-all').onclick = async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
+  if (settings.askSave !== false && canPickDir) {
+    // Tek klasör seç, hepsini oraya yaz (her dosya için ayrı pencere açılmaz).
+    const links = unsavedLinks();
+    let dir;
+    try {
+      dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    } catch (err) {
+      btn.disabled = false;
+      if (err?.name !== 'AbortError') showError(t('tr.saveFailed', { msg: err?.message || err?.name }));
+      return;
+    }
+    for (const a of links) {
+      try {
+        const blob = await (await fetch(a.href)).blob();
+        const fh = await dir.getFileHandle(await uniqueName(dir, a.download), { create: true });
+        await writeBlob(fh, blob);
+        markSaved(a, a.download, true);
+      } catch (err) {
+        showError(t('tr.saveFailed', { msg: a.download }));
+      }
+    }
+    btn.disabled = false;
+    updateSaveAll();
+    return;
+  }
   for (const a of unsavedLinks()) {
     a.click();
     await new Promise((r) => setTimeout(r, 600)); // tarayıcı çoklu indirmeyi engellemesin

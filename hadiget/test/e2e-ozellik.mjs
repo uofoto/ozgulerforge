@@ -38,6 +38,8 @@ try {
     const pg = await (await browser.newContext({ locale: 'tr-TR', permissions: [] })).newPage();
     pg.on('pageerror', (e) => { console.log('pageerror', e.message); failed++; });
     await pg.routeWebSocket('**/ws*', (ws) => ws.close());
+    // Bu test eski "indir" davranışını sınar; konum seçici ayrı testte (e2e-kaydet.mjs).
+    await pg.addInitScript(() => { for (const k of ['showSaveFilePicker', 'showDirectoryPicker']) Object.defineProperty(window, k, { value: undefined, configurable: true }); });
     await pg.goto(base);
     return pg;
   };

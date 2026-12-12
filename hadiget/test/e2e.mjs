@@ -114,7 +114,7 @@ print(val)
   // 7) Bağlantıyı kesince diğer taraf haberdar olur
   await a.click('#btn-disconnect');
   await b.waitForSelector('#v-home:not([hidden])', { timeout: 15000 });
-  ok((await b.textContent('#error')).includes('koptu'), 'kopma karşı tarafa bildirildi');
+  ok((await b.textContent('#error')).match(/koptu|kesti/), 'kopma karşı tarafa bildirildi');
 
   // 7b) Yasal ve kılavuz sayfaları yayında, iletişim bilgisi doğru
   for (const page of ['nasil-kullanilir.html', 'gizlilik.html', 'kosullar.html']) {

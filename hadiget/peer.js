@@ -202,11 +202,24 @@ export class Peer {
 
   _scheduleLost() {
     if (this.closed || this.lossTimer) return;
+    // Arka plandaki sekmede zamanlayıcılar ve ağ olayları gecikir: daha uzun tolerans.
+    const wait = typeof document !== 'undefined' && document.hidden ? 30000 : 12000;
     this.lossTimer = setTimeout(() => {
       this.lossTimer = null;
       if (this.pc.connectionState === 'connected' && this.dc?.readyState === 'open') return;
       this._lost();
-    }, 12000);
+    }, wait);
+  }
+
+  // Bağlantıyı kendimiz keserken karşıya haber ver (yoksa o, kopma sanıp 5 dk yeniden bağlanmayı dener).
+  bye() {
+    try { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ t: 'bye' })); } catch {}
+  }
+
+  // Uygulamaya dönünce: bağlantı gerçekten kapanmışsa 12-30 sn beklemeden yeniden bağlanmaya geç.
+  checkNow() {
+    if (this.closed) return;
+    if (this.dc?.readyState === 'closed' || this.pc.connectionState === 'failed') this._lost();
   }
 
   _lost() {
@@ -219,7 +232,7 @@ export class Peer {
       const incoming = this.incoming;
       pendingSinkPauses.set(incoming.id, incoming.q.then(() => incoming.sink?.pause?.()).catch(() => {}));
     }
-    this.o.onClose?.();
+    this.o.onClose?.(this.peerLeft === true);
   }
 
   close() {
@@ -346,6 +359,11 @@ export class Peer {
     if (typeof e.data === 'string') {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === 'bye') { // karşı taraf bağlantıyı bilerek kesti: kopma sayılıp yeniden bağlanılmasın
+        this.peerLeft = true;
+        this._lost();
+        return;
+      }
       if (m.t === 'meta') {
         const f = { id: String(m.id ?? ''), name: String(m.name || t('tr.fileDefault')), size: +m.size || 0, type: String(m.type || ''), got: 0, dead: false, sink: null,
           verifyChunk: Number(m.verifyChunk) === VERIFY_CHUNK ? VERIFY_CHUNK : 0,
