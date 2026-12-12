@@ -1,5 +1,5 @@
 // OForge ana site service worker — v20
-const V = 'oforge-site-v22';
+const V = 'oforge-site-v23';
 const CORE = [
   '/oforge-bridge.js',
   '/assets/hadiget-logo-uniform.webp',
