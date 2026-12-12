@@ -11,12 +11,12 @@
     { id: 'home', name: 'OForge Merkez', desc: 'Ana stüdyo vitrini', url: '/', color: '#e07a38', icon: '⌂' },
     { id: 'ai', name: 'OForge AI', desc: 'Yapay zekâ çalışma alanı', url: '/ai/', color: '#d97706', icon: '✦' },
     { id: 'donusturucu', name: 'Kontak Studio', desc: 'Kayıpsız medya dönüştürücü', url: '/donusturucu/', color: '#635bff', icon: '⇄', logo: '/assets/app-kontak-studio-uniform.webp' },
-    { id: 'hadiget', name: 'hadiGET', desc: 'Cihazlar arası hızlı aktarım', url: '/hadiget/', color: '#0ea5e9', icon: '↗' },
-    { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈' },
-    { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫' },
-    { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣' },
+    { id: 'hadiget', name: 'hadiGET', desc: 'Cihazlar arası hızlı aktarım', url: '/hadiget/', color: '#0ea5e9', icon: '↗', logo: '/assets/hadiget-logo-uniform.webp' },
+    { id: 'filigran', name: 'Filigran', desc: 'Görünmez dijital imza', url: '/filigran/', color: '#0d9488', icon: '◈', logo: '/assets/app-filigran-uniform.webp' },
+    { id: 'sescebi', name: 'Ses Cebi', desc: 'Kişisel ses arşivi', url: '/sescebi/', color: '#db2777', icon: '♫', logo: '/assets/app-ses-cebi-uniform.webp' },
+    { id: 'posterforge', name: 'PosterForge', desc: 'Baskı ve poster tasarımı', url: '/posterforge/', color: '#ea580c', icon: '▣', logo: '/assets/app-posterforge-uniform.webp' },
     { id: 'fotoritm', name: 'Foto Ritim', desc: 'Müzik odaklı klip stüdyosu', url: '/fotoritm/', color: '#7c3aed', icon: '▶', logo: '/assets/app-foto-ritim-uniform.webp' },
-    { id: 'pdfad', name: 'Pdfad', desc: 'Toplu PDF isimlendir ve ayıkla', url: '/pdfad/', color: '#2563eb', icon: '▤' }
+    { id: 'pdfad', name: 'Pdfad', desc: 'Toplu PDF isimlendir ve ayıkla', url: '/pdfad/', color: '#2563eb', icon: '▤', logo: '/assets/app-pdfad-uniform.webp' }
   ];
 
   /* --------------------------------------------------------------------------

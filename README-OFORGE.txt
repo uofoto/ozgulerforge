@@ -82,3 +82,11 @@ LOGO GÜNCELLEMESİ: Ana sayfa ve yasal sayfalarda kullanıcının sağladığı
 - Masaüstünde tüm logo alanları 64×64 px, mobilde 54×54 px olacak şekilde sabitlendi.
 - `oforge-bridge.js` içindeki Kontak Studio ve Foto Ritim görselleri de aynı normalize edilmiş varlıkları kullanacak şekilde güncellendi; köprü menüsündeki görsel alanı eşitlendi.
 - Service worker önbellek sürümü v15'e yükseltildi.
+
+
+## Logo zemin uyumu düzeltmesi (v16)
+- hadiGET'in önceki sürümdeki özgün şeffaf logolu görünümü geri yüklendi.
+- Diğer altı uygulama logosunun dış beyaz arka planı şeffaflaştırıldı; logoların içindeki beyaz simge ve yazı alanları korundu.
+- Kart görsellerindeki beyaz kutu zemini, köşe yuvarlama ve gölge kaldırıldı; bütün logolar aynı 64x64 px (mobilde 54x54 px) görsel alanda tutuldu.
+- oforge-bridge.js uygulama listesindeki tüm araçlara aynı logo varlıkları bağlandı.
+- Service Worker önbellek sürümü v16'ya yükseltildi.
