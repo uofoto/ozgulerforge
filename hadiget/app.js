@@ -342,6 +342,13 @@ function scanNow() {
   updateNearby();
 }
 
+$('#net-tip-go').onclick = () => {
+  const d = $('#code-details');
+  d.open = true;
+  d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => $('#code-input').focus({ preventScroll: true }), 350);
+};
+
 $('#scan-btn').onclick = () => {
   if (disc) scanNow();
   else startDisc();
@@ -365,6 +372,9 @@ function updateNearby() {
   row.classList.toggle('busy', scanning);
   $('#scan-text').textContent = scanning ? t('scan.running') : t('scan.none');
   $('#scan-btn').hidden = scanning;
+  // Tarama bitti, kimse yok, kod odasında da değiliz: farklı ağ için kodu öner.
+  // (Sunucuya ulaşılamıyorsa kod da çalışmaz; orada QR önerilir, ipucu gizli kalır.)
+  $('#net-tip').hidden = !(discState === 'online' && !peerCount && !scanning && !roomCode);
 }
 
 function renderPeers(list) {

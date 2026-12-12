@@ -341,3 +341,10 @@ button:disabled { opacity: 0.45; }
 .install-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 4px; font-weight: 600; color: var(--accent); border-color: var(--accent); }
 .install-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hint.warn { padding: 10px 12px; border-radius: 12px; border: 1px solid #d97706; background: color-mix(in srgb, #f59e0b 14%, var(--card)); color: var(--text); }
+
+/* Farklı ağ ipucu ve açıklamalı "Kodla bağlan" satırı */
+.net-tip { margin: 8px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); font-size: 0.95rem; }
+.net-tip[hidden] { display: none; }
+.net-tip button.link { color: var(--accent); padding: 6px 0 0; font-weight: 600; display: block; }
+.acc > summary .sub { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+.acc > summary .sum-text { display: block; flex: 1; }

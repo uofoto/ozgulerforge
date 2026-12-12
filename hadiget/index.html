@@ -39,6 +39,10 @@
           <span id="scan-text" class="scan-text" aria-live="polite"></span>
           <button id="scan-btn" class="link" type="button" data-i18n="scan.again">Yakındaki cihazları tara</button>
         </div>
+        <div id="net-tip" class="net-tip" hidden>
+          <span data-i18n="nettip.text"></span>
+          <button id="net-tip-go" class="link" type="button" data-i18n="nettip.go"></button>
+        </div>
         <ul id="peer-list" class="peers" aria-live="polite"></ul>
         <p id="me-name" class="hint"></p>
       </div>
@@ -68,7 +72,7 @@
         </details>
 
         <details class="acc" id="code-details" name="home-acc">
-          <summary id="btn-code" data-i18n="code.title">Kodla bağlan</summary>
+          <summary id="btn-code"><span class="sum-text"><span data-i18n="code.title">Kodla bağlan</span><small class="sub" data-i18n="code.sub">Farklı ağdaki cihazlar için</small></span></summary>
           <div id="code-panel" class="acc-body">
             <p class="hint" data-i18n="code.hint"></p>
             <button id="code-new" data-i18n="code.new"></button>

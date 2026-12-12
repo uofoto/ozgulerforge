@@ -1,3 +1,11 @@
+# v1.5.6 – farklı ağdaki kullanıcı "Kodla bağlan"ı fark etsin
+
+- Tarama bitip (9 sn) kimse bulunamayınca, kod odasında da değilken "Yakındaki cihazlar" kartında ipucu çıkar: "Cihaz görünmüyor mu? Diğeri farklı bir ağdaysa … kodla bağlanabilirsin." + "Kodla bağlan →" düğmesi (paneli açar, kaydırır, kod kutusuna odaklanır).
+- Sunucuya ulaşılamıyorsa ipucu gösterilmez: kodla eşleşme de sinyal sunucusuna bağlı olduğundan orada QR önerilmeye devam eder.
+- Boş durum metnine "Farklı ağdaysan kodla bağlan." eklendi; "Kodla bağlan" satırının altına "Farklı ağdaki cihazlar için" alt yazısı eklendi (TR/EN).
+- STUN ayrıca açılmaz: kod odasındayken zaten otomatik açılıyor (`stun: settings.stun || !!roomCode`).
+- Kontrol: sözdizimi ve offline testler geçti; Chromium'da sahte WebSocket ile ipucunun taramadan önce gizli, sonra görünür, cihaz bulunca gizli olduğu ve düğmenin paneli açıp kod kutusuna odaklandığı doğrulandı. Playwright E2E paketi bu ortamda çalıştırılamadı.
+
 # v1.5.5 – ekran kilidi ve "Uygulamayı indir" düğmesi
 
 - Ekran kilidi (Wake Lock) artık yalnızca bağlıyken değil, kopan bağlantı yeniden kurulurken de (5 dk pencere) tutulur; eskiden `leaveLive()` kilidi bırakıyor, ekran uyuyunca yeniden bağlanma da duruyordu. Kilit ihtiyacı `show()` içinde eşitlenir (`wantAwake()`).
