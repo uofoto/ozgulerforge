@@ -69,8 +69,10 @@ const D = {
     'set.forget': 'Kaldır',
     'set.zip': 'Birden çok dosyayı tek zip olarak gönder',
 
-    'install': 'Ana ekrana ekle',
+    'install': 'Uygulamayı indir',
     'ios': 'Yüklemek için Safari’de <b>Paylaş</b> ▸ <b>Ana Ekrana Ekle</b>’ye dokun.',
+    'install.other': 'Yüklemek için tarayıcı menüsünden (⋮) <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>’ye dokun.',
+    'awake.warn': 'Ekran otomatik açık tutulamıyor. Aktarım bitene kadar ekranı açık bırak; kapanırsa bağlantı kopabilir.',
 
     'ask.title': 'Bağlantı isteği',
     'ask.text': '{name} seninle bağlanmak istiyor. Tanımadığın bir cihazsa reddet.',
@@ -297,8 +299,10 @@ const D = {
     'set.forget': 'Remove',
     'set.zip': 'Send several files as a single zip',
 
-    'install': 'Add to home screen',
+    'install': 'Download the app',
     'ios': 'To install, tap <b>Share</b> ▸ <b>Add to Home Screen</b> in Safari.',
+    'install.other': 'To install, open the browser menu (⋮) and tap <b>Install app</b> or <b>Add to home screen</b>.',
+    'awake.warn': 'The screen can’t be kept awake automatically. Leave it on until the transfer finishes, or the connection may drop.',
 
     'ask.title': 'Connection request',
     'ask.text': '{name} wants to connect with you. Decline if you don’t recognise the device.',

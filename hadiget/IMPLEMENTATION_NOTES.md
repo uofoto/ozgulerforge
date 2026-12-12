@@ -1,3 +1,13 @@
+# v1.5.5 – ekran kilidi ve "Uygulamayı indir" düğmesi
+
+- Ekran kilidi (Wake Lock) artık yalnızca bağlıyken değil, kopan bağlantı yeniden kurulurken de (5 dk pencere) tutulur; eskiden `leaveLive()` kilidi bırakıyor, ekran uyuyunca yeniden bağlanma da duruyordu. Kilit ihtiyacı `show()` içinde eşitlenir (`wantAwake()`).
+- `keepAwake()` içine eşzamanlı istek koruması eklendi (iki istek açılıp birinin sızması ve ekranın açık kalması engellendi).
+- Tarayıcı Wake Lock'u desteklemiyorsa ya da (pil tasarrufu vb.) reddederse bağlı ekranda uyarı çıkar ("Ekran otomatik açık tutulamıyor…").
+- Aktarım sürerken sekme kapatılır/yenilenirse tarayıcı onay ister (`beforeunload`; etkin aktarım = iptal düğmesi olan kart).
+- Ana ekranda "Uygulamayı indir" düğmesi: uygulama olarak açılmadıkça hep görünür. `beforeinstallprompt` varsa tek dokunuşla yükleme istemi açılır; yoksa (iOS Safari, Firefox, uygulama içi tarayıcılar) yolu gösteren ipucu açılır. Eski gizli "Ana ekrana ekle" bağlantısının yerini aldı.
+- Not: arka plan/ekran kapalıyken aktarım PWA'larda hâlâ garanti edilemez; Wake Lock yalnızca ekranın kendiliğinden kapanmasını önler, kullanıcı ekranı kendisi kapatırsa ya da uygulamadan çıkarsa bağlantı yine kopabilir.
+- Kontrol: `node --check`, `test/peer-protocol.mjs`, `test/mobile-picker.mjs`, `test/zip64.mjs`, `worker/test.mjs` geçti; Chromium'da düğme, ipucu, tek Wake Lock isteği ve desteksiz tarayıcı uyarısı elle denendi. `npm test` içindeki Playwright E2E testleri (iki gerçek tarayıcı arası) bu ortamda çalıştırılamadı; yayından önce kendi makinende çalıştır.
+
 # v1.3.5 – "Tümünü indir" düğmesi: alınan, henüz kaydedilmemiş dosyalar (2+) tek dokunuşla sırayla indirilir.
 
 # v1.3.3 – yakındaki cihaz taraması

@@ -125,8 +125,11 @@
         </details>
       </div>
 
-      <button id="btn-install" class="link" hidden data-i18n="install"></button>
-      <p id="ios-hint" class="hint" hidden data-i18n-html="ios"></p>
+      <button id="btn-install" class="btn install-btn" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"></path></svg>
+        <span data-i18n="install"></span>
+      </button>
+      <p id="install-hint" class="hint" hidden></p>
     </section>
 
     <!-- 1b. Gelen istek -->
@@ -188,6 +191,7 @@
         <p id="live-status" class="status ok" aria-live="polite"></p>
         <button id="btn-trust" class="btn trust-btn" hidden></button>
       </div>
+      <p id="awake-hint" class="hint warn" role="status" hidden data-i18n="awake.warn"></p>
 
       <label id="drop" class="drop" tabindex="0">
         <input type="file" id="file-input" multiple hidden>

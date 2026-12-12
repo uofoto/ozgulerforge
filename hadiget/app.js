@@ -14,6 +14,7 @@ const BASE_TITLE = document.title;
 let peer = null;
 let stopScan = null;
 let wakeLock = null;
+let wakeLockPending = false;
 let disc = null; // yakındaki cihazları bulan bağlantı (yalnızca ana ekranda açık)
 let roomCode = null; // 6 haneli oda kodu (yoksa aynı ağdakiler görünür)
 let outgoing = null; // cevap beklediğimiz cihaz {id, name}
@@ -85,6 +86,9 @@ function show(name) {
   else stopDisc();
   clearError();
   window.scrollTo(0, 0);
+  // Ekran kilidi: ihtiyaç varsa al, yoksa bırak (yeniden bağlanma bitince de bırakılır).
+  if (wantAwake()) keepAwake();
+  else releaseAwake();
 }
 
 function showError(msg) {
@@ -254,6 +258,7 @@ function refreshDynamicText() {
   renderTrusted();
   renderHistory();
   updateShareBanner();
+  if (!$('#install-hint').hidden) $('#install-hint').innerHTML = t(isIOS ? 'ios' : 'install.other');
   if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name });
   if (!$('#v-live').hidden) {
     $('#live-status').textContent = peerName ? t('live.connectedTo', { name: peerName }) : t('live.connected');
@@ -810,6 +815,13 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// Aktarım sürerken sekme kapatılır/yenilenirse tarayıcı onay ister.
+window.addEventListener('beforeunload', (e) => {
+  if (![...items].some((i) => i.cancelBtn)) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 // --- bu oturumun geçmişi (yalnızca bellekte) -----------------------------
 
 const history_ = [];
@@ -884,12 +896,44 @@ async function loadShare() {
 
 // --- bağlı ekran ---------------------------------------------------------
 
+// Ekran açık tutma: bağlıyken VE kopan bağlantı yeniden kurulurken (5 dk pencere).
+// Ekran uyursa WebRTC kopar, yeniden bağlanma da ancak ekran açıkken çalışır.
+function wantAwake() {
+  return !$('#v-live').hidden || reconnecting;
+}
+
+function setAwakeHint(show) {
+  const el = $('#awake-hint');
+  if (el) el.hidden = !show;
+}
+
 async function keepAwake() {
-  if ($('#v-live').hidden || document.visibilityState !== 'visible' || wakeLock) return;
+  if (!wantAwake() || document.visibilityState !== 'visible' || wakeLock || wakeLockPending) return;
+  if (!navigator.wakeLock) {
+    setAwakeHint(true); // tarayıcı desteklemiyor: kullanıcıya söyle
+    return;
+  }
+  wakeLockPending = true; // aynı anda iki istek açılıp birinin sızmasını önler
   try {
-    wakeLock = await navigator.wakeLock?.request('screen');
-    if (wakeLock) wakeLock.addEventListener('release', () => { wakeLock = null; });
-  } catch {}
+    const lock = await navigator.wakeLock.request('screen');
+    if (!wantAwake()) {
+      lock.release().catch(() => {}); // beklerken ekrandan çıkıldı
+    } else {
+      wakeLock = lock;
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+      setAwakeHint(false);
+    }
+  } catch {
+    setAwakeHint(true); // pil tasarrufu vb. nedenle reddedildi
+  } finally {
+    wakeLockPending = false;
+  }
+}
+
+function releaseAwake() {
+  wakeLock?.release?.().catch(() => {});
+  wakeLock = null;
+  setAwakeHint(false);
 }
 
 async function goLive() {
@@ -942,8 +986,8 @@ async function goLive() {
 }
 
 function leaveLive() {
-  wakeLock?.release?.().catch(() => {});
-  wakeLock = null;
+  // Yeniden bağlanma başladıysa ekran kilidi bırakılmaz; show() durumu eşitler.
+  if (!reconnecting) releaseAwake();
   clearItems();
 }
 
@@ -1758,31 +1802,40 @@ window.addEventListener('pointerdown', () => { try { audioCtx ??= new AudioConte
 // --- ana ekrana ekleme ---------------------------------------------------
 
 let deferredInstall = null;
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstall = e;
-  $('#btn-install').hidden = false;
-});
-window.addEventListener('appinstalled', () => {
-  deferredInstall = null;
-  $('#btn-install').hidden = true;
-});
-$('#btn-install').onclick = async () => {
-  if (!deferredInstall) return;
-  deferredInstall.prompt();
-  try {
-    await deferredInstall.userChoice;
-  } catch {}
-  deferredInstall = null;
-  $('#btn-install').hidden = true;
-};
-
-// iOS'ta yükleme istemi yoktur; yolu göster.
 const isIOS =
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if (isIOS && !isStandalone) $('#ios-hint').hidden = false;
+const installBtn = $('#btn-install');
+const installHint = $('#install-hint');
+const installHintHtml = () => t(isIOS ? 'ios' : 'install.other');
+
+// "Uygulamayı indir" düğmesi uygulama olarak açılmadıkça hep görünür. Tarayıcı
+// tek dokunuşla yüklemeyi destekliyorsa doğrudan istemi açar; desteklemiyorsa
+// (iOS Safari, Firefox, uygulama içi tarayıcılar) yolu gösterir.
+if (!isStandalone) installBtn.hidden = false;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  installBtn.hidden = true;
+  installHint.hidden = true;
+});
+installBtn.onclick = async () => {
+  if (deferredInstall) {
+    const ev = deferredInstall;
+    deferredInstall = null;
+    ev.prompt();
+    try {
+      await ev.userChoice;
+    } catch {}
+    return;
+  }
+  installHint.innerHTML = installHintHtml();
+  installHint.hidden = !installHint.hidden;
+};
 
 // --- açılış --------------------------------------------------------------
 
