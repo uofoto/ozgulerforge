@@ -59,3 +59,10 @@ LOGO GÜNCELLEMESİ: Ana sayfa ve yasal sayfalarda kullanıcının sağladığı
 - Ürün kartı logoları gecikmesiz yüklenir.
 - Service worker önbellek sürümü v12'ye yükseltildi ve ana sayfada kullanılan bütün ürün logo dosyaları önbelleğe eklendi.
 - Dağıtım ZIP'i kök klasörsüz hazırlandı: ZIP açıldığında index.html ve assets/ doğrudan aynı web kök dizinine gelmelidir.
+
+\n## Kontak Studio ve Foto Ritim resmî logo güncellemesi
+- Kullanıcının sağladığı yeni Kontak Studio ve Foto Ritim logoları WebP biçiminde `assets/` klasörüne eklendi.
+- Ana sayfadaki iki uygulama kartı yeni resmî logolara geçirildi.
+- `oforge-bridge.js` içindeki ekosistem menüsünde aynı iki logo görsel olarak kullanılıyor.
+- `sw.js` önbellek sürümü v13'e yükseltildi ve yeni logolar önbellek listesine eklendi.
+- Logo yolları kök dizine göre `/assets/...` biçimindedir; GitHub Pages / alan adı kökünde `assets` klasörünü yayınlamak yeterlidir.
