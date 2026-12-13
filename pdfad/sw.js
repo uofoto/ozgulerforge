@@ -1,5 +1,5 @@
-const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-8-2";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png"];
+const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-8-3";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png", "./oforge-logo-light.png", "./oforge-logo-dark.png"];
 
 // pdf.js / JSZip gibi CDN kütüphaneleri de önbelleğe alınır; böylece ilk çevrimiçi kullanımdan sonra
 // uygulama internet olmadan da PDF okuyabilir. (Tesseract dil verisini kendi IndexedDB önbelleğinde tutar.)

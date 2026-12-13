@@ -2,6 +2,10 @@
 
 PDF dosyalarını yerel olarak analiz eden, seçilen çalışma grubuna (Genel/Makale, Bilimsel Tez, Kitap, Fatura/Resmi Belge) göre başlık ve tarih çıkaran, önizleme üzerinden metin seçip kopyalayarak adlandırma imkânı sunan ve aynı içerikli kopya PDF'leri ayıklayan PWA.
 
+## v1.8.3
+- Altbilgi sadeleştirildi (mükerrer satır kaldırıldı); temaya duyarlı OForge logosu ve koyu tema eklendi.
+- v1.8.2: önizlemede yakınlaştırma/uzaklaştırma. v1.8.1: "Uygulamayı Yükle" her zaman görünür.
+
 ## v1.8.0 Yenilikleri
 - **Yeni arayüz:** Masaüstünde sol panel (yükleme + kurallar) / sağ panel (toplu önizleme tablosu) düzeni; mobilde kart listesi, daraltılabilir kural özeti ve sabit alt eylem çubuğu (CSV + ZIP).
 - **Yeni sayfa önizleme penceresi:** Mobilde tam ekran, seçili metin paneli altta; masaüstünde "Oluşacak dosya adı" alt çubuğu.

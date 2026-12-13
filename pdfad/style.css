@@ -368,7 +368,9 @@ tr.kept-original-row td { background: #f8fafc; }
   padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
   font-size: 12px; line-height: 16px; color: var(--text-muted);
 }
-.footer-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text); font-weight: 500; }
+.footer-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--text-muted); }
+.forge-logo { display: inline-flex; }
+.forge-logo img { height: 30px; width: auto; display: block; }
 .footer-kvkk { display: inline-flex; align-items: center; gap: 4px; }
 .footer-sep { color: var(--border); }
 .footer-legal { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; line-height: 18px; }
@@ -523,3 +525,48 @@ tr.kept-original-row td { background: #f8fafc; }
 .zoom-bar .btn { width: 40px; padding: 0; }
 .zoom-bar .zoom-val { width: 64px; font-family: var(--f-mono); }
 @media (min-width: 760px) { .zoom-bar { order: 3; background: var(--surface-low); } }
+
+/* ---------- Koyu tema ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #8fb0ff;
+    --on-primary: #0b1220;
+    --primary-container: #1e2f66;
+    --on-primary-container: #dbeafe;
+    --secondary: #34d399;
+    --on-secondary: #052e22;
+    --secondary-container: #064e3b;
+    --on-secondary-container: #d1fae5;
+    --tertiary: #fbbf24;
+    --tertiary-container: #4a3510;
+    --on-tertiary-container: #fde68a;
+    --error: #f87171;
+    --error-container: #4c1d1d;
+    --on-error-container: #fecaca;
+    --bg: #0b1220;
+    --surface: #111a2e;
+    --surface-low: #17223a;
+    --surface-mid: #1f2d4a;
+    --text: #e8eef9;
+    --text-muted: #9fb0cc;
+    --outline: #7c8db0;
+    --border: #2b3a5a;
+  }
+  .btn-primary:hover { background: #a9c1ff; }
+  .btn-success:hover { background: #6ee7b7; }
+  .btn-tonal:hover, .action-cell .btn-primary:hover { background: #2a418a; }
+  .btn-warning, .btn-amber:hover, .btn-warning:hover { border-color: #7a5a1a; background: #5a4214; }
+  .btn-warning { background: var(--tertiary-container); }
+  .btn-danger:hover { background: #6b2525; }
+  .action-cell .btn-primary { background: var(--primary-container); }
+  tr.duplicate-row td { background: rgba(251, 191, 36, 0.08); }
+  tr.duplicate-row:hover td { background: rgba(251, 191, 36, 0.16); }
+  tr.kept-original-row td { background: var(--surface-low); }
+  .page-thumb, .pdf-page-stage { background: #fff; }
+  .modal-backdrop { background: rgba(0, 0, 0, 0.7); }
+  .textLayer span::selection, .textLayer ::selection { background: rgba(143, 176, 255, 0.45); }
+  .rename-input, select, input[type="number"], input[type="text"] { color-scheme: dark; }
+  @media (max-width: 759px) {
+    tr.duplicate-row { background: rgba(251, 191, 36, 0.08); border-color: #7a5a1a; }
+  }
+}
