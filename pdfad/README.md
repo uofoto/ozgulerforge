@@ -1,6 +1,13 @@
-# TopluPDF İsimlendir (v1.7.9)
+# TopluPDF İsimlendir (v1.8.0)
 
 PDF dosyalarını yerel olarak analiz eden, seçilen çalışma grubuna (Genel/Makale, Bilimsel Tez, Kitap, Fatura/Resmi Belge) göre başlık ve tarih çıkaran, önizleme üzerinden metin seçip kopyalayarak adlandırma imkânı sunan ve aynı içerikli kopya PDF'leri ayıklayan PWA.
+
+## v1.8.0 Yenilikleri
+- **Yeni arayüz:** Masaüstünde sol panel (yükleme + kurallar) / sağ panel (toplu önizleme tablosu) düzeni; mobilde kart listesi, daraltılabilir kural özeti ve sabit alt eylem çubuğu (CSV + ZIP).
+- **Yeni sayfa önizleme penceresi:** Mobilde tam ekran, seçili metin paneli altta; masaüstünde "Oluşacak dosya adı" alt çubuğu.
+- Yeni logo ve PWA simgeleri (192/512/maskable, favicon, Apple Touch).
+- Satır içi SVG simgeler (çevrimdışı çalışır); Inter / Plus Jakarta Sans / JetBrains Mono yazı tipleri service worker ile önbelleğe alınır.
+- Tüm işlevler, kurallar ve ayarlar önceki sürümle aynıdır.
 
 ## v1.7.9 Düzeltmeleri
 - **Türkçe başlık hatası giderildi:** `\b` yalnızca ASCII çalıştığı için "Dünya", "Türk", "Şehir" gibi kelimeler önceki kelimeye yapışıyordu (ör. `veDünya`). Unicode duyarlı kontrollerle değiştirildi; "Vitamin D", "Hepatit B" gibi ifadeler artık korunur.

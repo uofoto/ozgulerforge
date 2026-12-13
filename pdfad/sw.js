@@ -1,9 +1,9 @@
-const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-7-9";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-8-0";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 // pdf.js / JSZip gibi CDN kütüphaneleri de önbelleğe alınır; böylece ilk çevrimiçi kullanımdan sonra
 // uygulama internet olmadan da PDF okuyabilir. (Tesseract dil verisini kendi IndexedDB önbelleğinde tutar.)
-const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "tessdata.projectnaptha.com"];
+const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "tessdata.projectnaptha.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 const CDN_PRECACHE = [
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",

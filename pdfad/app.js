@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.7.9";
+const APP_VERSION = "v1.8.0";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -131,6 +131,16 @@ const copySelectedTextBtn = document.getElementById("copySelectedTextBtn");
 const applySelectedAsTitleBtn = document.getElementById("applySelectedAsTitleBtn");
 const applySelectedAsNameBtn = document.getElementById("applySelectedAsNameBtn");
 const previewSelectionStatus = document.getElementById("previewSelectionStatus");
+const previewNewName = document.getElementById("previewNewName");
+const dupCountEl = document.getElementById("dupCount");
+const dupCountPill = document.getElementById("dupCountPill");
+
+// Düğme etiketini (simge + metin) güvenle günceller.
+function setBtnLabel(btn, icon, text) {
+  if (!btn) return;
+  btn.innerHTML = `<svg class="ic"><use href="#i-${icon}"/></svg><span></span>`;
+  btn.lastElementChild.textContent = text;
+}
 
 let previewItemId = null;
 let previewPageNumber = 1;
@@ -225,6 +235,13 @@ function renderTextSelectionLayer(textContent, viewport, containerEl) {
   containerEl.appendChild(frag);
 }
 
+function refreshPreviewHeader(item) {
+  modalTitle.textContent = `Sayfa Önizleme — ${item.originalName}`;
+  if (previewNewName) {
+    previewNewName.textContent = item.keepOriginalName ? ensurePdfExtension(item.originalName) : item.newName;
+  }
+}
+
 async function openPreviewModal(item, pageNumber = 1) {
   if (!item) return;
   const token = ++previewRenderToken;
@@ -240,7 +257,7 @@ async function openPreviewModal(item, pageNumber = 1) {
   previewItemId = item.id;
   previewPageNumber = targetPage;
   previewModal.classList.remove("hidden");
-  modalTitle.textContent = item.newName;
+  refreshPreviewHeader(item);
   previewPageLabel.textContent = `${previewPageNumber} / ${item.pageCount || 1}`;
   prevPageBtn.disabled = previewPageNumber <= 1;
   nextPageBtn.disabled = previewPageNumber >= (item.pageCount || 1);
@@ -370,7 +387,7 @@ applySelectedAsTitleBtn.addEventListener("click", () => {
   }
   ensureUniqueNames();
   renderTable();
-  modalTitle.textContent = item.newName;
+  refreshPreviewHeader(item);
   previewSelectionStatus.textContent = `Başlık güncellendi ve dosya adı oluşturuldu: ${item.newName}`;
 });
 
@@ -392,7 +409,7 @@ applySelectedAsNameBtn.addEventListener("click", () => {
   item.newName = ensurePdfExtension(cleanPart);
   ensureUniqueNames();
   renderTable();
-  modalTitle.textContent = item.newName;
+  refreshPreviewHeader(item);
   previewSelectionStatus.textContent = `Yeni dosya adı uygulandı: ${item.newName}`;
 });
 
@@ -550,7 +567,7 @@ bulkReplaceBtn.addEventListener("click", () => {
 toggleDuplicatesBtn.addEventListener("click", () => {
   showOnlyDuplicates = !showOnlyDuplicates;
   toggleDuplicatesBtn.classList.toggle("active", showOnlyDuplicates);
-  toggleDuplicatesBtn.textContent = showOnlyDuplicates ? "📋 Tüm Dosyaları Göster" : "🔍 Sadece Kopyaları Göster";
+  setBtnLabel(toggleDuplicatesBtn, showOnlyDuplicates ? "list" : "search", showOnlyDuplicates ? "Tüm Dosyaları Göster" : "Sadece Kopyaları Göster");
   renderTable();
 });
 
@@ -577,7 +594,7 @@ clearBtn.addEventListener("click", () => {
   processedItems = [];
   showOnlyDuplicates = false;
   toggleDuplicatesBtn.classList.remove("active");
-  toggleDuplicatesBtn.textContent = "🔍 Sadece Kopyaları Göster";
+  setBtnLabel(toggleDuplicatesBtn, "search", "Sadece Kopyaları Göster");
   resultsBody.innerHTML = "";
   resultsCard.classList.add("hidden");
 });
@@ -589,7 +606,7 @@ downloadZipBtn.addEventListener("click", async () => {
   if (totalBytes > 600 * 1024 * 1024 &&
       !confirm(`Toplam boyut yaklaşık ${Math.round(totalBytes / 1048576)} MB. ZIP tarayıcı belleğinde oluşturulur; tarayıcı yavaşlayabilir veya çökebilir. Dosyaları daha küçük gruplar halinde indirmeniz önerilir. Yine de devam edilsin mi?`)) return;
   downloadZipBtn.disabled = true;
-  downloadZipBtn.textContent = "⏳ ZIP Hazırlanıyor...";
+  setBtnLabel(downloadZipBtn, "clock", "ZIP Hazırlanıyor...");
   try {
     await loadExternalScript(JSZIP_CDN);
     const zip = new JSZip();
@@ -621,7 +638,7 @@ downloadZipBtn.addEventListener("click", async () => {
     alert(`ZIP oluşturulamadı: ${err.message || err}`);
   } finally {
     downloadZipBtn.disabled = false;
-    downloadZipBtn.textContent = "📦 Tümünü ZIP İndir";
+    setBtnLabel(downloadZipBtn, "zip", "Tümünü ZIP İndir");
   }
 });
 
@@ -773,7 +790,7 @@ function removeDuplicatesByStrategy(strategy) {
   const removed = before - processedItems.length;
   showOnlyDuplicates = false;
   toggleDuplicatesBtn.classList.remove("active");
-  toggleDuplicatesBtn.textContent = "🔍 Sadece Kopyaları Göster";
+  setBtnLabel(toggleDuplicatesBtn, "search", "Sadece Kopyaları Göster");
   ensureUniqueNames();
   renderTable();
   if (removed > 0) {
@@ -1593,6 +1610,8 @@ function renderTable() {
   const hasDuplicates = duplicateItems.length > 0;
   removeDuplicatesKeepFirstBtn.classList.toggle("hidden", !hasDuplicates);
   removeDuplicatesKeepCleanBtn.classList.toggle("hidden", !hasDuplicates);
+  if (dupCountEl) dupCountEl.textContent = duplicateItems.length;
+  if (dupCountPill) dupCountPill.classList.toggle("hidden", !hasDuplicates);
 
   const visibleItems = showOnlyDuplicates ? duplicateItems : processedItems;
   const needsReview = processedItems.filter((item) => !item.keepOriginalName && (!item.workTitle || !item.extractedDate)).length;
@@ -1629,20 +1648,24 @@ function renderTable() {
       ? `<img src="${item.thumbnailUrl}" loading="lazy" alt="${escapeHtml(item.originalName)} ilk sayfa" class="page-thumb" data-id="${item.id}" title="Metin seçmek ve büyük önizlemek için tıklayın" />`
       : `<div class="thumb-placeholder">Önizleme yok</div>`;
 
+    const dateBadge = item.extractedDate
+      ? `<span class="badge" title="${escapeHtml(item.dateSource || "")}">${escapeHtml(item.extractedDate)}</span>`
+      : `<span class="badge badge-warn" title="Tarih bulunamadı">Yedek: ${escapeHtml(item.fileModifiedDate)}</span>`;
+    const dupInline = item.duplicateGroupSize > 1
+      ? `<span class="badge badge-dup" title="Eşleşen diğer dosyalar: ${escapeHtml(item.duplicatePeers.join(", "))}">Kopya ${item.duplicateIndex}/${item.duplicateGroupSize}</span>`
+      : "";
+    const thumbWrap = `<div class="thumb-wrap">${thumbHtml}${item.pageCount ? `<span class="thumb-pages">${item.pageCount}s</span>` : ""}</div>`;
+
     tr.innerHTML = `
-      <td>${thumbHtml}</td>
+      <td>${thumbWrap}</td>
       <td>
-        <small class="orig-name">${escapeHtml(item.originalName)}</small>
-        ${dupBadgeHtml}
-      </td>
-      <td>${activeDateDisplay}</td>
-      <td>
-        <span class="title-cell">${escapeHtml(effectiveTitle)}</span>
-        <span class="badge badge-profile">${escapeHtml(profileTag)}</span><small class="hint">${escapeHtml(noteText)} · ${item.titlePage || 1}. sayfa</small>
+        <span class="orig-name">${escapeHtml(item.originalName)}</span>
+        <div class="orig-meta">${dateBadge}${dupInline}</div>
       </td>
       <td>
         <div class="rename-cell-wrap">
-          <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" ${item.keepOriginalName ? "disabled" : ""} />
+          <input type="text" class="rename-input" value="${escapeHtml(item.newName)}" data-id="${item.id}" ${item.keepOriginalName ? "disabled" : ""} aria-label="Yeni dosya adı" />
+          <div class="detected-line"><strong>${escapeHtml(effectiveTitle)}</strong> · <span class="badge badge-profile">${escapeHtml(profileTag)}</span> ${escapeHtml(noteText)} · ${item.titlePage || 1}. sayfa</div>
           <label class="keep-original-label ${item.keepOriginalName ? "active" : ""}">
             <input type="checkbox" class="keep-original-checkbox" data-id="${item.id}" ${item.keepOriginalName ? "checked" : ""} />
             <span>Orijinal isim kalsın</span>
@@ -1650,8 +1673,8 @@ function renderTable() {
         </div>
       </td>
       <td class="action-cell">
-        <button class="btn btn-primary btn-sm single-dl-btn" data-id="${item.id}" title="Değişikliği uygula ve indir" aria-label="Uygula ve indir">⬇️</button>
-        <button class="btn btn-danger btn-sm remove-btn" data-id="${item.id}" title="Listeden Çıkar">✕</button>
+        <button class="btn btn-primary btn-sm single-dl-btn" data-id="${item.id}" title="Değişikliği uygula ve indir" aria-label="Uygula ve indir"><svg class="ic"><use href="#i-download"/></svg><span class="btn-label">İndir</span></button>
+        <button class="btn btn-danger btn-sm remove-btn" data-id="${item.id}" title="Listeden Çıkar" aria-label="Listeden çıkar"><svg class="ic"><use href="#i-x"/></svg><span class="btn-label">Çıkar</span></button>
       </td>
     `;
 
@@ -1710,7 +1733,7 @@ function renderTable() {
       if (!processedItems.some((i) => i.duplicateGroupSize > 1)) {
         showOnlyDuplicates = false;
         toggleDuplicatesBtn.classList.remove("active");
-        toggleDuplicatesBtn.textContent = "🔍 Sadece Kopyaları Göster";
+        setBtnLabel(toggleDuplicatesBtn, "search", "Sadece Kopyaları Göster");
       }
       renderTable();
     });
@@ -1740,3 +1763,45 @@ if (closeGuideBtn && howToUseCard) {
     howToUseCard.classList.add("hidden");
   });
 }
+
+
+// ---- v1.8.0: kural özeti (mobil) ve açılır kural paneli ----
+const rulesCard = document.getElementById("rulesCard");
+const rulesToggleBtn = document.getElementById("rulesToggleBtn");
+const ruleChips = document.getElementById("ruleChips");
+
+function selectedText(sel) {
+  return sel?.options?.[sel.selectedIndex]?.text || "";
+}
+
+function updateRuleChips() {
+  if (!ruleChips) return;
+  ruleChips.innerHTML = "";
+  const add = (text, cls = "") => {
+    const el = document.createElement("span");
+    el.className = `chip ${cls}`.trim();
+    el.textContent = text;
+    ruleChips.appendChild(el);
+  };
+  add(PROFILE_META[docProfileSelect.value]?.label || "Genel");
+  add(selectedText(formatSelect), "mono");
+  add(enableOcrCheckbox.checked ? "OCR Açık" : "OCR Kapalı", enableOcrCheckbox.checked ? "chip-green" : "");
+}
+
+function setRulesCollapsed(collapsed) {
+  if (!rulesCard || !rulesToggleBtn) return;
+  rulesCard.classList.toggle("rules-card-collapsed", collapsed);
+  rulesToggleBtn.textContent = collapsed ? "Düzenle" : "Tamam";
+  rulesToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+}
+
+if (rulesToggleBtn) {
+  rulesToggleBtn.addEventListener("click", () => {
+    setRulesCollapsed(!rulesCard.classList.contains("rules-card-collapsed"));
+  });
+}
+[docProfileSelect, titleSourceSelect, formatSelect, dateFallback, enableOcrCheckbox].forEach((el) => {
+  el.addEventListener("change", updateRuleChips);
+});
+updateRuleChips();
+setRulesCollapsed(true);
