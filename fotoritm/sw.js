@@ -1,4 +1,4 @@
-const V = 'foto-ritim-v3.7.4';
+const V = 'foto-ritim-v3.7.5';
 const A = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'icon-maskable.png', 'apple-touch-icon.png', 'logo-foto-ritim.png',

@@ -1,4 +1,7 @@
-# Foto Ritim v3.7.4 – Özgüler Forge
+# Foto Ritim v3.7.5 – Özgüler Forge
+
+## v3.7.5: Mobil sabit önizleme
+- Medya yüklendiğinde önizleme paneli telefonda üst kenara yapışık kalır; panel yüksekliği sınırlandığından düzenleme alanını kaplamaz.
 
 ## v3.7.4: Oforge ortak araç paneli entegrasyonu
 - Ana çatıdaki sabit Oforge araç kartını yüklemek için `/oforge-bridge.js` kök yolu geri eklendi. Bu dosya Oforge ana sitesinde ortak olarak sunulur.
@@ -19,7 +22,7 @@ Masaüstü ve mobil ana sayfa, verilen Stüdyo tasarım koduna göre yeniden yaz
 - **Mobil:** önizleme üstte sabit kalır, ardından çizelge, medya, müzik ve sekmeli ayarlar gelir.
 - Yeni yeşil/amber renk sistemi (açık ve koyu tema), Buenard + Lato yazı tipleri (çevrimdışıyken yedek yazı tipleri kullanılır).
 - Zaman çizelgesi ve ekolayzır renkleri yeni palete uyarlandı; tema değişince çizelge anında yenilenir.
-- Sürüm: `v3.7.4` (başlık, uygulama içi sürüm, `sw.js` önbellek adı `foto-ritim-v3.7.4`).
+- Sürüm: `v3.7.5` (başlık, uygulama içi sürüm, `sw.js` önbellek adı `foto-ritim-v3.7.5`).
 
 
 ## v3.6.0: Maksimum kalite dışa aktarma motoru
@@ -46,4 +49,4 @@ Fujifilm X-T3 / DJI Mini 3 Pro görüntüleri için baştan yazıldı.
 Boş/siyah video hatası, çift tık koruması, RGB kayması geçişi, eksik PWA ikonları.
 
 ## Yayınlama
-Tüm dosyaları aynı klasöre HTTPS ile yükle. `sw.js` sürümü `foto-ritim-v3.7.4`; telefonlar "Yeni sürüm hazır" bildirimiyle alır.
+Tüm dosyaları aynı klasöre HTTPS ile yükle. `sw.js` sürümü `foto-ritim-v3.7.5`; telefonlar "Yeni sürüm hazır" bildirimiyle alır.

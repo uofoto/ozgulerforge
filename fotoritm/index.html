@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Foto Ritim – Özgüler Forge (v3.7.4 Studio)</title>
+<title>Foto Ritim – Özgüler Forge (v3.7.5 Studio)</title>
 <meta name="description" content="Fotoğraflarını müziğin ritmine göre sinematik videoya çevir. Orijinal kalite, çevrimdışı çalışır.">
 <meta name="theme-color" content="#F8FAF8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111413" media="(prefers-color-scheme: dark)">
@@ -266,13 +266,18 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
 
 /* ---------- mobile ---------- */
 @media(max-width:1099px){
-  #cv{max-height:32vh;max-height:32dvh}
+  #cv{max-height:26vh;max-height:26dvh}
+  /* Keep the preview pinned while scrolling through media and studio controls. */
   body.hm .view{
-    position:sticky;top:max(6px,env(safe-area-inset-top));z-index:20;
-    box-shadow:0 12px 20px -14px rgba(0,0,0,.4);padding:10px;
+    position:-webkit-sticky;position:sticky;
+    top:max(6px,env(safe-area-inset-top));align-self:flex-start;
+    z-index:40;width:100%;max-height:34vh;max-height:34dvh;
+    overflow:hidden;isolation:isolate;
+    background:var(--panel);box-shadow:0 12px 24px -14px rgba(0,0,0,.48);
+    padding:8px;border-radius:16px;
   }
-  #eq{height:24px}
-  .view{gap:6px}
+  #eq{height:18px}
+  .view{gap:4px}
 }
 @media(max-width:640px){
   body{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
@@ -292,6 +297,7 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
   .presets{grid-template-columns:1fr 1fr}
   .card{padding:14px;border-radius:18px}
   .view,.tools{border-radius:18px}
+  body.hm .view{flex:none}
   #thumbs{grid-template-columns:repeat(4,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
@@ -326,7 +332,7 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
       <span class="eb">Özgüler Forge · Studio</span>
       <div class="tt">
         <h1>Foto Ritim</h1>
-        <span class="ver" id="verChip">v3.7.4</span>
+        <span class="ver" id="verChip">v3.7.5</span>
       </div>
     </div>
   </div>
@@ -638,7 +644,7 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
 <div id="toast"><span id="tm"></span><button id="tb" class="main">Tamam</button></div>
 
 <script>
-const APP_VERSION = 'v3.7.4 Studio';
+const APP_VERSION = 'v3.7.5 Studio';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), main = cv.getContext('2d'), tlc = $('tlc'), tctx = tlc.getContext('2d');
 let ctx = main, mc = null, bc = null, wfCache = null, grainCanvas = null, imgs = [], AC = null, buf = null, audFile = null, beats = [], bpm = 0;
