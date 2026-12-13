@@ -26,6 +26,7 @@
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
     <symbol id="i-install" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="8.5 8.5 12 12 15.5 8.5"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
     <symbol id="i-tune" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
@@ -58,10 +59,10 @@
           <div class="title-row">
             <h1>TopluPDF İsimlendir</h1>
             <span class="pill pill-green pill-desktop">%100 Yerel</span>
-            <span class="mono-ver pill-desktop">v1.8.0</span>
+            <span class="mono-ver pill-desktop">v1.8.2</span>
           </div>
           <p class="subtitle subtitle-desktop">Belge türüne göre toplu adlandırma, metin katmanı önizleme ve kopya ayıklama</p>
-          <p class="subtitle subtitle-mobile">%100 Yerel · v1.8.0</p>
+          <p class="subtitle subtitle-mobile">%100 Yerel · v1.8.2</p>
         </div>
       </div>
       <div class="header-actions">
@@ -234,7 +235,7 @@
         <span class="footer-sep">•</span>
         <span>İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></span>
         <span class="footer-sep">•</span>
-        <span class="footer-version">Sürüm: <strong class="mono">v1.8.0</strong></span>
+        <span class="footer-version">Sürüm: <strong class="mono">v1.8.2</strong></span>
       </div>
       <div class="footer-legal">
         <details class="legal-details">
@@ -293,6 +294,12 @@
           <canvas id="modalCanvas"></canvas>
           <div class="textLayer" id="modalTextLayer"></div>
         </div>
+      </div>
+
+      <div class="zoom-bar" role="group" aria-label="Yakınlaştırma">
+        <button type="button" id="zoomOutBtn" class="btn btn-outline btn-sm" aria-label="Küçült" title="Küçült (-)"><svg class="ic"><use href="#i-minus"/></svg></button>
+        <button type="button" id="zoomFitBtn" class="btn btn-outline btn-sm zoom-val" title="Sığdır (0)">100%</button>
+        <button type="button" id="zoomInBtn" class="btn btn-outline btn-sm" aria-label="Büyüt" title="Büyüt (+)"><svg class="ic"><use href="#i-plus"/></svg></button>
       </div>
 
       <div class="modal-footer">

@@ -1,5 +1,5 @@
 const APP_NAME = "TopluPDF İsimlendir";
-const APP_VERSION = "v1.8.0";
+const APP_VERSION = "v1.8.2";
 
 const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -167,6 +167,8 @@ let previewPageNumber = 1;
 let previewPdfDoc = null;
 let previewRenderToken = 0;
 let previewRenderTask = null;
+let previewZoom = 1;
+const ZOOM_MIN = 0.5, ZOOM_MAX = 3, ZOOM_STEP = 0.25;
 
 let processedItems = [];
 let cancelRequested = false;
@@ -255,6 +257,44 @@ function renderTextSelectionLayer(textContent, viewport, containerEl) {
   containerEl.appendChild(frag);
 }
 
+const zoomInBtn = document.getElementById("zoomInBtn");
+const zoomOutBtn = document.getElementById("zoomOutBtn");
+const zoomFitBtn = document.getElementById("zoomFitBtn");
+
+function updateZoomUi() {
+  if (zoomFitBtn) zoomFitBtn.textContent = `${Math.round(previewZoom * 100)}%`;
+  if (zoomInBtn) zoomInBtn.disabled = previewZoom >= ZOOM_MAX - 0.001;
+  if (zoomOutBtn) zoomOutBtn.disabled = previewZoom <= ZOOM_MIN + 0.001;
+}
+
+let zoomTimer = null;
+function setPreviewZoom(z) {
+  const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+  if (next === previewZoom) return;
+  previewZoom = next;
+  updateZoomUi();
+  clearTimeout(zoomTimer);
+  zoomTimer = setTimeout(() => {
+    const item = processedItems.find((entry) => entry.id === previewItemId);
+    if (item) openPreviewModal(item, previewPageNumber);
+  }, 120);
+}
+
+zoomInBtn?.addEventListener("click", () => setPreviewZoom(previewZoom + ZOOM_STEP));
+zoomOutBtn?.addEventListener("click", () => setPreviewZoom(previewZoom - ZOOM_STEP));
+zoomFitBtn?.addEventListener("click", () => setPreviewZoom(1));
+document.getElementById("modalBody")?.addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  setPreviewZoom(previewZoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+}, { passive: false });
+document.addEventListener("keydown", (e) => {
+  if (previewModal.classList.contains("hidden") || e.target.matches?.("input, textarea, select")) return;
+  if (e.key === "+" || e.key === "=") setPreviewZoom(previewZoom + ZOOM_STEP);
+  else if (e.key === "-") setPreviewZoom(previewZoom - ZOOM_STEP);
+  else if (e.key === "0") setPreviewZoom(1);
+});
+
 function refreshPreviewHeader(item) {
   modalTitle.textContent = `Sayfa Önizleme — ${item.originalName}`;
   if (previewNewName) {
@@ -276,6 +316,7 @@ async function openPreviewModal(item, pageNumber = 1) {
 
   previewItemId = item.id;
   previewPageNumber = targetPage;
+  updateZoomUi();
   previewModal.classList.remove("hidden");
   refreshPreviewHeader(item);
   previewPageLabel.textContent = `${previewPageNumber} / ${item.pageCount || 1}`;
@@ -283,6 +324,7 @@ async function openPreviewModal(item, pageNumber = 1) {
   nextPageBtn.disabled = previewPageNumber >= (item.pageCount || 1);
 
   if (isNewItem) {
+    previewZoom = 1;
     selectedTextInput.value = item.workTitle || "";
   }
 
@@ -304,7 +346,8 @@ async function openPreviewModal(item, pageNumber = 1) {
 
     const baseViewport = page.getViewport({ scale: 1 });
     const maxStageWidth = Math.max(300, Math.min(820, (document.getElementById("modalBody")?.clientWidth || 820) - 36));
-    const scale = Math.min(1.6, Math.max(0.85, maxStageWidth / baseViewport.width));
+    const fitScale = Math.min(1.6, Math.max(0.85, maxStageWidth / baseViewport.width));
+    const scale = Math.min(5, fitScale * previewZoom);
     const viewport = page.getViewport({ scale });
 
     const ctx = modalCanvas.getContext("2d", { alpha: false });
