@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Foto Ritim – Özgüler Forge (v3.7.0 Studio)</title>
+<title>Foto Ritim – Özgüler Forge (v3.7.4 Studio)</title>
 <meta name="description" content="Fotoğraflarını müziğin ritmine göre sinematik videoya çevir. Orijinal kalite, çevrimdışı çalışır.">
 <meta name="theme-color" content="#F8FAF8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111413" media="(prefers-color-scheme: dark)">
@@ -301,6 +301,9 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
 #cardMedia .file-wrap .btn{width:100%}
 #cardMedia .ic{flex:none}
 @media(max-width:640px){
+  button,.btn{min-height:44px}
+  .th button{min-height:36px;min-width:36px}
+  #tlc{touch-action:none}
   .acts{gap:6px}
   .acts button{width:38px}
   .acts #inst{width:38px;padding:0}
@@ -323,7 +326,7 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
       <span class="eb">Özgüler Forge · Studio</span>
       <div class="tt">
         <h1>Foto Ritim</h1>
-        <span class="ver" id="verChip">v3.7.0</span>
+        <span class="ver" id="verChip">v3.7.4</span>
       </div>
     </div>
   </div>
@@ -332,9 +335,9 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
     <span id="net" class="note"></span>
     <button id="restoreDraft" type="button" data-ic="refresh" hidden><span class="lb">Taslağı geri yükle</span></button>
     <button id="themeBtn" type="button" data-ic="contrast" title="Açık / Koyu Tema" aria-label="Açık / Koyu Tema"><span class="lb">Tema</span></button>
-    <button id="inst" class="main" type="button" data-ic="download"><span class="lb">Yükle</span></button>
+    <button id="inst" class="main" type="button" data-ic="download" aria-label="Uygulamayı yükle" title="Uygulamayı yükle"><span class="lb">Yükle</span></button>
     <button id="upd" type="button" data-ic="refresh" title="Güncellemeleri denetle"><span class="lb">Güncelle</span></button>
-    <button id="info" type="button" data-ic="help"><span class="lb">Kılavuz</span></button>
+    <button id="info" type="button" data-ic="help" aria-label="Kullanım kılavuzunu aç" title="Kullanım kılavuzunu aç"><span class="lb">Kılavuz</span></button>
   </div>
   <p id="ios" class="note" hidden>iPhone/iPad: Uygulamayı yüklemek için Safari’de Paylaş → Ana Ekrana Ekle’yi seçin. Video dosyasını kaydetmek için Paylaş → Dosyalara Kaydet yolunu kullanın.</p>
   <p class="sub">Fotoğrafları ve müziği seç. Çok bantlı ritim analiziyle geçişler bas ve vurgulara oturur; sinematik renk profilleri ve ses efektleriyle sonucu MP4 olarak kaydet.</p>
@@ -635,13 +638,14 @@ dialog p,dialog li{color:var(--mu);font-size:.9rem;line-height:1.55}
 <div id="toast"><span id="tm"></span><button id="tb" class="main">Tamam</button></div>
 
 <script>
-const APP_VERSION = 'v3.7.0 Studio';
+const APP_VERSION = 'v3.7.4 Studio';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), main = cv.getContext('2d'), tlc = $('tlc'), tctx = tlc.getContext('2d');
 let ctx = main, mc = null, bc = null, wfCache = null, grainCanvas = null, imgs = [], AC = null, buf = null, audFile = null, beats = [], bpm = 0;
 let tl = [], BS = [], barBeats = [], startT = 0, endT = 0, beatPeak = 0, sections = [], manualStarts = new Map(), runEndT = 0;
 let vlive = false;
 let starting = false, starved = false, tick = 0, lastRender = 0, recT0 = 0, recFrames = 0, recExpect = 0;
+let captureStream = null, captureDest = null, activeOutputWriter = null;
 let pf = 0, lastUrl = null, dragI = -1, lastSec = -1, src = null, ctx0 = 0, playing = false, recMode = false, raf = 0, mr = null, chunks = [], finishing = false;
 
 // ---------- Tema Yönetimi ----------
@@ -678,55 +682,60 @@ function openDB() {
   });
 }
 async function saveDraft() {
+  let db;
   try {
-    const db = await openDB();
+    db = await openDB();
     const tx = db.transaction('draft', 'readwrite');
-    tx.objectStore('draft').put({
-      files: imgs.map(x => x.f),
-      audio: audFile,
-      ts: Date.now()
-    }, 'current');
-  } catch (e) { }
+    tx.objectStore('draft').put({ files: imgs.map(x => x.f), audio: audFile, ts: Date.now() }, 'current');
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error('Taslak kaydedilemedi'));
+    });
+  } catch (e) { console.warn('Taslak kaydedilemedi:', e); }
+  finally { if (db) db.close(); }
 }
 async function checkDraft() {
+  let db;
   try {
-    const db = await openDB();
-    const tx = db.transaction('draft', 'readonly');
-    const req = tx.objectStore('draft').get('current');
-    req.onsuccess = () => {
-      const d = req.result;
-      if (d && ((d.files && d.files.length) || d.audio)) {
-        $('restoreDraft').hidden = false;
-      }
-    };
-  } catch (e) { }
+    db = await openDB();
+    const d = await new Promise((resolve, reject) => {
+      const tx = db.transaction('draft', 'readonly');
+      const req = tx.objectStore('draft').get('current');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Taslak okunamadı'));
+      tx.onabort = () => reject(tx.error || new Error('Taslak işlemi iptal edildi'));
+    });
+    if (d && ((d.files && d.files.length) || d.audio)) $('restoreDraft').hidden = false;
+  } catch (e) { console.warn('Taslak kontrol edilemedi:', e); }
+  finally { if (db) db.close(); }
 }
 $('restoreDraft').onclick = async () => {
+  let db;
   try {
-    const db = await openDB();
-    const tx = db.transaction('draft', 'readonly');
-    const req = tx.objectStore('draft').get('current');
-    req.onsuccess = async () => {
-      const d = req.result;
-      if (!d) return;
-      $('restoreDraft').hidden = true;
-      say('Taslak geri yükleniyor…');
-      if (d.files && d.files.length) {
-        for (const it of imgs) drop(it);
-        imgs = [];
-        for (const f of d.files) {
-          try { imgs.push({ ...await (isVid(f) ? loadVid(f) : loadImg(f)), f }); } catch (x) { }
-        }
-        thumbs();
+    db = await openDB();
+    const d = await new Promise((resolve, reject) => {
+      const tx = db.transaction('draft', 'readonly');
+      const req = tx.objectStore('draft').get('current');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Taslak okunamadı'));
+      tx.onabort = () => reject(tx.error || new Error('Taslak işlemi iptal edildi'));
+    });
+    db.close(); db = null;
+    if (!d) return;
+    $('restoreDraft').hidden = true;
+    say('Taslak geri yükleniyor…');
+    if (d.files && d.files.length) {
+      for (const it of imgs) drop(it);
+      imgs = [];
+      for (const f of d.files) {
+        try { imgs.push({ ...await (isVid(f) ? loadVid(f) : loadImg(f)), f }); } catch (x) { }
       }
-      if (d.audio) {
-        await loadAudioFile(d.audio, false);
-      } else {
-        updatePhotoAdvice(); build();
-      }
-      say('Önceki çalışma taslağı geri yüklendi ✓', 'ok');
-    };
-  } catch (e) { toast('Taslak yüklenemedi.'); }
+      thumbs();
+    }
+    if (d.audio) await loadAudioFile(d.audio, false);
+    else { updatePhotoAdvice(); build(); }
+    say('Önceki çalışma taslağı geri yüklendi ✓', 'ok');
+  } catch (e) { if (db) db.close(); toast('Taslak yüklenemedi.'); }
 };
 
 // ---------- Akıllı Yüz / Odak Tespiti (Smart Crop) ----------
@@ -968,10 +977,16 @@ for (const l of document.querySelectorAll('label.btn')) {
 let ON = null, ON_BASS = null, ON_HIGH = null, WV = null, WF = 0, WMIN = null, WMAX = null, bpmConfidence = 0;
 
 async function loadAudioFile(f, persist = true) {
-  stop(); manualStarts.clear(); audFile = f;
+  stop(); manualStarts.clear();
   say('Müzik çözülüyor ve çok bantlı (Bas/Vokal) ritim aranıyor…');
   AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-  try { buf = await AC.decodeAudioData(await f.arrayBuffer()); } catch (x) { buf = null; return say('Ses dosyası okunamadı.', 'err'); }
+  let decoded;
+  try { decoded = await AC.decodeAudioData(await f.arrayBuffer()); }
+  catch (x) { return say('Ses dosyası okunamadı. Önceki müzik korunuyor.', 'err'); }
+  // Decode succeeds before replacing the current audio state, so a bad selection
+  // cannot leave audFile and buf referring to different tracks.
+  audFile = f;
+  buf = decoded;
   await new Promise(r => setTimeout(r, 20));
   if (!analyze()) {
     beats = []; sections = [];
@@ -1767,7 +1782,7 @@ function draw(t, fx) {
 }
 
 function drawTL(t) {
-  const dpr = devicePixelRatio || 1, w = tlc.clientWidth, h = tlc.clientHeight;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = tlc.clientWidth, h = tlc.clientHeight;
   const targetW = Math.round(w * dpr), targetH = Math.round(h * dpr);
   if (tlc.width !== targetW || tlc.height !== targetH) {
     tlc.width = targetW; tlc.height = targetH;
@@ -1984,6 +1999,19 @@ function scheduleTransitionSFX(ctxStartTime, offsetSec, limitSec, destNodes, act
   }
 }
 
+async function abortActiveOutputWriter() {
+  const writer = activeOutputWriter; activeOutputWriter = null;
+  if (writer) { try { await writer.abort(); } catch (e) { } }
+}
+
+function cleanupCaptureResources() {
+  const streams = [captureStream, captureDest && captureDest.stream].filter(Boolean);
+  captureStream = null; captureDest = null;
+  for (const stream of streams) {
+    try { for (const track of stream.getTracks()) track.stop(); } catch (e) { }
+  }
+}
+
 async function start(rec, from, shortPreview = false) {
   if (starting) return;
   starting = true;
@@ -1991,7 +2019,7 @@ async function start(rec, from, shortPreview = false) {
   catch (x) {
     console.error(x);
     try { if (mr && mr.state !== 'inactive') { finishing = false; mr.stop(); } } catch (y) { }
-    stop(); lock(0); $('rec').disabled = $('play').disabled = !tl.length;
+    stop(); cleanupCaptureResources(); lock(0); $('rec').disabled = $('play').disabled = !tl.length;
     say('Başlatılamadı: ' + ((x && x.message) || x), 'err');
   } finally { starting = false; }
 }
@@ -2022,7 +2050,7 @@ async function startRun(rec, from, shortPreview = false) {
       ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4']
       : ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     const mt = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t));
-    if (!mt) { lock(0); say('Bu tarayıcı video kaydını desteklemiyor. Chrome veya Edge kullan.', 'err'); return; }
+    if (!mt) { stop(); lock(0); say('Bu tarayıcı video kaydını desteklemiyor. Chrome veya Edge kullan.', 'err'); return; }
 
     let outputHandle = null, outputWriter = null, writeQueue = Promise.resolve();
     const fileExt = mt.startsWith('video/mp4') ? 'mp4' : 'webm';
@@ -2032,20 +2060,20 @@ async function startRun(rec, from, shortPreview = false) {
           suggestedName: 'foto-ritim-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.' + fileExt,
           types: [{ description: fileExt.toUpperCase() + ' video', accept: { [mt.split(';')[0]]: ['.' + fileExt] } }]
         });
-        outputWriter = await outputHandle.createWritable();
+        outputWriter = await outputHandle.createWritable(); activeOutputWriter = outputWriter;
       } catch (e) {
-        if (e && e.name === 'AbortError') { lock(0); say('Dosya kaydetme iptal edildi.'); return; }
+        if (e && e.name === 'AbortError') { stop(); lock(0); say('Dosya kaydetme iptal edildi.'); return; }
         outputHandle = outputWriter = null;
       }
     }
 
-    dest = AC.createMediaStreamDestination(); gn.connect(dest);
+    dest = AC.createMediaStreamDestination(); captureDest = dest; gn.connect(dest);
     draw(pf, 1);
     let stream;
-    try { stream = cv.captureStream(isMobile ? 24 : 30); }
-    catch (x) { lock(0); say('Video akışı başlatılamadı.', 'err'); return; }
+    try { stream = cv.captureStream(isMobile ? 24 : 30); captureStream = stream; }
+    catch (x) { stop(); cleanupCaptureResources(); lock(0); say('Video akışı başlatılamadı.', 'err'); return; }
     const videoTrack = stream.getVideoTracks()[0];
-    if (!videoTrack) { lock(0); say('Video kare akışı oluşturulamadı.', 'err'); return; }
+    if (!videoTrack) { stop(); cleanupCaptureResources(); lock(0); say('Video kare akışı oluşturulamadı.', 'err'); return; }
     dest.stream.getAudioTracks().forEach(x => stream.addTrack(x));
 
     chunks = []; finishing = false;
@@ -2056,17 +2084,17 @@ async function startRun(rec, from, shortPreview = false) {
       if (outputWriter) writeQueue = writeQueue.then(() => outputWriter.write(e.data));
       else chunks.push(e.data);
     };
-    mr.onerror = () => { stop(); lock(0); say('Kayıt sırasında bir hata oluştu. Tekrar dene.', 'err'); };
+    mr.onerror = () => { stop(); cleanupCaptureResources(); lock(0); say('Kayıt sırasında bir hata oluştu. Tekrar dene.', 'err'); };
     mr.onstop = async () => {
-      if (!finishing) return;
+      if (!finishing) { await abortActiveOutputWriter(); cleanupCaptureResources(); return; }
       let outputBlob;
       try {
-        if (outputWriter) { await writeQueue; await outputWriter.close(); outputBlob = await outputHandle.getFile(); }
+        if (outputWriter) { await writeQueue; await outputWriter.close(); activeOutputWriter = null; outputBlob = await outputHandle.getFile(); }
         else if (chunks.length) outputBlob = new Blob(chunks, { type: mt.split(';')[0] });
-      } catch (e) { lock(0); say('Dosya yazma tamamlanamadı.', 'err'); $('rec').disabled = $('play').disabled = false; return; }
+      } catch (e) { await abortActiveOutputWriter(); cleanupCaptureResources(); lock(0); say('Dosya yazma tamamlanamadı.', 'err'); $('rec').disabled = $('play').disabled = false; return; }
       const wall = (performance.now() - recT0) / 1000;
-      if (recFrames < 8 || wall < recExpect * .6) { lock(0); $('pg').hidden = true; say('Kayıt erken sona erdi (' + recFrames + ' kare). Kaydı yeniden başlat ve kayıt bitene kadar sekmeyi açık tut.', 'err'); $('rec').disabled = $('play').disabled = false; draw(startT); drawTL(startT); return; }
-      if (!outputBlob || outputBlob.size < 40000) { lock(0); $('pg').hidden = true; say('Kayıt boş çıktı. 720p ile deneyin.', 'err'); $('rec').disabled = $('play').disabled = false; return; }
+      if (recFrames < 8 || wall < recExpect * .6) { cleanupCaptureResources(); lock(0); $('pg').hidden = true; say('Kayıt erken sona erdi (' + recFrames + ' kare). Kaydı yeniden başlat ve kayıt bitene kadar sekmeyi açık tut.', 'err'); $('rec').disabled = $('play').disabled = false; draw(startT); drawTL(startT); return; }
+      if (!outputBlob || outputBlob.size < 40000) { cleanupCaptureResources(); lock(0); $('pg').hidden = true; say('Kayıt boş çıktı. 720p ile deneyin.', 'err'); $('rec').disabled = $('play').disabled = false; return; }
 
       const ext = fileExt, url = URL.createObjectURL(outputBlob);
       lastUrl = url;
@@ -2097,6 +2125,7 @@ async function startRun(rec, from, shortPreview = false) {
       if (navigator.canShare && navigator.canShare({ files: [fl] })) {
         const sb = document.createElement('button'); sb.textContent = '📤 Paylaş'; sb.style.marginLeft = '8px'; sb.onclick = () => navigator.share({ files: [fl] }).catch(() => { }); o.appendChild(sb);
       }
+      cleanupCaptureResources();
       lock(0);
       say('Video başarıyla oluşturuldu ✓', 'ok'); $('pg').hidden = true; $('tc').textContent = ''; draw(startT); drawTL(startT); $('rec').disabled = $('play').disabled = false;
     };
@@ -2159,15 +2188,16 @@ function stop() {
   playing = false; cancelAnimationFrame(raf); clearInterval(tick); tick = 0; vstop(); stopSfx();
   if (src) { src.onended = null; try { src.stop(); } catch (x) { } try { src.disconnect(); } catch (x) { } }
   if (wasRec && mr && mr.state !== 'inactive') {
-    finishing = false; try { mr.stop(); } catch (x) { } lock(0); $('rec').disabled = !tl.length; say('Kayıt iptal edildi.');
+    finishing = false; try { mr.stop(); } catch (x) { cleanupCaptureResources(); } lock(0); $('rec').disabled = !tl.length; say('Kayıt iptal edildi.');
   }
+  if (!mr || mr.state === 'inactive') cleanupCaptureResources();
   $('play').textContent = 'Önizle'; $('pg').hidden = true; $('tc').textContent = ''; drawEQ(1);
 }
 
 let an = null, eqData = null, pv = 0;
 const eq = $('eq'), ec = eq.getContext('2d');
 function drawEQ(clr) {
-  const w = eq.clientWidth, h = eq.clientHeight, d = devicePixelRatio || 1;
+  const w = eq.clientWidth, h = eq.clientHeight, d = Math.min(2, devicePixelRatio || 1);
   if (eq.width !== Math.round(w * d)) { eq.width = Math.round(w * d); eq.height = Math.round(h * d); }
   ec.setTransform(d, 0, 0, d, 0, 0); ec.clearRect(0, 0, w, h); if (clr || !an) return;
   if (!eqData || eqData.length !== an.frequencyBinCount) eqData = new Uint8Array(an.frequencyBinCount);
@@ -2542,6 +2572,12 @@ async function exportVideo() {
 async function renderOffline() {
   stop(); ctx = main; recMode = false;
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const deviceMemory = Number(navigator.deviceMemory) || 0;
+  if (mobile && deviceMemory > 0 && deviceMemory <= 4 && (+$('q').value > 1080 || +$('fps').value > 30)) {
+    if (+$('q').value > 1080) $('q').value = '1080';
+    if (+$('fps').value > 30) $('fps').value = '30';
+    say('Düşük bellekli mobil cihaz için dışa aktarma 1080p / 30 fps olarak ayarlandı. İstersen ayarlardan değiştirebilirsin.');
+  }
   size(); const W = cv.width, H = cv.height;
   const fps = Math.max(1, +($('fps') && $('fps').value) || 30);
   pf = startT; runEndT = endT;
@@ -2675,7 +2711,11 @@ async function renderOffline() {
 let wl = null;
 async function lock(on) { try { if (on) wl = await navigator.wakeLock.request('screen'); else if (wl) { wl.release(); wl = null; } } catch (x) { } }
 addEventListener('beforeunload', e => { if (playing && recMode) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing && recMode) say('Uygulama arka plana geçti; kayıt bozulabilir. Geri dön.', 'err'); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !playing) return;
+  if (recMode) say('Uygulama arka plana geçti; kayıt bozulabilir. Geri dön.', 'err');
+  else { stop(); draw(startT); drawTL(startT); say('Arka planda pil tasarrufu için önizleme durduruldu.'); }
+});
 
 const dlg = $('dlg'), openD = id => { dlg.showModal(); document.querySelectorAll('dialog details').forEach(d => d.open = d.id === id); };
 document.querySelectorAll('footer [data-s]').forEach(b => b.onclick = () => openD(b.dataset.s));
