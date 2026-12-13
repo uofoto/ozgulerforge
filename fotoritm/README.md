@@ -1,4 +1,16 @@
-# Foto Ritim v3.6.0 – Özgüler Forge
+# Foto Ritim v3.7.0 – Özgüler Forge
+
+## v3.7.0: Yeni ana sayfa tasarımı
+Masaüstü ve mobil ana sayfa, verilen Stüdyo tasarım koduna göre yeniden yazıldı. Dışa aktarma motoru, ritim analizi ve tüm işlevler v3.6.0 ile aynıdır.
+
+- **Yeni Foto Ritim logosu** üst barda, favicon ve PWA simgelerinde (`icon-192`, `icon-512`, `icon-maskable`, `apple-touch-icon`).
+- **Tema duyarlı Oforge logosu** sayfanın en altında: açık temada siyah yazılı, koyu temada beyaz yazılı sürüm (`oforge-light.png` / `oforge-dark.png`).
+- **Masaüstü (≥1100 px):** üç bölgeli stüdyo; solda Medya Havuzu ve Müzik & Ritim, ortada önizleme + zaman çizelgesi + aktarım, sağda sekmeli denetçi (Şablonlar / Stüdyo / Ritim).
+- **Mobil:** önizleme üstte sabit kalır, ardından çizelge, medya, müzik ve sekmeli ayarlar gelir.
+- Yeni yeşil/amber renk sistemi (açık ve koyu tema), Buenard + Lato yazı tipleri (çevrimdışıyken yedek yazı tipleri kullanılır).
+- Zaman çizelgesi ve ekolayzır renkleri yeni palete uyarlandı; tema değişince çizelge anında yenilenir.
+- Sürüm: `v3.7.0` (başlık, uygulama içi sürüm, `sw.js` önbellek adı `foto-ritim-v3.7.0`).
+
 
 ## v3.6.0: Maksimum kalite dışa aktarma motoru
 Fujifilm X-T3 / DJI Mini 3 Pro görüntüleri için baştan yazıldı.
@@ -24,4 +36,4 @@ Fujifilm X-T3 / DJI Mini 3 Pro görüntüleri için baştan yazıldı.
 Boş/siyah video hatası, çift tık koruması, RGB kayması geçişi, eksik PWA ikonları.
 
 ## Yayınlama
-Tüm dosyaları aynı klasöre HTTPS ile yükle. `sw.js` sürümü `foto-ritim-v3.6.0`; telefonlar "Yeni sürüm hazır" bildirimiyle alır.
+Tüm dosyaları aynı klasöre HTTPS ile yükle. `sw.js` sürümü `foto-ritim-v3.7.0`; telefonlar "Yeni sürüm hazır" bildirimiyle alır.

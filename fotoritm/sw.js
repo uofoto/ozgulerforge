@@ -1,4 +1,4 @@
-const V = 'foto-ritim-v3.6.0';
+const V = 'foto-ritim-v3.7.0';
 const A = [
   './',
   'index.html',
@@ -6,7 +6,10 @@ const A = [
   'icon-192.png',
   'icon-512.png',
   'icon-maskable.png',
-  'apple-touch-icon.png'
+  'apple-touch-icon.png',
+  'logo-foto-ritim.png',
+  'oforge-light.png',
+  'oforge-dark.png'
 ];
 
 self.addEventListener('install', e => {

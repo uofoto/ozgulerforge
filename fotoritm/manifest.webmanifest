@@ -10,8 +10,8 @@
   "orientation": "any",
   "dir": "ltr",
   "prefer_related_applications": false,
-  "background_color": "#fbf8f4",
-  "theme_color": "#fbf8f4",
+  "background_color": "#F8FAF8",
+  "theme_color": "#F8FAF8",
   "categories": [
     "photo",
     "video",
