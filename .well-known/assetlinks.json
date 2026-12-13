@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "tr.com.ozgulerforge.hadiget",
+        "sha256_cert_fingerprints": ["AB:59:75:07:7F:21:08:6D:52:CC:62:76:79:C0:23:EF:DE:4E:7B:3D:55:74:07:D4:A9:39:33:5E:CF:16:72:27"]
+      }
+    }]
