@@ -72,18 +72,38 @@ function runOcrSerialized(canvas) {
 let deferredPrompt;
 const installBtn = document.getElementById("installBtn");
 
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+// Düğme her zaman görünür (uygulama zaten yüklüyse gizlenir); tarayıcı yükleme istemi sunmuyorsa yönerge gösterilir.
+if (isStandalone()) installBtn.classList.add("hidden");
+else installBtn.classList.remove("hidden");
+
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
   installBtn.classList.remove("hidden");
 });
 
-installBtn.addEventListener("click", async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
+window.addEventListener("appinstalled", () => {
   deferredPrompt = null;
   installBtn.classList.add("hidden");
+});
+
+installBtn.addEventListener("click", async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.classList.add("hidden");
+    return;
+  }
+  const ua = navigator.userAgent || "";
+  if (/iphone|ipad|ipod/i.test(ua)) {
+    alert("iPhone/iPad'e yüklemek için Safari'de Paylaş (⬆️) simgesine dokunup \"Ana Ekrana Ekle\" seçeneğini seçin.");
+  } else {
+    alert("Yüklemek için tarayıcı menüsünden (⋮) \"Uygulamayı yükle\" veya \"Ana ekrana ekle\" seçeneğini kullanın. Adres çubuğunda yükleme simgesi de görünebilir. Not: Yükleme için sayfanın HTTPS üzerinden açılması gerekir.");
+  }
 });
 
 const dropZone = document.getElementById("dropZone");

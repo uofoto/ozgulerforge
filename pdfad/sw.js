@@ -1,4 +1,4 @@
-const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-8-0";
+const CACHE_NAME = "toplupdf-isimlendir-pwa-v1-8-1";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 // pdf.js / JSZip gibi CDN kütüphaneleri de önbelleğe alınır; böylece ilk çevrimiçi kullanımdan sonra
