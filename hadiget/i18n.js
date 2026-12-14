@@ -202,8 +202,8 @@ const D = {
 
     'err.busy': '{name} şu an başka bir işlemde.',
     'err.declined': '{name} isteği reddetti.',
-    'err.noAnswer': '{name} cevap vermedi.',
-    'err.gone': '{name} artık görünmüyor.',
+    'err.noAnswer': '{name} cevap vermedi. Karşı cihazda hadiGET açık olmalı. Orada uygulamayı açtırıp tekrar dene.',
+    'err.gone': '{name} cihazına ulaşılamadı. Karşı cihazda hadiGET açık olmalı. Orada uygulamayı açtırıp tekrar dene.',
     'err.server': 'Eşleştirme sunucusuna ulaşılamadı.',
     'err.timeout': 'Bağlanılamadı. İki cihaz aynı ağda mı? Değilse “Kodla bağlan”ı ya da “Farklı ağlardayız” seçeneğini dene.',
     'err.lost': 'Bağlantı koptu.',
@@ -439,8 +439,8 @@ const D = {
 
     'err.busy': '{name} is busy right now.',
     'err.declined': '{name} declined the request.',
-    'err.noAnswer': '{name} didn’t respond.',
-    'err.gone': '{name} is no longer visible.',
+    'err.noAnswer': '{name} didn’t respond. hadiGET must be open on the other device. Ask them to open the app and try again.',
+    'err.gone': 'Couldn’t reach {name}. hadiGET must be open on the other device. Ask them to open the app and try again.',
     'err.server': 'Can’t reach the pairing server.',
     'err.timeout': 'Couldn’t connect. Are both devices on the same network? If not, try “Connect with a code” or “We’re on different networks”.',
     'err.lost': 'The connection was lost.',
