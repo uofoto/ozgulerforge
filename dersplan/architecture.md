@@ -3,7 +3,7 @@
 ## Ürün mimarisi
 - Framework bağımsız, statik HTML/CSS/JavaScript uygulaması; bağımlılıksız Python HTTP sunucusuyla Preview ve statik dağıtım.
 - `app.js` arayüz ve yerel depolamayı, `scheduler.mjs` başlangıç çizelgesi oluşturma/çakışma kontrollerini yönetir.
-- Dersler, öğretmenler, sınıflar ve haftalık Spor/günlük Spor/İngilizce sınıf başı/Din Kültürü hedefleri `localStorage` içinde tutulur. Servis çalışanı uygulama kabuğunu önbelleğe alarak tekrar ziyaret/offline erişim sağlar.
+- Dersler, öğretmenler, sınıflar ve branş bazında uygun sınıf düzeyleri ile şube başı haftalık hedefler `localStorage` içinde tutulur. Servis çalışanı uygulama kabuğunu önbelleğe alarak tekrar ziyaret/offline erişim sağlar.
 - PWA manifesti ve ikonları uygulamanın kendisi sağlar; `public/manus-routes.json` kaynakta tanımlı rotaları bildirir.
 
 ## Tasarım: Adaçayı Grid
@@ -22,4 +22,4 @@ Kullanıcının seçtiği yön: Adaçayı yeşili ve yumuşak fildişi, hafif ve
 - **Marka rengi:** Adaçayı `#587568`.
 
 ## Gereksinimlerin yorumu
-Varsayılan 24 sınıf şubesi (1-A…1-F, 2-A…2-F, 3-A…3-F, 4-A…4-F); her sınıfa haftada 2 İngilizce saati (48 toplam); Din Kültürü haftalık 12 saat ve yalnız Salı/Çarşamba; Spor toplam 24 saat. Spor için Pzt–Perş 5 ve Cuma 5 ifadesi 25 saat eder; uygulama 24 saat üretir ve günlük hedef çelişkisini kullanıcıya bildirir. Haftalık 48 İngilizce dersinin tek öğretmen ile çakışmaması için çizelge haftada beş gün ve günde 10 ders saati sunar. Sınıf, öğretmen, ders ve saat verileri kullanıcıca değiştirilebilir.
+Varsayılan 24 sınıf şubesi (1-A…1-F, 2-A…2-F, 3-A…3-F, 4-A…4-F). İngilizce yalnız 2–4. sınıflara haftada ikişer saat (36 toplam), iki öğretmene dengeli olarak 18’er saat; Spor yalnız 3–4. sınıflara ikişer saat (24 toplam); Din Kültürü yalnız 4. sınıflara ikişer saat (12 toplam) ve yalnız Salı/Çarşamba günleri verilir. Önceki günlük Spor hedefi bu sınıf bazlı toplamla uyumlu olmadığı için kaldırılmıştır. Program haftada beş gün ve günde sekiz ders saati sunar. Sınıf adları, öğretmen adları ve şube başı hedefler kullanıcıca düzenlenebilir; branşın uygun sınıf düzeyi kuralları uygulanır.

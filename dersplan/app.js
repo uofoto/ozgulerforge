@@ -1,11 +1,24 @@
-import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, createDefaultSchedule, findConflict, validateLesson } from './scheduler.mjs';
+import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, validateLesson } from './scheduler.mjs?v=3';
 
 const STORAGE_KEY = 'dersplan-data-v1';
 const $ = selector => document.querySelector(selector);
 const els = {
-  table: $('#schedule-table'), classFilter: $('#class-filter'), notice: $('#conflict-notice'), toast: $('#toast'),
+  table: $('#schedule-table'), classFilter: $('#class-filter'), toast: $('#toast'),
   lessonDialog: $('#lesson-dialog'), settingsDialog: $('#settings-dialog'), form: $('#lesson-form'),
 };
+function normalizeTeachers(raw = {}) {
+  const fallback = defaultTeachers();
+  return Object.fromEntries(SUBJECTS.map(subject => {
+    const names = teacherPool(raw, subject);
+    if (subject === 'İngilizce') for (const name of fallback[subject]) if (names.length < 2 && !names.includes(name)) names.push(name);
+    return [subject, names.length ? names : fallback[subject]];
+  }));
+}
+function normalizeTargets(raw = {}) {
+  const defaults = defaultTargets();
+  if (!Array.isArray(raw.englishGrades) || !Array.isArray(raw.sportGrades) || !Array.isArray(raw.religionGrades)) return defaults;
+  return { ...defaults, ...raw };
+}
 const defaultData = () => {
   const classes = defaultClasses();
   const teachers = defaultTeachers();
@@ -19,13 +32,17 @@ try {
   if (saved && Array.isArray(saved.classes) && saved.teachers && Array.isArray(saved.lessons)) {
     const oldDefaults = [1,2,3,4].flatMap(grade => ['A','B','C'].map(section => `${grade}-${section}`));
     const hasOldDefaultClasses = saved.classes.length === oldDefaults.length && saved.classes.every((name, index) => name === oldDefaults[index]);
-    if (hasOldDefaultClasses) {
-      const classes = defaultClasses();
-      const targets = { ...defaultTargets(), ...(saved.targets || {}) };
-      const teachers = saved.teachers || defaultTeachers();
+    const newDefaults = defaultClasses();
+    const hasCurrentDefaultClasses = saved.classes.length === newDefaults.length && saved.classes.every((name, index) => name === newDefaults[index]);
+    const hasSingleEnglishTeacher = !Array.isArray(saved.teachers['İngilizce']);
+    const teachers = normalizeTeachers(saved.teachers);
+    const targets = normalizeTargets(saved.targets);
+    const hasOldTargetSchema = !Array.isArray(saved.targets?.englishGrades);
+    if (hasOldDefaultClasses || (hasCurrentDefaultClasses && hasSingleEnglishTeacher) || hasOldTargetSchema) {
+      const classes = hasOldDefaultClasses ? defaultClasses() : saved.classes;
       data = { ...saved, classes, targets, teachers, lessons: createDefaultSchedule(classes, teachers, targets) };
       needsMigration = true;
-    } else data = { ...saved, targets: { ...defaultTargets(), ...(saved.targets || {}) } };
+    } else data = { ...saved, teachers, targets };
   } else data = defaultData();
 } catch { data = defaultData(); }
 let toastTimer;
@@ -63,9 +80,9 @@ function fillLessonSelectors() {
 function updateTeacherOptions() {
   const subject = $('#lesson-subject').value;
   const current = $('#lesson-teacher').value;
-  const name = data.teachers[subject] || '';
-  $('#lesson-teacher').innerHTML = `<option value="${escapeHtml(name)}">${escapeHtml(name || 'Öğretmen adı ayarlardan girilmeli')}</option>`;
-  if (current === name) $('#lesson-teacher').value = current;
+  const names = teacherPool(data.teachers, subject);
+  $('#lesson-teacher').innerHTML = names.map((name, index) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}${subject === 'İngilizce' ? ` · ${index + 1}. öğretmen` : ''}</option>`).join('');
+  if (names.includes(current)) $('#lesson-teacher').value = current;
 }
 function periodTime(period) {
   const start = 8 * 60 + 40 + (period - 1) * 45;
@@ -93,25 +110,22 @@ function render() {
   $('#sport-count').textContent = counts.Spor;
   $('#english-count').textContent = counts.İngilizce;
   $('#religion-count').textContent = counts['Din Kültürü'];
-  const englishTarget = data.classes.length * data.targets.englishPerClass;
-  $('#sport-target-label').textContent = `${data.targets.sportWeekly} saat hedef`;
-  $('#sport-target').textContent = `/ ${data.targets.sportWeekly} ders saati`;
-  $('#english-per-class').textContent = `${data.targets.englishPerClass} / sınıf`;
+  const englishTarget = lessonTarget(data.classes, data.targets.englishGrades, data.targets.englishPerClass);
+  const sportTarget = lessonTarget(data.classes, data.targets.sportGrades, data.targets.sportPerClass);
+  const religionTarget = lessonTarget(data.classes, data.targets.religionGrades, data.targets.religionPerClass);
+  $('#sport-target-label').textContent = `3.–4. sınıf · ${data.targets.sportPerClass} / şube`;
+  $('#sport-target').textContent = `/ ${sportTarget} ders saati`;
+  $('#english-per-class').textContent = `${data.targets.englishPerClass} / şube · 2 öğretmen`;
   $('#english-target').textContent = `/ ${englishTarget} ders saati`;
-  $('#religion-target').textContent = `/ ${data.targets.religionWeekly} ders saati`;
-  $('#sport-progress').style.width = `${Math.min(100, counts.Spor / Math.max(1, data.targets.sportWeekly) * 100)}%`;
+  $('#religion-target').textContent = `/ ${religionTarget} ders saati`;
+  $('#sport-progress').style.width = `${Math.min(100, counts.Spor / Math.max(1, sportTarget) * 100)}%`;
   $('#english-progress').style.width = `${Math.min(100, counts.İngilizce / Math.max(1, englishTarget) * 100)}%`;
-  $('#religion-progress').style.width = `${Math.min(100, counts['Din Kültürü'] / Math.max(1, data.targets.religionWeekly) * 100)}%`;
+  $('#religion-progress').style.width = `${Math.min(100, counts['Din Kültürü'] / Math.max(1, religionTarget) * 100)}%`;
   $('#week-total').textContent = data.lessons.length;
   $('#class-summary').textContent = `${data.classes.length} sınıf · 5 gün · ${PERIODS} ders saati · görüntülenen: ${currentClass || '—'}`;
   $('#empty-note').hidden = lessons.length > 0 || data.classes.length === 0;
   $('#schedule-table').hidden = data.classes.length === 0;
   $('#add-lesson').disabled = data.classes.length === 0;
-  const dailyWeekTarget = data.targets.sportDaily * 5;
-  const difference = dailyWeekTarget - data.targets.sportWeekly;
-  $('#notice-details').textContent = `Spor günlük hedefi ${data.targets.sportDaily} × 5 gün = ${dailyWeekTarget} saat, haftalık hedef ${data.targets.sportWeekly} saat. Başlangıç programı haftalık hedefi esas alır${difference ? `; günlük toplamdan ${Math.abs(difference)} saat ${difference > 0 ? 'düşük' : 'yüksek'} kalır` : ''}.`;
-  const noticeClosed = sessionStorage.getItem('dersplan-notice-dismissed') === 'true';
-  els.notice.hidden = !difference || noticeClosed;
 }
 
 function openLesson(lesson = null, defaults = {}) {
@@ -122,7 +136,7 @@ function openLesson(lesson = null, defaults = {}) {
   $('#lesson-class').value = lesson?.className || els.classFilter.value || data.classes[0];
   $('#lesson-subject').value = lesson?.subject || 'İngilizce';
   updateTeacherOptions();
-  $('#lesson-teacher').value = lesson?.teacher || data.teachers[$('#lesson-subject').value];
+  $('#lesson-teacher').value = lesson?.teacher || teacherPool(data.teachers, $('#lesson-subject').value)[0];
   $('#lesson-day').value = lesson?.day || defaults.day || 'Pazartesi';
   $('#lesson-period').value = String(lesson?.period || defaults.period || 1);
   $('#delete-lesson').hidden = !lesson;
@@ -173,23 +187,25 @@ $('#delete-lesson').addEventListener('click', () => {
 $('#settings-button').addEventListener('click', openSettings);
 function openSettings() {
   $('#class-names').value = data.classes.join('\n');
-  $('#teacher-fields').innerHTML = SUBJECTS.map(subject => `<label class="teacher-setting"><span>${escapeHtml(subject)} öğretmeni</span><input data-teacher-subject="${escapeHtml(subject)}" value="${escapeHtml(data.teachers[subject] || '')}" required maxlength="60"></label>`).join('');
-  $('#target-sport').value = data.targets.sportWeekly;
-  $('#target-sport-daily').value = data.targets.sportDaily;
+  $('#teacher-fields').innerHTML = SUBJECTS.flatMap(subject => teacherPool(data.teachers, subject).map((name, index) => `<label class="teacher-setting"><span>${escapeHtml(subject)} öğretmeni${subject === 'İngilizce' ? ` ${index + 1}` : ''}</span><input data-teacher-subject="${escapeHtml(subject)}" data-teacher-index="${index}" value="${escapeHtml(name)}" required maxlength="60"></label>`)).join('');
+  $('#target-sport').value = data.targets.sportPerClass;
   $('#target-english').value = data.targets.englishPerClass;
-  $('#target-religion').value = data.targets.religionWeekly;
+  $('#target-religion').value = data.targets.religionPerClass;
   els.settingsDialog.showModal();
 }
 $('#settings-form').addEventListener('submit', event => {
   event.preventDefault();
   const classes = [...new Set($('#class-names').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean))];
   const teacherEntries = [...document.querySelectorAll('[data-teacher-subject]')];
-  const teachers = Object.fromEntries(teacherEntries.map(input => [input.dataset.teacherSubject, input.value.trim()]));
-  const targets = { sportWeekly: Number($('#target-sport').value), sportDaily: Number($('#target-sport-daily').value), englishPerClass: Number($('#target-english').value), religionWeekly: Number($('#target-religion').value) };
+  const teachers = Object.fromEntries(SUBJECTS.map(subject => [subject, teacherEntries.filter(input => input.dataset.teacherSubject === subject).map(input => input.value.trim())]));
+  const targets = { ...data.targets, sportPerClass: Number($('#target-sport').value), englishPerClass: Number($('#target-english').value), religionPerClass: Number($('#target-religion').value) };
   if (!classes.length) { showToast('En az bir sınıf adı girin.'); return; }
   if (classes.length > 40) { showToast('En fazla 40 sınıf eklenebilir.'); return; }
-  if (Object.values(teachers).some(value => !value)) { showToast('Öğretmen adları boş bırakılamaz.'); return; }
-  const nextLessons = data.lessons.filter(lesson => classes.includes(lesson.className)).map(lesson => ({ ...lesson, teacher: teachers[lesson.subject] || lesson.teacher }));
+  if (Object.values(teachers).some(names => !names.length || names.some(name => !name))) { showToast('Öğretmen adları boş bırakılamaz.'); return; }
+  const nextLessons = data.lessons.filter(lesson => classes.includes(lesson.className)).map(lesson => {
+    const pool = teachers[lesson.subject] || [lesson.teacher];
+    return { ...lesson, teacher: pool.includes(lesson.teacher) ? lesson.teacher : pool[0] };
+  });
   for (let index = 0; index < nextLessons.length; index++) {
     const collision = findConflict(nextLessons.slice(0, index), nextLessons[index]);
     if (collision?.type === 'teacher') { showToast(`${nextLessons[index].teacher} adını kullanan öğretmenler aynı saatte çakışıyor.`); return; }
@@ -202,7 +218,6 @@ $('#settings-form').addEventListener('submit', event => {
 });
 
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
-$('#dismiss-notice').addEventListener('click', () => { sessionStorage.setItem('dersplan-notice-dismissed', 'true'); els.notice.hidden = true; });
 $('#auto-distribute').addEventListener('click', () => {
   if (!confirm('Mevcut yerleşimler değiştirilecek. Ayarlardaki sınıf ve ders hedeflerine göre tüm dersler öğretmen/sınıf çakışması olmadan yeniden dağıtılsın mı?')) return;
   try { data.lessons = createDefaultSchedule(data.classes, data.teachers, data.targets); }

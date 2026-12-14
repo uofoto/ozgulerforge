@@ -1,20 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDefaultSchedule, defaultClasses, defaultTeachers, findConflict, PERIODS, validateLesson } from './scheduler.mjs';
+import { createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, validateLesson } from './scheduler.mjs';
 
-test('default weekly schedule meets subject totals and school-day restrictions', () => {
+test('default weekly schedule observes grade scopes and exact weekly totals', () => {
   const lessons = createDefaultSchedule();
-  assert.equal(defaultClasses().length, 24);
-  assert.equal(PERIODS, 10);
-  assert.deepEqual(defaultClasses().slice(0, 6), ['1-A','1-B','1-C','1-D','1-E','1-F']);
-  assert.deepEqual(defaultClasses().slice(-6), ['4-A','4-B','4-C','4-D','4-E','4-F']);
-  assert.equal(lessons.length, 84);
+  const classes = defaultClasses();
+  assert.equal(classes.length, 24);
+  assert.equal(PERIODS, 8);
+  assert.deepEqual(classes.slice(0, 6), ['1-A','1-B','1-C','1-D','1-E','1-F']);
+  assert.deepEqual(classes.slice(-6), ['4-A','4-B','4-C','4-D','4-E','4-F']);
+  assert.equal(lessons.length, 72);
+  assert.equal(lessons.filter(x => x.subject === 'İngilizce').length, 36);
   assert.equal(lessons.filter(x => x.subject === 'Spor').length, 24);
-  assert.equal(lessons.filter(x => x.subject === 'İngilizce').length, 48);
   assert.equal(lessons.filter(x => x.subject === 'Din Kültürü').length, 12);
-  for (const className of defaultClasses()) {
-    assert.equal(lessons.filter(x => x.className === className && x.subject === 'İngilizce').length, 2);
-    assert.equal(lessons.filter(x => x.className === className && x.subject === 'Spor').length, 1);
+  const englishTeachers = defaultTeachers().İngilizce;
+  assert.deepEqual(englishTeachers.map(teacher => lessons.filter(x => x.subject === 'İngilizce' && x.teacher === teacher).length), [18, 18]);
+  for (const className of classes) {
+    const grade = Number(className[0]);
+    assert.equal(lessons.filter(x => x.className === className && x.subject === 'İngilizce').length, grade === 1 ? 0 : 2);
+    assert.equal(lessons.filter(x => x.className === className && x.subject === 'Spor').length, grade >= 3 ? 2 : 0);
+    assert.equal(lessons.filter(x => x.className === className && x.subject === 'Din Kültürü').length, grade === 4 ? 2 : 0);
   }
   assert.ok(lessons.filter(x => x.subject === 'Din Kültürü').every(x => ['Salı','Çarşamba'].includes(x.day)));
   assert.equal(lessons.filter(x => x.subject === 'Din Kültürü' && x.day === 'Salı').length, 6);
@@ -31,33 +36,35 @@ test('generated schedule never overlaps a class or teacher', () => {
   }
 });
 
-test('validator reports class and teacher collisions and restricts religion days', () => {
-  const lessons = [{ id: 'a', className: '1-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }];
-  assert.match(validateLesson(lessons, { className: '1-A', subject: 'İngilizce', teacher: 'Ada', day: 'Pazartesi', period: 1 }), /zaten başka bir derste/);
-  assert.match(validateLesson(lessons, { className: '1-B', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }), /bu saatte/);
-  assert.match(validateLesson([], { className: '1-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Cuma', period: 2 }), /Salı veya Çarşamba/);
-  assert.equal(validateLesson(lessons, { id: 'a', className: '1-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }, 'a'), null);
+test('validator rejects out-of-scope lessons, catches collisions and restricts religion days', () => {
+  const lessons = [{ id: 'a', className: '3-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }];
+  assert.match(validateLesson(lessons, { className: '3-A', subject: 'Spor', teacher: 'Ada', day: 'Pazartesi', period: 1 }), /zaten başka bir derste/);
+  assert.match(validateLesson(lessons, { className: '3-B', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }), /bu saatte/);
+  assert.match(validateLesson([], { className: '1-B', subject: 'İngilizce', teacher: 'İngilizce', day: 'Salı', period: 2 }), /yalnızca 2\. sınıf, 3\. sınıf, 4\. sınıf/);
+  assert.match(validateLesson([], { className: '2-B', subject: 'Spor', teacher: 'Spor', day: 'Salı', period: 2 }), /yalnızca 3\. sınıf, 4\. sınıf/);
+  assert.match(validateLesson([], { className: '3-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Salı', period: 2 }), /yalnızca 4\. sınıf/);
+  assert.match(validateLesson([], { className: '4-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Cuma', period: 2 }), /Salı veya Çarşamba/);
+  assert.equal(validateLesson(lessons, { id: 'a', className: '3-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }, 'a'), null);
 });
 
-test('custom class lists generate schedules using provided teacher names', () => {
+test('custom class lists work with teacher pools and per-class subject targets', () => {
   const classes = ['A','B'];
-  const teachers = { Spor: 'Öğretmen S', İngilizce: 'Öğretmen İ', 'Din Kültürü': 'Öğretmen D' };
+  const teachers = { Spor: ['Öğretmen S'], İngilizce: ['Öğretmen İ1', 'Öğretmen İ2'], 'Din Kültürü': ['Öğretmen D'] };
   const lessons = createDefaultSchedule(classes, teachers);
-  assert.equal(lessons.length, 40);
-  assert.ok(lessons.every(x => classes.includes(x.className) && teachers[x.subject] === x.teacher));
-  assert.equal(lessons.filter(x => x.subject === 'Spor').length, 24);
+  assert.equal(lessons.length, 12);
+  assert.ok(lessons.every(x => classes.includes(x.className) && teachers[x.subject].includes(x.teacher)));
+  assert.equal(lessons.filter(x => x.subject === 'Spor').length, 4);
   assert.equal(lessons.filter(x => x.subject === 'İngilizce').length, 4);
-  assert.equal(lessons.filter(x => x.subject === 'Din Kültürü').length, 12);
+  assert.equal(lessons.filter(x => x.subject === 'Din Kültürü').length, 4);
   assert.equal(findConflict(lessons, { ...lessons[0] }, lessons[0].id), null);
 });
 
-test('user-configured weekly targets are scheduled without teacher or class collisions', () => {
-  const targets = { sportWeekly: 25, sportDaily: 5, englishPerClass: 1, religionWeekly: 10 };
+test('user-configured per-class targets are distributed without collisions', () => {
+  const targets = { ...defaultTargets(), sportPerClass: 1, englishPerClass: 1, religionPerClass: 1 };
   const lessons = createDefaultSchedule(defaultClasses(), defaultTeachers(), targets);
-  assert.equal(lessons.filter(x => x.subject === 'Spor').length, 25);
-  assert.equal(lessons.filter(x => x.subject === 'İngilizce').length, 24);
-  assert.equal(lessons.filter(x => x.subject === 'Din Kültürü').length, 10);
-  assert.ok(lessons.filter(x => x.subject === 'Din Kültürü').every(x => ['Salı','Çarşamba'].includes(x.day)));
+  assert.equal(lessons.filter(x => x.subject === 'Spor').length, 12);
+  assert.equal(lessons.filter(x => x.subject === 'İngilizce').length, 18);
+  assert.equal(lessons.filter(x => x.subject === 'Din Kültürü').length, 6);
   for (let i = 0; i < lessons.length; i++) for (let j = i + 1; j < lessons.length; j++) {
     const a = lessons[i], b = lessons[j];
     if (a.day !== b.day || a.period !== b.period) continue;
