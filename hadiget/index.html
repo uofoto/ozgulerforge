@@ -50,6 +50,20 @@
       <div class="card nearby">
         <h2 data-i18n="nearby.title">Yakındaki cihazlar</h2>
         <p id="nearby-status" class="status" aria-live="polite">…</p>
+        <div id="nearby-radar" class="nearby-radar" role="img" aria-label="Yakındaki cihazlar radar taraması">
+          <svg class="radar-visual" viewBox="0 0 320 190" aria-hidden="true">
+            <defs>
+              <radialGradient id="radar-core"><stop offset="0" stop-color="var(--accent)" stop-opacity=".16"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+              <linearGradient id="radar-sweep-fill" x1="160" y1="95" x2="160" y2="5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity=".02"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".28"/></linearGradient>
+            </defs>
+            <circle cx="160" cy="95" r="88" fill="url(#radar-core)"/>
+            <g class="radar-rings"><circle cx="160" cy="95" r="27"/><circle cx="160" cy="95" r="54"/><circle cx="160" cy="95" r="81"/></g>
+            <g class="radar-beam"><path d="M160 95 L160 14 A81 81 0 0 1 236.5 150.8 Z"/><line x1="160" y1="95" x2="160" y2="14"/></g>
+            <circle class="radar-origin-halo" cx="160" cy="95" r="17"/>
+            <circle class="radar-origin" cx="160" cy="95" r="7"/>
+            <g id="radar-blips" class="radar-blips"></g>
+          </svg>
+        </div>
         <div id="scan-row" class="scan" hidden>
           <span class="spin" aria-hidden="true"></span>
           <span id="scan-text" class="scan-text" aria-live="polite"></span>

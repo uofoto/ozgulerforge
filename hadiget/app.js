@@ -371,6 +371,22 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && disc && !$('#v-home').hidden && !peerCount && !scanning) scanNow();
 });
 
+function updateRadarBlips(count) {
+  const layer = $('#radar-blips');
+  if (!layer) return;
+  const spots = [[91,55],[239,119],[188,30],[116,139],[258,62],[160,25]];
+  layer.replaceChildren();
+  for (let i = 0; i < Math.min(count, 6); i++) {
+    const [x, y] = spots[i];
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('r', i === 0 ? '4.5' : '4');
+    dot.style.animationDelay = `${i * 0.35}s`;
+    layer.append(dot);
+  }
+}
+
 function updateNearby() {
   const el = $('#nearby-status');
   if (discState === 'connecting') el.textContent = t('nearby.connecting');
@@ -383,6 +399,8 @@ function updateNearby() {
   const idle = !peerCount && discState !== 'offline';
   row.hidden = !idle;
   row.classList.toggle('busy', scanning);
+  $('.nearby').classList.toggle('is-scanning', scanning);
+  updateRadarBlips(peerCount);
   $('#scan-text').textContent = scanning ? t('scan.running') : t('scan.none');
   $('#scan-btn').hidden = scanning;
   // Tarama bitti, kimse yok, kod odasında da değiliz: farklı ağ için kodu öner.
