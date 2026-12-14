@@ -1,0 +1,8 @@
+DERS PLANI ENTEGRASYONU
+========================
+- Ders Planı, ana sayfadaki yeni karttan ve sol menüden açılır.
+- Modül, js/modules/ders-plan/ altında izole bir iframe içinde çalışır.
+- Mevcut Okul Yönetim Sistemi modülleri, ayarları ve Store kayıtları değiştirilmemiştir.
+- Ders Planı kendi verisini aynı tarayıcı kökeninde ayrı 'dersplan-data-v1' localStorage anahtarında saklar.
+- Ana uygulamanın Service Worker önbelleğine modülün HTML/CSS/JS dosyaları eklenmiştir.
+- Ders Planı bağımsız PWA/service worker olarak çalıştırılmaz; Okul Yönetim Sistemi içinde modül olarak açılır.
