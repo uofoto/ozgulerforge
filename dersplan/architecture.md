@@ -1,0 +1,25 @@
+# DersPlan — Mimari ve Tasarım
+
+## Ürün mimarisi
+- Framework bağımsız, statik HTML/CSS/JavaScript uygulaması; bağımlılıksız Python HTTP sunucusuyla Preview ve statik dağıtım.
+- `app.js` arayüz ve yerel depolamayı, `scheduler.mjs` başlangıç çizelgesi oluşturma/çakışma kontrollerini yönetir.
+- Dersler, öğretmenler, sınıflar ve haftalık Spor/günlük Spor/İngilizce sınıf başı/Din Kültürü hedefleri `localStorage` içinde tutulur. Servis çalışanı uygulama kabuğunu önbelleğe alarak tekrar ziyaret/offline erişim sağlar.
+- PWA manifesti ve ikonları uygulamanın kendisi sağlar; `public/manus-routes.json` kaynakta tanımlı rotaları bildirir.
+
+## Tasarım: Adaçayı Grid
+Kullanıcının seçtiği yön: Adaçayı yeşili ve yumuşak fildişi, hafif ve ferah bir çizelge estetiği.
+- **Tasarım hareketi:** Modern okul defteri ile düzenli çizelge panosu.
+- **İlkeler:** İşlev önce; ders/öğretmen çakışmalarını açıkça göster; programı sınıf ve gün açısından kolay tarat; her değişikliği yerelde sakla.
+- **Renk yaklaşımı:** Fildişi yüzeyler ve koyu yeşil başlıklar sakin bir çalışma alanı kurar; amber/mürdüm tonu uyarıları ve branşları ayırır.
+- **Yerleşim:** Üstte kısa haftalık özet, altında geniş çizelge alanı; mobilde gün sütunları yatay kaydırılır.
+- **İmza öğeleri:** İnce çizelge ızgarası; sınıf filtresi ve branş renk etiketleri; toplam saat/uyarı panosu.
+- **Etkileşim:** Hücreye basarak ders ekleme veya mevcut dersi düzenleme; filtre ve kaydetme durumu görünür.
+- **Hareket:** Kısa, düşük yoğunluklu hover/focus geçişleri; hareket erişilebilirlik ayarına saygı.
+- **Tipografi:** Manrope/yerel sans-serif; başlıklar belirgin, içerik ve çizelge yüksek okunabilirlikte.
+- **Marka:** 12 sınıfın haftalık öğretmen çizelgesini yerinde düzenleyen, anlaşılır ve uyarıcı bir planlayıcı. Kişilik: sakin, pratik, dikkatli.
+- **Ses tonu:** Kısa ve açıklayıcı. Örnek: “Düzenle, kaydet, devam et.” “Bu saatte öğretmen başka sınıfta.”
+- **Logo:** Çizelge karelerinin içinde filiz biçimi taşıyan küçük adaçayı işareti.
+- **Marka rengi:** Adaçayı `#587568`.
+
+## Gereksinimlerin yorumu
+Varsayılan 12 sınıf (1-A…4-C); her sınıfa haftada 2 İngilizce saati; Din Kültürü haftalık 12 saat ve yalnız Salı/Çarşamba; Spor toplam 24 saat. Spor için Pzt–Perş 5 ve Cuma 5 ifadesi 25 saat eder; uygulama 24 saat üretir ve günlük hedef çelişkisini kullanıcıya bildirir. Takvim haftada beş gün ve 8 ders saati olarak sunulur; sınıf, öğretmen, ders ve saat verileri kullanıcıca değiştirilebilir.
