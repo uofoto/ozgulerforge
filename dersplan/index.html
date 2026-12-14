@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#587568">
   <meta name="description" content="Sınıflar ve öğretmenler için düzenlenebilir haftalık ders çizelgesi.">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
   <title>DersPlan — Haftalık Program</title>
 </head>
 <body>
@@ -45,6 +45,6 @@
 
   <dialog id="settings-dialog" class="dialog settings-dialog"><form id="settings-form" method="dialog"><div class="dialog-top"><div><div class="section-label">PROGRAMI KİŞİSELLEŞTİR</div><h2>Sınıflar ve öğretmenler</h2></div><button type="button" class="dialog-close" data-close aria-label="Kapat">×</button></div><label class="settings-field">Sınıf adları <span>Bir satıra bir sınıf yazın.</span><textarea id="class-names" rows="5"></textarea></label><div class="settings-teachers" id="teacher-fields"></div><div class="settings-targets"><label>Haftalık Spor saati<input id="target-sport" type="number" min="0" max="40" required></label><label>Spor günlük hedefi<input id="target-sport-daily" type="number" min="0" max="8" required></label><label>İngilizce / sınıf<input id="target-english" type="number" min="0" max="20" required></label><label>Haftalık Din Kültürü<input id="target-religion" type="number" min="0" max="40" required></label></div><div class="settings-hint">Din Kültürü dersleri Salı/Çarşamba günlerine yerleştirilir. Sporun haftalık ve günlük hedefleri farklıysa uyarı gösterilir.</div><div class="dialog-actions"><button type="button" class="secondary-button" data-close>Vazgeç</button><button type="submit" class="primary-button">Ayarları kaydet</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
