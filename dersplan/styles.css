@@ -27,3 +27,24 @@
   .lesson-cell small{font-size:6pt;white-space:normal}
   .lesson-cell.empty{visibility:hidden}
 }
+
+.schedule-actions{flex-wrap:wrap}
+#all-classes-button[aria-pressed="true"]{border-color:#b8c8b9;background:#eef4ee;color:#405b49}
+.all-classes-table{min-width:1120px}
+.all-classes-table th{height:46px;text-align:center;padding:4px 6px;line-height:1.25}
+.all-classes-table th:first-child{width:70px;text-align:left}
+.all-classes-table th:nth-child(2){width:88px;text-align:left}
+.all-classes-table th:nth-child(n+3){width:160px}
+.all-classes-table th span{font-size:7px;font-weight:500;color:#92988f}
+.all-classes-table td{height:50px;padding:3px 4px}
+.all-classes-table td:first-child{background:transparent}
+.all-classes-table .class-start th,.all-classes-table .class-start td{border-top:2px solid #d9e0d7}
+.all-classes-table .class-end th,.all-classes-table .class-end td{border-bottom:2px solid #d9e0d7}
+.overview-lesson{width:100%;min-height:40px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 5px;border:1px solid transparent;border-radius:5px;text-align:left;overflow:hidden}
+.overview-lesson strong{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overview-lesson small{font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.overview-lesson.sport{background:#f7eee5;color:#795639}
+.overview-lesson.english{background:#eaf1e9;color:#496854}
+.overview-lesson.religion{background:#f0ecf5;color:#6d5c84}
+.overview-empty{color:#c0c5bb;font-size:8px}
+@media(max-width:580px){.schedule-actions{flex-wrap:wrap}.class-picker{flex:1 1 100%}.schedule-actions .primary-button,.schedule-actions .secondary-button{flex:1 1 40%;white-space:nowrap}}

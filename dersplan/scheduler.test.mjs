@@ -23,6 +23,12 @@ test('default weekly schedule observes grade scopes and exact weekly totals', ()
     assert.equal(lessons.filter(x => x.className === className && x.subject === 'Spor').length, grade >= 3 ? 2 : 0);
     assert.equal(lessons.filter(x => x.className === className && x.subject === 'Din Kültürü').length, grade === 4 ? 2 : 0);
   }
+  for (const className of classes) for (const subject of ['İngilizce', 'Spor', 'Din Kültürü']) {
+    const pair = lessons.filter(x => x.className === className && x.subject === subject);
+    if (pair.length !== 2) continue;
+    assert.equal(pair[0].day, pair[1].day, `${className} ${subject} iki saati aynı gün olmalı`);
+    assert.equal(Math.abs(pair[0].period - pair[1].period), 1, `${className} ${subject} saatleri art arda olmalı`);
+  }
   assert.ok(lessons.filter(x => x.subject === 'Din Kültürü').every(x => ['Salı','Çarşamba'].includes(x.day)));
   assert.equal(lessons.filter(x => x.subject === 'Din Kültürü' && x.day === 'Salı').length, 6);
   assert.equal(lessons.filter(x => x.subject === 'Din Kültürü' && x.day === 'Çarşamba').length, 6);
@@ -79,4 +85,18 @@ test('user-configured per-class targets are distributed without collisions', () 
     assert.notEqual(a.className, b.className);
     assert.notEqual(a.teacher, b.teacher);
   }
+});
+
+test('when configured loads exceed a specialist teacher capacity, the generator preserves consecutive pairs and may report teacher overlaps', () => {
+  const targets = { ...defaultTargets(), sportPerClass: 8, englishPerClass: 8, religionPerClass: 8 };
+  const lessons = createDefaultSchedule(defaultClasses(), defaultTeachers(), targets);
+  assert.equal(lessons.length, 288);
+  for (const className of defaultClasses()) for (const subject of ['İngilizce', 'Spor', 'Din Kültürü']) {
+    const pairs = lessons.filter(x => x.className === className && x.subject === subject);
+    for (let index = 0; index < pairs.length; index += 2) {
+      assert.equal(pairs[index].day, pairs[index + 1].day);
+      assert.equal(Math.abs(pairs[index].period - pairs[index + 1].period), 1);
+    }
+  }
+  assert.ok(lessons.some((lesson, index) => lessons.slice(0, index).some(other => other.day === lesson.day && other.period === lesson.period && other.teacher === lesson.teacher)));
 });

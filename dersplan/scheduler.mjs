@@ -60,34 +60,48 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
   const pending = [];
   const distribute = (subject, grades, perClass, dayAllow) => {
     for (const className of classesForGrades(classes, grades)) {
-      for (let round = 0; round < perClass; round++) pending.push({ className, subject, dayAllow });
+      let remaining = perClass;
+      while (remaining > 0) {
+        const blockSize = Math.min(2, remaining);
+        pending.push({ className, subject, dayAllow, blockSize });
+        remaining -= blockSize;
+      }
     }
   };
+  // Dar gün kısıtına sahip çift ders bloklarını önce yerleştir.
   distribute('Din Kültürü', targets.religionGrades, targets.religionPerClass, ['Salı', 'Çarşamba']);
   distribute('İngilizce', targets.englishGrades, targets.englishPerClass, DAYS);
   distribute('Spor', targets.sportGrades, targets.sportPerClass, DAYS);
+
   for (const item of pending) {
     let best = null;
     const teachersForSubject = teacherPool(teachers, item.subject);
     if (!teachersForSubject.length) throw new Error(`${item.subject} için öğretmen tanımlanmamış.`);
     for (const day of item.dayAllow) {
-      for (let period = 1; period <= PERIODS; period++) {
+      for (let startPeriod = 1; startPeriod <= PERIODS - item.blockSize + 1; startPeriod++) {
         for (let teacherIndex = 0; teacherIndex < teachersForSubject.length; teacherIndex++) {
           const teacher = teachersForSubject[teacherIndex];
-          const candidate = { className: item.className, subject: item.subject, teacher, day, period };
-          if (findConflict(lessons, candidate)) continue;
+          const block = Array.from({ length: item.blockSize }, (_, offset) => ({
+            className: item.className, subject: item.subject, teacher, day, period: startPeriod + offset,
+          }));
+          let conflictPenalty = 0;
+          for (const candidate of block) for (const lesson of lessons) {
+            if (lesson.day !== candidate.day || Number(lesson.period) !== candidate.period) continue;
+            if (lesson.className === candidate.className) conflictPenalty += 100_000_000;
+            if (lesson.teacher.trim().toLocaleLowerCase('tr') === candidate.teacher.trim().toLocaleLowerCase('tr')) conflictPenalty += 1_000_000;
+          }
           const sameTeacherDay = lessons.filter(x => x.teacher === teacher && x.day === day).length;
           const sameTeacherWeek = lessons.filter(x => x.teacher === teacher).length;
           const sameClassDay = lessons.filter(x => x.className === item.className && x.day === day).length;
-          const usedPeriod = lessons.filter(x => x.day === day && x.period === period).length;
+          const usedPeriods = block.reduce((sum, slot) => sum + lessons.filter(x => x.day === day && x.period === slot.period).length, 0);
           const dayOrder = DAYS.indexOf(day);
-          const score = sameTeacherDay * 5 + sameTeacherWeek * .05 + sameClassDay * 3 + usedPeriod * .16 + period * .002 + dayOrder * .0001 + teacherIndex * .00001;
-          if (!best || score < best.score) best = { candidate, score };
+          const score = conflictPenalty + sameTeacherDay * 5 + sameTeacherWeek * .05 + sameClassDay * 3 + usedPeriods * .16 + startPeriod * .002 + dayOrder * .0001 + teacherIndex * .00001;
+          if (!best || score < best.score) best = { block, score };
         }
       }
     }
-    if (!best) throw new Error(`Ders yerleştirilemedi: ${item.className} ${item.subject}. Öğretmen veya sınıf için boş saat kalmamış olabilir.`);
-    lessons.push({ id: `seed-${lessons.length + 1}`, ...best.candidate });
+    if (!best) throw new Error(`Ders yerleştirilemedi: ${item.className} ${item.subject}.`);
+    for (const candidate of best.block) lessons.push({ id: `seed-${lessons.length + 1}`, ...candidate });
   }
   return lessons;
 }
