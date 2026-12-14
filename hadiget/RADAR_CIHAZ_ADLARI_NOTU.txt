@@ -1,0 +1,14 @@
+hadiGET radar cihaz adları güncellemesi
+========================================
+
+- Yakındaki cihazların adları radar üzerindeki ışıklı noktaların yanında gösterilir.
+- Cihaz adı etiketi ve nokta tek bir tıklanabilir hedef oluşturur.
+- Etikete tıklama/dokunma, cihaz kartındaki mevcut requestPeer bağlantı daveti akışını kullanır.
+- Klavye ile Enter/Space üzerinden de davet gönderilebilir.
+- Uzun adlar radar içinde kalacak şekilde kısaltılır; tam ad erişilebilir etikette korunur.
+- Mobil/masaüstü yerleşimi mevcut responsive radar ölçülerini kullanır.
+- Yalnızca index.html (erişilebilirlik rolü), style.css ve app.js içindeki radar alanları değiştirildi.
+
+Doğrulama:
+- app.js için `node --check` başarılı.
+- Playwright e2e tarama testi bu ortamda çalıştırılamadı; Playwright paketi kurulu değil.

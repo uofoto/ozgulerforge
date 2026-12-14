@@ -329,6 +329,7 @@ function restartDisc() {
 
 let discState = 'connecting';
 let peerCount = 0;
+let radarPeers = [];
 
 function setNearbyStatus(st) {
   discState = st;
@@ -371,19 +372,66 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && disc && !$('#v-home').hidden && !peerCount && !scanning) scanNow();
 });
 
-function updateRadarBlips(count) {
+function updateRadarBlips(peers = []) {
   const layer = $('#radar-blips');
   if (!layer) return;
-  const spots = [[91,55],[239,119],[188,30],[116,139],[258,62],[160,25]];
+  const ns = 'http://www.w3.org/2000/svg';
+  const spots = [
+    { x:91, y:55, side:'right' },
+    { x:239, y:119, side:'left' },
+    { x:188, y:30, side:'right' },
+    { x:116, y:139, side:'right' },
+    { x:258, y:62, side:'left' },
+    { x:160, y:25, side:'right' }
+  ];
   layer.replaceChildren();
-  for (let i = 0; i < Math.min(count, 6); i++) {
-    const [x, y] = spots[i];
-    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  for (let i = 0; i < Math.min(peers.length, spots.length); i++) {
+    const p = peers[i];
+    const { x, y, side } = spots[i];
+    const label = String(p.name || 'Cihaz').trim();
+    const shortName = label.length > 13 ? `${label.slice(0, 12)}…` : label;
+    const width = Math.min(88, Math.max(34, shortName.length * 5.1 + 13));
+    const gx = side === 'right' ? x + 7 : x - 7 - width;
+    const gy = Math.max(5, Math.min(167, y - 9));
+    const group = document.createElementNS(ns, 'g');
+    group.setAttribute('class', 'radar-contact');
+    group.setAttribute('role', 'button');
+    group.setAttribute('tabindex', '0');
+    group.setAttribute('aria-label', `${label} cihazına bağlantı daveti gönder`);
+    group.setAttribute('focusable', 'true');
+    group.appendChild(Object.assign(document.createElementNS(ns, 'title'), { textContent: `${label} — bağlan` }));
+
+    const pill = document.createElementNS(ns, 'rect');
+    pill.setAttribute('class', 'radar-contact-pill');
+    pill.setAttribute('x', gx);
+    pill.setAttribute('y', gy);
+    pill.setAttribute('width', width);
+    pill.setAttribute('height', 18);
+    pill.setAttribute('rx', 7);
+
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('class', 'radar-contact-text');
+    text.setAttribute('x', gx + width / 2);
+    text.setAttribute('y', gy + 11.8);
+    text.setAttribute('text-anchor', 'middle');
+    text.textContent = shortName;
+
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('class', 'radar-contact-dot');
     dot.setAttribute('cx', x);
     dot.setAttribute('cy', y);
-    dot.setAttribute('r', i === 0 ? '4.5' : '4');
-    dot.style.animationDelay = `${i * 0.35}s`;
-    layer.append(dot);
+    dot.setAttribute('r', '4.5');
+
+    const invite = () => requestPeer(p);
+    group.addEventListener('click', invite);
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        invite();
+      }
+    });
+    group.append(pill, text, dot);
+    layer.append(group);
   }
 }
 
@@ -400,7 +448,7 @@ function updateNearby() {
   row.hidden = !idle;
   row.classList.toggle('busy', scanning);
   $('.nearby').classList.toggle('is-scanning', scanning);
-  updateRadarBlips(peerCount);
+  updateRadarBlips(radarPeers);
   $('#scan-text').textContent = scanning ? t('scan.running') : t('scan.none');
   $('#scan-btn').hidden = scanning;
   // Tarama bitti, kimse yok, kod odasında da değiliz: farklı ağ için kodu öner.
@@ -409,7 +457,8 @@ function updateNearby() {
 }
 
 function renderPeers(list) {
-  peerCount = list.length;
+  radarPeers = Array.isArray(list) ? list : [];
+  peerCount = radarPeers.length;
   if (peerCount) {
     scanning = false;
     scanClear();
