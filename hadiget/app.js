@@ -578,8 +578,11 @@ async function onSignal(from, name, data) {
     }
     $('#ask-text').textContent = t('ask.text', { name: incomingReq.name });
     show('ask');
-    navigator.vibrate?.(150);
-    if (document.hidden) notifyUser(t('ask.title'), incomingReq.name);
+    if (settings.sound) {
+      navigator.vibrate?.(90);
+      playInviteChime();
+    }
+    if (document.hidden) notifyUser(t('ask.title'), incomingReq.name, false);
   } else if (k === 'answer') {
     if (!outgoing || outgoing.id !== from || !peer) return;
     const c = parseCode(data.code);
@@ -865,10 +868,32 @@ if (!$('#v-home').hidden) startDisc();
 let unread = 0;
 let audioCtx = null;
 
+function playInviteChime() {
+  try {
+    audioCtx ??= new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    // Kısa, yumuşak iki notalı bildirim; keskin alarm sesi oluşturmaz.
+    [[660, 0], [880, 0.14]].forEach(([frequency, offset]) => {
+      const oscillator = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now + offset);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + offset + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.28);
+      oscillator.connect(gain);
+      gain.connect(audioCtx.destination);
+      oscillator.start(now + offset);
+      oscillator.stop(now + offset + 0.30);
+    });
+  } catch {}
+}
+
 function beep() {
   try {
     audioCtx ??= new AudioContext();
-    audioCtx.resume?.();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.frequency.value = 880;
@@ -880,8 +905,8 @@ function beep() {
   } catch {}
 }
 
-function notifyUser(title, body) {
-  if (settings.sound) {
+function notifyUser(title, body, playAlert = true) {
+  if (settings.sound && playAlert) {
     navigator.vibrate?.(120);
     beep();
   }
