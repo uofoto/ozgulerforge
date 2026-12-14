@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, validateLesson } from './scheduler.mjs';
+import { createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs';
 
 test('default weekly schedule observes grade scopes and exact weekly totals', () => {
   const lessons = createDefaultSchedule();
   const classes = defaultClasses();
   assert.equal(classes.length, 24);
-  assert.equal(PERIODS, 8);
+  assert.equal(PERIODS, 6);
+  assert.equal(periodTime(1), '13:20–13:55');
+  assert.equal(periodTime(PERIODS), '16:15–16:50');
   assert.deepEqual(classes.slice(0, 6), ['1-A','1-B','1-C','1-D','1-E','1-F']);
   assert.deepEqual(classes.slice(-6), ['4-A','4-B','4-C','4-D','4-E','4-F']);
   assert.equal(lessons.length, 72);
@@ -36,6 +38,11 @@ test('generated schedule never overlaps a class or teacher', () => {
   }
 });
 
+test('six-period migration retains in-day lessons and removes out-of-range old slots', () => {
+  const lessons = [1, 6, 7, 8, 0].map(period => ({ period }));
+  assert.deepEqual(retainInDayLessons(lessons), [{ period: 1 }, { period: 6 }]);
+});
+
 test('validator rejects out-of-scope lessons, catches collisions and restricts religion days', () => {
   const lessons = [{ id: 'a', className: '3-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }];
   assert.match(validateLesson(lessons, { className: '3-A', subject: 'Spor', teacher: 'Ada', day: 'Pazartesi', period: 1 }), /zaten başka bir derste/);
@@ -44,6 +51,7 @@ test('validator rejects out-of-scope lessons, catches collisions and restricts r
   assert.match(validateLesson([], { className: '2-B', subject: 'Spor', teacher: 'Spor', day: 'Salı', period: 2 }), /yalnızca 3\. sınıf, 4\. sınıf/);
   assert.match(validateLesson([], { className: '3-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Salı', period: 2 }), /yalnızca 4\. sınıf/);
   assert.match(validateLesson([], { className: '4-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Cuma', period: 2 }), /Salı veya Çarşamba/);
+  assert.match(validateLesson([], { className: '4-B', subject: 'Din Kültürü', teacher: 'Din', day: 'Salı', period: PERIODS + 1 }), /Gün veya ders saati geçersiz/);
   assert.equal(validateLesson(lessons, { id: 'a', className: '3-A', subject: 'Spor', teacher: 'Bora', day: 'Pazartesi', period: 1 }, 'a'), null);
 });
 

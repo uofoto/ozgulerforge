@@ -4,3 +4,26 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
 .settings-targets{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.settings-targets label{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #e8e9e0;border-radius:7px;color:#64746a;font-size:9px;font-weight:700}.settings-targets input{width:100%;border:1px solid #e0e5dc;border-radius:6px;background:#fff;padding:7px;font-size:11px;color:#32473b}
+
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  html,body{background:#fff!important;color:#243b32;min-width:0}
+  .app-shell{max-width:none;margin:0;padding:0}
+  .topbar,.intro-row,.metrics,.schedule-heading,.schedule-meta,.footer,.empty-note,.toast{display:none!important}
+  #print-header[hidden]{display:block!important}
+  #print-header{display:block;margin:0 0 6mm!important;color:#243b32}
+  #print-header h1{font-size:18pt;letter-spacing:-.3pt;margin:0 0 2mm}
+  #print-class-name{font-size:10pt;margin:0;color:#52675a}
+  .schedule-panel{padding:0;border:0;border-radius:0;box-shadow:none;background:#fff}
+  .table-wrap{overflow:visible;border:0}
+  .schedule-table{min-width:0;width:100%;table-layout:fixed;border-collapse:collapse}
+  .schedule-table th{height:9mm;padding:1.5mm;text-align:center;background:#f3f5f0!important;color:#52675a!important;font-size:8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .schedule-table th:first-child{width:20mm;text-align:left}
+  .schedule-table td{height:16mm;padding:1mm;border:1px solid #dfe4dc;vertical-align:middle}
+  .schedule-table td:first-child{background:#fafbf8!important;padding-left:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .period-label{font-size:7pt}.period-time{font-size:6pt}
+  .lesson-cell{height:auto;min-height:12mm;border:1px solid transparent!important;border-radius:2mm;padding:1.5mm;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lesson-cell strong{font-size:8pt;white-space:normal}
+  .lesson-cell small{font-size:6pt;white-space:normal}
+  .lesson-cell.empty{visibility:hidden}
+}

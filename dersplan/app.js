@@ -1,4 +1,4 @@
-import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, validateLesson } from './scheduler.mjs?v=3';
+import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs?v=4';
 
 const STORAGE_KEY = 'dersplan-data-v1';
 const $ = selector => document.querySelector(selector);
@@ -27,6 +27,7 @@ const defaultData = () => {
 };
 let data;
 let needsMigration = false;
+let discardedLegacyLessons = 0;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (saved && Array.isArray(saved.classes) && saved.teachers && Array.isArray(saved.lessons)) {
@@ -38,11 +39,16 @@ try {
     const teachers = normalizeTeachers(saved.teachers);
     const targets = normalizeTargets(saved.targets);
     const hasOldTargetSchema = !Array.isArray(saved.targets?.englishGrades);
+    const validLessons = retainInDayLessons(saved.lessons);
     if (hasOldDefaultClasses || (hasCurrentDefaultClasses && hasSingleEnglishTeacher) || hasOldTargetSchema) {
       const classes = hasOldDefaultClasses ? defaultClasses() : saved.classes;
       data = { ...saved, classes, targets, teachers, lessons: createDefaultSchedule(classes, teachers, targets) };
       needsMigration = true;
-    } else data = { ...saved, teachers, targets };
+    } else {
+      discardedLegacyLessons = saved.lessons.length - validLessons.length;
+      data = { ...saved, teachers, targets, lessons: validLessons };
+      needsMigration = discardedLegacyLessons > 0;
+    }
   } else data = defaultData();
 } catch { data = defaultData(); }
 let toastTimer;
@@ -83,11 +89,6 @@ function updateTeacherOptions() {
   const names = teacherPool(data.teachers, subject);
   $('#lesson-teacher').innerHTML = names.map((name, index) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}${subject === 'İngilizce' ? ` · ${index + 1}. öğretmen` : ''}</option>`).join('');
   if (names.includes(current)) $('#lesson-teacher').value = current;
-}
-function periodTime(period) {
-  const start = 8 * 60 + 40 + (period - 1) * 45;
-  const format = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
-  return `${format(start)}–${format(start + 40)}`;
 }
 function render() {
   refreshSelectors();
@@ -224,6 +225,15 @@ $('#auto-distribute').addEventListener('click', () => {
   catch (error) { showToast(error.message || 'Bu hedeflere uygun program üretilemedi.'); return; }
   persist(); render(); showToast(`${data.lessons.length} ders çakışmasız otomatik dağıtıldı.`);
 });
+$('#pdf-export-button').addEventListener('click', () => {
+  const className = els.classFilter.value || data.classes[0];
+  if (!className) { showToast('PDF oluşturmak için önce bir sınıf ekleyin.'); return; }
+  $('#print-class-name').textContent = `${className} · Haftalık ders programı`;
+  const previousTitle = document.title;
+  document.title = `DersPlan-${className.replace(/[^\p{L}\p{N}-]/gu, '-')}-Haftalik-Program`;
+  window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
+  window.print();
+});
 $('#export-button').addEventListener('click', () => {
   const rows = [['Sınıf','Gün','Ders saati','Branş','Öğretmen'], ...data.lessons.slice().sort((a,b) => DAYS.indexOf(a.day)-DAYS.indexOf(b.day) || a.period-b.period || a.className.localeCompare(b.className,'tr')).map(item => [item.className,item.day,item.period,item.subject,item.teacher])];
   const csv = '\ufeff' + rows.map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(';')).join('\r\n');
@@ -235,3 +245,4 @@ $('#install-button').addEventListener('click', async () => { if (!installPrompt)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => console.warn('PWA worker yüklenemedi', error));
 render();
 if (needsMigration) persist();
+if (discardedLegacyLessons) showToast(`${discardedLegacyLessons} eski ders 6 saat sınırını aştığı için kaldırıldı. Eksikleri otomatik dağıtmayla tamamlayabilirsiniz.`);

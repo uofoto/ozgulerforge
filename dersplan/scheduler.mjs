@@ -1,5 +1,16 @@
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
-export const PERIODS = 8;
+export const PERIODS = 6;
+export const PERIOD_DURATION_MINUTES = 35;
+export const FIRST_PERIOD_START_MINUTES = 13 * 60 + 20;
+export function periodTime(period) {
+  const start = FIRST_PERIOD_START_MINUTES + (period - 1) * PERIOD_DURATION_MINUTES;
+  const end = start + PERIOD_DURATION_MINUTES;
+  const format = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return `${format(start)}–${format(end)}`;
+}
+export function retainInDayLessons(lessons) {
+  return lessons.filter(lesson => Number.isInteger(Number(lesson?.period)) && Number(lesson.period) >= 1 && Number(lesson.period) <= PERIODS);
+}
 export const SUBJECTS = ['Spor', 'İngilizce', 'Din Kültürü'];
 export const SUBJECT_COLORS = { Spor: 'sport', İngilizce: 'english', 'Din Kültürü': 'religion' };
 export const defaultClasses = () => [1,2,3,4].flatMap(grade => ['A','B','C','D','E','F'].map(section => `${grade}-${section}`));
@@ -52,9 +63,9 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
       for (let round = 0; round < perClass; round++) pending.push({ className, subject, dayAllow });
     }
   };
+  distribute('Din Kültürü', targets.religionGrades, targets.religionPerClass, ['Salı', 'Çarşamba']);
   distribute('İngilizce', targets.englishGrades, targets.englishPerClass, DAYS);
   distribute('Spor', targets.sportGrades, targets.sportPerClass, DAYS);
-  distribute('Din Kültürü', targets.religionGrades, targets.religionPerClass, ['Salı', 'Çarşamba']);
   for (const item of pending) {
     let best = null;
     const teachersForSubject = teacherPool(teachers, item.subject);
