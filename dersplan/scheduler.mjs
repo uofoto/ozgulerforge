@@ -1,8 +1,8 @@
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
-export const PERIODS = 8;
+export const PERIODS = 10;
 export const SUBJECTS = ['Spor', 'İngilizce', 'Din Kültürü'];
 export const SUBJECT_COLORS = { Spor: 'sport', İngilizce: 'english', 'Din Kültürü': 'religion' };
-export const defaultClasses = () => ['1-A','1-B','1-C','2-A','2-B','2-C','3-A','3-B','3-C','4-A','4-B','4-C'];
+export const defaultClasses = () => [1,2,3,4].flatMap(grade => ['A','B','C','D','E','F'].map(section => `${grade}-${section}`));
 export const defaultTeachers = () => ({ Spor: 'Spor öğretmeni', İngilizce: 'İngilizce öğretmeni', 'Din Kültürü': 'Din Kültürü öğretmeni' });
 export const defaultTargets = () => ({ sportWeekly: 24, sportDaily: 5, englishPerClass: 2, religionWeekly: 12 });
 

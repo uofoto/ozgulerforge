@@ -1,6 +1,6 @@
 # DersPlan gereksinimleri
 
-Ders programı haftanın Pazartesi–Cuma günlerinde, sekiz ders saatiyle görüntülenir. Varsayılan 12 sınıf 1-A–4-C şeklinde adlandırılır; kullanıcı sınıfları düzenleyebilir. Başlangıç programı her sınıfa haftada iki İngilizce dersi, her sınıfa bir Din Kültürü dersi (Salı veya Çarşamba) ve toplam 24 Spor dersi verir. Ders kayıtları gün, saat, sınıf, branş ve öğretmen bilgisi taşır.
+Ders programı Pazartesi–Cuma günlerinde, her gün on ders saatiyle görüntülenir. Varsayılan 24 sınıf 1-A–1-F, 2-A–2-F, 3-A–3-F ve 4-A–4-F olarak adlandırılır; kullanıcı sınıfları düzenleyebilir. Başlangıç programı her sınıfa haftada iki İngilizce dersi (toplam 48), Salı/Çarşamba günlerinde toplam 12 Din Kültürü dersi ve toplam 24 Spor dersi verir. Ders kayıtları gün, saat, sınıf, branş ve öğretmen bilgisi taşır.
 
 Uygulama sınıf, öğretmen ve gün/saat çakışmalarını kaydetmeden önce denetler; çakışma varsa kaydı reddedip anlaşılır bir uyarı gösterir. Kullanıcı dersi ekleyebilir, düzenleyebilir ve silebilir; programı sınıfa göre filtreleyebilir, öğretmen adlarını ve Spor haftalık/günlük, İngilizce sınıf başı, Din Kültürü haftalık hedeflerini ayarlayabilir ve başlangıç programını bu hedeflerle yeniden oluşturabilir. CSV dışa aktarma da sunulur. Sınıflar, öğretmen adları, hedefler ve program tarayıcıda saklanır, uygulama tekrar açıldığında korunur. PWA çevrimdışı uygulama kabuğunu açar.
 

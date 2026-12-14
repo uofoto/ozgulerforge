@@ -16,10 +16,10 @@ Kullanıcının seçtiği yön: Adaçayı yeşili ve yumuşak fildişi, hafif ve
 - **Etkileşim:** Hücreye basarak ders ekleme veya mevcut dersi düzenleme; filtre ve kaydetme durumu görünür.
 - **Hareket:** Kısa, düşük yoğunluklu hover/focus geçişleri; hareket erişilebilirlik ayarına saygı.
 - **Tipografi:** Manrope/yerel sans-serif; başlıklar belirgin, içerik ve çizelge yüksek okunabilirlikte.
-- **Marka:** 12 sınıfın haftalık öğretmen çizelgesini yerinde düzenleyen, anlaşılır ve uyarıcı bir planlayıcı. Kişilik: sakin, pratik, dikkatli.
+- **Marka:** 24 sınıf şubesinin haftalık öğretmen çizelgesini yerinde düzenleyen, anlaşılır ve uyarıcı bir planlayıcı. Kişilik: sakin, pratik, dikkatli.
 - **Ses tonu:** Kısa ve açıklayıcı. Örnek: “Düzenle, kaydet, devam et.” “Bu saatte öğretmen başka sınıfta.”
 - **Logo:** Çizelge karelerinin içinde filiz biçimi taşıyan küçük adaçayı işareti.
 - **Marka rengi:** Adaçayı `#587568`.
 
 ## Gereksinimlerin yorumu
-Varsayılan 12 sınıf (1-A…4-C); her sınıfa haftada 2 İngilizce saati; Din Kültürü haftalık 12 saat ve yalnız Salı/Çarşamba; Spor toplam 24 saat. Spor için Pzt–Perş 5 ve Cuma 5 ifadesi 25 saat eder; uygulama 24 saat üretir ve günlük hedef çelişkisini kullanıcıya bildirir. Takvim haftada beş gün ve 8 ders saati olarak sunulur; sınıf, öğretmen, ders ve saat verileri kullanıcıca değiştirilebilir.
+Varsayılan 24 sınıf şubesi (1-A…1-F, 2-A…2-F, 3-A…3-F, 4-A…4-F); her sınıfa haftada 2 İngilizce saati (48 toplam); Din Kültürü haftalık 12 saat ve yalnız Salı/Çarşamba; Spor toplam 24 saat. Spor için Pzt–Perş 5 ve Cuma 5 ifadesi 25 saat eder; uygulama 24 saat üretir ve günlük hedef çelişkisini kullanıcıya bildirir. Haftalık 48 İngilizce dersinin tek öğretmen ile çakışmaması için çizelge haftada beş gün ve günde 10 ders saati sunar. Sınıf, öğretmen, ders ve saat verileri kullanıcıca değiştirilebilir.

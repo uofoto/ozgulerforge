@@ -13,9 +13,20 @@ const defaultData = () => {
   return { classes, teachers, targets, lessons: createDefaultSchedule(classes, teachers, targets) };
 };
 let data;
+let needsMigration = false;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  data = saved && Array.isArray(saved.classes) && saved.teachers && Array.isArray(saved.lessons) ? { ...saved, targets: saved.targets || defaultTargets() } : defaultData();
+  if (saved && Array.isArray(saved.classes) && saved.teachers && Array.isArray(saved.lessons)) {
+    const oldDefaults = [1,2,3,4].flatMap(grade => ['A','B','C'].map(section => `${grade}-${section}`));
+    const hasOldDefaultClasses = saved.classes.length === oldDefaults.length && saved.classes.every((name, index) => name === oldDefaults[index]);
+    if (hasOldDefaultClasses) {
+      const classes = defaultClasses();
+      const targets = { ...defaultTargets(), ...(saved.targets || {}) };
+      const teachers = saved.teachers || defaultTeachers();
+      data = { ...saved, classes, targets, teachers, lessons: createDefaultSchedule(classes, teachers, targets) };
+      needsMigration = true;
+    } else data = { ...saved, targets: { ...defaultTargets(), ...(saved.targets || {}) } };
+  } else data = defaultData();
 } catch { data = defaultData(); }
 let toastTimer;
 let installPrompt;
@@ -92,7 +103,7 @@ function render() {
   $('#english-progress').style.width = `${Math.min(100, counts.İngilizce / Math.max(1, englishTarget) * 100)}%`;
   $('#religion-progress').style.width = `${Math.min(100, counts['Din Kültürü'] / Math.max(1, data.targets.religionWeekly) * 100)}%`;
   $('#week-total').textContent = data.lessons.length;
-  $('#class-summary').textContent = `${data.classes.length} sınıf · 5 gün · 8 ders saati · görüntülenen: ${currentClass || '—'}`;
+  $('#class-summary').textContent = `${data.classes.length} sınıf · 5 gün · ${PERIODS} ders saati · görüntülenen: ${currentClass || '—'}`;
   $('#empty-note').hidden = lessons.length > 0 || data.classes.length === 0;
   $('#schedule-table').hidden = data.classes.length === 0;
   $('#add-lesson').disabled = data.classes.length === 0;
@@ -208,3 +219,4 @@ window.addEventListener('beforeinstallprompt', event => { event.preventDefault()
 $('#install-button').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#install-button').hidden = true; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => console.warn('PWA worker yüklenemedi', error));
 render();
+if (needsMigration) persist();
