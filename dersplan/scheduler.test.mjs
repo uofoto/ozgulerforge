@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs';
+import { classGrade, createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs';
 
 test('default weekly schedule observes grade scopes and exact weekly totals', () => {
   const lessons = createDefaultSchedule();
@@ -100,4 +100,12 @@ test('when configured loads exceed a specialist teacher capacity, the generator 
     }
   }
   assert.ok(lessons.some((lesson, index) => lessons.slice(0, index).some(other => other.day === lesson.day && other.period === lesson.period && other.teacher === lesson.teacher)));
+});
+
+
+test('class grade parser supports numeric and Turkish written class names', () => {
+  assert.equal(classGrade('3-A'), 3);
+  assert.equal(classGrade('Üçüncü Sınıf A'), 3);
+  assert.equal(classGrade('Dördüncü sınıf B'), 4);
+  assert.equal(classGrade('A Şubesi'), null);
 });

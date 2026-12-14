@@ -1,4 +1,4 @@
-import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs?v=6';
+import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs?v=8';
 
 const STORAGE_KEY = 'dersplan-data-v1';
 const $ = selector => document.querySelector(selector);
@@ -56,8 +56,15 @@ let installPrompt;
 let allClassesMode = false;
 
 function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  $('#save-status').textContent = 'Bu cihazda kayıtlı';
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    $('#save-status').textContent = 'Bu cihazda kayıtlı';
+    return true;
+  } catch (error) {
+    console.error('DersPlan kaydedilemedi:', error);
+    $('#save-status').textContent = 'Kayıt yapılamadı';
+    return false;
+  }
 }
 function showToast(message) {
   els.toast.textContent = message;
@@ -211,7 +218,7 @@ $('#lesson-form').addEventListener('submit', event => {
   event.preventDefault();
   const id = $('#lesson-id').value;
   const candidate = {
-    id: id || `lesson-${crypto.randomUUID()}`,
+    id: id || `lesson-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`, 
     className: $('#lesson-class').value,
     subject: $('#lesson-subject').value,
     teacher: $('#lesson-teacher').value.trim(),
@@ -226,12 +233,14 @@ $('#lesson-form').addEventListener('submit', event => {
   }
   if (id) data.lessons = data.lessons.map(lesson => lesson.id === id ? candidate : lesson);
   else data.lessons.push(candidate);
-  persist(); render(); els.lessonDialog.close(); showToast(id ? 'Ders güncellendi.' : 'Ders programa eklendi.');
+  const saved = persist(); render(); els.lessonDialog.close();
+  showToast(saved ? (id ? 'Ders güncellendi.' : 'Ders programa eklendi.') : 'Değişiklik uygulandı ancak kaydedilemedi. CSV dışa aktarma ile yedekleyin.');
 });
 $('#delete-lesson').addEventListener('click', () => {
   const id = $('#lesson-id').value;
   data.lessons = data.lessons.filter(lesson => lesson.id !== id);
-  persist(); render(); els.lessonDialog.close(); showToast('Ders programdan silindi.');
+  const saved = persist(); render(); els.lessonDialog.close();
+  showToast(saved ? 'Ders programdan silindi.' : 'Silme işlemi bu oturumda uygulandı ancak kaydedilemedi.');
 });
 
 $('#settings-button').addEventListener('click', openSettings);
@@ -246,29 +255,60 @@ function openSettings() {
 }
 $('#settings-form').addEventListener('submit', event => {
   event.preventDefault();
-  const classes = [...new Set($('#class-names').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean))];
+  const classLines = $('#class-names').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const classes = [...new Set(classLines)];
   const schoolYear = $('#school-year-input').value.trim();
   const teacherEntries = [...document.querySelectorAll('[data-teacher-subject]')];
   const teachers = Object.fromEntries(SUBJECTS.map(subject => [subject, teacherEntries.filter(input => input.dataset.teacherSubject === subject).map(input => input.value.trim())]));
   const targets = { ...data.targets, sportPerClass: Number($('#target-sport').value), englishPerClass: Number($('#target-english').value), religionPerClass: Number($('#target-religion').value) };
   if (!classes.length) { showToast('En az bir sınıf adı girin.'); return; }
+  if (classes.length !== classLines.length) { showToast('Aynı sınıf adı birden fazla kez yazılmış. Her sınıf adı benzersiz olmalı.'); return; }
   if (!schoolYear) { showToast('Eğitim-öğretim yılı boş bırakılamaz.'); return; }
   if (classes.length > 40) { showToast('En fazla 40 sınıf eklenebilir.'); return; }
-  if (Object.values(teachers).some(names => !names.length || names.some(name => !name))) { showToast('Öğretmen adları boş bırakılamaz.'); return; }
-  const nextLessons = data.lessons.filter(lesson => classes.includes(lesson.className)).map(lesson => {
+  if (Object.values(teachers).some(names => !names.length || names.some(name => !name) || new Set(names.map(name => name.toLocaleLowerCase('tr'))).size !== names.length)) { showToast('Öğretmen adları boş veya aynı branşta tekrar ediyor.'); return; }
+  const targetValues = [targets.sportPerClass, targets.englishPerClass, targets.religionPerClass];
+  if (targetValues.some(value => !Number.isInteger(value) || value < 0 || value > 8)) { showToast('Haftalık ders hedefleri 0–8 arasında tam sayı olmalı.'); return; }
+  const oldClasses = data.classes;
+  const classMap = new Map();
+  oldClasses.forEach(oldName => { if (classes.includes(oldName)) classMap.set(oldName, oldName); });
+  const unmatchedOld = oldClasses.filter(oldName => !classMap.has(oldName));
+  const unmatchedNew = classes.filter(newName => !oldClasses.includes(newName));
+  // Önce birebir eşleşmeleri koru; yalnızca sayıları eşitse kalanları yeniden
+  // adlandırma olarak eşleştir. Böylece sınıf listesinin sıralanması kayıtları taşımaz.
+  if (unmatchedOld.length && unmatchedOld.length === unmatchedNew.length) {
+    unmatchedOld.forEach((oldName, index) => classMap.set(oldName, unmatchedNew[index]));
+  }
+  const renamedCount = [...classMap].filter(([oldName, newName]) => oldName !== newName).length;
+  const mappedLessons = data.lessons.map(lesson => classMap.has(lesson.className) ? { ...lesson, className: classMap.get(lesson.className) } : null).filter(Boolean);
+  const droppedCount = data.lessons.length - mappedLessons.length;
+  const nextLessons = [];
+  const teacherLoads = new Map();
+  for (const lesson of mappedLessons) {
     const pool = teachers[lesson.subject] || [lesson.teacher];
-    return { ...lesson, teacher: pool.includes(lesson.teacher) ? lesson.teacher : pool[0] };
-  });
+    const orderedPool = pool.slice().sort((a, b) => (teacherLoads.get(a.toLocaleLowerCase('tr')) || 0) - (teacherLoads.get(b.toLocaleLowerCase('tr')) || 0));
+    const preferred = pool.includes(lesson.teacher) ? lesson.teacher : orderedPool[0];
+    const candidates = [preferred, ...orderedPool.filter(name => name !== preferred)];
+    const available = candidates.find(name => findConflict(nextLessons, { ...lesson, teacher: name })?.type !== 'teacher');
+    const assigned = { ...lesson, teacher: available || preferred };
+    nextLessons.push(assigned);
+    const loadKey = assigned.teacher.toLocaleLowerCase('tr');
+    teacherLoads.set(loadKey, (teacherLoads.get(loadKey) || 0) + 1);
+  }
   for (let index = 0; index < nextLessons.length; index++) {
     const collision = findConflict(nextLessons.slice(0, index), nextLessons[index]);
-    if (collision?.type === 'teacher') { showToast(`${nextLessons[index].teacher} adını kullanan öğretmenler aynı saatte çakışıyor.`); return; }
+    if (collision) { showToast(collision.type === 'teacher' ? `${nextLessons[index].teacher} aynı saatte birden fazla sınıfta görünüyor.` : `${nextLessons[index].className} sınıfında aynı saate birden fazla ders denk geliyor.`); return; }
   }
   data.lessons = nextLessons;
   data.classes = classes;
   data.schoolYear = schoolYear;
   data.teachers = teachers;
   data.targets = targets;
-  persist(); render(); els.settingsDialog.close(); showToast('Sınıf ve öğretmen ayarları kaydedildi.');
+  const saved = persist();
+  render(); els.settingsDialog.close();
+  const notices = [];
+  if (renamedCount) notices.push(`${renamedCount} sınıf adı değiştirildi; dersleri korundu`);
+  if (droppedCount) notices.push(`${droppedCount} ders, kaldırılan sınıflara ait olduğu için silindi`);
+  showToast(saved ? (notices.length ? notices.join('. ') + '.' : 'Sınıf ve öğretmen ayarları kaydedildi.') : 'Ayarlar uygulandı ancak kaydedilemedi. CSV dışa aktarma ile yedekleyin.');
 });
 
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
@@ -276,7 +316,8 @@ $('#auto-distribute').addEventListener('click', () => {
   if (!confirm('Mevcut yerleşimler değiştirilecek. İki saatlik dersler aynı gün art arda yerleştirilecek; gerektiğinde öğretmen çakışması olabilir. Devam edilsin mi?')) return;
   try { data.lessons = createDefaultSchedule(data.classes, data.teachers, data.targets); }
   catch (error) { showToast(error.message || 'Bu hedeflere uygun program üretilemedi.'); return; }
-  persist(); render(); showToast(`${data.lessons.length} ders ardışık bloklar hâlinde dağıtıldı.`);
+  const saved = persist(); render();
+  showToast(saved ? `${data.lessons.length} ders ardışık bloklar hâlinde dağıtıldı.` : 'Program oluşturuldu ancak kaydedilemedi. CSV dışa aktarma ile yedekleyin.');
 });
 $('#pdf-export-button').addEventListener('click', () => {
   const className = allClassesMode ? 'Tüm sınıflar' : els.classFilter.value || data.classes[0];
@@ -291,7 +332,9 @@ $('#export-button').addEventListener('click', () => {
   const rows = [['Sınıf','Gün','Ders saati','Branş','Öğretmen'], ...data.lessons.slice().sort((a,b) => DAYS.indexOf(a.day)-DAYS.indexOf(b.day) || a.period-b.period || a.className.localeCompare(b.className,'tr')).map(item => [item.className,item.day,item.period,item.subject,item.teacher])];
   const csv = '\ufeff' + rows.map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'dersplan-haftalik-program.csv'; anchor.click(); URL.revokeObjectURL(url); showToast('CSV programı indirildi.');
+  const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'dersplan-haftalik-program.csv'; document.body.append(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('CSV programı indirildi.');
 });
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; $('#install-button').hidden = false; });
 $('#install-button').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#install-button').hidden = true; });

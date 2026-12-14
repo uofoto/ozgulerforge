@@ -22,8 +22,12 @@ export function teacherPool(teachers, subject) {
   return [...new Set((Array.isArray(pool) ? pool : pool ? [pool] : []).map(name => String(name).trim()).filter(Boolean))];
 }
 export function classGrade(className) {
-  const match = String(className).trim().match(/^(\d+)(?:[-\s]|$)/);
-  return match ? Number(match[1]) : null;
+  const normalized = String(className).trim().toLocaleLowerCase('tr');
+  const numeric = normalized.match(/^(\d+)(?:[.\s-]|$)/);
+  if (numeric) return Number(numeric[1]);
+  const words = { birinci: 1, bir: 1, ikinci: 2, iki: 2, üçüncü: 3, üç: 3, dördüncü: 4, dört: 4 };
+  const word = normalized.match(/^(birinci|bir|ikinci|iki|üçüncü|üç|dördüncü|dört)(?:[.\s-]|$)/);
+  return word ? words[word[1]] : null;
 }
 export function classesForGrades(classes, grades) {
   return classes.filter(className => { const grade = classGrade(className); return grade === null || grades.includes(grade); });
@@ -35,7 +39,9 @@ export function findConflict(lessons, candidate, excludeId = null) {
     if (lesson.id === excludeId) continue;
     if (lesson.day !== candidate.day || Number(lesson.period) !== Number(candidate.period)) continue;
     if (lesson.className === candidate.className) return { type: 'class', lesson };
-    if (lesson.teacher.trim().toLocaleLowerCase('tr') === candidate.teacher.trim().toLocaleLowerCase('tr')) return { type: 'teacher', lesson };
+    const existingTeacher = String(lesson.teacher || '').trim().toLocaleLowerCase('tr');
+    const candidateTeacher = String(candidate.teacher || '').trim().toLocaleLowerCase('tr');
+    if (existingTeacher && candidateTeacher && existingTeacher === candidateTeacher) return { type: 'teacher', lesson };
   }
   return null;
 }
@@ -74,6 +80,17 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
   distribute('İngilizce', targets.englishGrades, targets.englishPerClass, DAYS);
   distribute('Spor', targets.sportGrades, targets.sportPerClass, DAYS);
 
+  // Yerleşim sırasında doluluk ve yük sayaçlarını tutarak her aday için
+  // bütün programı tekrar taramak yerine sabit zamanlı sorgular kullan.
+  const classSlot = new Set();
+  const teacherSlot = new Set();
+  const teacherDayCount = new Map();
+  const teacherWeekCount = new Map();
+  const classDayCount = new Map();
+  const dayPeriodCount = new Map();
+  const key = (...parts) => parts.join('\u0000');
+  const addCount = (map, mapKey, amount = 1) => map.set(mapKey, (map.get(mapKey) || 0) + amount);
+
   for (const item of pending) {
     let best = null;
     const teachersForSubject = teacherPool(teachers, item.subject);
@@ -82,19 +99,20 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
       for (let startPeriod = 1; startPeriod <= PERIODS - item.blockSize + 1; startPeriod++) {
         for (let teacherIndex = 0; teacherIndex < teachersForSubject.length; teacherIndex++) {
           const teacher = teachersForSubject[teacherIndex];
+          const teacherKey = teacher.trim().toLocaleLowerCase('tr');
           const block = Array.from({ length: item.blockSize }, (_, offset) => ({
             className: item.className, subject: item.subject, teacher, day, period: startPeriod + offset,
           }));
           let conflictPenalty = 0;
-          for (const candidate of block) for (const lesson of lessons) {
-            if (lesson.day !== candidate.day || Number(lesson.period) !== candidate.period) continue;
-            if (lesson.className === candidate.className) conflictPenalty += 100_000_000;
-            if (lesson.teacher.trim().toLocaleLowerCase('tr') === candidate.teacher.trim().toLocaleLowerCase('tr')) conflictPenalty += 1_000_000;
+          let usedPeriods = 0;
+          for (const slot of block) {
+            if (classSlot.has(key(slot.className, slot.day, slot.period))) conflictPenalty += 100_000_000;
+            if (teacherSlot.has(key(teacherKey, slot.day, slot.period))) conflictPenalty += 1_000_000;
+            usedPeriods += dayPeriodCount.get(key(day, slot.period)) || 0;
           }
-          const sameTeacherDay = lessons.filter(x => x.teacher === teacher && x.day === day).length;
-          const sameTeacherWeek = lessons.filter(x => x.teacher === teacher).length;
-          const sameClassDay = lessons.filter(x => x.className === item.className && x.day === day).length;
-          const usedPeriods = block.reduce((sum, slot) => sum + lessons.filter(x => x.day === day && x.period === slot.period).length, 0);
+          const sameTeacherDay = teacherDayCount.get(key(teacherKey, day)) || 0;
+          const sameTeacherWeek = teacherWeekCount.get(teacherKey) || 0;
+          const sameClassDay = classDayCount.get(key(item.className, day)) || 0;
           const dayOrder = DAYS.indexOf(day);
           const score = conflictPenalty + sameTeacherDay * 5 + sameTeacherWeek * .05 + sameClassDay * 3 + usedPeriods * .16 + startPeriod * .002 + dayOrder * .0001 + teacherIndex * .00001;
           if (!best || score < best.score) best = { block, score };
@@ -102,7 +120,16 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
       }
     }
     if (!best) throw new Error(`Ders yerleştirilemedi: ${item.className} ${item.subject}.`);
-    for (const candidate of best.block) lessons.push({ id: `seed-${lessons.length + 1}`, ...candidate });
+    for (const candidate of best.block) {
+      lessons.push({ id: `seed-${lessons.length + 1}`, ...candidate });
+      const teacherKey = candidate.teacher.trim().toLocaleLowerCase('tr');
+      classSlot.add(key(candidate.className, candidate.day, candidate.period));
+      teacherSlot.add(key(teacherKey, candidate.day, candidate.period));
+      addCount(teacherDayCount, key(teacherKey, candidate.day));
+      addCount(teacherWeekCount, teacherKey);
+      addCount(classDayCount, key(candidate.className, candidate.day));
+      addCount(dayPeriodCount, key(candidate.day, candidate.period));
+    }
   }
   return lessons;
 }
