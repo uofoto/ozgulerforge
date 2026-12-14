@@ -31,9 +31,12 @@
 .schedule-actions{flex-wrap:wrap}
 #all-classes-button[aria-pressed="true"]{border-color:#b8c8b9;background:#eef4ee;color:#405b49}
 .all-classes-table{min-width:1100px}
-.all-classes-table th{height:34px;text-align:center;padding:3px 5px;line-height:1.2}
+.all-classes-table th{height:47px;text-align:center;padding:3px 5px;line-height:1.2}
 .all-classes-table th:first-child{width:64px;text-align:left}
 .all-classes-table th:not(:first-child){width:207px}
+.overview-day-name{display:block}
+.overview-period-labels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin-top:5px;color:#92988f;font-size:6px;font-weight:500}
+.overview-period-labels span{white-space:nowrap}
 .all-classes-table td{height:39px;padding:2px 4px}
 .all-classes-table td:first-child{background:transparent}
 .overview-day-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;min-width:0}

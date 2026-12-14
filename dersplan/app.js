@@ -23,7 +23,7 @@ const defaultData = () => {
   const classes = defaultClasses();
   const teachers = defaultTeachers();
   const targets = defaultTargets();
-  return { classes, teachers, targets, lessons: createDefaultSchedule(classes, teachers, targets) };
+  return { schoolYear: '2026–27', classes, teachers, targets, lessons: createDefaultSchedule(classes, teachers, targets) };
 };
 let data;
 let needsMigration = false;
@@ -42,11 +42,11 @@ try {
     const validLessons = retainInDayLessons(saved.lessons);
     if (hasOldDefaultClasses || (hasCurrentDefaultClasses && hasSingleEnglishTeacher) || hasOldTargetSchema) {
       const classes = hasOldDefaultClasses ? defaultClasses() : saved.classes;
-      data = { ...saved, classes, targets, teachers, lessons: createDefaultSchedule(classes, teachers, targets) };
+      data = { ...saved, schoolYear: saved.schoolYear || '2026–27', classes, targets, teachers, lessons: createDefaultSchedule(classes, teachers, targets) };
       needsMigration = true;
     } else {
       discardedLegacyLessons = saved.lessons.length - validLessons.length;
-      data = { ...saved, teachers, targets, lessons: validLessons };
+      data = { ...saved, schoolYear: saved.schoolYear || '2026–27', teachers, targets, lessons: validLessons };
       needsMigration = discardedLegacyLessons > 0;
     }
   } else data = defaultData();
@@ -93,7 +93,8 @@ function updateTeacherOptions() {
 }
 function renderAllClasses() {
   const table = $('#all-classes-table');
-  table.querySelector('thead').innerHTML = `<tr><th>ŞUBE</th>${DAYS.map(day => `<th>${day.toLocaleUpperCase('tr')}</th>`).join('')}</tr>`;
+  const periodLabels = Array.from({ length: PERIODS }, (_, index) => `<span>${index + 1}. ders</span>`).join('');
+  table.querySelector('thead').innerHTML = `<tr><th>ŞUBE</th>${DAYS.map(day => `<th><span class="overview-day-name">${day.toLocaleUpperCase('tr')}</span><span class="overview-period-labels">${periodLabels}</span></th>`).join('')}</tr>`;
   table.querySelector('tbody').innerHTML = data.classes.map(className => {
     const days = DAYS.map(day => {
       const slots = [];
@@ -120,6 +121,7 @@ function renderAllClasses() {
   }).join('');
 }
 function render() {
+  $('#school-year').textContent = data.schoolYear || '2026–27';
   refreshSelectors();
   const currentClass = els.classFilter.value || data.classes[0];
   const lessons = data.lessons.filter(lesson => lesson.className === currentClass);
@@ -234,6 +236,7 @@ $('#delete-lesson').addEventListener('click', () => {
 
 $('#settings-button').addEventListener('click', openSettings);
 function openSettings() {
+  $('#school-year-input').value = data.schoolYear || '2026–27';
   $('#class-names').value = data.classes.join('\n');
   $('#teacher-fields').innerHTML = SUBJECTS.flatMap(subject => teacherPool(data.teachers, subject).map((name, index) => `<label class="teacher-setting"><span>${escapeHtml(subject)} öğretmeni${subject === 'İngilizce' ? ` ${index + 1}` : ''}</span><input data-teacher-subject="${escapeHtml(subject)}" data-teacher-index="${index}" value="${escapeHtml(name)}" required maxlength="60"></label>`)).join('');
   $('#target-sport').value = data.targets.sportPerClass;
@@ -244,10 +247,12 @@ function openSettings() {
 $('#settings-form').addEventListener('submit', event => {
   event.preventDefault();
   const classes = [...new Set($('#class-names').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean))];
+  const schoolYear = $('#school-year-input').value.trim();
   const teacherEntries = [...document.querySelectorAll('[data-teacher-subject]')];
   const teachers = Object.fromEntries(SUBJECTS.map(subject => [subject, teacherEntries.filter(input => input.dataset.teacherSubject === subject).map(input => input.value.trim())]));
   const targets = { ...data.targets, sportPerClass: Number($('#target-sport').value), englishPerClass: Number($('#target-english').value), religionPerClass: Number($('#target-religion').value) };
   if (!classes.length) { showToast('En az bir sınıf adı girin.'); return; }
+  if (!schoolYear) { showToast('Eğitim-öğretim yılı boş bırakılamaz.'); return; }
   if (classes.length > 40) { showToast('En fazla 40 sınıf eklenebilir.'); return; }
   if (Object.values(teachers).some(names => !names.length || names.some(name => !name))) { showToast('Öğretmen adları boş bırakılamaz.'); return; }
   const nextLessons = data.lessons.filter(lesson => classes.includes(lesson.className)).map(lesson => {
@@ -260,6 +265,7 @@ $('#settings-form').addEventListener('submit', event => {
   }
   data.lessons = nextLessons;
   data.classes = classes;
+  data.schoolYear = schoolYear;
   data.teachers = teachers;
   data.targets = targets;
   persist(); render(); els.settingsDialog.close(); showToast('Sınıf ve öğretmen ayarları kaydedildi.');
