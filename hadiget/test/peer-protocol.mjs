@@ -22,6 +22,7 @@ class FakeDataChannel {
   onmessage = null;
   onbufferedamountlow = null;
   mutateNextBinary = false;
+  mutateAt = -1; // bu sıradaki ikili parçayı boz
   binarySizes = [];
   send(data) {
     let copy;
@@ -30,6 +31,7 @@ class FakeDataChannel {
       const bytes = data instanceof ArrayBuffer
         ? new Uint8Array(data.slice(0))
         : new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice();
+      if (this.mutateAt === this.binarySizes.length && bytes.length) { bytes[bytes.length - 1] ^= 0x55; this.mutateAt = -1; }
       this.binarySizes.push(bytes.length);
       if (this.mutateNextBinary && bytes.length) { bytes[0] ^= 0xff; this.mutateNextBinary = false; }
       copy = bytes.buffer;
@@ -89,6 +91,24 @@ await new Promise((resolve) => setTimeout(resolve, 10));
 assert.equal(cancelReceiver.incoming, null, 'alıcı iptalinde geçici aktarım kapatılır');
 cancelSender.close();
 cancelReceiver.close();
+
+// Çok bloklu dosya (4 MB'lık 2 tam blok + kısmi son blok): toplu yazma bayt bayt aynı dosyayı üretmeli.
+const big = new Uint8Array(2 * 4 * 1024 * 1024 + 1234567);
+for (let i = 0; i < big.length; i += 4099) big[i] = (i / 4099) & 0xff;
+big[big.length - 1] = 7;
+const beforeBig = received.length;
+await sender.sendFile(new File([big], 'big.bin')).done;
+await new Promise((resolve) => setTimeout(resolve, 25));
+assert.equal(received.length, beforeBig + 1, 'çok bloklu dosya teslim edilir');
+const gotBig = new Uint8Array(await received.at(-1).blob.arrayBuffer());
+assert.equal(gotBig.length, big.length, 'çok bloklu dosya tam boyutta');
+assert.ok(Buffer.compare(Buffer.from(gotBig), Buffer.from(big)) === 0, 'çok bloklu dosya bayt bayt aynı');
+
+// Ortadaki (ikinci blok içindeki) tek bayt bozulursa yine reddedilmeli.
+aToB.mutateAt = aToB.binarySizes.length + Math.floor((5 * 1024 * 1024) / 65536);
+await assert.rejects(sender.sendFile(new File([big], 'big-corrupt.bin')).done, /bütünlük|integrity/i);
+await new Promise((resolve) => setTimeout(resolve, 25));
+assert.equal(received.length, beforeBig + 1, 'ortası bozuk büyük dosya teslim edilmez');
 
 sender.close();
 receiver.close();

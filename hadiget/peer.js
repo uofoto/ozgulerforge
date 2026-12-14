@@ -41,7 +41,7 @@ const pendingSinkPauses = new Map();
 function memorySink(type) {
   const chunks = [];
   return {
-    write: (b) => void chunks.push(b),
+    write: (b) => void chunks.push(b instanceof Uint8Array ? b.slice() : b), // tampon yeniden kullanılır: kopya al
     finish: async () => new Blob(chunks, { type }),
     abort: async () => { chunks.length = 0; },
     cleanup: () => {},
@@ -97,13 +97,26 @@ async function makeSink(meta) {
 // Böylece GB boyutundaki dosyanın tamamını belleğe almak gerekmez.
 async function hashFileChunks(file, onProgress) {
   const hashes = [];
+  const read = (off) => file.slice(off, off + VERIFY_CHUNK).arrayBuffer();
+  // Bir sonraki bloğu diskten okurken şimdikinin özetini hesapla (okuma ve hesap üst üste biner).
+  let next = file.size ? read(0) : null;
   for (let off = 0; off < file.size; off += VERIFY_CHUNK) {
-    const bytes = await file.slice(off, off + VERIFY_CHUNK).arrayBuffer();
+    const bytes = await next;
+    next = off + VERIFY_CHUNK < file.size ? read(off + VERIFY_CHUNK) : null;
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     hashes.push([...digest].map((b) => b.toString(16).padStart(2, '0')).join(''));
     onProgress?.(Math.min(1, (off + bytes.byteLength) / file.size));
   }
   return hashes;
+}
+
+// Dolu (ya da son, kısmi) doğrulama bloğunu aynı anda hem özetle hem diske yaz.
+async function flushVerifyBlock(f) {
+  const view = f.verifyBuffer.subarray(0, f.verifyUsed);
+  const [digest] = await Promise.all([crypto.subtle.digest('SHA-256', view), f.sink.write(view)]);
+  if (hexDigest(new Uint8Array(digest)) !== f.hashes[f.verifyIndex]) f.verifyFailed = true;
+  f.verifyIndex++;
+  f.verifyUsed = 0;
 }
 
 function hexDigest(bytes) {
@@ -294,9 +307,14 @@ export class Peer {
       });
       tr.onStart?.();
       let off = resume;
+      const readSlice = (o) => (o < file.size ? file.slice(o, o + SLICE).arrayBuffer() : null);
+      // Bir sonraki dilim, mevcut dilim ağa verilirken diskten okunur (ağ okuma için beklemez).
+      let nextBuf = readSlice(off);
       while (off < file.size) {
         if (tr.cancelled) throw stop();
-        const buf = await file.slice(off, off + SLICE).arrayBuffer();
+        const buf = await nextBuf;
+        nextBuf = readSlice(off + buf.byteLength);
+        nextBuf?.catch(() => {}); // iptal/kopma halinde işlenmeyen hata uyarısı çıkmasın
         for (let i = 0; i < buf.byteLength; i += chunkSize) {
           await this._drain();
           if (tr.cancelled) throw stop();
@@ -429,12 +447,7 @@ export class Peer {
         f.q = f.q.then(async () => {
           if (f.dead) return;
           try {
-            if (f.verifyChunk && f.verifyUsed) {
-              const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', f.verifyBuffer.slice(0, f.verifyUsed)));
-              if (hexDigest(digest) !== f.hashes[f.verifyIndex]) f.verifyFailed = true;
-              f.verifyIndex++;
-              f.verifyUsed = 0;
-            }
+            if (f.verifyChunk && f.verifyUsed) await flushVerifyBlock(f);
             if (f.verifyChunk && (f.verifyFailed || f.verifyIndex !== f.hashes.length)) {
               await f.sink.abort();
               try { this.dc.send(JSON.stringify({ t: 'reject', id: f.id, reason: 'integrity' })); } catch {}
@@ -479,21 +492,19 @@ export class Peer {
         if (f.dead) return;
         try {
           if (f.verifyChunk) {
+            // Parçalar 4 MB'lık blokta toplanır; blok dolunca özet ve diske yazma birlikte yapılır
+            // (64 KB'lık yüzlerce küçük yazma yerine tek büyük yazma).
             let pos = 0;
             while (pos < buf.byteLength) {
               const take = Math.min(f.verifyChunk - f.verifyUsed, buf.byteLength - pos);
               f.verifyBuffer.set(new Uint8Array(buf, pos, take), f.verifyUsed);
               f.verifyUsed += take;
               pos += take;
-              if (f.verifyUsed === f.verifyChunk) {
-                const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', f.verifyBuffer));
-                if (hexDigest(digest) !== f.hashes[f.verifyIndex]) f.verifyFailed = true;
-                f.verifyIndex++;
-                f.verifyUsed = 0;
-              }
+              if (f.verifyUsed === f.verifyChunk) await flushVerifyBlock(f);
             }
+          } else {
+            await f.sink.write(buf); // doğrulaması olmayan eski gönderici
           }
-          await f.sink.write(buf);
         } catch {
           if (f.dead) return;
           f.dead = true;

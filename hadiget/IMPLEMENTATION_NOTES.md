@@ -1,3 +1,11 @@
+# v1.5.12 – aktarım hızı iyileştirmeleri (protokol değişmedi)
+
+- **Alıcı, toplu yazma:** gelen 64 KB'lık parçalar 4 MB'lık doğrulama bloğunda toplanır; blok dolunca SHA-256 özeti ve diske yazma aynı anda (Promise.all) yapılır. Eskiden her 64 KB için ayrı bir diske yazma beklemesi vardı (4 MB için 64 kez). Son kısmi blok da dosya bitince aynı yolla yazılır. Kesilen aktarımı sürdürme mantığı aynı kaldı (OPFS'te her zaman 4 MB'a hizalı veri vardır).
+- **Gönderici, önden okuma:** bir sonraki 4 MB dilim, mevcut dilim ağa verilirken diskten okunur; ağ artık her dilim sonunda okumayı beklemez.
+- **Başlangıç özeti:** blok özetleri hesaplanırken bir sonraki blok diskten okunur (okuma ve hesap üst üste biner); büyük dosyada gönderim öncesi bekleme kısalır.
+- **Yapılmayanlar:** mesaj boyutu 64 KB'ta bırakıldı (256 KB'ın kazancı küçük, farklı tarayıcılar arası uyum riski var). Özetlerin aktarım sırasında akarak gönderilmesi protokol değişikliği ister; eski/yeni sürüm uyumsuzluğu riski yüzünden yapılmadı.
+- **Testler:** `test/peer-protocol.mjs`'e 9,3 MB'lık çok bloklu dosyanın bayt bayt eşitliği ve ikinci bloğun ortasındaki tek baytın bozulmasının reddedilmesi eklendi (hem yeni hem eski kodda geçer). Gerçek hız kazancı ölçülmedi: Playwright/gerçek cihaz bu ortamda yok; telefon↔bilgisayar'da önce/sonra denenmeli.
+
 # v1.5.7 – kaydetme konumu seçme, kasıtlı kesme düzeltmesi
 
 - **Kaydetme konumu:** Masaüstü Chrome/Edge'de "Kaydet" dosya kaydetme penceresini açar (önerilen ad dosya adıdır, aynı adlı dosyanın üzerine yazma onayı tarayıcıdan gelir). "Tümünü indir" tek bir klasör seçtirir ve dosyaları oraya yazar; aynı adlı dosya varsa `ad (1).uzantı` üretilir, üzerine yazılmaz. Veri `blob.stream().pipeTo()` ile akıtılır, büyük dosya belleğe alınmaz. Vazgeçilirse dosya "Kaydedildi" sayılmaz. Ayarlar'daki "Kaydederken konumu sor" kutusu (varsayılan açık, yalnızca API varsa görünür) kapatılırsa eski tarayıcı indirmesi sürer.
