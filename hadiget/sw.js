@@ -30,7 +30,7 @@ const ASSETS = [
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
-  'assets/oforge-logo-light.jpg',
+  'assets/oforge-logo-light.png',
   'assets/oforge-logo-dark.png',
 ];
 
