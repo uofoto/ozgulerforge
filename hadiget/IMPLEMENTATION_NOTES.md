@@ -1,3 +1,8 @@
+# v1.5.15 – ölçüm kolaylığı
+
+- Aktarım bitince kartta ortalama hız gösterilir ("ø 24,5 MB/sn"; 1 sn altı aktarımlarda gösterilmez). Hesap ilk ilerleme noktasından sonrasını kapsar, yani başlangıç gecikmesi hariçtir. Canlı hız ve kalan süre zaten vardı.
+- `OLCUM_REHBERI.md`: gerçek telefon↔bilgisayar karşılaştırması için adım adım rehber ve sonuç tablosu.
+
 # v1.5.14 – arka planda aktarımın kesilmesini azaltma
 
 - Aktarım sürerken (iptal düğmesi olan kart varken) sessiz, döngülü bir ses çalınır ve Media Session ile "Aktarım sürüyor" kartı gösterilir; aktarım bitince durur. Android Chrome'da bu, uygulamadan çıkılınca sayfanın dondurulmasını büyük ölçüde engeller. Ayarlar'da kapatılabilir ("Aktarım sürerken uygulamayı arka planda canlı tut", varsayılan açık).

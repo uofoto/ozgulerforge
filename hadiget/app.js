@@ -1743,6 +1743,7 @@ function setProgress(item, p, force) {
   const now = performance.now();
   if (!item.t0) {
     item.t0 = item.lt = now;
+    item.b0 = p * item.size; // ortalama hız bu noktadan sonrası için hesaplanır
   }
   if (!force && now - item.last < 100) return; // arayüzü yormamak için seyrelt
   item.last = now;
@@ -1762,6 +1763,10 @@ function setProgress(item, p, force) {
       : '';
     item.stats.textContent = amount + live;
   } else {
+    // Bitti: ölçüm için ortalama hızı kaydet (kısa/anlık aktarımlarda anlamsız olduğundan 1 sn altı atlanır).
+    const secs = (now - item.t0) / 1000;
+    const moved = item.size - (item.b0 || 0);
+    if (secs >= 1 && moved > 0) item.avg = `${fmtBytes(moved / secs)}/${t('tr.sec', { n: '' }).trim()}`;
     item.stats.textContent = '';
   }
 }
@@ -1832,7 +1837,7 @@ function endItem(item, label, options = {}) {
   item.cancelBtn = null;
   syncBg();
   item.stats.textContent = '';
-  item.meta.textContent = `${label} · ${fmtBytes(item.size)}`;
+  item.meta.textContent = `${label} · ${fmtBytes(item.size)}${item.avg ? ` · ø ${item.avg}` : ''}`;
   if (options.delivered) {
     const tick = document.createElement('span');
     tick.className = 'delivery-check';
