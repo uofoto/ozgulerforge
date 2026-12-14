@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#587568">
+  <meta name="description" content="Sınıflar ve öğretmenler için düzenlenebilir haftalık ders çizelgesi.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>DersPlan — Haftalık Program</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="DersPlan ana sayfa"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Ders<span>Plan</span></span></a>
+      <div class="topbar-right"><span class="save-state"><span class="save-dot"></span><span id="save-status">Bu cihazda kayıtlı</span></span><button class="icon-button" id="install-button" hidden aria-label="Uygulamayı yükle">Yükle</button><button class="icon-button" id="settings-button" aria-label="Sınıf ve öğretmen ayarları"><span class="gear">⚙</span><span class="settings-label">Ayarlar</span></button></div>
+    </header>
+
+    <main>
+      <section class="intro-row">
+        <div><div class="eyebrow">HAFTALIK ÇİZELGE <span class="eyebrow-line"></span> <span id="school-year">2026–27</span></div><h1>Ders programı<span class="period">.</span></h1><p class="subhead">Sınıfları planla, çakışmaları önle, haftayı hazırla.</p></div>
+        <div class="week-stamp"><span class="stamp-icon">▦</span><span><strong id="week-total">0</strong><small>planlanan ders saati</small></span></div>
+      </section>
+
+      <section class="metrics" aria-label="Haftalık ders yükleri">
+        <article class="metric-card metric-sport"><div class="metric-top"><span class="subject-dot"></span><span>Spor</span><span class="metric-tag" id="sport-target-label">3.–4. sınıf · 2 / şube</span></div><div class="metric-bottom"><strong id="sport-count">0</strong><span id="sport-target">/ 24 ders saati</span><div class="progress-track"><i id="sport-progress"></i></div></div></article>
+        <article class="metric-card metric-english"><div class="metric-top"><span class="subject-dot"></span><span>İngilizce</span><span class="metric-tag" id="english-per-class">2 / şube · 2 öğretmen</span></div><div class="metric-bottom"><strong id="english-count">0</strong><span id="english-target">/ 36 ders saati</span><div class="progress-track"><i id="english-progress"></i></div></div></article>
+        <article class="metric-card metric-religion"><div class="metric-top"><span class="subject-dot"></span><span>Din Kültürü</span><span class="metric-tag">Yalnız 4. sınıf · Salı/Çarşamba</span></div><div class="metric-bottom"><strong id="religion-count">0</strong><span id="religion-target">/ 12 ders saati</span><div class="progress-track"><i id="religion-progress"></i></div></div></article>
+      </section>
+
+      <section class="schedule-panel">
+        <div class="schedule-heading"><div><div class="section-label">PROGRAM GÖRÜNÜMÜ</div><h2>Haftalık çizelge</h2></div><div class="schedule-actions"><label class="class-picker"><span>Sınıf</span><select id="class-filter" aria-label="Sınıf seç"></select></label><button class="primary-button" id="add-lesson"><span>＋</span> Ders ekle</button><button class="secondary-button" id="auto-distribute" title="Ayar hedeflerine göre ardışık çift dersler yerleştir">⤨ <span>Otomatik dağıt</span></button><button class="secondary-button" id="all-classes-button" type="button" aria-pressed="false">▦ <span>Tüm sınıflar</span></button></div></div>
+        <div class="schedule-meta"><span id="class-summary">24 sınıf · 5 gün · 6 ders saati</span><span class="legend"><span><i class="legend-dot sport-dot"></i>Spor</span><span><i class="legend-dot english-dot"></i>İngilizce</span><span><i class="legend-dot religion-dot"></i>Din Kültürü</span></span></div>
+        <div class="table-wrap" id="table-wrap"><table class="schedule-table" id="schedule-table"><thead></thead><tbody></tbody></table></div>
+        <div class="table-wrap all-classes-wrap" id="all-classes-wrap" hidden><table class="schedule-table all-classes-table" id="all-classes-table"><thead></thead><tbody></tbody></table></div>
+        <div class="empty-note" id="empty-note" hidden>Bu sınıf için henüz ders yok. <button id="empty-add">İlk dersi ekle</button></div>
+      </section>
+      <section id="print-header" hidden><h1>DersPlan — Haftalık Ders Programı</h1><p id="print-class-name"></p></section>
+      <footer class="footer"><span>⟡ &nbsp;Değişikliklerin bu cihazda otomatik saklanır.</span><button id="pdf-export-button">PDF olarak kaydet <span>↓</span></button><button id="export-button">CSV indir <span>↓</span></button><span class="footer-right">DersPlan <span>·</span> Okul haftası kolayca planlansın.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="lesson-dialog" class="dialog"><form id="lesson-form" method="dialog"><div class="dialog-top"><div><div class="section-label">PROGRAMDA DEĞİŞİKLİK</div><h2 id="dialog-title">Ders ekle</h2></div><button type="button" class="dialog-close" data-close aria-label="Kapat">×</button></div><input type="hidden" id="lesson-id"><div class="form-grid"><label>Sınıf<select id="lesson-class" required></select></label><label>Branş<select id="lesson-subject" required></select></label><label>Öğretmen<select id="lesson-teacher" required></select></label><label>Gün<select id="lesson-day" required></select></label><label class="full-width">Ders saati<select id="lesson-period" required></select></label></div><div class="form-error" id="form-error" role="alert" hidden></div><div class="dialog-actions"><button type="button" class="delete-button" id="delete-lesson" hidden>Dersi sil</button><span></span><button type="button" class="secondary-button" data-close>Vazgeç</button><button type="submit" class="primary-button">Kaydet</button></div></form></dialog>
+
+  <dialog id="settings-dialog" class="dialog settings-dialog"><form id="settings-form" method="dialog"><div class="dialog-top"><div><div class="section-label">PROGRAMI KİŞİSELLEŞTİR</div><h2>Sınıflar ve öğretmenler</h2></div><button type="button" class="dialog-close" data-close aria-label="Kapat">×</button></div><label class="settings-field">Eğitim-öğretim yılı <span>Başlığın yanında gösterilir.</span><input id="school-year-input" type="text" maxlength="20" placeholder="2026–27" required></label><label class="settings-field">Sınıf adları <span>Bir satıra bir sınıf yazın.</span><textarea id="class-names" rows="5"></textarea></label><div class="settings-teachers" id="teacher-fields"></div><div class="settings-targets"><label>Spor · 3.–4. sınıf / şube<input id="target-sport" type="number" min="0" max="8" required></label><label>İngilizce · 2.–4. sınıf / şube<input id="target-english" type="number" min="0" max="8" required></label><label>Din Kültürü · 4. sınıf / şube<input id="target-religion" type="number" min="0" max="8" required></label></div><div class="settings-hint">İngilizce 2, 3 ve 4. sınıflara; Spor 3 ve 4. sınıflara; Din Kültürü yalnızca 4. sınıflara dağıtılır. Din Kültürü Salı/Çarşamba günlerine yerleştirilir.</div><div class="dialog-actions"><button type="button" class="secondary-button" data-close>Vazgeç</button><button type="submit" class="primary-button">Ayarları kaydet</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js?v=8"></script>
+</body>
+</html>
