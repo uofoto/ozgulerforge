@@ -192,11 +192,11 @@ $('#settings-form').addEventListener('submit', event => {
 
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
 $('#dismiss-notice').addEventListener('click', () => { sessionStorage.setItem('dersplan-notice-dismissed', 'true'); els.notice.hidden = true; });
-$('#regenerate').addEventListener('click', () => {
-  if (!confirm('Mevcut ders düzeni, ayarlardaki haftalık ders hedeflerine göre yeniden oluşturulsun mu?')) return;
+$('#auto-distribute').addEventListener('click', () => {
+  if (!confirm('Mevcut yerleşimler değiştirilecek. Ayarlardaki sınıf ve ders hedeflerine göre tüm dersler öğretmen/sınıf çakışması olmadan yeniden dağıtılsın mı?')) return;
   try { data.lessons = createDefaultSchedule(data.classes, data.teachers, data.targets); }
   catch (error) { showToast(error.message || 'Bu hedeflere uygun program üretilemedi.'); return; }
-  persist(); render(); showToast('Başlangıç programı yeniden oluşturuldu.');
+  persist(); render(); showToast(`${data.lessons.length} ders çakışmasız otomatik dağıtıldı.`);
 });
 $('#export-button').addEventListener('click', () => {
   const rows = [['Sınıf','Gün','Ders saati','Branş','Öğretmen'], ...data.lessons.slice().sort((a,b) => DAYS.indexOf(a.day)-DAYS.indexOf(b.day) || a.period-b.period || a.className.localeCompare(b.className,'tr')).map(item => [item.className,item.day,item.period,item.subject,item.teacher])];
