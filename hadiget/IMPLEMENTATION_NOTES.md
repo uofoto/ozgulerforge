@@ -1,3 +1,9 @@
+# v1.5.14 – arka planda aktarımın kesilmesini azaltma
+
+- Aktarım sürerken (iptal düğmesi olan kart varken) sessiz, döngülü bir ses çalınır ve Media Session ile "Aktarım sürüyor" kartı gösterilir; aktarım bitince durur. Android Chrome'da bu, uygulamadan çıkılınca sayfanın dondurulmasını büyük ölçüde engeller. Ayarlar'da kapatılabilir ("Aktarım sürerken uygulamayı arka planda canlı tut", varsayılan açık).
+- Sınırlar: iOS Safari'de güvenilir değildir; üreticinin agresif pil tasarrufu (bazı Xiaomi/Huawei vb.) yine öldürebilir; alıcı tarafta ses ilk dokunuştan sonra çalabilir (tarayıcı otomatik çalma kuralı). Bağlantı yine de kopsa 1.5.7'deki yeniden bağlanma ve 4 MB'tan sürdürme devreye girer.
+- Gerçek telefonda denenmedi; yayından önce Android'de aktarım sırasında başka uygulamaya geçip elle sınanmalı.
+
 # v1.5.13 – aktarım hızı: bağlantı yolu, akan özet, 256 KB mesaj
 
 - **Sürüm anlaşması (`hello`):** veri kanalı açılınca iki taraf `{t:'hello',v:2,caps:['hash-stream','chunk256']}` yollar. Gönderici yalnızca karşı taraf yeteneği bildirdiyse yeni yolu kullanır; eski (1.5.12 ve öncesi) eş `hello` yollamadığı için eski yol aynen sürer. Bilinmeyen iletiler eski sürümde yok sayılır, bu yüzden iki yönde de uyumlu.

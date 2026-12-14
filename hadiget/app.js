@@ -57,7 +57,7 @@ function save(key, val) {
 }
 
 const settings = Object.assign(
-  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true },
+  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true, bg: true },
   load('hg.settings', {})
 );
 const trusted = load('hg.trusted', {}); // { pid: ad }
@@ -204,6 +204,7 @@ function bindCheck(id, key, after) {
 
 bindCheck('#opt-stun', 'stun');
 bindCheck('#opt-sound', 'sound');
+bindCheck('#opt-bg', 'bg', () => syncBg());
 bindCheck('#opt-zip', 'zip');
 if (canPickSave) $('#opt-asksave-row').hidden = false;
 bindCheck('#opt-asksave', 'askSave');
@@ -1765,6 +1766,35 @@ function setProgress(item, p, force) {
   }
 }
 
+// Arka planda aktarım: uygulamadan çıkılınca tarayıcı sayfayı dondurur. Aktarım sürerken
+// sessiz bir ses döngüsü çalınırsa (Android Chrome'da) sayfa medya oynatıcı sayılıp canlı kalır.
+let bgAudio = null;
+function silentWavUrl() {
+  const n = 8000; // 1 sn, 8 kHz, 8 bit tek kanal sessizlik
+  const b = new Uint8Array(44 + n).fill(0x80);
+  const v = new DataView(b.buffer);
+  const s = (o, str) => [...str].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function syncBg() {
+  const active = settings.bg !== false && [...items].some((i) => i.cancelBtn);
+  try {
+    if (active) {
+      if (!bgAudio) { bgAudio = new Audio(silentWavUrl()); bgAudio.loop = true; }
+      if (bgAudio.paused) bgAudio.play().catch(() => {});
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: t('bg.title'), artist: 'hadiGET', artwork: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] });
+      }
+    } else if (bgAudio && !bgAudio.paused) {
+      bgAudio.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+    }
+  } catch {}
+}
+
 function addCancel(item, fn, label = t('tr.cancel')) {
   const b = document.createElement('button');
   b.className = 'danger';
@@ -1775,6 +1805,7 @@ function addCancel(item, fn, label = t('tr.cancel')) {
   };
   item.cancelBtn = b;
   item.actions.append(b);
+  syncBg();
 }
 
 // Gönderici, dosya karşı tarafa eksiksiz teslim edildikten sonra kendi aktarım
@@ -1799,6 +1830,7 @@ function addSentDeleteAction(item, name) {
 function endItem(item, label, options = {}) {
   item.cancelBtn?.remove();
   item.cancelBtn = null;
+  syncBg();
   item.stats.textContent = '';
   item.meta.textContent = `${label} · ${fmtBytes(item.size)}`;
   if (options.delivered) {
