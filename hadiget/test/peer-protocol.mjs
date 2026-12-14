@@ -110,6 +110,101 @@ await assert.rejects(sender.sendFile(new File([big], 'big-corrupt.bin')).done, /
 await new Promise((resolve) => setTimeout(resolve, 25));
 assert.equal(received.length, beforeBig + 1, 'ortası bozuk büyük dosya teslim edilmez');
 
+// Bu noktaya kadar 'hello' yok: eski eş gibi davranıldı (özetler başta, 64 KB) ve her şey geçti.
+assert.ok(aToB.binarySizes.every((n) => n <= 65536), 'hello yokken 64 KB sınırı aşılmaz');
+
+// --- Sürüm anlaşması: iki taraf da yeteneği bildirince özetler akar, mesajlar 256 KB olur ---
+class Pair {
+  constructor(caps) {
+    this.ab = new FakeDataChannel(); this.ba = new FakeDataChannel();
+    this.ab.other = this.ba; this.ba.other = this.ab;
+    this.got = []; this.errs = [];
+    this.s = new Peer();
+    this.r = new Peer({ onFile: (f, blob) => this.got.push({ f, blob }), onError: (_f, e) => this.errs.push(e) });
+    this.s._setup(this.ab); this.r._setup(this.ba);
+    this.s.pc.sctp = { maxMessageSize: 262144 };
+    if (caps) { this.s.peerCaps = new Set(caps); this.r.peerCaps = new Set(caps); }
+    this.metas = [];
+    const orig = this.ab.send.bind(this.ab);
+    this.ab.send = (d) => { if (typeof d === 'string') this.metas.push(JSON.parse(d)); return orig(d); };
+  }
+}
+const settle = () => new Promise((r) => setTimeout(r, 25));
+
+// hello gerçekten gidiyor ve yetenekler karşıda kaydediliyor
+{
+  const p = new Pair(null);
+  p.s.dc.onopen(); p.r.dc.onopen();
+  await settle();
+  assert.ok(p.s.peerCaps.has('hash-stream') && p.s.peerCaps.has('chunk256'), 'hello yetenekleri alınır');
+  p.s.close(); p.r.close();
+}
+
+// akan özet + 256 KB mesaj: çok bloklu dosya bayt bayt aynı
+{
+  const p = new Pair(['hash-stream', 'chunk256']);
+  await p.s.sendFile(new File([big], 'stream.bin')).done;
+  await settle();
+  assert.equal(p.got.length, 1, 'akan özetli dosya teslim edilir');
+  assert.ok(Buffer.compare(Buffer.from(await p.got[0].blob.arrayBuffer()), Buffer.from(big)) === 0, 'akan modda bayt bayt aynı');
+  const meta = p.metas.find((m) => m.t === 'meta');
+  assert.equal(meta.hashStream, true, 'meta akan özet ister');
+  assert.equal(meta.hashes, undefined, 'başta özet listesi yok (gönderim öncesi bekleme yok)');
+  assert.equal(p.metas.filter((m) => m.t === 'hash').length, 3, '3 blok için 3 özet iletisi');
+  assert.ok(p.ab.binarySizes.includes(262144), '256 KB veri mesajı gönderilir');
+  p.s.close(); p.r.close();
+}
+
+// akan modda ikinci bloğun ortasındaki bozulma reddedilir
+{
+  const p = new Pair(['hash-stream', 'chunk256']);
+  p.ab.mutateAt = Math.floor((5 * 1024 * 1024) / 262144);
+  await assert.rejects(p.s.sendFile(new File([big], 'stream-corrupt.bin')).done, /bütünlük|integrity/i);
+  await settle();
+  assert.equal(p.got.length, 0, 'bozuk akan dosya teslim edilmez');
+  p.s.close(); p.r.close();
+}
+
+// akan modda küçük/boş dosya
+{
+  const p = new Pair(['hash-stream', 'chunk256']);
+  await p.s.sendFile(new File([payload], 'small.txt')).done;
+  await p.s.sendFile(new File([], 'empty.txt')).done;
+  await settle();
+  assert.equal(p.got.length, 2, 'küçük ve boş dosya akan modda teslim edilir');
+  p.s.close(); p.r.close();
+}
+
+// 256 KB mesajı karşı taraf reddederse gönderici 64 KB'a düşer ve aktarım tamamlanır
+{
+  const p = new Pair(['hash-stream', 'chunk256']);
+  const orig = p.ab.send.bind(p.ab);
+  p.ab.send = (d) => {
+    if (typeof d !== 'string' && d.byteLength > 65536) throw new TypeError('message too large');
+    return orig(d);
+  };
+  await p.s.sendFile(new File([big], 'fallback.bin')).done;
+  await settle();
+  assert.equal(p.got.length, 1, '256 KB reddedilince 64 KB yedeğiyle teslim edilir');
+  assert.ok(Buffer.compare(Buffer.from(await p.got[0].blob.arrayBuffer()), Buffer.from(big)) === 0, 'yedek yolda bayt bayt aynı');
+  p.s.close(); p.r.close();
+}
+
+// Yalnızca bir taraf (eski alıcı) yetenek bildirmezse: eski yol, 64 KB
+{
+  const p = new Pair(null);
+  p.s.peerCaps = new Set(['chunk256']); // hash-stream yok
+  await p.s.sendFile(new File([big], 'half.bin')).done;
+  await settle();
+  assert.equal(p.got.length, 1);
+  assert.ok(p.metas.find((m) => m.t === 'meta').hashes?.length === 3, 'hash-stream yoksa özetler başta gider');
+  p.s.close(); p.r.close();
+}
+
+assert.equal(getDataChunkSize(262144, 262144), 262144, '256 KB SCTP sınırında 256 KB');
+assert.equal(getDataChunkSize(Infinity, 262144), 262144, 'sınırsız boyutta 256 KB üst sınır');
+assert.equal(getDataChunkSize(131072, 262144), 131072, 'düşük sınır korunur');
+
 sender.close();
 receiver.close();
-console.log('Peer protokolü: ACK ve SHA-256 sınamaları geçti');
+console.log('Peer protokolü: ACK, SHA-256, akan özet ve 256 KB sınamaları geçti');

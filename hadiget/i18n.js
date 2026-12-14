@@ -109,6 +109,9 @@ const D = {
 
     'live.connected': '● Bağlandı',
     'live.connectedTo': '● Bağlandı · {name}',
+    'live.pathLocal': 'Doğrudan yerel ağ bağlantısı (en hızlı yol)',
+    'live.pathPublic': 'Genel IP üzerinden doğrudan bağlantı. Aynı ağdaysanız Ayarlar’da “Farklı ağlardayız” kutusunu kapatıp yeniden bağlanın; yerel yol daha hızlıdır.',
+    'live.pathRelay': 'Bağlantı aktarma (relay) üzerinden kuruldu; hız düşük olabilir. Aynı ağdaysanız “Farklı ağlardayız” kutusunu kapatıp yeniden bağlanın.',
     'live.trust': 'Bu cihaza güven',
     'live.trusted': '✓ Güvenilen cihaz (kaldır)',
     'live.pick': 'Gönder',
@@ -346,6 +349,9 @@ const D = {
 
     'live.connected': '● Connected',
     'live.connectedTo': '● Connected · {name}',
+    'live.pathLocal': 'Direct local-network connection (fastest path)',
+    'live.pathPublic': 'Direct connection over public IP. If you are on the same network, untick “We’re on different networks” in Settings and reconnect; the local path is faster.',
+    'live.pathRelay': 'Connected through a relay; speed may be low. If you are on the same network, untick “We’re on different networks” and reconnect.',
     'live.trust': 'Trust this device',
     'live.trusted': '✓ Trusted device (remove)',
     'live.pick': 'Send',

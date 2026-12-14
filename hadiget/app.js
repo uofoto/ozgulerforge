@@ -1052,6 +1052,19 @@ function releaseAwake() {
   setAwakeHint(false);
 }
 
+// Bağlantı yolunu (yerel / genel IP / relay) göster: dolaylı yol hızı düşürür, kullanıcı fark etsin.
+async function showConnectionPath(p) {
+  const el = $('#path-hint');
+  el.hidden = true;
+  el.classList.remove('warn');
+  const info = await p?.connectionInfo?.();
+  if (!info || peer !== p) return;
+  const key = info.path === 'local' ? 'live.pathLocal' : info.path === 'relay' ? 'live.pathRelay' : 'live.pathPublic';
+  el.textContent = t(key);
+  el.classList.toggle('warn', info.path !== 'local');
+  el.hidden = false;
+}
+
 async function goLive() {
   clearTimeout(connTimer);
   clearTimeout(waitTimer);
@@ -1061,6 +1074,7 @@ async function goLive() {
   $('#live-status').textContent = peerName ? t('live.connectedTo', { name: peerName }) : t('live.connected');
   clearItems();
   updateTrustBtn();
+  showConnectionPath(peer);
   await keepAwake();
   if (pendingShare && peer) {
     const p = pendingShare;
