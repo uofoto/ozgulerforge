@@ -1,4 +1,4 @@
-import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs?v=5';
+import { DAYS, PERIODS, SUBJECTS, SUBJECT_COLORS, defaultClasses, defaultTeachers, defaultTargets, teacherPool, lessonTarget, createDefaultSchedule, findConflict, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs?v=6';
 
 const STORAGE_KEY = 'dersplan-data-v1';
 const $ = selector => document.querySelector(selector);
@@ -93,18 +93,31 @@ function updateTeacherOptions() {
 }
 function renderAllClasses() {
   const table = $('#all-classes-table');
-  table.querySelector('thead').innerHTML = `<tr><th>ŞUBE</th><th>GÜN</th>${Array.from({ length: PERIODS }, (_, index) => `<th>${index + 1}. DERS<br><span>${periodTime(index + 1)}</span></th>`).join('')}</tr>`;
-  table.querySelector('tbody').innerHTML = data.classes.flatMap(className => DAYS.map((day, dayIndex) => {
-    const cells = Array.from({ length: PERIODS }, (_, index) => {
-      const period = index + 1;
-      const lesson = data.lessons.find(item => item.className === className && item.day === day && Number(item.period) === period);
-      if (!lesson) return '<td><span class="overview-empty">—</span></td>';
-      const kind = SUBJECT_COLORS[lesson.subject] || 'sport';
-      return `<td><button class="overview-lesson ${kind}" data-edit="${escapeHtml(lesson.id)}"><strong>${escapeHtml(lesson.subject)}</strong><small>${escapeHtml(lesson.teacher)}</small></button></td>`;
+  table.querySelector('thead').innerHTML = `<tr><th>ŞUBE</th>${DAYS.map(day => `<th>${day.toLocaleUpperCase('tr')}</th>`).join('')}</tr>`;
+  table.querySelector('tbody').innerHTML = data.classes.map(className => {
+    const days = DAYS.map(day => {
+      const slots = [];
+      for (let period = 1; period <= PERIODS;) {
+        const lesson = data.lessons.find(item => item.className === className && item.day === day && Number(item.period) === period);
+        if (!lesson) {
+          slots.push('<span class="overview-slot empty" aria-hidden="true"></span>');
+          period++;
+          continue;
+        }
+        const next = data.lessons.find(item => item.className === className && item.day === day && Number(item.period) === period + 1);
+        const span = next && next.subject === lesson.subject && next.teacher === lesson.teacher ? 2 : 1;
+        const kind = SUBJECT_COLORS[lesson.subject] || 'sport';
+        const shortSubject = { İngilizce: 'İng.', 'Din Kültürü': 'Din', Spor: 'Spor' }[lesson.subject] || lesson.subject;
+        const teacherInitials = lesson.teacher.split(/\s+/).map(part => part[0]).join('').slice(0, 4);
+        const timeRange = span === 2 ? `${periodTime(period).split('–')[0]}–${periodTime(period + 1).split('–')[1]}` : periodTime(period);
+        const title = `${lesson.subject} · ${lesson.teacher} · ${day} ${timeRange}`;
+        slots.push(`<button class="overview-slot ${kind}" style="grid-column:span ${span}" title="${escapeHtml(title)}" data-edit="${escapeHtml(lesson.id)}"><strong>${escapeHtml(shortSubject)}</strong><small>${escapeHtml(teacherInitials)}</small></button>`);
+        period += span;
+      }
+      return `<td><div class="overview-day-grid">${slots.join('')}</div></td>`;
     }).join('');
-    const rowClass = `${dayIndex === 0 ? 'class-start ' : ''}${dayIndex === DAYS.length - 1 ? 'class-end' : ''}`;
-    return `<tr class="${rowClass}"><th>${escapeHtml(className)}</th><th>${day}</th>${cells}</tr>`;
-  })).join('');
+    return `<tr><th>${escapeHtml(className)}</th>${days}</tr>`;
+  }).join('');
 }
 function render() {
   refreshSelectors();

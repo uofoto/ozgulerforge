@@ -1,9 +1,10 @@
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
 export const PERIODS = 6;
 export const PERIOD_DURATION_MINUTES = 35;
+export const BREAK_DURATION_MINUTES = 10;
 export const FIRST_PERIOD_START_MINUTES = 13 * 60 + 20;
 export function periodTime(period) {
-  const start = FIRST_PERIOD_START_MINUTES + (period - 1) * PERIOD_DURATION_MINUTES;
+  const start = FIRST_PERIOD_START_MINUTES + (period - 1) * (PERIOD_DURATION_MINUTES + BREAK_DURATION_MINUTES);
   const end = start + PERIOD_DURATION_MINUTES;
   const format = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   return `${format(start)}–${format(end)}`;

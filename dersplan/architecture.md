@@ -2,7 +2,7 @@
 
 ## Ürün mimarisi
 - Framework bağımsız, statik HTML/CSS/JavaScript uygulaması; bağımlılıksız Python HTTP sunucusuyla Preview ve statik dağıtım.
-- `app.js` arayüz ve yerel depolamayı, `scheduler.mjs` başlangıç çizelgesi oluşturma/çakışma kontrolleri, art arda çift ders blokları ve 13.20'de başlayan 35 dakikalık ders saatlerini yönetir.
+- `app.js` arayüz ve yerel depolamayı, `scheduler.mjs` başlangıç çizelgesi oluşturma/çakışma kontrolleri, art arda çift ders blokları ve aralarında 10 dakika teneffüs bulunan, 13.20'de başlayan 35 dakikalık ders saatlerini yönetir.
 - Dersler, öğretmenler, sınıflar ve branş bazında uygun sınıf düzeyleri ile şube başı haftalık hedefler `localStorage` içinde tutulur. Servis çalışanı uygulama kabuğunu önbelleğe alarak tekrar ziyaret/offline erişim sağlar.
 - PWA manifesti ve ikonları uygulamanın kendisi sağlar; `public/manus-routes.json` kaynakta tanımlı rotaları bildirir.
 
@@ -22,4 +22,4 @@ Kullanıcının seçtiği yön: Adaçayı yeşili ve yumuşak fildişi, hafif ve
 - **Marka rengi:** Adaçayı `#587568`.
 
 ## Gereksinimlerin yorumu
-Varsayılan 24 sınıf şubesi (1-A…1-F, 2-A…2-F, 3-A…3-F, 4-A…4-F). İngilizce yalnız 2–4. sınıflara haftada ikişer saat (36 toplam), iki öğretmene dengeli olarak 18’er saat; Spor yalnız 3–4. sınıflara ikişer saat (24 toplam); Din Kültürü yalnız 4. sınıflara ikişer saat (12 toplam) ve yalnız Salı/Çarşamba günleri verilir. İki saatlik branş hedefleri aynı gün art arda planlanır; tüm şubeler okul-geneli tablosunda görülebilir. Önceki günlük Spor hedefi bu sınıf bazlı toplamla uyumlu olmadığı için kaldırılmıştır. Program haftada beş gün, günde altı adet 35 dakikalık ders saatiyle ve ilk ders 13.20'de başlayacak şekilde sunulur. Sınıf adları, öğretmen adları ve şube başı hedefler kullanıcıca düzenlenebilir; branşın uygun sınıf düzeyi kuralları uygulanır.
+Varsayılan 24 sınıf şubesi (1-A…1-F, 2-A…2-F, 3-A…3-F, 4-A…4-F). İngilizce yalnız 2–4. sınıflara haftada ikişer saat (36 toplam), iki öğretmene dengeli olarak 18’er saat; Spor yalnız 3–4. sınıflara ikişer saat (24 toplam); Din Kültürü yalnız 4. sınıflara ikişer saat (12 toplam) ve yalnız Salı/Çarşamba günleri verilir. İki saatlik branş hedefleri aynı gün art arda planlanır; tüm şubeler okul-geneli tablosunda görülebilir. Önceki günlük Spor hedefi bu sınıf bazlı toplamla uyumlu olmadığı için kaldırılmıştır. Program haftada beş gün, günde altı adet 35 dakikalık ders saatiyle, ders aralarında 10 dakika teneffüsle ve ilk ders 13.20'de başlayacak şekilde sunulur. Sınıf adları, öğretmen adları ve şube başı hedefler kullanıcıca düzenlenebilir; branşın uygun sınıf düzeyi kuralları uygulanır.

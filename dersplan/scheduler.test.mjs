@@ -8,7 +8,8 @@ test('default weekly schedule observes grade scopes and exact weekly totals', ()
   assert.equal(classes.length, 24);
   assert.equal(PERIODS, 6);
   assert.equal(periodTime(1), '13:20–13:55');
-  assert.equal(periodTime(PERIODS), '16:15–16:50');
+  assert.equal(periodTime(2), '14:05–14:40');
+  assert.equal(periodTime(6), '17:05–17:40');
   assert.deepEqual(classes.slice(0, 6), ['1-A','1-B','1-C','1-D','1-E','1-F']);
   assert.deepEqual(classes.slice(-6), ['4-A','4-B','4-C','4-D','4-E','4-F']);
   assert.equal(lessons.length, 72);

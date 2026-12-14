@@ -1,4 +1,4 @@
-const CACHE = 'dersplan-shell-v5';
+const CACHE = 'dersplan-shell-v6';
 const BASE = new URL('./', self.registration.scope);
 const assets = ['', 'index.html', 'styles.css', 'app.js', 'scheduler.mjs', 'manifest.webmanifest', 'icon.svg'];
 const ASSETS = assets.map(asset => new URL(asset, BASE).pathname);
