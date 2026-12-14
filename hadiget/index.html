@@ -9,6 +9,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('hadiget-theme');
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) { document.documentElement.dataset.theme = 'light'; }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script src="version.js"></script>
 </head>
@@ -20,6 +30,12 @@
         <span class="word"><span class="w1">hadi</span><span class="w2">GET</span></span>
       </a>
     </h1>
+    <div class="header-actions">
+      <span class="connection-pill"><span class="connection-dot"></span> Aynı Wi-Fi · P2P</span>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Koyu temaya geç" title="Temayı değiştir">
+        <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Koyu tema</span>
+      </button>
+    </div>
     <p class="tag" data-i18n="tag">Telefon ile bilgisayar arasında dosya aktar.</p>
   </header>
 
@@ -256,9 +272,45 @@
       <a href="kosullar.html" target="_blank" rel="noopener" data-i18n="foot.terms">Koşullar</a>
       <a href="mailto:iletisim@ozgulerforge.com.tr" data-i18n="foot.contact">İletişim</a>
     </nav>
+    <div class="oforge-brand" aria-label="Özgüler Forge">
+      <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" aria-label="Özgüler Forge web sitesi">
+        <img class="oforge-logo oforge-logo-light" src="assets/oforge-logo-light.jpg" alt="Özgüler Forge">
+        <img class="oforge-logo oforge-logo-dark" src="assets/oforge-logo-dark.png" alt="Özgüler Forge">
+      </a>
+    </div>
     <p class="ver">hadiGET <span data-version>sürüm</span> · <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Özgüler Forge</a> · MIT</p>
   </footer>
 
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const key = 'hadiget-theme';
+      let theme = 'light';
+      try {
+        const saved = localStorage.getItem(key);
+        theme = saved === 'dark' || saved === 'light' ? saved :
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) {}
+      root.dataset.theme = theme;
+      const paint = () => {
+        const button = document.getElementById('theme-toggle');
+        if (!button) return;
+        const dark = root.dataset.theme === 'dark';
+        button.setAttribute('aria-label', dark ? 'Açık temaya geç' : 'Koyu temaya geç');
+        button.querySelector('.theme-icon').textContent = dark ? '☀' : '☾';
+        button.querySelector('.theme-label').textContent = dark ? 'Açık tema' : 'Koyu tema';
+      };
+      document.addEventListener('DOMContentLoaded', () => {
+        const button = document.getElementById('theme-toggle');
+        paint();
+        button?.addEventListener('click', () => {
+          root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem(key, root.dataset.theme); } catch (_) {}
+          paint();
+        });
+      });
+    })();
+  </script>
   <script type="module" src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
