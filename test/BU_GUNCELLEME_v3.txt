@@ -1,0 +1,44 @@
+MUSTAFA NECATI İLKOKULU YÖNETİM BİLGİ SİSTEMİ – GÜNCELLEME v3
+
+Bu paket, önceki v2 paketinin devamıdır. Mevcut renkler, arayüz yaklaşımı ve IndexedDB veri deposu korunmuştur.
+
+BU SÜRÜMDE EKLENEN MODÜLLER
+1. Öğretmen İzin ve Rapor Takibi
+   - Personel listesinden öğretmen/personel seçimi (personel kaydı yoksa elle giriş)
+   - İzin türü, başlangıç/bitiş ve göreve dönüş tarihi
+   - Onaylandı / onay bekliyor / reddedildi durumu
+   - Gün sayısı, devam eden kayıt ve bu ay başlayan kayıt özetleri
+   - Personel ve izin türüne göre arama
+   - Sağlık tanısı veya hassas sağlık verisi kaydetmeye yönelik değildir.
+
+2. Sınıf Ziyaretleri ve Rehberlik
+   - Tarih, sınıf/şube, öğretmen ve ziyareti yapan kişi
+   - Ziyaret türü, gözlem notu, destek/takip adımı
+   - Takip tarihi ve takip durumu
+   - Sınıf/öğretmen bazlı arama
+   - Yapıcı rehberlik amacıyla tasarlanmıştır.
+
+3. Öğretmen Nöbet Çizelgesi
+   - Tarih, nöbet alanı, öğretmen ve nöbet zamanı
+   - Aynı gün/alan/öğretmen için yinelenen kayıt kontrolü
+   - Nöbet kayıtlarını listeleme ve silme
+
+4. Haftalık Ders Programı
+   - Sınıf/şube, gün, başlangıç-bitiş saati, ders, öğretmen ve derslik
+   - Aynı sınıf veya öğretmen için çakışan ders saatlerini engelleme
+   - Programı yazdırma / PDF olarak kaydetme
+
+5. Raporlama güncellemesi
+   - İzin, sınıf ziyareti, nöbet ve ders programı sayıları rapora eklendi.
+
+ÖNEMLİ DÜZELTME
+Önceki v2 paketindeki belge arşivi, kurul/komisyon ve raporlama modülleri HTML sayfasına bağlanmamıştı. Bu sürümde ilgili JavaScript modülleri de sayfaya eklendi ve menü bağlantıları etkinleştirildi.
+
+VERİ VE GÜVENLİK NOTLARI
+- Veriler bu tarayıcı/cihazdaki IndexedDB alanında saklanır; merkezi sunucu eşitlemesi ve kullanıcı/rol bazlı erişim bu sürümde yoktur.
+- İzin modülüne hastalık tanısı, sağlık raporu içeriği, T.C. kimlik numarası veya benzeri hassas bilgi girmeyin.
+- Öğrenciye ait özel nitelikli kişisel verileri sınıf ziyareti notlarına yazmayın.
+- JSON yedeği düzenli alın. Yeni sürümü kurmadan önce mevcut uygulama klasörünü ve yedeği saklayın.
+
+KURULUM
+ZIP içeriğini uygulama klasörüne, klasör yapısını koruyarak çıkarın. Web sunucusu üzerinden açın; Service Worker file:// adresinde çalışmaz. Tarayıcı önbelleğinde eski dosyalar kalırsa sayfayı yenileyin veya site verilerini kontrollü biçimde güncelleyin.

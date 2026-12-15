@@ -1,0 +1,18 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v14
+
+YENİLİKLER
+- Öğrenci Dağıtım Listeleri modülü eklendi.
+- Word (.docx), Excel (.xlsx/.xls) ve CSV tabloları sütun başlıkları ve satırlarıyla aktarılabilir.
+- Aktarım öncesi önizleme yapılır; liste adı verilir ve onayla kaydedilir.
+- Dağıtım tablolarında hücreler düzenlenebilir, satır eklenebilir/silinebilir ve Excel'e aktarılabilir.
+- Mevcut tabloya aynı sütun başlıklarıyla yeni dosya satırları eklenebilir.
+- Öğrenci Sosyal Destek sayfasından isimli dağıtım listesi alanına doğrudan geçiş eklendi.
+- Kimliksiz toplu destek kaydı iş akışı korunmuştur.
+- İhtiyaçlı öğrenci listesi ve sosyal yardım teslim listeleri için Word/Excel tablo aktarımı düğmeleri eklendi.
+- Öğrenci/veli bilgisi içeren tablolarda aktarım öncesi gizlilik uyarısı gösterilir.
+- Dağıtım listeleri cihazın yerel IndexedDB veritabanında saklanır ve JSON yedeğine dahildir.
+
+GÜVENLİK NOTU
+Öğrenci isimleri ve benzeri kişisel bilgiler içeren dosyaları yalnızca yetkili kişilerin erişebildiği güvenli cihazlarda kullanın. JSON yedeği bu verileri de içerebilir; yedek dosyasını güvenli saklayın.
+
+Kurulum: ZIP içeriğini mevcut proje dosyalarının üzerine uygulayın. Güncellemeden önce JSON yedeği alın.

@@ -1,0 +1,24 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v19
+TEK NOKTADAN VERİ / TABLO EKLEME
+
+- v18 paketi temel alınarak tüm modüllerdeki dosya ve tablo ekleme girişleri birleştirildi.
+- Aynı sayfada bulunan "Bu sayfaya Word / Excel tablosu ekle", "Word / Excel tablosu aktar", "öğrenci dağıtım tablosu ekle" ve modüle özel dosya aktarım düğmeleri tek bir "Veri / Tablo Ekle" düğmesinde toplandı.
+- Birden fazla aktarım yöntemi bulunan sayfalarda ana düğme açılır menü gösterir. Menüdeki seçenekler ilgili modülün mevcut aktarım akışını çağırır; veri eşleştirme ve kayıt mantığı değiştirilmemiştir.
+- Tek bir aktarım seçeneği olan sayfalarda ana düğme doğrudan o işlemi başlatır.
+- Normal kayıt formlarındaki "Kaydet / Yeni kayıt ekle", tablo satırı ekleme, düzenleme, silme, Excel/PDF dışa aktarma ve arama kontrolleri korunmuştur. Bunlar farklı işlevler olduğu için tek bir menüye taşınmamıştır.
+- Sayfaya eklenen bağımsız tablo kartları ve kayıt içerikleri değiştirilmemiştir.
+- PWA önbellek sürümü mni-v31 olarak yükseltilmiştir.
+
+KURULUM
+1. Önce uygulamanın Veri Yönetimi bölümünden JSON yedeği alın.
+2. ZIP içeriğini mevcut uygulama dosyalarının üzerine, klasör yapısını koruyarak çıkarın.
+3. Tarayıcıda Ctrl+F5 yapın. Gerekirse uygulamayı kapatıp yeniden açın.
+4. İhtiyaçlı Öğrenciler, Öğrenci Sosyal Destek ve Öğrenci Dağıtım Listeleri gibi birden fazla aktarım seçeneği bulunan sayfalarda "Veri / Tablo Ekle" menüsünü kontrol edin.
+
+TEST DURUMU
+- Kaynak paket v18.zip üzerinden oluşturulmuştur.
+- JavaScript dosyalarının sözdizimi ve ZIP bütünlüğü kontrol edilmelidir.
+- Gerçek sunucuda/tarayıcıda uçtan uca kullanım testi yapılmamıştır.
+
+NOT
+Bu güncelleme, aynı amaca hizmet eden dosya/tablo içe aktarma düğmelerini birleştirir. Sayfanın normal kayıt formu, satır ekleme ve dışa aktarma işlemleri ayrı işlevler olduğundan korunur.

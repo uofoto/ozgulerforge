@@ -1,0 +1,48 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM BİLGİ SİSTEMİ – GÜNCELLEME v4
+
+Bu paket, v3 sürümünün devamıdır. Mevcut arayüz renkleri, sayfa düzeni, modüller ve IndexedDB veri deposu korunmuştur.
+
+BU SÜRÜMDE EKLENEN MODÜLLER
+1. İdarecilerin Yıllık Çalışma Programı
+   - Faaliyet başlığı, çalışma alanı, dönem ve planlanan tarih
+   - Sorumlu kişi/birim, durum ve açıklama
+   - Tamamlanan/bekleyen faaliyet özeti
+   - Yazdırma / PDF kaydetme
+
+2. Okul Aile Birliği Yönetimi
+   - Gelir/gider ön kayıtları, kategori ve tarih
+   - Tutar ve belge/referans numarası
+   - Gelir, gider ve net bakiye özeti
+   - Birlik toplantısı, katılımcılar, karar numarası ve gündem/karar özeti
+   - ÖNEMLİ: Bu alan dahili ön takip içindir; resmî defter, muhasebe kaydı veya banka ekstresi yerine geçmez.
+
+3. Okul Rehberlik Faaliyetleri
+   - Kimliksiz/toplu faaliyet kaydı
+   - Hedef grup, faaliyet türü, konu, katılımcı sayısı ve takip durumu
+   - Faaliyet geçmişi ve toplam erişim sayısı
+   - Öğrenci adı, tanı, sağlık/psikolojik değerlendirme veya bireysel vaka ayrıntısı için tasarlanmamıştır.
+
+4. Öğrenci Sosyal Destek – Toplu Takip
+   - Sınıf/grup bazında destek türü ve adet
+   - Destek kaynağı ve teslim/planlama durumu
+   - Yalnızca toplu, kimliksiz kayıtlar
+   - Bireysel öğrenci dosyası, adres, telefon, aile/gelir durumu tutulmaz.
+
+5. Raporlama güncellemesi
+   - Yıllık plan, OAB işlem/toplantı, rehberlik ve toplu destek kayıtları rapora eklendi.
+   - OAB gelir/gider ön mali özeti raporda ayrıca gösterilir.
+
+GÜVENLİK VE VERİ NOTLARI
+- Uygulama verileri bu tarayıcı/cihazdaki IndexedDB alanında saklanır. Merkezi sunucu eşitlemesi, oturum açma ve rol bazlı erişim henüz yoktur.
+- Bu nedenle öğrenci/veli isimleri, iletişim bilgileri veya özel nitelikli kişisel verileri eklemeyin. Bireysel öğrenci dosyası modülü, güvenli kimlik doğrulama ve yetkilendirme altyapısı tamamlanana kadar özellikle eklenmemiştir.
+- OAB modülü resmî muhasebe/defter tutma sistemi değildir; kayıtlar yetkili resmî belgelerle ayrıca doğrulanmalıdır.
+- JSON yedeğini düzenli alın; yeni sürümü kurmadan önce mevcut klasörü ve yedeği saklayın.
+
+KURULUM
+ZIP içeriğini uygulama klasörüne klasör yapısını koruyarak çıkarın. Önceki sürüm klasörünün kopyasını saklayın. Web sunucusu üzerinden açın; Service Worker file:// adresinde çalışmaz. Tarayıcı eski önbelleği kullanıyorsa sayfayı yenileyin veya site verilerini kontrollü biçimde güncelleyin.
+
+DOĞRULAMA
+- JavaScript dosyalarının sözdizimi kontrol edildi.
+- index.html içindeki tüm script yolları doğrulandı.
+- Service Worker önbellek listesindeki tüm dosya yolları doğrulandı.
+- Gerçek tarayıcıda uçtan uca kullanım testi bu teslim ortamında yapılamadı; okulda kullanıma almadan önce örnek kayıtlarla test edin.

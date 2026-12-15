@@ -1,0 +1,11 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v24
+
+Ders Programı ana uygulamaya yerel modül olarak entegre edildi.
+- Ayrı iframe görünümü ve tekrar eden Ders Planı/Ders Programı menü yolları kaldırıldı.
+- Ana uygulamanın ortak navigasyonu, başlık/kart bileşenleri, mavi renk paleti, toast bildirimleri ve mobil yerleşimiyle uyumlu hâle getirildi.
+- Ders ekleme/düzenleme/silme, çakışma kontrolü, otomatik dağıtım, sınıf/öğretmen ayarları, tüm sınıflar görünümü, CSV ve yazdır/PDF işlevleri korundu.
+- 'dersplan-data-v1' kayıt anahtarı korunur. Eski #/ders adresi yeni ekrana yönlendirilir; eski saklanan ders verileri silinmez.
+- Sürüm 30; Service Worker önbelleği mni-v31 olarak güncellendi.
+- Doğrulama: 8/8 planlayıcı testi geçti; JavaScript sözdizimi, Chromium masaüstü/mobil görünümü ve ders kaydetme akışı kontrol edildi.
+
+Kurulum: Önce uygulamanın sol menüsünden JSON yedeği alın. ZIP içeriğini uygulamanın ana dizinine yükleyin ve tarayıcıda Ctrl+F5 ile yenileyin. Yeni dosya yollarının mevcut klasörlerle aynı olduğuna dikkat edin.

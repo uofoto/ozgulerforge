@@ -1,0 +1,19 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ - v16
+
+WORD AKTARIM DÜZELTMESİ
+- Word içe aktarma artık yalnızca gerçek Word tablolarını (w:tbl) aramaz.
+- Sekmeyle ayrılmış Word paragraf satırlarını da sütunlu veri olarak okur.
+- Okul listelerinde kullanılan "sınıf + öğrenci adı soyadı + numara" biçimini algılar.
+- Word XML namespace öneklerine bağımlılık kaldırıldı.
+- Belge içinde aktarılabilir tablo/list yapılamazsa daha açıklayıcı yönlendirme gösterilir.
+- Excel/CSV aktarımı ve diğer modül işlevleri korunmuştur.
+
+KULLANIM
+1. Önce mevcut sistemden JSON yedeği alın.
+2. ZIP içeriğini mevcut uygulama dosyalarının üzerine yükleyin.
+3. Tarayıcıda Ctrl+F5 ile önbelleği yenileyin.
+4. İhtiyaçlı Öğrenci Listesi > Word / Excel tablosu aktar yolunu izleyin.
+5. Dosya önizlemesinde sınıf, öğrenci adı ve ayakkabı numarasını kontrol edip aktarımı onaylayın.
+
+NOT
+Bu düzeltme, Word dosyasında gerçek tablo olmayan ancak satır satır yazılmış/sekme ile hizalanmış listeleri de destekler. İsimli öğrenci verileri kişisel veri içerir; yalnızca yetkili kullanıcıların eriştiği güvenli cihazlarda saklayın.
