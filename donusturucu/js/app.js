@@ -725,10 +725,18 @@ async function convertOne(it, t, used) {
 async function runVerify(it, p, inPath, outRef, t) {
   const eng = state.engine, pass = passArgs();
   const v = p.verify;
-  try {
+  // framemd5 okur videoyu baştan sona iki kez; bazı ffmpeg.wasm sürümlerinde bu
+  // işlem sırasında progress olayı gelmeyebilir. Bu nedenle hem görünür bir
+  // bekleme göstergesi hem de kesin bir üst süre sınırı uygulanır.
+  const durationMs = Math.max(0, Number(it.info?.duration) || 0) * 1000;
+  const timeoutMs = Math.min(15 * 60 * 1000, Math.max(2 * 60 * 1000, durationMs * 2 + 60 * 1000));
+  let ticker = null, timer = null, timedOut = false;
+  const work = (async () => {
     const src = await eng.frameHashes(['-i', inPath], '0:' + v.v.index, v.v.srcPix || v.v.pix, pass, 's' + it.id);
+    it.progress = Math.max(it.progress || 0, 0.45); paintProgress(it);
     const outInput = v.frames ? ['-framerate', '1', '-start_number', '1', '-i', `${outRef}/f_%06d.${t.id === 'frames-tiff' ? 'tiff' : 'png'}`] : ['-i', outRef];
     const out = await eng.frameHashes(outInput, '0:v:0', v.v.outPix || v.v.pix, pass, 'o' + it.id, v.v.outVf);
+    it.progress = Math.max(it.progress || 0, 0.9); paintProgress(it);
     const res = {
       frames: src.length, outFrames: out.length,
       hashes: src.map(h => h.split(':')[1]), outHashes: out.map(h => h.split(':')[1]),
@@ -743,9 +751,30 @@ async function runVerify(it, p, inPath, outRef, t) {
       }
     }
     return res;
+  })();
+  const timeout = new Promise(resolve => {
+    timer = setTimeout(async () => {
+      timedOut = true;
+      // terminate() üzerinden çalışan ffmpeg komutunu keser; reset() motoru yeniden hazırlar.
+      try { await eng.reset(); } catch {}
+      resolve({ error: `Doğrulama ${Math.round(timeoutMs / 60000)} dakika içinde tamamlanamadı; dönüştürülen dosya korundu, doğrulama zaman aşımına uğradı.` });
+    }, timeoutMs);
+  });
+  // Progress olayı gelmese bile kullanıcı %80'de donmuş bir çubuk görmez.
+  ticker = setInterval(() => {
+    if (!timedOut) {
+      it.progress = Math.min(0.94, (it.progress || 0) + 0.006);
+      paintProgress(it);
+    }
+  }, 1000);
+  try {
+    return await Promise.race([work, timeout]);
   } catch (e) {
     if (e.fault) { try { await eng.reset(); } catch {} }
     return { error: e.message || String(e) };
+  } finally {
+    clearTimeout(timer);
+    clearInterval(ticker);
   }
 }
 
