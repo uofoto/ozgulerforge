@@ -2,10 +2,19 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.4`
+Sürüm: `v2.18.7`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.7 — Video doğrulama kilitlenmesi düzeltmesi
+
+- Video kare doğrulamasına kesin zaman sınırı eklendi: kısa videolarda en az 60 saniye, video süresine göre artan süre ve en fazla 5 dakika.
+- Zaman aşımı dolduğunda sonuç, FFmpeg motorunun yeniden başlatılması beklenmeden arayüze bildirilir. Motor sıfırlama işlemi arka planda başlatılır; bu işlem takılsa bile kuyruk %80 aşamasında beklemez.
+- Doğrulama sırasında FFmpeg ilerleme olayı gelmese de ilerleme göstergesi güncellenir. Zaman aşımında dönüştürülmüş çıktı korunur; yalnızca doğrulama sonucu başarısız/zaman aşımına uğramış olarak raporlanır.
+- Alt bilgi, Hakkında sayfası, manifest parametresi ve Service Worker önbellek sürümü birlikte güncellendi.
+
+Değişen dosyalar: `js/app.js`, `index.html`, `sw.js`, `README.md`.
 
 ## v2.18.4 — PDF→Word OCR seçiminde kalite denetimi
 
