@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PosterForge Studio Pro 2.4.0 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
+    <title>PosterForge Studio Pro 2.4.1 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
 
     <meta name="theme-color" content="#edf3fb">
     <meta name="description" content="PosterForge Studio Pro — mobil uyumlu, çok sayfalı poster tasarım ve baskı hazırlama uygulaması.">
@@ -229,22 +229,30 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
 #pagePreviewList canvas{height:46px!important;background:#fff!important}#pagePreviewList>p{flex:0 0 auto;align-self:center}#pagePreviewBody>p{display:none}
 #workArea>aside{order:3;width:100%;max-height:40dvh!important;border-radius:16px 16px 0 0;border-top:1px solid var(--pf-border)!important;border-bottom:0!important;box-shadow:0 -8px 24px rgba(55,75,115,.07)}
 @media(max-width:1023px){
-  header{height:auto!important;min-height:0!important;flex-wrap:wrap;padding:6px 10px!important;gap:6px!important}
+  header{height:auto!important;min-height:0!important;flex-wrap:wrap;padding:8px 12px!important;gap:8px!important}
   .pf-badges{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;justify-content:center;gap:6px!important;padding:4px 8px!important;font-size:10.5px}
   header>div:last-child{flex:1 1 100%;justify-content:flex-end}
-  footer{padding:4px 10px!important}footer>div{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap;gap:14px!important}
-  #pagePreviewPanel{padding:4px 10px}#pagePreviewBody{margin-top:4px!important}
+  #pagePreviewPanel{padding:6px 12px 8px}#pagePreviewBody{margin-top:6px!important}
   #pagePreviewList{scrollbar-width:none}#pagePreviewList::-webkit-scrollbar{display:none}
-  #pagePreviewList canvas{height:36px!important}#pagePreviewList>button{flex-basis:56px;min-height:0}
+  #pagePreviewList{gap:8px!important}#pagePreviewList>button{flex-basis:64px;min-height:0}
   #dropZone>div.absolute.bottom-4{bottom:6px;padding:4px 12px;gap:8px;font-size:11px;white-space:nowrap;min-height:0}
   #dropZone>div.absolute.bottom-4 button{min-height:0}
-  #workArea>aside{max-height:36dvh!important}
+  #workArea>aside{max-height:none!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #workArea>aside[data-open]{max-height:46dvh!important}
+  #workArea>aside:not([data-open]){overflow:hidden}
+  #workArea>aside:not([data-open])>*:not(:first-child){display:none!important}
+  #workArea>aside>div:first-child{position:relative;padding-top:14px!important}
+  #workArea>aside>div:first-child::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:#c4cede}
+  #workArea>aside .tab-btn{min-height:44px}
+  #workArea:has(>aside[data-open]) #pagePreviewPanel{display:none}
+  #workArea>aside footer{margin-top:16px;border-top:1px solid var(--pf-border)!important;background:transparent!important;padding:12px 14px!important}
+  #workArea>aside footer>div{flex-wrap:wrap!important}#workArea>aside footer nav{flex-wrap:wrap!important}
   #workArea>main{padding:10px 10px 44px!important}
-  footer button,footer a,footer nav{min-height:0!important}footer nav{flex-wrap:nowrap!important;gap:14px!important}
-  #pagePreviewToggle{min-height:24px!important}#pagePreviewList canvas{height:32px!important}
+  footer button,footer a{min-height:0!important}
+  #pagePreviewToggle{min-height:28px!important}#pagePreviewList canvas{height:40px!important}
 }
-@media(max-width:1023px) and (max-height:720px){#workArea>aside{max-height:30dvh!important}}
-@media(max-width:640px){footer>div>div:first-child{display:none}}
+@media(max-width:1023px) and (max-height:720px){#workArea>aside[data-open]{max-height:52dvh!important}}
+
 @media(max-width:640px){
   header h1{display:none!important}
   .pf-badges svg{display:none}
@@ -280,7 +288,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
             </div>
             <div>
                 <h1 class="font-bold text-sm tracking-tight flex items-center gap-2">
-                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">2.4.0</span>
+                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">2.4.1</span>
                 </h1>
             </div>
         </div>
@@ -743,7 +751,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
           <section id="aboutSection">
             <h3 class="font-bold text-white mb-2">Hakkında ve sürüm bilgisi</h3>
             <p><strong>Ürün:</strong> PosterForge Studio Pro</p>
-            <p><strong>Sürüm:</strong> 2.4.0 (PWA)</p>
+            <p><strong>Sürüm:</strong> 2.4.1 (PWA)</p>
             <p><strong>Sürüm tarihi:</strong> 15 Aralık 2026</p>
             <p><strong>Dağıtım:</strong> Web / yüklenebilir PWA</p>
             <p><strong>Değişiklikler:</strong> 2.1.0 sürümündeki PWA özelliklerine ek olarak alt bilgi bağlantıları ve kurumsal iletişim alanı tasarımı yenilendi.</p>
@@ -789,7 +797,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
           </section>
         </div>
         <div class="p-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-          <span>PosterForge Studio Pro · v2.4.0</span>
+          <span>PosterForge Studio Pro · v2.4.1</span>
           <button id="btnLegalBottomClose" class="px-3 py-2 rounded-lg bg-indigo-600 text-white" type="button">Anladım</button>
         </div>
       </div>
@@ -2006,6 +2014,21 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
             t.addEventListener('click', () => set(t.getAttribute('aria-expanded') !== 'true'));
             set(true);
             if (window.ResizeObserver) new ResizeObserver(() => fitPreviewCanvas()).observe(document.getElementById("dropZone"));
+        })();
+
+
+        // 2.4.1: dar ekranda ayar paneli açılır alt panel; alt bilgi panelin sonuna taşınır
+        (() => {
+            const mq = window.matchMedia('(max-width:1023px)'), a = document.querySelector('#workArea>aside'), f = document.querySelector('footer');
+            if (!a || !f) return;
+            const ph = document.createComment('footer'); f.before(ph);
+            const place = () => { if (mq.matches) a.appendChild(f); else ph.after(f); };
+            mq.addEventListener('change', place); place();
+            a.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+                if (!mq.matches) return;
+                const open = a.hasAttribute('data-open'), was = b.classList.contains('active');
+                if (open && was) a.removeAttribute('data-open'); else a.setAttribute('data-open', '1');
+            }, true));
         })();
 
         // Başlangıçta Örnek Kompozisyonu Yükle

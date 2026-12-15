@@ -1,4 +1,4 @@
-# PosterForge Studio Pro — PWA 2.4.0
+# PosterForge Studio Pro — PWA 2.4.1
 
 ## Kurulum
 1. Bu klasörün içeriğinin tamamını GitHub Pages kök dizinine yükleyin.
@@ -22,7 +22,7 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 ## Sürüm
 - İlk yayın: 21.11.2026
 - Son güncelleme: 15.12.2026
-- Güncel sürüm: 2.4.0
+- Güncel sürüm: 2.4.1
 - Mobil düzen, PWA manifesti, servis çalışanı, yükleme/güncelleme akışı ve uygulama içi yasal bilgilendirme.
 
 
@@ -95,3 +95,10 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 - Başlık çubuğu sadeleştirildi; ölçü, sayfa ve efektif DPI rozeti öne çıkarıldı.
 - Açık tema, dört ayrı yama yerine değişkenlere dayalı tek bloğa indirildi.
 - Sayfa şeridi artık dar ekranlarda da varsayılan açık; tuval boyutu yeniden boyutlandırmada otomatik uyarlanır.
+
+
+## Sürüm 2.4.1 — Mobilde ferah düzen
+- Dar ekranda ayarlar kapalı bir alt panel olarak başlar; sekmeye dokununca açılır, açık sekmeye tekrar dokununca kapanır. Poster ekranın büyük kısmını kullanır.
+- Panel açıkken sayfa şeridi gizlenir, poster nefes alır.
+- Alt bilgi (Hakkında, Gizlilik, Kullanım Koşulları, İletişim) dar ekranda ayar panelinin sonuna taşınır.
+- Şerit ve başlıkta boşluklar artırıldı, dokunma hedefleri büyütüldü.
