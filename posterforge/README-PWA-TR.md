@@ -1,4 +1,4 @@
-# PosterForge Studio Pro — PWA 2.3.8
+# PosterForge Studio Pro — PWA 2.4.0
 
 ## Kurulum
 1. Bu klasörün içeriğinin tamamını GitHub Pages kök dizinine yükleyin.
@@ -22,7 +22,7 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 ## Sürüm
 - İlk yayın: 21.11.2026
 - Son güncelleme: 15.12.2026
-- Güncel sürüm: 2.3.8
+- Güncel sürüm: 2.4.0
 - Mobil düzen, PWA manifesti, servis çalışanı, yükleme/güncelleme akışı ve uygulama içi yasal bilgilendirme.
 
 
@@ -87,3 +87,11 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 ## Sürüm 2.3.8 — Tam çevrimdışı
 - Tailwind CDN, jsPDF, Lucide ve Google Fonts bağımlılıkları kaldırıldı; hepsi `assets/` altına gömüldü ve servis çalışanı bunları kurulumda önbelleğe alır. İlk açılış dahil internetsiz çalışır (OForge araç menüsü hariç; o çevrimiçi olunca yüklenir).
 - Gizlilik metni buna göre güncellendi. `/oforge-bridge.js` ağdan önce alınır.
+
+
+## Sürüm 2.4.0 — Yeni arayüz düzeni
+- Mobilde akış: önce poster, sonra yatay sayfa şeridi, en altta sekmeli ayarlar (ayar paneli en çok %40 yükseklik).
+- Masaüstünde üç bölge: solda ayarlar, ortada tuval, sağda sayfa şeridi.
+- Başlık çubuğu sadeleştirildi; ölçü, sayfa ve efektif DPI rozeti öne çıkarıldı.
+- Açık tema, dört ayrı yama yerine değişkenlere dayalı tek bloğa indirildi.
+- Sayfa şeridi artık dar ekranlarda da varsayılan açık; tuval boyutu yeniden boyutlandırmada otomatik uyarlanır.

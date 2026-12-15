@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PosterForge Studio Pro 2.3.8 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
+    <title>PosterForge Studio Pro 2.4.0 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
 
-    <meta name="theme-color" content="#09090b">
+    <meta name="theme-color" content="#edf3fb">
     <meta name="description" content="PosterForge Studio Pro — mobil uyumlu, çok sayfalı poster tasarım ve baskı hazırlama uygulaması.">
     <meta name="application-name" content="PosterForge Studio Pro">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,9 +33,9 @@
         #previewCanvas { touch-action: none; }
         /* Özel Kaydırma Çubuğu */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #121215; }
-        ::-webkit-scrollbar-thumb { background: #27272e; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        ::-webkit-scrollbar-track { background: #edf1f7; }
+        ::-webkit-scrollbar-thumb { background: #cfd8e6; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aab6c9; }
 
         /* Range Input Özelleştirme */
         input[type=range] {
@@ -60,13 +60,13 @@
             width: 100%;
             height: 4px;
             cursor: pointer;
-            background: #27272e;
+            background: #cfd8e6;
             border-radius: 2px;
         }
 
         /* Arka Plan Izgara Deseni (Çalışma Alanı) */
         .workspace-grid {
-            background-color: #09090b;
+            background-color: #edf3fb;
             background-image: 
                 radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
             background-size: 20px 20px;
@@ -86,8 +86,6 @@
           #btnExportPDF span { font-size: 10px; }
           #btnExportPNG { padding: 8px !important; }
           .tab-btn { min-height: 42px; font-size: 10px !important; padding-left: 4px !important; padding-right: 4px !important; }
-          aside { max-height: 42dvh !important; }
-          .workspace-grid { min-height: 38dvh; }
           #legalDialog { padding: 8px; }
           #legalDialog > div { margin-top: 4px; margin-bottom: 4px; border-radius: 14px; }
         }
@@ -174,138 +172,74 @@
 
     </style>
 
-<style id="posterforge-bright-theme">
-/* PosterForge — ferah, aydınlık çalışma alanı */
-:root {
-  color-scheme: light;
-  --pf-bg: #f3f6fc;
-  --pf-surface: #ffffff;
-  --pf-surface-soft: #f7f8fd;
-  --pf-border: #dce3ef;
-  --pf-text: #26334a;
-  --pf-muted: #64748b;
-  --pf-primary: #6478dc;
-  --pf-primary-hover: #5367c9;
-  --pf-mint: #dff4ed;
-  --pf-lilac: #eeebff;
+<style id="posterforge-theme">
+/* 2.4.0 — tek parça açık tema: renkler değişkenlerden gelir, yerleşim aşağıda */
+:root{color-scheme:light;--pf-bg:#f3f6fc;--pf-surface:#fff;--pf-soft:#f7f9fd;--pf-chip:#eef2fb;--pf-border:#d5deeb;--pf-text:#17243a;--pf-text2:#26364f;--pf-muted:#52627b;--pf-primary:#5268d5;--pf-primary-hover:#4055bd;--pf-accent:#4056b5;--pf-ok:#08734f;--pf-warn:#855000;--pf-purple:#7043a8;--pf-lilac:#eeebff;--pf-shadow:0 8px 24px rgba(45,65,105,.08)}
+html,body{background:var(--pf-bg)!important;color:var(--pf-text)!important}
+body{background-image:radial-gradient(ellipse at 8% 0%,rgba(194,219,255,.55),transparent 36%),radial-gradient(ellipse at 92% 8%,rgba(221,211,255,.45),transparent 32%)!important}
+.bg-studio-950,.bg-studio-950\/50,.bg-studio-950\/60,.bg-studio-950\/80{background-color:var(--pf-soft)!important}
+.bg-studio-900,.bg-studio-900\/90,.bg-studio-900\/95{background-color:var(--pf-surface)!important}
+.bg-studio-800,.bg-studio-800\/50,.bg-studio-800\/40,.bg-zinc-950,.bg-zinc-950\/70,.bg-zinc-900,.bg-zinc-900\/80,.bg-zinc-800,.bg-zinc-800\/80{background-color:var(--pf-chip)!important}
+.hover\:bg-zinc-700:hover,.hover\:bg-zinc-800:hover{background-color:#dfe7f3!important}
+.bg-white\/5,.bg-white\/10{background-color:var(--pf-soft)!important}
+.text-zinc-100,.text-zinc-200,.text-zinc-300,.text-zinc-400,.text-zinc-500,.text-zinc-700,.text-white,.text-slate-500,.text-slate-600,.text-slate-800{color:var(--pf-text2)!important}
+.text-zinc-400,.text-zinc-500{color:var(--pf-muted)!important}
+.text-indigo-400,.text-indigo-300,.text-indigo-200,.text-indigo-100,.text-indigo-600{color:var(--pf-accent)!important}
+.text-emerald-400,.text-emerald-300{color:var(--pf-ok)!important}.text-amber-400,.text-amber-300,.text-amber-100{color:var(--pf-warn)!important}.text-purple-400{color:var(--pf-purple)!important}
+.border-zinc-800,.border-zinc-700,.border-zinc-800\/80,.border-zinc-700\/60{border-color:var(--pf-border)!important}
+.bg-indigo-500\/10,.bg-indigo-500\/20{background-color:var(--pf-lilac)!important}.border-indigo-500,.border-indigo-400{border-color:#aab6f0!important}
+input,select,textarea{color:var(--pf-text)!important;background:#fff!important;border:1px solid #b9c6d8!important}
+input::placeholder,textarea::placeholder{color:#64748b!important;opacity:1!important}
+button:not(.bg-indigo-600):not(.bg-indigo-500){color:var(--pf-text2)}button:disabled{color:#64748b!important;opacity:.82!important}
+button,label[for]{transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(100,120,220,.32)!important;outline-offset:2px}
+.bg-indigo-600,.bg-indigo-500,button.bg-indigo-600,button.bg-indigo-500{background-color:var(--pf-primary)!important;color:#fff!important;box-shadow:0 5px 14px rgba(100,120,220,.18)}
+.bg-indigo-600 *,.bg-indigo-500 *{color:#fff!important}
+.bg-indigo-600:hover,.bg-indigo-500:hover{background-color:var(--pf-primary-hover)!important}
+.bg-emerald-700{background-color:var(--pf-ok)!important;color:#fff!important}
+.bg-black\/80,.bg-indigo-950\/80{background-color:rgba(30,41,59,.94)!important;color:#fff!important}.bg-black\/80 *,.bg-indigo-950\/80 *{color:#fff!important}
+header,footer{background:rgba(255,255,255,.9)!important;border-color:var(--pf-border)!important;backdrop-filter:blur(16px)}
+header .bg-studio-950\/80{border:1px solid var(--pf-border)!important}
+aside{background:rgba(255,255,255,.94)!important;border-color:var(--pf-border)!important;color:var(--pf-text2)!important}
+main{background:transparent!important}
+.workspace-grid,#workspace{background:linear-gradient(145deg,#edf3fb,#f7f5ff)!important;min-height:0!important}
+#previewCanvas{background:#fff}.shadow-2xl,.shadow-xl{box-shadow:0 12px 34px rgba(42,58,92,.12)!important}
+#legalDialog,#printPreflight{background:rgba(35,45,68,.38)!important}
+#legalDialog>div,#printPreflight section{background:#fff!important;border-color:var(--pf-border)!important;color:var(--pf-text2)!important;box-shadow:0 24px 70px rgba(38,51,74,.2)!important}
+#legalDialog .sticky{background:rgba(255,255,255,.96)!important}
+#toastBox{background:#fff!important;color:var(--pf-text2)!important;border-color:var(--pf-border)!important}
+#qualityCard{background:rgba(255,255,255,.94)!important;border-color:var(--pf-border)!important;color:var(--pf-text2)!important}
+aside [class*="from-indigo-950"]{background:linear-gradient(135deg,#edf2ff,#f4f7ff 58%,#e9f5f3)!important;border:1px solid #b9c8e8!important}
+aside [class*="from-indigo-950"]>div:first-child{color:#344b9b!important}
+aside [class*="from-indigo-950"] [class*="bg-studio-950"]{background:#fff!important;border:1px solid #d8e1ef!important}
+aside [class*="from-indigo-950"] #summarySize{color:var(--pf-text)!important}aside [class*="from-indigo-950"] #summaryGrid{color:var(--pf-ok)!important}
+aside .bg-slate-800,aside .bg-slate-950,aside .bg-slate-900{background:#f7f8fa!important;border-color:#d1d5db!important}
+aside .bg-slate-800 *,aside .bg-slate-950 *,aside .bg-slate-900 *{color:var(--pf-text)!important}
+#dropZone>div.absolute.bottom-4{background:rgba(255,255,255,.97)!important;border:1px solid var(--pf-border)!important;box-shadow:0 8px 24px rgba(38,54,79,.14)!important;bottom:10px;padding:8px 16px;gap:12px;font-size:13px}
+#dropZone>div.absolute.bottom-4 *{color:var(--pf-text2)!important}#dropZone>div.absolute.bottom-4 .bg-emerald-400{background:#07966b!important}
+::-webkit-scrollbar-thumb{background:#c4cede;border-radius:20px}::-webkit-scrollbar-track{background:#edf1f7}
+input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
+/* Düzen: dar ekranda poster → sayfa şeridi → sekmeli ayarlar; geniş ekranda ayarlar | tuval | şerit */
+#workArea{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#workArea>main{order:1;flex:1 1 0;min-height:0;padding:10px!important}
+#pagePreviewPanel{order:2;flex:0 0 auto;background:var(--pf-surface)!important;border-top:1px solid var(--pf-border);padding:6px 10px;color:var(--pf-text2)}
+#pagePreviewList{display:flex!important;gap:6px;overflow-x:auto;padding-bottom:4px}
+#pagePreviewList>button{flex:0 0 62px;background:var(--pf-soft)!important;border-color:var(--pf-border)!important}
+#pagePreviewList>button.border-indigo-400{background:var(--pf-lilac)!important;border-color:#aab6f0!important}
+#pagePreviewList canvas{height:46px!important;background:#fff!important}#pagePreviewList>p{flex:0 0 auto;align-self:center}#pagePreviewBody>p{display:none}
+#workArea>aside{order:3;width:100%;max-height:40dvh!important;border-radius:16px 16px 0 0;border-top:1px solid var(--pf-border)!important;border-bottom:0!important;box-shadow:0 -8px 24px rgba(55,75,115,.07)}
+.pf-badges{order:3;width:100%;justify-content:center}
+@media(min-width:768px){.pf-badges{order:0;width:auto}}
+@media(min-width:1024px){
+  #workArea{flex-direction:row}
+  #workArea>aside{order:1;width:20rem;max-height:none!important;border-radius:0;border-top:0!important;border-right:1px solid var(--pf-border)!important;box-shadow:none}
+  #workArea>main{order:2;padding:24px!important}
+  #pagePreviewPanel{order:3;width:13rem;border-top:0;border-left:1px solid var(--pf-border);overflow-y:auto;padding:10px}
+  #pagePreviewList{display:grid!important;grid-template-columns:repeat(2,1fr);overflow:visible}
+  #pagePreviewList>button{flex:none}#pagePreviewList canvas{height:64px!important}#pagePreviewBody>p{display:block}
 }
-html, body { background: var(--pf-bg) !important; color: var(--pf-text) !important; }
-body {
-  background-image: radial-gradient(ellipse at 8% 0%, rgba(194, 219, 255, .55), transparent 36%),
-                    radial-gradient(ellipse at 92% 8%, rgba(221, 211, 255, .45), transparent 32%) !important;
-}
-.bg-studio-950 { background-color: var(--pf-bg) !important; }
-.bg-studio-900 { background-color: var(--pf-surface) !important; }
-.bg-studio-800 { background-color: #edf1f8 !important; }
-.text-zinc-100, .text-zinc-200, .text-white { color: var(--pf-text) !important; }
-.text-zinc-300 { color: #42516a !important; }
-.text-zinc-400, .text-zinc-500 { color: var(--pf-muted) !important; }
-.border-zinc-800, .border-zinc-700 { border-color: var(--pf-border) !important; }
-.bg-zinc-950, .bg-zinc-950\/70, .bg-zinc-900, .bg-zinc-900\/80 {
-  background-color: #f7f9fd !important;
-}
-.bg-zinc-800, .bg-zinc-800\/80 { background-color: #e9eef7 !important; }
-.hover\:bg-zinc-700:hover, .hover\:bg-zinc-800:hover { background-color: #dfe7f3 !important; }
-input, select, textarea {
-  color: #26334a !important;
-  background-color: #f8faff !important;
-  border-color: #d5deeb !important;
-}
-input::placeholder, textarea::placeholder { color: #8794a8 !important; }
-header, footer {
-  background: rgba(255,255,255,.88) !important;
-  border-color: var(--pf-border) !important;
-  backdrop-filter: blur(16px);
-}
-aside {
-  background: rgba(255,255,255,.92) !important;
-  border-color: var(--pf-border) !important;
-  box-shadow: 0 10px 30px rgba(55,75,115,.06);
-}
-main { background: transparent !important; }
-button {
-  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
-  outline: 3px solid rgba(100,120,220,.32) !important;
-  outline-offset: 2px;
-}
-button.bg-indigo-600, button.bg-indigo-500, .bg-indigo-600 {
-  background-color: var(--pf-primary) !important;
-  color: white !important;
-  box-shadow: 0 5px 14px rgba(100,120,220,.18);
-}
-button.bg-indigo-600:hover, button.bg-indigo-500:hover { background-color: var(--pf-primary-hover) !important; }
-.text-indigo-400, .text-indigo-300 { color: #586cc8 !important; }
-.bg-indigo-500\/10, .bg-indigo-500\/20 { background-color: var(--pf-lilac) !important; }
-.border-indigo-500, .border-indigo-400 { border-color: #aab6f0 !important; }
-#legalDialog, #printPreflight { background: rgba(35,45,68,.38) !important; }
-#legalDialog > div, #printPreflight section {
-  background: #fff !important; border-color: #dce3ef !important;
-  box-shadow: 0 24px 70px rgba(38,51,74,.2) !important;
-}
-#legalDialog .sticky { background: rgba(255,255,255,.96) !important; }
-#toastBox { background: #fff !important; color: #26334a !important; border-color: #dce3ef !important; }
-#pagePreviewPanel, #qualityCard {
-  background: rgba(255,255,255,.94) !important;
-  border-color: var(--pf-border) !important;
-  box-shadow: 0 8px 24px rgba(45,65,105,.08);
-}
-#pagePreviewPanel button { background: #f4f7fc !important; border-color: #dce3ef !important; }
-#pagePreviewPanel canvas { background: #fff !important; }
-#workspace, .workspace-grid { background: linear-gradient(145deg,#edf3fb,#f7f5ff) !important; }
-#canvas, canvas#previewCanvas { background: #fff; }
-.shadow-2xl, .shadow-xl { box-shadow: 0 12px 34px rgba(42,58,92,.12) !important; }
-::-webkit-scrollbar-thumb { background: #c4cede; border-radius: 20px; }
-::-webkit-scrollbar-track { background: #edf1f7; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
-}
-</style>
-
-<style id="posterforge-readable-light-theme">
-/* 2.3.5 — Açık tema + yüksek okunabilirlik */
-:root{color-scheme:light;--pf-text:#17243a;--pf-muted:#475569;--pf-border:#cbd5e1;--pf-primary:#5268d5;--pf-primary-hover:#4055bd}
-.bg-studio-800,.bg-studio-800\/50,.bg-studio-800\/40,.bg-studio-950\/60,.bg-studio-950\/50,.bg-studio-950\/80,.bg-zinc-950,.bg-zinc-950\/70,.bg-zinc-900,.bg-zinc-900\/80,.bg-zinc-800,.bg-zinc-800\/80{background-color:#f8faff!important}
-.bg-white\/5,.bg-white\/10{background-color:#f4f7fc!important}
-.text-zinc-100,.text-zinc-200,.text-zinc-300,.text-zinc-400,.text-zinc-500,.text-zinc-700,.text-slate-500,.text-slate-600,.text-slate-800{color:#26364f!important}
-.text-indigo-400,.text-indigo-300,.text-indigo-200,.text-indigo-100,.text-indigo-600,.hover\\:text-indigo-300:hover{color:#4056b5!important}
-.text-emerald-400,.text-emerald-300{color:#08734f!important}.text-amber-400,.text-amber-300,.text-amber-100{color:#855000!important}.text-purple-400{color:#7043a8!important}
-input,select,textarea{color:#17243a!important;background:#fff!important;border:1px solid #b9c6d8!important}input::placeholder,textarea::placeholder{color:#64748b!important;opacity:1!important}
-button:not(.bg-indigo-600):not(.bg-indigo-500){color:#26364f}button:disabled{color:#64748b!important;opacity:.82!important}
-button.bg-indigo-600,button.bg-indigo-500,.bg-indigo-600,.bg-indigo-500{background-color:#5268d5!important;color:#fff!important}
-button.bg-indigo-600 *,button.bg-indigo-500 *,.bg-indigo-600 *,.bg-indigo-500 *{color:#fff!important}
-.bg-emerald-700{background-color:#08734f!important;color:#fff!important}.bg-black\\/80,.bg-indigo-950\\/80{background-color:rgba(30,41,59,.94)!important;color:#fff!important}.bg-black\\/80 *,.bg-indigo-950\\/80 *{color:#fff!important}
-header .bg-zinc-800,header .bg-studio-800,header .bg-studio-800\\/50,header .bg-studio-800\\/40{background:#eef2fb!important;border:1px solid #cbd5e1!important}
-header .bg-zinc-800 *,header .bg-studio-800 *,header .bg-studio-800\\/50 *,header .bg-studio-800\\/40 *{color:#26364f!important}
-aside,#pagePreviewPanel,#qualityCard,#legalDialog>div,#printPreflight section{color:#26364f!important}
-#pagePreviewPanel *,#qualityCard *,#legalDialog>div *,#printPreflight section *{text-shadow:none!important}
-</style>
-
-<style id="posterforge-contrast-fix-236">
-/* 2.3.6 — Koyu kalan iki alanı açık temaya uyarla */
-aside [class*="from-indigo-950"] { background: linear-gradient(135deg,#edf2ff 0%,#f4f7ff 58%,#e9f5f3 100%) !important; border:1px solid #b9c8e8 !important; box-shadow:0 6px 18px rgba(54,78,130,.08) !important; }
-aside [class*="from-indigo-950"] > div:first-child { color:#344b9b !important; }
-aside [class*="from-indigo-950"] [class*="bg-studio-950"] { background:#fff !important; border:1px solid #d8e1ef !important; }
-aside [class*="from-indigo-950"] .text-zinc-500 { color:#52627b !important; }
-aside [class*="from-indigo-950"] #summarySize { color:#17243a !important; }
-aside [class*="from-indigo-950"] #summaryGrid { color:#08734f !important; }
-#dropZone > div.absolute.bottom-4 { background:rgba(255,255,255,.97) !important; color:#26364f !important; border:1px solid #cbd5e1 !important; box-shadow:0 8px 24px rgba(38,54,79,.14) !important; backdrop-filter:blur(14px); }
-#dropZone > div.absolute.bottom-4 > span,#dropZone > div.absolute.bottom-4 > button,#dropZone > div.absolute.bottom-4 > span *,#dropZone > div.absolute.bottom-4 > button * { color:#26364f !important; }
-#dropZone > div.absolute.bottom-4 .bg-emerald-400 { background:#07966b !important; }
-#dropZone > div.absolute.bottom-4 .text-indigo-400 { color:#4056b5 !important; }
-#dropZone > div.absolute.bottom-4 button:hover { color:#344b9b !important; }
-</style>
-
-
-<style id="posterforge-card-light-black-text">
-/* Kart yüzeyleri açık, bütün kart metinleri siyah */
-aside .bg-slate-800, aside .bg-slate-950, aside .bg-slate-900 { background:#f7f8fa !important; border-color:#d1d5db !important; color:#000 !important; }
-aside .bg-slate-800 *, aside .bg-slate-950 *, aside .bg-slate-900 * { color:#000 !important; }
-aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { color:#000 !important; }
-#dropZone > div.absolute.bottom-4 { background:#f7f8fa !important; border:1px solid #cbd5e1 !important; color:#000 !important; }
-#dropZone > div.absolute.bottom-4, #dropZone > div.absolute.bottom-4 * { color:#000 !important; }
-#dropZone > div.absolute.bottom-4 .bg-emerald-400 { background:#07966b !important; }
+@media(min-width:1280px){#workArea>aside{width:24rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 
 </head>
@@ -324,14 +258,13 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
             <div>
                 <h1 class="font-bold text-sm tracking-tight flex items-center gap-2">
-                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Studio Pro 2.3.8</span>
+                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">2.4.0</span>
                 </h1>
-                <p class="text-[11px] text-zinc-400 hidden sm:block">Çok Sayfalı Duvar Posteri &amp; Halftone Motoru</p>
             </div>
         </div>
 
         <!-- Orta Bilgi Rozetleri -->
-        <div class="hidden md:flex items-center gap-3 bg-studio-950/80 px-3 py-1.5 rounded-full border border-zinc-800 text-xs font-mono">
+        <div class="pf-badges flex items-center gap-2 sm:gap-3 bg-studio-950/80 px-3 py-1.5 rounded-full border border-zinc-800 text-xs font-mono">
             <span class="flex items-center gap-1.5 text-zinc-300">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-indigo-400"></i>
                 <span id="badgeDimensions">84.0 × 118.8 cm</span>
@@ -341,6 +274,8 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span id="badgePages">16 Sayfa (4×4 A4)</span>
             </span>
+            <span class="text-zinc-700">|</span>
+            <span class="flex items-center gap-1.5 text-zinc-300"><i data-lucide="gauge" class="w-3.5 h-3.5 text-purple-400"></i><span id="badgeDpi">— DPI</span></span>
         </div>
 
         <!-- Sağ Aksiyon Butonları -->
@@ -373,10 +308,10 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
     </header>
 
     <!-- Ana Çalışma Alanı -->
-    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <div id="workArea">
         
         <!-- Sol Kontrol Paneli -->
-        <aside class="w-full lg:w-80 xl:w-96 bg-studio-900 border-b lg:border-b-0 lg:border-r border-zinc-800/80 flex flex-col max-h-[45vh] lg:max-h-full overflow-y-auto z-20 shrink-0">
+        <aside class="bg-studio-900 flex flex-col overflow-y-auto z-20 shrink-0">
             
             <!-- Sekme Başlıkları -->
             <div class="grid grid-cols-3 border-b border-zinc-800 p-1.5 gap-1 bg-studio-950/50 sticky top-0 z-10 backdrop-blur">
@@ -720,10 +655,6 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 <div id="gridOverlay" class="absolute inset-0 pointer-events-none grid border border-indigo-500/50"></div>
             </div>
 
-            <div id="pagePreviewPanel" class="absolute top-3 right-3 z-20 w-56 max-h-[42%] overflow-y-auto rounded-xl border border-zinc-700 bg-studio-900/95 backdrop-blur p-2 shadow-xl">
-              <button type="button" id="pagePreviewToggle" class="flex w-full items-center justify-between gap-2 text-left" aria-expanded="true"><strong class="text-[11px]">Sayfa önizlemeleri</strong><span class="flex items-center gap-1.5"><span id="pagePreviewCount" class="text-[10px] text-zinc-400">0 sayfa</span><span id="pagePreviewChevron" class="text-[10px] text-zinc-400">▾</span></span></button>
-              <div id="pagePreviewBody" class="mt-2"><div id="pagePreviewList" class="grid grid-cols-3 gap-1.5"></div><p class="text-[9px] text-zinc-500 mt-2">A1, A2… sütun / 1, 2… satır etiketi. Sayfaya dokunarak seçin.</p></div>
-            </div>
             <!-- Alt Yüzen Araç Çubuğu -->
             <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-950/95 backdrop-blur-md border border-slate-500 px-5 py-3 rounded-full shadow-2xl flex items-center gap-4 text-sm font-semibold text-white z-20">
                 <span class="flex items-center gap-1.5">
@@ -759,6 +690,10 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
 
         </main>
+            <section id="pagePreviewPanel" aria-label="Sayfa şeridi">
+              <button type="button" id="pagePreviewToggle" class="flex w-full items-center justify-between gap-2 text-left" aria-expanded="true"><strong class="text-[11px]">Sayfa önizlemeleri</strong><span class="flex items-center gap-1.5"><span id="pagePreviewCount" class="text-[10px] text-zinc-400">0 sayfa</span><span id="pagePreviewChevron" class="text-[10px] text-zinc-400">▾</span></span></button>
+              <div id="pagePreviewBody" class="mt-2"><div id="pagePreviewList" class="grid grid-cols-3 gap-1.5"></div><p class="text-[9px] text-zinc-500 mt-2">A1, A2… sütun / 1, 2… satır etiketi. Sayfaya dokunarak seçin.</p></div>
+            </section>
     </div>
 
     <!-- Sade alt bilgi: hukuki ve kurumsal bağlantılar -->
@@ -786,7 +721,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
           <section id="aboutSection">
             <h3 class="font-bold text-white mb-2">Hakkında ve sürüm bilgisi</h3>
             <p><strong>Ürün:</strong> PosterForge Studio Pro</p>
-            <p><strong>Sürüm:</strong> 2.3.8 (PWA)</p>
+            <p><strong>Sürüm:</strong> 2.4.0 (PWA)</p>
             <p><strong>Sürüm tarihi:</strong> 15 Aralık 2026</p>
             <p><strong>Dağıtım:</strong> Web / yüklenebilir PWA</p>
             <p><strong>Değişiklikler:</strong> 2.1.0 sürümündeki PWA özelliklerine ek olarak alt bilgi bağlantıları ve kurumsal iletişim alanı tasarımı yenilendi.</p>
@@ -832,7 +767,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
           </section>
         </div>
         <div class="p-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-          <span>PosterForge Studio Pro · v2.3.8</span>
+          <span>PosterForge Studio Pro · v2.4.0</span>
           <button id="btnLegalBottomClose" class="px-3 py-2 rounded-lg bg-indigo-600 text-white" type="button">Anladım</button>
         </div>
       </div>
@@ -1219,7 +1154,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 const bg = tctx.createRadialGradient(600, 650, 50, 600, 750, 950);
                 bg.addColorStop(0, '#4f46e5');
                 bg.addColorStop(0.5, '#1e1b4b');
-                bg.addColorStop(1, '#09090b');
+                bg.addColorStop(1, '#edf3fb');
                 tctx.fillStyle = bg;
                 tctx.fillRect(0, 0, 1200, 1500);
 
@@ -1470,7 +1405,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const host = wrap && wrap.parentElement;
             if (!host || !canvas.width || !canvas.height) return;
             const availW = Math.max(120, host.clientWidth - 48);
-            const availH = Math.max(120, host.clientHeight - 150);
+            const availH = Math.max(120, host.clientHeight - (window.innerWidth < 1024 ? 84 : 150));
             const sc = Math.min(availW / canvas.width, availH / canvas.height);
             canvas.style.width = Math.floor(canvas.width * sc) + 'px';
             canvas.style.height = Math.floor(canvas.height * sc) + 'px';
@@ -1502,7 +1437,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         function updateQualityAnalysis(layout){
           const label=document.getElementById('effectiveDpiLabel'),advice=document.getElementById('qualityAdvice');if(!state.img||!label)return;
           const effective=Math.round(Math.min(state.img.width/(layout.totalWidthMm/25.4),state.img.height/(layout.totalHeightMm/25.4)));
-          label.textContent=`Efektif kaynak çözünürlüğü: ${effective} DPI`;
+          label.textContent=`Efektif kaynak çözünürlüğü: ${effective} DPI`;const bd=document.getElementById("badgeDpi");if(bd)bd.textContent=`${effective} DPI`;
           const low=effective<150,mid=effective<240;label.className=`text-xs font-mono ${low?'text-rose-300':mid?'text-amber-300':'text-emerald-300'}`;
           advice.textContent=low?'Düşük çözünürlük: büyük baskıda bulanıklık görülebilir. Daha yüksek çözünürlüklü görsel kullanın.':mid?'Orta kalite: yakından bakıldığında detay kaybı olabilir.':'Bu ölçü için kaynak çözünürlüğü iyi görünüyor.';
         }
@@ -2047,7 +1982,8 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const t = document.getElementById('pagePreviewToggle'), body = document.getElementById('pagePreviewBody'), chev = document.getElementById('pagePreviewChevron');
             const set = open => { t.setAttribute('aria-expanded', String(open)); body.classList.toggle('hidden', !open); chev.textContent = open ? '▾' : '▸'; if (open && state.img) schedulePagePreviews(); };
             t.addEventListener('click', () => set(t.getAttribute('aria-expanded') !== 'true'));
-            set(window.innerWidth >= 768);
+            set(true);
+            if (window.ResizeObserver) new ResizeObserver(() => fitPreviewCanvas()).observe(document.getElementById("dropZone"));
         })();
 
         // Başlangıçta Örnek Kompozisyonu Yükle
