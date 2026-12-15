@@ -664,23 +664,17 @@ async function convertOne(it, t, used) {
     size = blob.size;
 
     let verify = null;
-    if (t.group === 'video' && state.verify) {
-      // Video dosyalarında kaynak ve çıktıdaki HER kareyi framemd5 ile yeniden
-      // çözmek, dönüşümün kendisi kadar uzun sürebilir ve ffmpeg.wasm'de
-      // ilerleme olayı üretmeyebilir. Bunun yerine hızlı kapsayıcı/akış kontrolü:
-      // çıktı okunmuş olmalı, ffprobe açabilmeli ve en az bir video akışı içermeli.
-      it.phase = 'Doğrulanıyor'; it.progress = 0.96; paintProgress(it);
-      const checked = await eng.probe(outFile);
-      const hasVideo = checked.streams?.some(stream => stream.type === 'video');
-      if (!hasVideo || !size) throw new Error('Dönüştürülen video doğrulanamadı: çıktı boş veya video akışı bulunamadı.');
-      verify = { ok: true, audioOk: true, audioChecked: 0, structural: true,
-        duration: checked.duration || 0, format: checked.format || '' };
-      it.progress = 1; paintProgress(it);
-    } else if (state.verify && p.verify && p.verify.v) {
+    if (state.verify && p.verify && p.verify.v) {
       it.phase = 'Doğrulanıyor'; it.progress = 0; renderItems();
       verify = await runVerify(it, p, inPath, isFrames ? frameDir : outFile, t);
     } else if (p.verify?.skip) verify = { skipped: p.verify.skip };
-    if (isFrames) await eng.rmDir(frameDir); else await eng.rm(outFile);
+    // Doğrulama zaman aşımında motor sıfırlanıyor olabilir; geçici dosya temizliği
+    // çıktı Blob'unun başarıyla kaydedilmesini engellememeli.
+    try {
+      if (isFrames) await eng.rmDir(frameDir); else await eng.rm(outFile);
+    } catch (cleanupError) {
+      console.warn('Geçici FFmpeg çıktısı temizlenemedi:', cleanupError);
+    }
 
     it.elapsedMs = performance.now() - t0;
     const resObj = {
@@ -737,10 +731,18 @@ async function convertOne(it, t, used) {
 async function runVerify(it, p, inPath, outRef, t) {
   const eng = state.engine, pass = passArgs();
   const v = p.verify;
-  try {
+  // Kare özeti doğrulaması videoyu baştan sona tekrar çözer. FFmpeg bazı
+  // mobil tarayıcılarda bu sırada ilerleme olayı göndermeyebilir veya kilitlenebilir.
+  const durationMs = Math.max(0, Number(it.info?.duration) || 0) * 1000;
+  const timeoutMs = Math.min(5 * 60 * 1000, Math.max(60 * 1000, durationMs * 3 + 30 * 1000));
+  let ticker = null, timer = null, timedOut = false;
+
+  const work = (async () => {
     const src = await eng.frameHashes(['-i', inPath], '0:' + v.v.index, v.v.srcPix || v.v.pix, pass, 's' + it.id);
+    it.progress = Math.max(it.progress || 0, 0.45); paintProgress(it);
     const outInput = v.frames ? ['-framerate', '1', '-start_number', '1', '-i', `${outRef}/f_%06d.${t.id === 'frames-tiff' ? 'tiff' : 'png'}`] : ['-i', outRef];
     const out = await eng.frameHashes(outInput, '0:v:0', v.v.outPix || v.v.pix, pass, 'o' + it.id, v.v.outVf);
+    it.progress = Math.max(it.progress || 0, 0.9); paintProgress(it);
     const res = {
       frames: src.length, outFrames: out.length,
       hashes: src.map(h => h.split(':')[1]), outHashes: out.map(h => h.split(':')[1]),
@@ -755,9 +757,44 @@ async function runVerify(it, p, inPath, outRef, t) {
       }
     }
     return res;
+  })();
+
+  const timeout = new Promise(resolve => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      // Önce UI sonucunu çöz. Motor reset'i takılsa bile zaman aşımı kullanıcıya ulaşır.
+      resolve({ error: `Doğrulama ${Math.ceil(timeoutMs / 60000)} dakika içinde tamamlanamadı; dönüştürülen çıktı korundu, yalnızca doğrulama zaman aşımına uğradı.` });
+      // Çalışan FFmpeg komutunu sonlandırmayı ve motoru toparlamayı başlat; asla burada bekleme.
+      try {
+        const resetTask = eng.reset();
+        Promise.resolve(resetTask).catch(err => console.warn('Doğrulama sonrası motor sıfırlanamadı:', err));
+      } catch (err) {
+        console.warn('Doğrulama sonrası motor sıfırlanamadı:', err);
+      }
+    }, timeoutMs);
+  });
+
+  // İlerleme olayı gelmese bile %80'de sabit kalmasın; doğrulama süresince görünür ilerleme.
+  ticker = setInterval(() => {
+    if (!timedOut) {
+      it.progress = Math.min(0.94, (it.progress || 0) + 0.006);
+      paintProgress(it);
+    }
+  }, 1000);
+
+  try {
+    return await Promise.race([work, timeout]);
   } catch (e) {
-    if (e.fault) { try { await eng.reset(); } catch {} }
+    if (e.fault) {
+      try {
+        const resetTask = eng.reset();
+        Promise.resolve(resetTask).catch(err => console.warn('FFmpeg motoru sıfırlanamadı:', err));
+      } catch (resetError) { console.warn(resetError); }
+    }
     return { error: e.message || String(e) };
+  } finally {
+    clearTimeout(timer);
+    clearInterval(ticker);
   }
 }
 
@@ -840,10 +877,7 @@ function renderResult(r) {
   if (!p.exact) verdict = el('p', { class: 'verdict lossy' }, 'Kayıplı dönüşüm. Bit-bit aynı değildir.');
   else if (v?.error) verdict = el('p', { class: 'verdict warn' }, 'Doğrulama yapılamadı: ' + v.error);
   else if (v?.skipped) verdict = el('p', { class: 'verdict warn' }, 'Kayıpsız hedef, ama doğrulanamadı. ' + v.skipped);
-  else if (v?.structural) {
-    verdict = el('p', { class: 'verdict ok' },
-      `✓ Video çıktı kontrolü başarılı: dosya açıldı ve video akışı bulundu${v.format ? ' · ' + v.format : ''}. Kare kare bit-bit karşılaştırma yapılmadı.`);
-  } else if (v) {
+  else if (v) {
     const all = v.ok && v.audioOk;
     verdict = el('p', { class: 'verdict ' + (all ? 'ok' : 'bad') },
       all ? `✓ Bit-bit doğrulandı: ${v.frames} kare birebir aynı${v.audioChecked ? ', ses akışı da aynı' : ''}.`
