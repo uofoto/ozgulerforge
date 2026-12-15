@@ -731,8 +731,8 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
 
             <!-- Tuval Kapsayıcısı -->
-            <div id="canvasWrapper" class="relative shadow-2xl shadow-black/80 transition-transform duration-200 flex items-center justify-center max-w-full max-h-full">
-                <canvas id="previewCanvas" class="rounded-sm bg-white max-w-full max-h-[calc(100vh-8rem)] object-contain"></canvas>
+            <div id="canvasWrapper" class="relative shadow-2xl shadow-black/80 transition-transform duration-200" style="display:block;width:max-content;height:max-content;line-height:0">
+                <canvas id="previewCanvas" class="rounded-sm bg-white" style="display:block"></canvas>
                 
                 <!-- Sayfa Izgara Katmanı (HTML Overlay - Keskin çizgiler için) -->
                 <div id="gridOverlay" class="absolute inset-0 pointer-events-none grid border border-indigo-500/50"></div>
@@ -1484,11 +1484,26 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             canvas.height = previewH;
 
             drawProcessedArtwork(ctx, previewW, previewH, totalWidthMm);
+            fitPreviewCanvas();
 
             // Sayfa Bölme Izgarasını Güncelle
             updateGridOverlay(totalWidthMm, totalHeightMm, stepW, stepH, printableW, printableH);
             updatePagePreviews(layout); updateQualityAnalysis(layout);
         }
+
+        // Önizleme tuvalini görünür alana oranını bozmadan sığdır. Izgara katmanı (gridOverlay)
+        // tuvalle birebir aynı kutuda olduğu için sayfa çizgileri PDF'deki kesimle örtüşür.
+        function fitPreviewCanvas() {
+            const wrap = document.getElementById('canvasWrapper');
+            const host = wrap && wrap.parentElement;
+            if (!host || !canvas.width || !canvas.height) return;
+            const availW = Math.max(120, host.clientWidth - 48);
+            const availH = Math.max(120, host.clientHeight - 150);
+            const sc = Math.min(availW / canvas.width, availH / canvas.height);
+            canvas.style.width = Math.floor(canvas.width * sc) + 'px';
+            canvas.style.height = Math.floor(canvas.height * sc) + 'px';
+        }
+        window.addEventListener('resize', () => { try { fitPreviewCanvas(); } catch (e) {} });
 
         function columnCode(n){let out='';for(n++;n>0;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;}
         function pageCode(r,c){return `${columnCode(c)}${r+1}`;}
@@ -1544,7 +1559,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
                     const label = document.createElement('span');
                     label.className = 'text-[9px] font-mono bg-studio-950/75 text-indigo-200 px-1 rounded shadow';
-                    label.textContent = `S${r + 1}-K${c + 1}`;
+                    label.textContent = pageCode(r, c);
                     cell.appendChild(label);
 
                     gridOverlay.appendChild(cell);
