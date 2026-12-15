@@ -228,8 +228,30 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
 #pagePreviewList>button.border-indigo-400{background:var(--pf-lilac)!important;border-color:#aab6f0!important}
 #pagePreviewList canvas{height:46px!important;background:#fff!important}#pagePreviewList>p{flex:0 0 auto;align-self:center}#pagePreviewBody>p{display:none}
 #workArea>aside{order:3;width:100%;max-height:40dvh!important;border-radius:16px 16px 0 0;border-top:1px solid var(--pf-border)!important;border-bottom:0!important;box-shadow:0 -8px 24px rgba(55,75,115,.07)}
-.pf-badges{order:3;width:100%;justify-content:center}
-@media(min-width:768px){.pf-badges{order:0;width:auto}}
+@media(max-width:1023px){
+  header{height:auto!important;min-height:0!important;flex-wrap:wrap;padding:6px 10px!important;gap:6px!important}
+  .pf-badges{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;justify-content:center;gap:6px!important;padding:4px 8px!important;font-size:10.5px}
+  header>div:last-child{flex:1 1 100%;justify-content:flex-end}
+  footer{padding:4px 10px!important}footer>div{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap;gap:14px!important}
+  #pagePreviewPanel{padding:4px 10px}#pagePreviewBody{margin-top:4px!important}
+  #pagePreviewList{scrollbar-width:none}#pagePreviewList::-webkit-scrollbar{display:none}
+  #pagePreviewList canvas{height:36px!important}#pagePreviewList>button{flex-basis:56px;min-height:0}
+  #dropZone>div.absolute.bottom-4{bottom:6px;padding:4px 12px;gap:8px;font-size:11px;white-space:nowrap;min-height:0}
+  #dropZone>div.absolute.bottom-4 button{min-height:0}
+  #workArea>aside{max-height:36dvh!important}
+  #workArea>main{padding:10px 10px 44px!important}
+  footer button,footer a,footer nav{min-height:0!important}footer nav{flex-wrap:nowrap!important;gap:14px!important}
+  #pagePreviewToggle{min-height:24px!important}#pagePreviewList canvas{height:32px!important}
+}
+@media(max-width:1023px) and (max-height:720px){#workArea>aside{max-height:30dvh!important}}
+@media(max-width:640px){footer>div>div:first-child{display:none}}
+@media(max-width:640px){
+  header h1{display:none!important}
+  .pf-badges svg{display:none}
+  #btnExportPDF span,label[for=fileInput] span{font-size:0!important}
+  #btnExportPDF span::after{content:"PDF İndir";font-size:11px}
+  label[for=fileInput] span::after{content:"Görsel";font-size:11px}
+}
 @media(min-width:1024px){
   #workArea{flex-direction:row}
   #workArea>aside{order:1;width:20rem;max-height:none!important;border-radius:0;border-top:0!important;border-right:1px solid var(--pf-border)!important;box-shadow:none}
@@ -1405,7 +1427,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
             const host = wrap && wrap.parentElement;
             if (!host || !canvas.width || !canvas.height) return;
             const availW = Math.max(120, host.clientWidth - 48);
-            const availH = Math.max(120, host.clientHeight - (window.innerWidth < 1024 ? 84 : 150));
+            const availH = Math.max(120, host.clientHeight - (window.innerWidth < 1024 ? 56 : 150));
             const sc = Math.min(availW / canvas.width, availH / canvas.height);
             canvas.style.width = Math.floor(canvas.width * sc) + 'px';
             canvas.style.height = Math.floor(canvas.height * sc) + 'px';
