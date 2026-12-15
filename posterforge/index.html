@@ -1607,7 +1607,9 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             // Her yaprağı bağımsız üret: büyük posterlerde de çözünürlük toplam mural boyutuna göre düşmez.
             const requestedDpi = Math.max(72, Math.min(600, Number(state.outputDpi) || 300));
             const pagePixelArea = (printableW / 25.4 * requestedDpi) * (printableH / 25.4 * requestedDpi);
-            const pageDpi = Math.min(requestedDpi, Math.sqrt(16000000 / Math.max(1, pagePixelArea)));
+            // Bellek sınırı aşılırsa DPI'ı ORANSAL düşür (sqrt(...) bir ölçek çarpanıdır, DPI değeri değil).
+            const pageDpiScale = Math.min(1, Math.sqrt(15500000 / Math.max(1, pagePixelArea)));
+            const pageDpi = Math.max(72, requestedDpi * pageDpiScale);
             const effectiveDpi = pageDpi;
 
             // jsPDF Belgesini Başlat
@@ -1635,6 +1637,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                         // Her sayfa kendi fiziksel ölçüsünde ve hesaplanan efektif DPI'da çizilir.
                         tileCanvas.width = Math.max(1, Math.round(sliceWmm / 25.4 * pageDpi));
                         tileCanvas.height = Math.max(1, Math.round(sliceHmm / 25.4 * pageDpi));
+                        tileCtx.imageSmoothingEnabled = true; tileCtx.imageSmoothingQuality = 'high';
                         if (tileCanvas.width * tileCanvas.height > 16000000) throw new Error('Sayfa belleği sınırını aştı.');
                         drawProcessedTile(tileCtx, tileCanvas.width, tileCanvas.height, layout,
                             sliceXmm, sliceYmm, sliceWmm, sliceHmm, pageDpi);

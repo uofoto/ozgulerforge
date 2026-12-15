@@ -1,5 +1,5 @@
 /* PosterForge Studio Pro PWA service worker — v2.3.6 */
-const CACHE_NAME = 'posterforge-shell-v2.3.6';
+const CACHE_NAME = 'posterforge-shell-v2.3.7';
 const CORE = [
   './',
   './index.html',
