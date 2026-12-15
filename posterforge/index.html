@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PosterForge Studio Pro 2.3.6 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
+    <title>PosterForge Studio Pro 2.3.8 — Mobil Poster Tasarım ve Baskı Stüdyosu</title>
 
     <meta name="theme-color" content="#09090b">
     <meta name="description" content="PosterForge Studio Pro — mobil uyumlu, çok sayfalı poster tasarım ve baskı hazırlama uygulaması.">
@@ -16,39 +16,21 @@
     <link rel="icon" href="./icons/icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (derlenmiş, yerel: assets/tailwind.css) -->
+    <link rel="stylesheet" href="./assets/tailwind.css">
     <!-- jsPDF (İstemci tarafında çok sayfalı yüksek kaliteli PDF üretimi için) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="./assets/vendor/jspdf.umd.min.js"></script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="./assets/vendor/lucide.min.js"></script>
+    <!-- Yazı tipleri yerel (assets/fonts) -->
+    <link rel="stylesheet" href="./assets/fonts.css">
     
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        studio: {
-                            950: '#09090b',
-                            900: '#121215',
-                            800: '#1c1c21',
-                            700: '#27272e',
-                            accent: '#6366f1',
-                            accentHover: '#4f46e5',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
+        /* 2.3.8: mobil adres çubuğu yüksekliği, iOS'ta form alanlarına yazabilme, tuvalde dokunmatik sürükleme */
+        html, body { height: 100%; }
+        body { height: 100vh; height: 100dvh; }
+        input, textarea, select { -webkit-user-select: text; user-select: text; }
+        #previewCanvas { touch-action: none; }
         /* Özel Kaydırma Çubuğu */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #121215; }
@@ -342,7 +324,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
             <div>
                 <h1 class="font-bold text-sm tracking-tight flex items-center gap-2">
-                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Studio Pro 2.3.6</span>
+                    PosterForge <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Studio Pro 2.3.8</span>
                 </h1>
                 <p class="text-[11px] text-zinc-400 hidden sm:block">Çok Sayfalı Duvar Posteri &amp; Halftone Motoru</p>
             </div>
@@ -739,8 +721,8 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
 
             <div id="pagePreviewPanel" class="absolute top-3 right-3 z-20 w-56 max-h-[42%] overflow-y-auto rounded-xl border border-zinc-700 bg-studio-900/95 backdrop-blur p-2 shadow-xl">
-              <div class="flex items-center justify-between gap-2 mb-2"><strong class="text-[11px]">Sayfa önizlemeleri</strong><span id="pagePreviewCount" class="text-[10px] text-zinc-400">0 sayfa</span></div>
-              <div id="pagePreviewList" class="grid grid-cols-3 gap-1.5"></div><p class="text-[9px] text-zinc-500 mt-2">A1, A2… sütun / 1, 2… satır etiketi. Sayfaya dokunarak seçin.</p>
+              <button type="button" id="pagePreviewToggle" class="flex w-full items-center justify-between gap-2 text-left" aria-expanded="true"><strong class="text-[11px]">Sayfa önizlemeleri</strong><span class="flex items-center gap-1.5"><span id="pagePreviewCount" class="text-[10px] text-zinc-400">0 sayfa</span><span id="pagePreviewChevron" class="text-[10px] text-zinc-400">▾</span></span></button>
+              <div id="pagePreviewBody" class="mt-2"><div id="pagePreviewList" class="grid grid-cols-3 gap-1.5"></div><p class="text-[9px] text-zinc-500 mt-2">A1, A2… sütun / 1, 2… satır etiketi. Sayfaya dokunarak seçin.</p></div>
             </div>
             <!-- Alt Yüzen Araç Çubuğu -->
             <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-950/95 backdrop-blur-md border border-slate-500 px-5 py-3 rounded-full shadow-2xl flex items-center gap-4 text-sm font-semibold text-white z-20">
@@ -771,7 +753,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             </div>
 
             <!-- Özel Mesaj Kutusu (alert yerine) -->
-            <div id="toastBox" class="fixed top-18 right-4 bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 transform translate-x-[150%] transition-transform duration-300 z-50">
+            <div id="toastBox" class="fixed top-16 right-4 bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 transform translate-x-[150%] transition-transform duration-300 z-50">
                 <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                 <span id="toastMessage">İşlem tamamlandı.</span>
             </div>
@@ -797,22 +779,22 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
     <div id="legalDialog" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
       <div class="max-w-3xl mx-auto my-4 bg-studio-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between gap-3 p-4 border-b border-zinc-800 sticky top-0 bg-studio-900/95 backdrop-blur z-10">
-          <div><h2 id="legalTitle" class="font-bold text-base">PosterForge Studio Pro</h2><p class="text-[11px] text-zinc-400">Ürün bilgileri ve politikalar · Sürüm 2.3.6</p></div>
+          <div><h2 id="legalTitle" class="font-bold text-base">PosterForge Studio Pro</h2><p class="text-[11px] text-zinc-400">Ürün bilgileri ve politikalar · Sürüm 2.3.8</p></div>
           <button id="btnCloseLegal" class="rounded-lg px-3 py-2 bg-zinc-800 text-sm" type="button" aria-label="Kapat">Kapat ✕</button>
         </div>
         <div class="p-4 sm:p-6 space-y-6 text-sm text-zinc-300 leading-relaxed select-text">
           <section id="aboutSection">
             <h3 class="font-bold text-white mb-2">Hakkında ve sürüm bilgisi</h3>
             <p><strong>Ürün:</strong> PosterForge Studio Pro</p>
-            <p><strong>Sürüm:</strong> 2.3.6 (PWA)</p>
-            <p><strong>Sürüm tarihi:</strong> 23 Kasım 2026</p>
+            <p><strong>Sürüm:</strong> 2.3.8 (PWA)</p>
+            <p><strong>Sürüm tarihi:</strong> 15 Aralık 2026</p>
             <p><strong>Dağıtım:</strong> Web / yüklenebilir PWA</p>
             <p><strong>Değişiklikler:</strong> 2.1.0 sürümündeki PWA özelliklerine ek olarak alt bilgi bağlantıları ve kurumsal iletişim alanı tasarımı yenilendi.</p>
           </section>
           <section id="privacySection">
             <h3 class="font-bold text-white mb-2">Gizlilik Politikası</h3>
             <p>PosterForge, bu sürümde görsel seçme, önizleme, efekt uygulama ve dışa aktarma işlemlerini kullanıcının tarayıcısında/cihazında gerçekleştirmek üzere tasarlanmıştır. Uygulama kodunda görselleri veya proje içeriğini bir PosterForge sunucusuna yükleyen bir hesap ya da uygulama API'si bulunmamaktadır. Kullanıcı, proje dosyasını kendi tercihiyle cihazına indirir.</p>
-            <p class="mt-2">Uygulamanın çalışması için Tailwind CSS, jsPDF, Lucide ve Google Fonts gibi üçüncü taraf kaynaklar çevrimiçi olarak çağrılabilir. Bu sağlayıcılar bağlantı sırasında IP adresi, tarayıcı/cihaz bilgisi veya teknik günlük verilerini kendi politikalarına göre işleyebilir. Bu üçüncü tarafların veri işlemesi PosterForge'un kontrolünde değildir. Çevrimdışı kullanım, ilgili kaynaklar daha önce önbelleğe alınmadıysa sınırlı olabilir.</p>
+            <p class="mt-2">Tailwind CSS, jsPDF, Lucide kitaplıkları ve Inter / JetBrains Mono yazı tipleri uygulamayla birlikte kendi sunucumuzdan sunulur; bunlar için üçüncü taraf bir sunucuya istek yapılmaz. Uygulama, Özgüler Forge araç menüsünü yüklemek için ozgulerforge.com.tr alan adından bir betik dosyası çağırır. Çevrimdışı kullanım için ilk ziyarette dosyaların önbelleğe alınması gerekir.</p>
             <p class="mt-2">PWA hizmet çalışanı uygulamanın temel dosyalarını ve erişilebilen statik kaynakları cihaz önbelleğinde tutabilir. Tarayıcı ayarlarından site verilerini/önbelleği temizleyebilirsiniz. Uygulama bu sürümde reklam, analiz veya izleme çerezi yerleştirmek üzere tasarlanmamıştır.</p>
             <p class="mt-2"><strong>Yayıncı / web sitesi:</strong> Özgüler Forge — <a class="text-indigo-300 underline" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener noreferrer">ozgulerforge.com.tr</a></p>
             <p><strong>İletişim e-postası:</strong> <a class="text-indigo-300 underline" href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
@@ -841,16 +823,16 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
           </section>
           <section>
             <h3 class="font-bold text-white mb-2">Çerezler ve üçüncü taraf hizmetler</h3>
-            <p>Uygulamanın kendi kodu reklam/analitik amaçlı çerez kullanmaz. Bununla birlikte dış kaynak sağlayıcılarının kendi teknik çerezleri veya bağlantı günlükleri olabilir. Bu hizmetler kullanılmadan önce sağlayıcıların güncel gizlilik ve çerez politikalarını inceleyin.</p>
+            <p>Uygulamanın kendi kodu reklam/analitik amaçlı çerez kullanmaz ve üçüncü taraf kaynak yüklemez. Barındırma sağlayıcısının standart sunucu günlükleri tutulabilir.</p>
           </section>
           <section>
             <h3 class="font-bold text-white mb-2">İletişim ve metinlerin güncellenmesi</h3>
-            <p>Politika metinleri, yayıncı bilgileri ve kullanılan servislerin fiili yapılandırmasıyla uyumlu olacak şekilde güncellenmelidir. Son güncelleme: 23.11.2026.</p>
+            <p>Politika metinleri, yayıncı bilgileri ve kullanılan servislerin fiili yapılandırmasıyla uyumlu olacak şekilde güncellenmelidir. Son güncelleme: 15.12.2026.</p>
             <p class="mt-2 text-amber-300 text-xs">Yayın öncesinde veri sorumlusunun tam unvanını/kimliğini ve mevzuatın gerektirdiği adres bilgisini ekleyin; KVKK ve olası yurt dışına veri aktarımı yükümlülüklerini hukuk uzmanına doğrulatın.</p>
           </section>
         </div>
         <div class="p-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-          <span>PosterForge Studio Pro · v2.2.1</span>
+          <span>PosterForge Studio Pro · v2.3.8</span>
           <button id="btnLegalBottomClose" class="px-3 py-2 rounded-lg bg-indigo-600 text-white" type="button">Anladım</button>
         </div>
       </div>
@@ -916,8 +898,13 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             if (undo) undo.disabled = historyPast.length === 0;
             if (redo) redo.disabled = historyFuture.length === 0;
         }
-        function recordHistory() {
+        let lastHistoryKey = '', lastHistoryAt = 0;
+        // key verilirse (kaydırıcılar) aynı kontrolün ardışık hareketleri tek geri alma adımında birleşir.
+        function recordHistory(key) {
             if (historyLock) return;
+            const now = Date.now();
+            if (key && key === lastHistoryKey && now - lastHistoryAt < 900) { lastHistoryAt = now; return; }
+            lastHistoryKey = key || ''; lastHistoryAt = now;
             historyPast.push(snapshotState());
             if (historyPast.length > 60) historyPast.shift();
             historyFuture.length = 0;
@@ -968,7 +955,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             Object.entries(labels).forEach(([id, value]) => {
                 const el = document.getElementById(id); if (el) el.textContent = value;
             });
-            document.querySelectorAll('.paper-btn').forEach(b => b.classList.toggle('active', b.dataset.paper === state.paper));
+            paintPaperButtons(); paintOrientButtons();
             const customBox = document.getElementById('customPaperControls'); if (customBox) customBox.classList.toggle('hidden', state.paper !== 'CUSTOM');
             document.querySelectorAll('.style-btn').forEach(b => {
                 const active = b.dataset.style === state.style;
@@ -980,6 +967,22 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             });
             document.getElementById('dotControls').classList.toggle('hidden', ['original','vintage','grayscale','duotone'].includes(state.style));
             document.getElementById('monoColorPicker').classList.toggle('hidden', !['halftone-mono','lines'].includes(state.style));
+        }
+        function paintPaperButtons() {
+            document.querySelectorAll('.paper-btn').forEach(b => {
+                const on = b.dataset.paper === state.paper;
+                b.classList.toggle('active', on);
+                b.classList.toggle('border-indigo-500', on); b.classList.toggle('bg-indigo-500/10', on); b.classList.toggle('text-white', on);
+                b.classList.toggle('border-zinc-800', !on); b.classList.toggle('bg-studio-800/50', !on); b.classList.toggle('text-zinc-300', !on);
+            });
+        }
+        function paintOrientButtons() {
+            [['orientPortrait','portrait'],['orientLandscape','landscape']].forEach(([id, val]) => {
+                const b = document.getElementById(id); if (!b) return; const on = state.orientation === val;
+                b.classList.toggle('active', on);
+                b.classList.toggle('border-indigo-500', on); b.classList.toggle('bg-indigo-500/10', on); b.classList.toggle('text-white', on);
+                b.classList.toggle('border-zinc-800', !on); b.classList.toggle('bg-studio-800/50', !on); b.classList.toggle('text-zinc-300', !on);
+            });
         }
         function getPrintLayout() {
             const base = state.paper === 'CUSTOM' ? { w: Number(state.customPaperW) || 210, h: Number(state.customPaperH) || 297 } : PAPER_SIZES[state.paper];
@@ -1001,16 +1004,23 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             return { pageW, pageH, printableW, printableH, stepW, stepH, totalWidthMm: finalWidthMm, totalHeightMm: finalHeightMm, rows, cols };
         }
 
-        let cachedCropSource = null, cachedCropKey = '';
+        let cachedCropSource = null, cachedCropKey = '', imgIdSeq = 0;
+        // Önbellek anahtarında çok büyük data: URL'sini kullanmamak için görsele kısa bir kimlik verilir.
+        function imageId(img) { if (!img.__pfId) img.__pfId = ++imgIdSeq; return img.__pfId; }
         function getArtworkSource() {
             if (!state.img) return null;
             const layout = getPrintLayout(), targetRatio = layout.totalWidthMm / layout.totalHeightMm;
             const sourceRatio = state.img.width / state.img.height;
-            const key = `${state.img.src}|${targetRatio.toFixed(6)}|${state.fitMode}|${state.cropX}|${state.cropY}`;
+            const key = `${imageId(state.img)}|${targetRatio.toFixed(6)}|${state.fitMode}|${state.cropX}|${state.cropY}`;
             if (cachedCropKey === key && cachedCropSource) return cachedCropSource;
+            // Mobil tarayıcıların tuval sınırı (~16,7 MP) aşılmasın: çok uzun/dar panolarda ölçekle.
+            let ow = Math.max(1, state.img.width), oh = Math.max(1, Math.round(ow / targetRatio));
+            const sc = Math.min(1, Math.sqrt(16000000 / (ow * oh)), 16000 / Math.max(ow, oh));
+            ow = Math.max(1, Math.floor(ow * sc)); oh = Math.max(1, Math.floor(oh * sc));
             const out = document.createElement('canvas');
-            out.width = Math.max(1, state.img.width); out.height = Math.max(1, Math.round(out.width / targetRatio));
+            out.width = ow; out.height = oh;
             const octx = out.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0,0,out.width,out.height);
+            octx.imageSmoothingQuality = 'high';
             if (state.fitMode === 'stretch') octx.drawImage(state.img,0,0,out.width,out.height);
             else if (state.fitMode === 'contain') {
                 const scale=Math.min(out.width/state.img.width,out.height/state.img.height),w=state.img.width*scale,h=state.img.height*scale;
@@ -1024,16 +1034,74 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             cachedCropKey=key;cachedCropSource=out;return out;
         }
 
+        // ---- Tuval filtreleri -------------------------------------------------------------
+        // Bazı tarayıcılar (özellikle iOS Safari) CanvasRenderingContext2D.filter özelliğini desteklemez;
+        // bu durumda parlaklık/kontrast/vintage/duotone etkisiz kalırdı. Destek yoksa piksel tabanlı yedek kullanılır.
+        const CANVAS_FILTER_OK = (() => {
+            try {
+                const c = document.createElement('canvas'); c.width = c.height = 1;
+                const x = c.getContext('2d'); if (!('filter' in x)) return false;
+                x.filter = 'brightness(0%)'; x.fillStyle = '#fff'; x.fillRect(0,0,1,1);
+                return x.getImageData(0,0,1,1).data[0] === 0;
+            } catch (e) { return false; }
+        })();
+        const EFFECT_OPS = {
+            vintage: [['sepia',0.72],['saturate',0.82],['contrast',1.08]],
+            grayscale: [['grayscale',1],['contrast',1.12]],
+            duotone: [['grayscale',1],['sepia',1],['hue-rotate',165],['saturate',1.8],['contrast',1.08]]
+        };
+        function currentFilterOps() {
+            const ops = [];
+            if (!state.peekingOriginal && EFFECT_OPS[state.style]) ops.push(...EFFECT_OPS[state.style]);
+            ops.push(['brightness',(100 + state.brightness) / 100], ['contrast',(100 + state.contrast) / 100]);
+            return ops;
+        }
+        function cssFilter(ops) { return ops.map(([n,v]) => `${n}(${n === 'hue-rotate' ? v + 'deg' : v})`).join(' '); }
+        function applyOpsToCanvas(c2d, w, h, ops) {
+            // Her adım ayrı matris olarak uygulanır ve CSS filtrelerindeki gibi adım arasında 0–255'e kırpılır.
+            const steps = ops.map(([n,v]) => {
+                if (n === 'brightness') return [v,0,0, 0,v,0, 0,0,v, 0,0,0];
+                if (n === 'contrast') { const k = 0.5*255*(1-v); return [v,0,0, 0,v,0, 0,0,v, k,k,k]; }
+                if (n === 'grayscale') { const a = 1 - v; return [0.2126+0.7874*a,0.7152-0.7152*a,0.0722-0.0722*a, 0.2126-0.2126*a,0.7152+0.2848*a,0.0722-0.0722*a, 0.2126-0.2126*a,0.7152-0.7152*a,0.0722+0.9278*a, 0,0,0]; }
+                if (n === 'sepia') { const a = 1 - v; return [0.393+0.607*a,0.769-0.769*a,0.189-0.189*a, 0.349-0.349*a,0.686+0.314*a,0.168-0.168*a, 0.272-0.272*a,0.534-0.534*a,0.131+0.869*a, 0,0,0]; }
+                if (n === 'saturate') return [0.213+0.787*v,0.715-0.715*v,0.072-0.072*v, 0.213-0.213*v,0.715+0.285*v,0.072-0.072*v, 0.213-0.213*v,0.715-0.715*v,0.072+0.928*v, 0,0,0];
+                if (n === 'hue-rotate') { const t = v*Math.PI/180, cs = Math.cos(t), sn = Math.sin(t);
+                    return [0.213+cs*0.787-sn*0.213,0.715-cs*0.715-sn*0.715,0.072-cs*0.072+sn*0.928, 0.213-cs*0.213+sn*0.143,0.715+cs*0.285+sn*0.140,0.072-cs*0.072-sn*0.283, 0.213-cs*0.213-sn*0.787,0.715-cs*0.715+sn*0.715,0.072+cs*0.928+sn*0.072, 0,0,0]; }
+                return [1,0,0, 0,1,0, 0,0,1, 0,0,0];
+            });
+            const img = c2d.getImageData(0,0,w,h), d = img.data, clamp = x => x < 0 ? 0 : x > 255 ? 255 : x;
+            for (let i = 0; i < d.length; i += 4) {
+                let r = d[i], g = d[i+1], b = d[i+2];
+                for (let k = 0; k < steps.length; k++) {
+                    const m = steps[k];
+                    const nr = clamp(m[0]*r + m[1]*g + m[2]*b + m[9]), ng = clamp(m[3]*r + m[4]*g + m[5]*b + m[10]), nb = clamp(m[6]*r + m[7]*g + m[8]*b + m[11]);
+                    r = nr; g = ng; b = nb;
+                }
+                d[i] = r; d[i+1] = g; d[i+2] = b;
+            }
+            c2d.putImageData(img,0,0);
+        }
+        // drawFn tuvali tamamen kaplayan bir çizim yapar; filtre ya yerel ya da yedek yolla uygulanır.
+        function drawFiltered(c2d, ops, drawFn) {
+            if (CANVAS_FILTER_OK) { c2d.save(); c2d.filter = cssFilter(ops); drawFn(); c2d.restore(); }
+            else { drawFn(); applyOpsToCanvas(c2d, c2d.canvas.width, c2d.canvas.height, ops); }
+        }
+
         function saveProjectFile() {
             if (!state.img) { showToast('Önce bir görsel yükleyin.'); return; }
             try {
-                const imageCanvas = document.createElement('canvas');
-                imageCanvas.width = state.img.naturalWidth || state.img.width;
-                imageCanvas.height = state.img.naturalHeight || state.img.height;
-                imageCanvas.getContext('2d').drawImage(state.img, 0, 0);
+                // Yüklenen görsel zaten data: URL ise aynen kullan (kayıpsız ve PNG'ye çevirmekten çok daha küçük).
+                let imageData = state.img.src;
+                if (!/^data:image\//.test(imageData || '')) {
+                    const imageCanvas = document.createElement('canvas');
+                    imageCanvas.width = state.img.naturalWidth || state.img.width;
+                    imageCanvas.height = state.img.naturalHeight || state.img.height;
+                    imageCanvas.getContext('2d').drawImage(state.img, 0, 0);
+                    imageData = imageCanvas.toDataURL('image/png');
+                }
                 const project = { app: 'PosterForge Studio', version: 3, savedAt: new Date().toISOString(),
                     settings: Object.fromEntries(Object.entries(state).filter(([k]) => k !== 'img' && k !== 'peekingOriginal')),
-                    imageData: imageCanvas.toDataURL('image/png') };
+                    imageData };
                 const blob = new Blob([JSON.stringify(project)], {type:'application/json'});
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a'); a.href = url; a.download = 'posterforge-proje.posterforge'; a.click();
@@ -1041,18 +1109,48 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 showToast('Proje dosyası kaydedildi.');
             } catch (err) { console.error(err); showToast('Proje kaydedilemedi. Görsel çok büyük olabilir.'); }
         }
+        // Proje dosyasından gelen ayarlar doğrulanır: bozuk/eski dosya uygulamayı bozamaz.
+        function sanitizeSettings(raw) {
+            const out = {};
+            const num = (v, min, max, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+            const pick = (v, list, def) => list.includes(v) ? v : def;
+            if (!raw || typeof raw !== 'object') return out;
+            out.paper = pick(raw.paper, Object.keys(PAPER_SIZES), state.paper);
+            out.orientation = pick(raw.orientation, ['portrait','landscape'], 'portrait');
+            out.cols = Math.round(num(raw.cols, 1, 40, 4));
+            out.marginMm = Math.round(num(raw.marginMm, 0, 25, 10));
+            out.overlapMm = Math.round(num(raw.overlapMm, 0, 20, 5));
+            out.targetWidthCm = raw.targetWidthCm === '' || raw.targetWidthCm == null ? '' : num(raw.targetWidthCm, 5, 450, 5);
+            out.targetHeightCm = raw.targetHeightCm === '' || raw.targetHeightCm == null ? '' : num(raw.targetHeightCm, 5, 450, 5);
+            out.outputDpi = pick(Number(raw.outputDpi), [150,200,300,600], 300);
+            out.dotMinScale = num(raw.dotMinScale, 0, 0.6, 0.08);
+            out.rasterShape = pick(raw.rasterShape, ['circle','square','diamond','triangle','line','ellipse'], 'circle');
+            out.rasterAngle = num(raw.rasterAngle, 0, 90, 45);
+            out.style = pick(raw.style, ['halftone-color','halftone-mono','cmyk','squares','lines','vintage','grayscale','duotone','original'], 'original');
+            out.dotSizeMm = Math.round(num(raw.dotSizeMm, 3, 30, 10));
+            out.dotScale = num(raw.dotScale, 0.4, 1.35, 0.95);
+            const color = (v, def) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : def;
+            out.inkColor = color(raw.inkColor, '#111115'); out.bgColor = color(raw.bgColor, '#ffffff');
+            out.contrast = Math.round(num(raw.contrast, -50, 100, 10)); out.brightness = Math.round(num(raw.brightness, -50, 50, 0));
+            out.cropMarks = raw.cropMarks !== false; out.pageLabels = raw.pageLabels !== false; out.showGrid = raw.showGrid !== false;
+            out.fitMode = pick(raw.fitMode, ['cover','contain','stretch'], 'cover');
+            out.cropX = num(raw.cropX, 0, 1, 0.5); out.cropY = num(raw.cropY, 0, 1, 0.5);
+            out.selectedPage = 0;
+            return out;
+        }
         function openProjectFile(file) {
             if (!file) return;
+            if (file.size > 400 * 1024 * 1024) { showToast('Proje dosyası çok büyük.'); return; }
             const reader = new FileReader();
             reader.onerror = () => showToast('Proje dosyası okunamadı.');
             reader.onload = () => {
                 try {
                     const project = JSON.parse(reader.result);
-                    if (project.app !== 'PosterForge Studio' || !project.imageData || !project.settings) throw new Error('Geçersiz proje');
+                    if (project.app !== 'PosterForge Studio' || typeof project.imageData !== 'string' || !/^data:image\//.test(project.imageData) || !project.settings) throw new Error('Geçersiz proje');
                     const img = new Image();
                     img.onload = () => {
                         recordHistory();
-                        Object.entries(project.settings).forEach(([k,v]) => { if (k in state && k !== 'img') state[k] = v; });
+                        Object.assign(state, sanitizeSettings(project.settings)); cachedCropKey = '';
                         state.img = img; state.peekingOriginal = false;
                         syncControlValues(); updateLayoutMetrics(); renderPreview();
                         showToast('PosterForge projesi açıldı.');
@@ -1065,13 +1163,15 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         }
 
         // Bildirim Gösterici (Alert Yerine)
+        let toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toastBox');
             document.getElementById('toastMessage').textContent = msg;
             toast.classList.remove('translate-x-[150%]');
-            setTimeout(() => {
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 toast.classList.add('translate-x-[150%]');
-            }, 3500);
+            }, 4000);
         }
 
         // Varsayılan Sanatsal Örnek Görsel Üretici (Harici URL bağımlılığı olmadan anında açılış için)
@@ -1234,8 +1334,9 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             targetCtx.fill(); targetCtx.restore();
         }
 
-        // Tek tek sayfa işleme: PDF'de bütün posteri tek dev tuvale sığdırmak yerine
-        // her yaprağı kendi gerçek baskı çözünürlüğünde üretir. Raster ızgarası global koordinatta kalır.
+        // Tek tek sayfa işleme: her yaprak kendi gerçek baskı çözünürlüğünde üretilir. Raster ızgarası global
+        // (poster) koordinatında kalır; böylece komşu sayfalardaki noktalar kesintisiz devam eder.
+        // Önizleme, PNG ve PDF aynı motoru kullanır (önizleme = çıktı).
         function drawProcessedTile(targetCtx, widthPx, heightPx, layout, regionXmm, regionYmm, regionWmm, regionHmm, dpi) {
             if (!state.img) return;
             const pxPerMm = dpi / 25.4;
@@ -1244,30 +1345,22 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const sy = regionYmm / layout.totalHeightMm * sourceImage.height;
             const sw = regionWmm / layout.totalWidthMm * sourceImage.width;
             const sh = regionHmm / layout.totalHeightMm * sourceImage.height;
-            const brightnessVal = 100 + state.brightness;
-            const contrastVal = 100 + state.contrast;
-            const filterStr = `brightness(${brightnessVal}%) contrast(${contrastVal}%)`;
+            const ops = currentFilterOps();
             targetCtx.clearRect(0, 0, widthPx, heightPx);
 
-            if (state.style === 'original' || state.peekingOriginal) {
-                targetCtx.save(); targetCtx.filter = filterStr;
-                targetCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, widthPx, heightPx);
-                targetCtx.restore(); return;
-            }
-            if (['vintage','grayscale','duotone'].includes(state.style)) {
-                const effect = state.style === 'vintage' ? 'sepia(0.72) saturate(0.82) contrast(1.08)' :
-                    state.style === 'grayscale' ? 'grayscale(1) contrast(1.12)' :
-                    'grayscale(1) sepia(1) hue-rotate(165deg) saturate(1.8) contrast(1.08)';
-                targetCtx.save(); targetCtx.filter = `${effect} ${filterStr}`;
-                targetCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, widthPx, heightPx);
-                targetCtx.restore(); return;
+            if (state.style === 'original' || state.peekingOriginal || EFFECT_OPS[state.style]) {
+                drawFiltered(targetCtx, ops, () => targetCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, widthPx, heightPx));
+                return;
             }
 
             const mono = ['halftone-mono','lines'].includes(state.style);
             targetCtx.fillStyle = mono ? state.bgColor : '#ffffff';
             targetCtx.fillRect(0, 0, widthPx, heightPx);
 
-            const dotMm = Math.max(0.5, Number(state.dotSizeMm) || 10);
+            let dotMm = Math.max(0.5, Number(state.dotSizeMm) || 10);
+            // Tüm panonun tek seferde çizildiği (önizleme/PNG) çok büyük işlerde donmayı önlemek için hücre sayısını sınırla.
+            const estCells = (regionWmm / dotMm + 1) * (regionHmm / dotMm + 1);
+            if (estCells > 1800000) dotMm *= Math.sqrt(estCells / 1800000);
             const startCellX = Math.floor(regionXmm / dotMm);
             const startCellY = Math.floor(regionYmm / dotMm);
             const endCellX = Math.ceil((regionXmm + regionWmm) / dotMm);
@@ -1277,14 +1370,13 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const sampleCanvas = document.createElement('canvas');
             sampleCanvas.width = cellsX; sampleCanvas.height = cellsY;
             const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-            const cropX = startCellX * dotMm / layout.totalWidthMm * sourceImage.width;
-            const cropY = startCellY * dotMm / layout.totalHeightMm * sourceImage.height;
+            sctx.imageSmoothingQuality = 'high';
+            const cropX = Math.max(0, startCellX * dotMm / layout.totalWidthMm * sourceImage.width);
+            const cropY = Math.max(0, startCellY * dotMm / layout.totalHeightMm * sourceImage.height);
             const cropRight = Math.min(layout.totalWidthMm, endCellX * dotMm) / layout.totalWidthMm * sourceImage.width;
             const cropBottom = Math.min(layout.totalHeightMm, endCellY * dotMm) / layout.totalHeightMm * sourceImage.height;
-            sctx.filter = filterStr;
-            sctx.drawImage(sourceImage, Math.max(0,cropX), Math.max(0,cropY),
-                Math.max(0.01,cropRight-Math.max(0,cropX)), Math.max(0.01,cropBottom-Math.max(0,cropY)),
-                0, 0, cellsX, cellsY);
+            drawFiltered(sctx, ops.filter(op => op[0] === 'brightness' || op[0] === 'contrast'), () =>
+                sctx.drawImage(sourceImage, cropX, cropY, Math.max(0.01, cropRight - cropX), Math.max(0.01, cropBottom - cropY), 0, 0, cellsX, cellsY));
             const data = sctx.getImageData(0,0,cellsX,cellsY).data;
             const mark = (x,y,d,color,angle=state.rasterAngle) =>
                 drawRasterMark(targetCtx, x, y, d, state.rasterShape, angle, color);
@@ -1311,19 +1403,20 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 targetCtx.restore(); return;
             }
 
+            const cellPx = dotMm * pxPerMm;
+            const minScale = Math.min(state.dotMinScale, state.dotScale);
             for (let yy=0; yy<cellsY; yy++) for (let xx=0; xx<cellsX; xx++) {
                 const i=(yy*cellsX+xx)*4, r=data[i], g=data[i+1], b=data[i+2];
                 const lum=(0.299*r+0.587*g+0.114*b)/255, darkness=1-lum;
                 const gx=startCellX+xx, gy=startCellY+yy;
                 const cx=((gx+0.5)*dotMm-regionXmm)*pxPerMm;
                 const cy=((gy+0.5)*dotMm-regionYmm)*pxPerMm;
-                const cellPx=dotMm*pxPerMm;
                 if (state.style==='halftone-color') {
-                    const minScale=Math.min(state.dotMinScale,state.dotScale); const factor=minScale+Math.sqrt(darkness)*(state.dotScale-minScale);
+                    const factor=minScale+Math.sqrt(darkness)*(state.dotScale-minScale);
                     mark(cx,cy,cellPx*Math.max(0,factor),`rgb(${r},${g},${b})`);
                 } else if (state.style==='halftone-mono') {
                     if (darkness>0.01) {
-                        const minScale=Math.min(state.dotMinScale,state.dotScale); const factor=minScale+Math.sqrt(darkness)*(state.dotScale-minScale);
+                        const factor=minScale+Math.sqrt(darkness)*(state.dotScale-minScale);
                         mark(cx,cy,cellPx*Math.max(0,factor),state.inkColor);
                     }
                 } else if (state.style==='squares') {
@@ -1338,133 +1431,11 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             }
         }
 
-        // Seçilen Stile Göre Görseli Tuvale İşleyen Çekirdek Motor
-        function drawProcessedArtwork(targetCtx, widthPx, heightPx, totalWidthMm) {
+        // Tüm panoyu verilen piksel boyutunda çizer (önizleme ve PNG için).
+        function drawProcessedArtwork(targetCtx, widthPx, heightPx) {
             if (!state.img) return;
-            const sourceImage = getArtworkSource();
-
-            // Kontrast ve Parlaklık Filtresi
-            const brightnessVal = 100 + state.brightness;
-            const contrastVal = 100 + state.contrast;
-            const filterStr = `brightness(${brightnessVal}%) contrast(${contrastVal}%)`;
-
-            // Orijinal veya Peeking Modu
-            if (state.style === 'original' || state.peekingOriginal) {
-                targetCtx.save();
-                targetCtx.filter = filterStr;
-                targetCtx.drawImage(sourceImage, 0, 0, widthPx, heightPx);
-                targetCtx.restore();
-                return;
-            }
-
-            // Fotoğraf tabanlı hızlı efektler
-            if (['vintage', 'grayscale', 'duotone'].includes(state.style)) {
-                targetCtx.save();
-                const effect = state.style === 'vintage' ? 'sepia(0.72) saturate(0.82) contrast(1.08)' :
-                    state.style === 'grayscale' ? 'grayscale(1) contrast(1.12)' :
-                    'grayscale(1) sepia(1) hue-rotate(165deg) saturate(1.8) contrast(1.08)';
-                targetCtx.filter = `${effect} ${filterStr}`;
-                targetCtx.drawImage(sourceImage, 0, 0, widthPx, heightPx);
-                targetCtx.restore();
-                return;
-            }
-
-            // Zemin Rengini Doldur
-            targetCtx.fillStyle = (state.style === 'halftone-mono' || state.style === 'lines') ? state.bgColor : '#ffffff';
-            targetCtx.fillRect(0, 0, widthPx, heightPx);
-
-            // Nokta/Hücre Sayısını Fiziksel Boyuta (mm) Göre Hesapla
-            let cellsX = Math.max(10, Math.round(totalWidthMm / state.dotSizeMm));
-            let cellSizePx = widthPx / cellsX;
-            let cellsY = Math.max(10, Math.round(heightPx / cellSizePx));
-            // Çok büyük mural dosyalarında örnekleme maliyetini ve donma riskini sınırla.
-            const maxSampleCells = 1800000;
-            if (cellsX * cellsY > maxSampleCells) {
-                const scale = Math.sqrt(maxSampleCells / (cellsX * cellsY));
-                cellsX = Math.max(10, Math.floor(cellsX * scale));
-                cellSizePx = widthPx / cellsX;
-                cellsY = Math.max(10, Math.floor(heightPx / cellSizePx));
-            }
-
-            // Kaynak Görseli Küçük Izgara Boyutunda Örnekle (Hızlı Piksel Okuma)
-            const sampleCanvas = document.createElement('canvas');
-            sampleCanvas.width = cellsX;
-            sampleCanvas.height = cellsY;
-            const sctx = sampleCanvas.getContext('2d');
-            sctx.filter = filterStr;
-            sctx.drawImage(sourceImage, 0, 0, cellsX, cellsY);
-            const imgData = sctx.getImageData(0, 0, cellsX, cellsY).data;
-
-            // CMYK Matbaa Modu (Özel 4 Renkli Açılı Katman)
-            if (state.style === 'cmyk') {
-                targetCtx.save();
-                targetCtx.globalCompositeOperation = 'multiply';
-                const channels = [
-                    { color: '#00ffff', angle: 15 * Math.PI / 180, getVal: (r, g, b) => 1 - r / 255 },
-                    { color: '#ff00ff', angle: 75 * Math.PI / 180, getVal: (r, g, b) => 1 - g / 255 },
-                    { color: '#ffff00', angle: 0, getVal: (r, g, b) => 1 - b / 255 },
-                    { color: '#18181b', angle: 45 * Math.PI / 180, getVal: (r, g, b) => 1 - Math.max(r, g, b) / 255 }
-                ];
-
-                for (const ch of channels) {
-                    targetCtx.fillStyle = ch.color;
-                    for (let y = 0; y < cellsY; y++) {
-                        for (let x = 0; x < cellsX; x++) {
-                            const idx = (y * cellsX + x) * 4;
-                            const val = ch.getVal(imgData[idx], imgData[idx + 1], imgData[idx + 2]);
-                            if (val <= 0.03) continue;
-
-                            const radius = (cellSizePx * 0.5) * Math.sqrt(val) * state.dotScale;
-                            const cx = (x + 0.5) * cellSizePx + Math.cos(ch.angle) * cellSizePx * 0.12;
-                            const cy = (y + 0.5) * cellSizePx + Math.sin(ch.angle) * cellSizePx * 0.12;
-
-                            drawRasterMark(targetCtx, cx, cy, radius * 2, state.rasterShape, ch.angle * 180 / Math.PI, ch.color);
-                        }
-                    }
-                }
-                targetCtx.restore();
-                return;
-            }
-
-            // Diğer Halftone / Piksel / Gravür Modları
-            for (let y = 0; y < cellsY; y++) {
-                for (let x = 0; x < cellsX; x++) {
-                    const idx = (y * cellsX + x) * 4;
-                    const r = imgData[idx];
-                    const g = imgData[idx + 1];
-                    const b = imgData[idx + 2];
-
-                    // Algılanan Parlaklık (0 = Tam Siyah, 1 = Tam Beyaz)
-                    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-                    const darkness = 1 - lum;
-
-                    const cx = (x + 0.5) * cellSizePx;
-                    const cy = (y + 0.5) * cellSizePx;
-
-                    if (state.style === 'halftone-color') {
-                        const minScale = Math.min(state.dotMinScale, state.dotScale); const factor = minScale + Math.sqrt(darkness) * (state.dotScale - minScale);
-                        const diameter = cellSizePx * Math.max(0, factor);
-                        drawRasterMark(targetCtx, cx, cy, diameter, state.rasterShape, state.rasterAngle, `rgb(${r},${g},${b})`);
-                    } 
-                    else if (state.style === 'halftone-mono') {
-                        if (darkness <= 0.02) continue;
-                        const minScale = Math.min(state.dotMinScale, state.dotScale); const factor = minScale + Math.sqrt(darkness) * (state.dotScale - minScale);
-                        const diameter = cellSizePx * Math.max(0, factor);
-                        drawRasterMark(targetCtx, cx, cy, diameter, state.rasterShape, state.rasterAngle, state.inkColor);
-                    } 
-                    else if (state.style === 'squares') {
-                        const size = cellSizePx * Math.sqrt(Math.max(0.15, darkness)) * state.dotScale;
-                        targetCtx.fillStyle = `rgb(${r},${g},${b})`;
-                        targetCtx.fillRect(cx - size / 2, cy - size / 2, size, size);
-                    } 
-                    else if (state.style === 'lines') {
-                        if (darkness <= 0.03) continue;
-                        const thickness = cellSizePx * darkness * state.dotScale;
-                        targetCtx.fillStyle = state.inkColor;
-                        targetCtx.fillRect(x * cellSizePx, cy - thickness / 2, cellSizePx + 0.5, thickness);
-                    }
-                }
-            }
+            const layout = getPrintLayout();
+            drawProcessedTile(targetCtx, widthPx, heightPx, layout, 0, 0, layout.totalWidthMm, layout.totalHeightMm, widthPx / layout.totalWidthMm * 25.4);
         }
 
         // Canlı Önizleme Tuvalini Güncelle
@@ -1477,18 +1448,19 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const aspectRatio = totalHeightMm / totalWidthMm;
 
             // Önizleme Tuval Boyutu (Hızlı ve Keskin Render için)
-            const previewW = 1000;
-            const previewH = Math.round(previewW * aspectRatio);
+            // Çok uzun/dar panolarda tuval sınırını aşmamak için genişliği küçült.
+            const previewW = Math.max(1, Math.min(1000, Math.floor(4000 / Math.max(1, aspectRatio))));
+            const previewH = Math.max(1, Math.round(previewW * aspectRatio));
 
             canvas.width = previewW;
             canvas.height = previewH;
 
-            drawProcessedArtwork(ctx, previewW, previewH, totalWidthMm);
+            drawProcessedArtwork(ctx, previewW, previewH);
             fitPreviewCanvas();
 
             // Sayfa Bölme Izgarasını Güncelle
             updateGridOverlay(totalWidthMm, totalHeightMm, stepW, stepH, printableW, printableH);
-            updatePagePreviews(layout); updateQualityAnalysis(layout);
+            schedulePagePreviews(); updateQualityAnalysis(layout);
         }
 
         // Önizleme tuvalini görünür alana oranını bozmadan sığdır. Izgara katmanı (gridOverlay)
@@ -1507,19 +1479,23 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
         function columnCode(n){let out='';for(n++;n>0;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;}
         function pageCode(r,c){return `${columnCode(c)}${r+1}`;}
+        let pagePreviewTimer=null;
+        function schedulePagePreviews(){clearTimeout(pagePreviewTimer);pagePreviewTimer=setTimeout(()=>{try{updatePagePreviews(getPrintLayout());}catch(e){console.warn(e);}},180);}
         function updatePagePreviews(layout){
           const list=document.getElementById('pagePreviewList');if(!list||!state.img)return;
+          if(document.getElementById('pagePreviewToggle').getAttribute('aria-expanded')==='false'){document.getElementById('pagePreviewCount').textContent=`${layout.rows*layout.cols} sayfa`;return;}
           const total=layout.rows*layout.cols;document.getElementById('pagePreviewCount').textContent=`${total} sayfa`;list.innerHTML='';
-          const max=Math.min(total,120);
+          const max=Math.min(total,60);
           for(let i=0;i<max;i++){
             const r=Math.floor(i/layout.cols),c=i%layout.cols,x=c*layout.stepW,y=r*layout.stepH;
             const w=Math.min(layout.printableW,layout.totalWidthMm-x),h=Math.min(layout.printableH,layout.totalHeightMm-y);
+            if(w<=0||h<=0)continue;
             const item=document.createElement('button');item.type='button';item.className=`rounded-md border p-1 text-left ${i===state.selectedPage?'border-indigo-400 bg-indigo-500/20':'border-zinc-700 bg-zinc-950/80'}`;
             const thumb=document.createElement('canvas');const ratio=w/Math.max(1,h);thumb.width=ratio>=1?72:Math.max(1,Math.round(72*ratio));thumb.height=ratio>=1?Math.max(1,Math.round(72/ratio)):72;
-            drawProcessedTile(thumb.getContext('2d'),thumb.width,thumb.height,layout,x,y,w,h,Math.max(72,Number(state.outputDpi)||300));
+            drawProcessedTile(thumb.getContext('2d'),thumb.width,thumb.height,layout,x,y,w,h,thumb.width/Math.max(0.1,w/25.4));
             thumb.className='w-full h-16 object-contain bg-white rounded-sm';
             const label=document.createElement('span');label.className='block text-[9px] text-center font-mono text-zinc-200 mt-1';label.textContent=pageCode(r,c);
-            item.append(thumb,label);item.addEventListener('click',()=>{state.selectedPage=i;updatePagePreviews(layout);});list.appendChild(item);
+            item.append(thumb,label);item.addEventListener('click',()=>{state.selectedPage=i;updatePagePreviews(getPrintLayout());});list.appendChild(item);
           }
           if(total>max){const note=document.createElement('p');note.className='col-span-3 text-[9px] text-amber-300';note.textContent=`İlk ${max} sayfa gösteriliyor.`;list.appendChild(note);}
         }
@@ -1577,8 +1553,8 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             exportW = Math.min(12000, exportW);
             let exportH = Math.round(exportW * ratio);
             if (exportH > 8000) { exportW = Math.floor(exportW * 8000 / exportH); exportH = 8000; }
-            if (exportW * exportH > 24000000) {
-                const scale = Math.sqrt(24000000 / (exportW * exportH));
+            if (exportW * exportH > 16000000) {
+                const scale = Math.sqrt(16000000 / (exportW * exportH));
                 exportW = Math.max(1, Math.floor(exportW * scale));
                 exportH = Math.max(1, Math.floor(exportH * scale));
             }
@@ -1588,7 +1564,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             const ectx = exportCanvas.getContext('2d');
             const effectiveDpi = exportW / layout.totalWidthMm * 25.4;
             if (!ectx) { showToast('Tarayıcı dışa aktarma tuvalini oluşturamadı.'); return; }
-            drawProcessedArtwork(ectx, exportCanvas.width, exportCanvas.height, layout.totalWidthMm);
+            drawProcessedArtwork(ectx, exportCanvas.width, exportCanvas.height);
             exportCanvas.toBlob(blob => {
                 if (!blob) { showToast('PNG oluşturulamadı. Daha düşük çözünürlük deneyin.'); return; }
                 const url = URL.createObjectURL(blob);
@@ -1686,7 +1662,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                         doc.setFontSize(8);
                         doc.setTextColor(120, 120, 120);
                         doc.text(
-                            `PosterForge | ${String.fromCharCode(65 + c)}${r + 1} | Sayfa ${pageCount + 1}/${totalPages}`,
+                            `PosterForge | ${pageCode(r, c)} | Sayfa ${pageCount + 1}/${totalPages}`,
                             margin,
                             pageH - Math.max(3, margin / 2)
                         );
@@ -1704,12 +1680,12 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
             doc.save(`PosterForge-${layout.cols}x${layout.rows}-${state.paper}-${requestedDpi}dpi.pdf`);
             modal.classList.add('hidden');
-            progressEl.style.width = '0%';
+            progressEl.style.width = '0%'; percentEl.textContent = '0%';
             showToast(`${totalPages} sayfalık PDF hazırlandı · efektif yaklaşık ${effectiveDpi.toFixed(0)} DPI · bindirme ${state.overlapMm} mm.`);
             } catch (error) {
                 console.error('PosterForge PDF export error:', error);
                 modal.classList.add('hidden');
-                progressEl.style.width = '0%';
+                progressEl.style.width = '0%'; percentEl.textContent = '0%';
                 showToast(error && error.message && error.message.includes('500 sınırını') ? error.message : 'PDF oluşturulurken hata oluştu. Daha küçük görsel veya daha az sayfa deneyin.');
             }
         });
@@ -1719,16 +1695,18 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         document.getElementById('cropCenter').addEventListener('click',()=>{recordHistory();state.cropX=.5;state.cropY=.5;cachedCropKey='';renderPreview();});
         document.getElementById('cropReset').addEventListener('click',()=>{recordHistory();state.fitMode='cover';state.cropX=.5;state.cropY=.5;document.getElementById('fitMode').value='cover';cachedCropKey='';renderPreview();});
         let cropDrag=null;canvas.style.cursor='grab';
-        canvas.addEventListener('pointerdown',e=>{if(!state.img||state.fitMode!=='cover')return;cropDrag={x:e.clientX,y:e.clientY,cx:state.cropX,cy:state.cropY};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
+        canvas.addEventListener('pointerdown',e=>{if(!state.img||state.fitMode!=='cover')return;cropDrag={x:e.clientX,y:e.clientY,cx:state.cropX,cy:state.cropY,moved:false};try{canvas.setPointerCapture(e.pointerId);}catch(_){}canvas.style.cursor='grabbing';});
         canvas.addEventListener('pointermove',e=>{
           if(!cropDrag||!state.img)return;
           const rect=canvas.getBoundingClientRect(),ratio=state.img.width/state.img.height,target=getPrintLayout().totalWidthMm/getPrintLayout().totalHeightMm;
           const dx=(e.clientX-cropDrag.x)/Math.max(1,rect.width),dy=(e.clientY-cropDrag.y)/Math.max(1,rect.height);
+          if(!cropDrag.moved){if(Math.abs(dx)+Math.abs(dy)<0.002)return;cropDrag.moved=true;const keep={cropX:state.cropX,cropY:state.cropY};state.cropX=cropDrag.cx;state.cropY=cropDrag.cy;recordHistory();Object.assign(state,keep);}
+          // Sürüklenen yönde görsel hareket eder: kaynağın görünen oranı / kırpılabilir oran.
           if(ratio>target)state.cropX=Math.max(0,Math.min(1,cropDrag.cx-dx*target/Math.max(.01,ratio-target)));
-          else state.cropY=Math.max(0,Math.min(1,cropDrag.cy-dy/Math.max(.01,1/target-1/ratio)));
+          else state.cropY=Math.max(0,Math.min(1,cropDrag.cy-dy*ratio/Math.max(.01,target-ratio)));
           cachedCropKey='';renderPreview();
         });
-        const endCropDrag=()=>{if(cropDrag){cropDrag=null;canvas.style.cursor='grab';recordHistory();}};
+        const endCropDrag=()=>{if(cropDrag){cropDrag=null;canvas.style.cursor='grab';}};
         canvas.addEventListener('pointerup',endCropDrag);canvas.addEventListener('pointercancel',endCropDrag);
         let preflightApproved=false;
         const preflight=document.createElement('div');
@@ -1829,7 +1807,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 img.onerror = () => showToast('Görsel çözümlenemedi veya desteklenmiyor.');
                 img.onload = () => {
                     recordHistory();
-                    state.img = img; cachedCropKey=''; state.cropX=.5; state.cropY=.5;
+                    state.img = img; cachedCropKey=''; state.cropX=.5; state.cropY=.5; state.selectedPage=0;
                     updateLayoutMetrics();
                     renderPreview();
                     showToast('Görsel başarıyla yüklendi!');
@@ -1841,6 +1819,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
         document.getElementById('fileInput').addEventListener('change', (e) => {
             if (e.target.files[0]) handleImageFile(e.target.files[0]);
+            e.target.value = '';
         });
 
         // Sürükle & Bırak Olayları
@@ -1881,13 +1860,6 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         document.querySelectorAll('.paper-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 recordHistory();
-                document.querySelectorAll('.paper-btn').forEach(b => {
-                    b.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/10', 'text-white');
-                    b.classList.add('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-                });
-                btn.classList.add('active', 'border-indigo-500', 'bg-indigo-500/10', 'text-white');
-                btn.classList.remove('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-
                 state.paper = btn.dataset.paper;
                 syncControlValues();
                 updateLayoutMetrics();
@@ -1896,26 +1868,13 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         });
 
         // Yön Seçimi
-        document.getElementById('orientPortrait').addEventListener('click', (e) => {
-            recordHistory();
-            state.orientation = 'portrait';
-            document.getElementById('orientPortrait').classList.add('border-indigo-500', 'bg-indigo-500/10', 'text-white');
-            document.getElementById('orientPortrait').classList.remove('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-            document.getElementById('orientLandscape').classList.remove('border-indigo-500', 'bg-indigo-500/10', 'text-white');
-            document.getElementById('orientLandscape').classList.add('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-            updateLayoutMetrics();
-            renderPreview();
+        document.getElementById('orientPortrait').addEventListener('click', () => {
+            recordHistory(); state.orientation = 'portrait'; paintOrientButtons();
+            updateLayoutMetrics(); renderPreview();
         });
-
-        document.getElementById('orientLandscape').addEventListener('click', (e) => {
-            recordHistory();
-            state.orientation = 'landscape';
-            document.getElementById('orientLandscape').classList.add('border-indigo-500', 'bg-indigo-500/10', 'text-white');
-            document.getElementById('orientLandscape').classList.remove('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-            document.getElementById('orientPortrait').classList.remove('border-indigo-500', 'bg-indigo-500/10', 'text-white');
-            document.getElementById('orientPortrait').classList.add('border-zinc-800', 'bg-studio-800/50', 'text-zinc-300');
-            updateLayoutMetrics();
-            renderPreview();
+        document.getElementById('orientLandscape').addEventListener('click', () => {
+            recordHistory(); state.orientation = 'landscape'; paintOrientButtons();
+            updateLayoutMetrics(); renderPreview();
         });
 
         // Stil Seçimi
@@ -1944,7 +1903,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
         // Slider ve Checkbox Olayları
         document.getElementById('inputCols').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('cols');
             state.targetWidthCm = ''; state.targetHeightCm = '';
             const targetHeightEl = document.getElementById('targetHeightCm'); if (targetHeightEl) targetHeightEl.value = '';
             const targetWidthEl = document.getElementById('targetWidthCm'); if (targetWidthEl) targetWidthEl.value = '';
@@ -1955,7 +1914,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         });
 
         document.getElementById('inputMargin').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('margin');
             state.marginMm = parseInt(e.target.value, 10);
             document.getElementById('valMargin').textContent = `${state.marginMm} mm`;
             updateLayoutMetrics();
@@ -1963,7 +1922,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         });
 
         document.getElementById('inputOverlap').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('overlap');
             state.overlapMm = Math.min(20, Math.max(0, parseInt(e.target.value, 10) || 0));
             document.getElementById('valOverlap').textContent = `${state.overlapMm} mm`;
             updateLayoutMetrics(); renderPreview();
@@ -1971,6 +1930,7 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
 
         ['customPaperW','customPaperH','targetWidthCm','targetHeightCm','outputDpi'].forEach(id => {
             const el = document.getElementById(id);
+            if (!el) return; // 2.3.8: özel kağıt alanları arayüzde yok; eksik öğe tüm betiği çökertiyordu.
             el.addEventListener('change', () => {
                 recordHistory();
                 if (id === 'customPaperW') state.customPaperW = Math.max(80, Math.min(1000, Number(el.value) || 210));
@@ -1982,20 +1942,18 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
             });
         });
         document.getElementById('rasterShape').addEventListener('change', e => { recordHistory(); state.rasterShape = e.target.value; renderPreview(); });
-        document.getElementById('dotMinScale').addEventListener('input', e => { state.dotMinScale = Math.min(0.6, Number(e.target.value)/100); document.getElementById('valDotMin').textContent = `%${e.target.value}`; renderPreview(); });
-        document.getElementById('dotMinScale').addEventListener('change', recordHistory);
-        document.getElementById('rasterAngle').addEventListener('input', e => { state.rasterAngle = Number(e.target.value); document.getElementById('valRasterAngle').textContent = `${state.rasterAngle}°`; renderPreview(); });
-        document.getElementById('rasterAngle').addEventListener('change', recordHistory);
-
+        document.getElementById('dotMinScale').addEventListener('input', e => { recordHistory('dotmin'); state.dotMinScale = Math.min(0.6, Number(e.target.value)/100); document.getElementById('valDotMin').textContent = `%${e.target.value}`; renderPreview(); });
+                document.getElementById('rasterAngle').addEventListener('input', e => { recordHistory('angle'); state.rasterAngle = Number(e.target.value); document.getElementById('valRasterAngle').textContent = `${state.rasterAngle}°`; renderPreview(); });
+        
         document.getElementById('inputDotSize').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('dot');
             state.dotSizeMm = parseInt(e.target.value, 10);
             document.getElementById('valDotSize').textContent = `${state.dotSizeMm} mm`;
             renderPreview();
         });
 
         document.getElementById('inputDotScale').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('dotscale');
             const val = parseInt(e.target.value, 10);
             state.dotScale = val / 100;
             document.getElementById('valDotScale').textContent = `%${val}`;
@@ -2003,26 +1961,26 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
         });
 
         document.getElementById('inputInkColor').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('ink');
             state.inkColor = e.target.value;
             renderPreview();
         });
 
         document.getElementById('inputBgColor').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('bg');
             state.bgColor = e.target.value;
             renderPreview();
         });
 
         document.getElementById('inputContrast').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('contrast');
             state.contrast = parseInt(e.target.value, 10);
             document.getElementById('valContrast').textContent = `${state.contrast >= 0 ? '+' : ''}${state.contrast}%`;
             renderPreview();
         });
 
         document.getElementById('inputBrightness').addEventListener('input', (e) => {
-            recordHistory();
+            recordHistory('brightness');
             state.brightness = parseInt(e.target.value, 10);
             document.getElementById('valBrightness').textContent = `${state.brightness >= 0 ? '+' : ''}${state.brightness}%`;
             renderPreview();
@@ -2083,6 +2041,14 @@ aside .bg-slate-800 svg, aside .bg-slate-950 svg, aside .bg-slate-900 svg { colo
                 e.preventDefault(); saveProjectFile();
             }
         });
+
+        // Sayfa önizleme paneli: dar ekranlarda varsayılan kapalı (tuvali örtmesin).
+        (() => {
+            const t = document.getElementById('pagePreviewToggle'), body = document.getElementById('pagePreviewBody'), chev = document.getElementById('pagePreviewChevron');
+            const set = open => { t.setAttribute('aria-expanded', String(open)); body.classList.toggle('hidden', !open); chev.textContent = open ? '▾' : '▸'; if (open && state.img) schedulePagePreviews(); };
+            t.addEventListener('click', () => set(t.getAttribute('aria-expanded') !== 'true'));
+            set(window.innerWidth >= 768);
+        })();
 
         // Başlangıçta Örnek Kompozisyonu Yükle
         window.onload = () => {
