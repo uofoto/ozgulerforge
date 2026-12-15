@@ -17,17 +17,19 @@ import { descToCode, codeToDesc } from './signal.js';
 import { t } from './i18n.js';
 
 const SAFE_CHUNK = 16 * 1024; // SCTP bilgisi alınamayan eski tarayıcılar için güvenli geri dönüş
-const MAX_CHUNK = 64 * 1024; // SCTP sınırını aşmadan daha az send() çağrısı
+const MAX_CHUNK = 64 * 1024; // eski/uyumsuz eş için güvenli üst sınır
+const BIG_CHUNK = 256 * 1024; // iki taraf da 'chunk256' bildirirse kullanılan mesaj boyutu
+const CAPS = ['hash-stream', 'chunk256']; // bu sürümün anlaştığı yetenekler
 const SLICE = 4 * 1024 * 1024; // diskten tek seferde okunan miktar
 const HIGH = 8 * 1024 * 1024; // gönderim tamponu bunu aşarsa bekle
 const LOW = 2 * 1024 * 1024; // tampon bunun altına inince devam et
 
 // SCTP maxMessageSize, karşı tarafın kabul ettiği en büyük mesaj boyutudur.
 // Bilgi yoksa eski tarayıcılarla uyumluluk için 16 KB kullanılır.
-export function getDataChunkSize(maxMessageSize) {
-  if (maxMessageSize === Infinity) return MAX_CHUNK;
+export function getDataChunkSize(maxMessageSize, cap = MAX_CHUNK) {
+  if (maxMessageSize === Infinity) return cap;
   if (typeof maxMessageSize !== 'number' || !Number.isFinite(maxMessageSize) || maxMessageSize <= 0) return SAFE_CHUNK;
-  const limit = Math.min(MAX_CHUNK, Math.floor(maxMessageSize));
+  const limit = Math.min(cap, Math.floor(maxMessageSize));
   return limit < 1024 ? limit : Math.floor(limit / 1024) * 1024;
 }
 const OPFS_MIN = 64 * 1024 * 1024; // OPFS yoksa bu boyutun üstü için RAM'e düşme
@@ -41,7 +43,7 @@ const pendingSinkPauses = new Map();
 function memorySink(type) {
   const chunks = [];
   return {
-    write: (b) => void chunks.push(b),
+    write: (b) => void chunks.push(b instanceof Uint8Array ? b.slice() : b), // tampon yeniden kullanılır: kopya al
     finish: async () => new Blob(chunks, { type }),
     abort: async () => { chunks.length = 0; },
     cleanup: () => {},
@@ -97,13 +99,45 @@ async function makeSink(meta) {
 // Böylece GB boyutundaki dosyanın tamamını belleğe almak gerekmez.
 async function hashFileChunks(file, onProgress) {
   const hashes = [];
+  const read = (off) => file.slice(off, off + VERIFY_CHUNK).arrayBuffer();
+  // Bir sonraki bloğu diskten okurken şimdikinin özetini hesapla (okuma ve hesap üst üste biner).
+  let next = file.size ? read(0) : null;
   for (let off = 0; off < file.size; off += VERIFY_CHUNK) {
-    const bytes = await file.slice(off, off + VERIFY_CHUNK).arrayBuffer();
+    const bytes = await next;
+    next = off + VERIFY_CHUNK < file.size ? read(off + VERIFY_CHUNK) : null;
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     hashes.push([...digest].map((b) => b.toString(16).padStart(2, '0')).join(''));
     onProgress?.(Math.min(1, (off + bytes.byteLength) / file.size));
   }
   return hashes;
+}
+
+// Dolu (ya da son, kısmi) doğrulama bloğunu aynı anda hem özetle hem diske yaz.
+async function flushVerifyBlock(f) {
+  const view = f.verifyBuffer.subarray(0, f.verifyUsed);
+  const idx = f.verifyIndex;
+  const [digest] = await Promise.all([crypto.subtle.digest('SHA-256', view), f.sink.write(view)]);
+  setDigest(f, idx, hexDigest(new Uint8Array(digest)));
+  f.verifyIndex++;
+  f.verifyUsed = 0;
+}
+
+// Blok özeti (yerel) ile gönderenin özeti (meta ya da akan 'hash' iletisi) hazır olunca karşılaştır.
+// Akan modda ikisi de herhangi bir sırada gelebilir; her blok tam bir kez karşılaştırılır.
+function setDigest(f, i, hex) {
+  f.digests[i] = hex;
+  compareBlock(f, i);
+}
+function setSenderHash(f, i, hex) {
+  if (!Number.isInteger(i) || i < 0 || typeof hex !== 'string') return;
+  f.hashes[i] = hex;
+  compareBlock(f, i);
+}
+function compareBlock(f, i) {
+  if (f.digests[i] === undefined || f.hashes[i] === undefined || f.compared[i]) return;
+  f.compared[i] = true;
+  f.comparedCount++;
+  if (f.digests[i] !== f.hashes[i]) f.verifyFailed = true;
 }
 
 function hexDigest(bytes) {
@@ -134,6 +168,7 @@ export class Peer {
     this.cur = null; // şu an gönderilen aktarım
     this.closed = false;
     this.lossTimer = null;
+    this.peerCaps = new Set(); // karşı tarafın 'hello' ile bildirdiği yetenekler (eski sürümde boş)
     this.pc = new RTCPeerConnection({
       iceServers: opts.stun ? [{ urls: STUN }] : [],
     });
@@ -188,7 +223,11 @@ export class Peer {
     this.dc = dc;
     dc.binaryType = 'arraybuffer';
     dc.bufferedAmountLowThreshold = LOW;
-    dc.onopen = () => { this._clearLossTimer(); this.o.onOpen?.(); };
+    dc.onopen = () => {
+      this._clearLossTimer();
+      try { dc.send(JSON.stringify({ t: 'hello', v: 2, caps: CAPS })); } catch {}
+      this.o.onOpen?.();
+    };
     // Bazı mobil tarayıcılarda uygulama kısa süre arka plana geçince kanal
     // kapanış olayı gecikmeli/yanlış zamanda gelebilir. UI'ı hemen sıfırlama.
     dc.onclose = () => this._scheduleLost();
@@ -220,6 +259,29 @@ export class Peer {
   checkNow() {
     if (this.closed) return;
     if (this.dc?.readyState === 'closed' || this.pc.connectionState === 'failed') this._lost();
+  }
+
+  // Bağlantı hangi yoldan kuruldu? 'local' (yerel ağ, host↔host), 'public' (genel IP/STUN ile
+  // doğrudan), 'relay' (aktarma sunucusu). Okunamazsa null.
+  async connectionInfo() {
+    try {
+      const stats = await this.pc.getStats();
+      const byId = new Map();
+      let transport = null;
+      stats.forEach((r) => { byId.set(r.id, r); if (r.type === 'transport' && r.selectedCandidatePairId) transport = r; });
+      let pair = transport ? byId.get(transport.selectedCandidatePairId) : null;
+      if (!pair) stats.forEach((r) => { if (r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r; });
+      if (!pair) return null;
+      const lc = byId.get(pair.localCandidateId);
+      const rc = byId.get(pair.remoteCandidateId);
+      const lt = lc?.candidateType;
+      const rt = rc?.candidateType;
+      if (!lt || !rt) return null;
+      let path = 'public';
+      if (lt === 'relay' || rt === 'relay') path = 'relay';
+      else if (lt === 'host' && rt === 'host') path = 'local';
+      return { path, local: lt, remote: rt, network: lc?.networkType || null, protocol: lc?.protocol || null };
+    } catch { return null; }
   }
 
   _lost() {
@@ -279,14 +341,19 @@ export class Peer {
     this.cur = tr;
     tr.fileSize = file.size;
     try {
-      // Aktarım başlamadan önce blok özetlerini hesapla; alıcı her bloğu
-      // diske yazmadan önce doğrulayabilir.
-      const hashes = await hashFileChunks(file, (p) => tr.onHashProgress?.(p));
-      // SCTP mesaj sınırını anlaşma sonrası oku; 64 KB'a kadar büyütmek
-      // protokol çağrı sayısını azaltırken karşı tarafın sınırını korur.
-      const chunkSize = getDataChunkSize(this.pc.sctp?.maxMessageSize);
+      // Akan özet (sürüm anlaşmalı): karşı taraf 'hash-stream' bildirdiyse özetler başta değil,
+      // her blokla birlikte gider; büyük dosyada gönderim öncesi bekleme kalmaz. Eski alıcıda
+      // eski yol: tüm özetler başta hesaplanır.
+      const streamHashes = this.peerCaps.has('hash-stream');
+      const hashes = streamHashes ? null : await hashFileChunks(file, (p) => tr.onHashProgress?.(p));
+      // SCTP mesaj sınırını anlaşma sonrası oku. İki taraf da 'chunk256' bildirdiyse 256 KB'a
+      // kadar, değilse 64 KB'a kadar; send() reddederse aşağıda 64 KB'a düşülür.
+      const bigOk = this.peerCaps.has('chunk256');
+      let chunkSize = getDataChunkSize(this.pc.sctp?.maxMessageSize, bigOk ? BIG_CHUNK : MAX_CHUNK);
       if (tr.cancelled) throw stop();
-      dc.send(JSON.stringify({ t: 'meta', id: tr.id, name: file.name, size: file.size, type: file.type, verifyChunk: VERIFY_CHUNK, hashes }));
+      const meta = { t: 'meta', id: tr.id, name: file.name, size: file.size, type: file.type, verifyChunk: VERIFY_CHUNK };
+      if (streamHashes) meta.hashStream = true; else meta.hashes = hashes;
+      dc.send(JSON.stringify(meta));
       const resume = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('resume-timeout')), 15000);
         tr._resume = (offset) => { clearTimeout(timer); resolve(offset); };
@@ -294,14 +361,41 @@ export class Peer {
       });
       tr.onStart?.();
       let off = resume;
+      if (streamHashes && off % VERIFY_CHUNK !== 0 && off < file.size) throw new Error('resume-misaligned');
+      const sendHash = (i, hex) => dc.send(JSON.stringify({ t: 'hash', id: tr.id, i, h: hex }));
+      const hashOf = async (buf) => hexDigest(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)));
+      if (streamHashes) {
+        // Alıcıda zaten olan bloklar için yalnızca özet gönderilir (veri yeniden gönderilmez).
+        for (let b = 0; b * VERIFY_CHUNK < off; b++) {
+          if (tr.cancelled) throw stop();
+          sendHash(b, await hashOf(await file.slice(b * VERIFY_CHUNK, (b + 1) * VERIFY_CHUNK).arrayBuffer()));
+        }
+      }
+      const readSlice = (o) => (o < file.size ? file.slice(o, o + SLICE).arrayBuffer() : null);
+      // Bir sonraki dilim, mevcut dilim ağa verilirken diskten okunur (ağ okuma için beklemez).
+      let nextBuf = readSlice(off);
       while (off < file.size) {
         if (tr.cancelled) throw stop();
-        const buf = await file.slice(off, off + SLICE).arrayBuffer();
-        for (let i = 0; i < buf.byteLength; i += chunkSize) {
+        const buf = await nextBuf;
+        nextBuf = readSlice(off + buf.byteLength);
+        nextBuf?.catch(() => {}); // iptal/kopma halinde işlenmeyen hata uyarısı çıkmasın
+        // Özet, blok ağa verilirken (WebCrypto iş parçacığında) hesaplanır.
+        const digest = streamHashes ? hashOf(buf) : null;
+        digest?.catch(() => {});
+        for (let i = 0; i < buf.byteLength;) {
           await this._drain();
           if (tr.cancelled) throw stop();
-          dc.send(new Uint8Array(buf, i, Math.min(chunkSize, buf.byteLength - i)));
+          const len = Math.min(chunkSize, buf.byteLength - i);
+          try {
+            dc.send(new Uint8Array(buf, i, len));
+          } catch (err) {
+            // Karşı tarayıcı büyük mesajı kabul etmediyse 64 KB'a düş ve aynı parçayı yeniden dene.
+            if (chunkSize > MAX_CHUNK && dc.readyState === 'open') { chunkSize = MAX_CHUNK; continue; }
+            throw err;
+          }
+          i += len;
         }
+        if (streamHashes) sendHash(off / VERIFY_CHUNK, await digest); // kanal sıralı: özet, bloğun verisinden sonra gelir
         off += buf.byteLength;
         onProgress?.(off / file.size);
       }
@@ -364,13 +458,26 @@ export class Peer {
         this._lost();
         return;
       }
+      if (m.t === 'hello') {
+        this.peerCaps = new Set(Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.includes(c)) : []);
+        return;
+      }
+      if (m.t === 'hash') { // akan özet: bloğun verisi ile aynı sırada işlenir
+        const f = this.incoming;
+        if (!f || !f.hashStream || String(m.id) !== f.id) return;
+        f.q = f.q.then(() => { if (!f.dead) setSenderHash(f, Number(m.i), m.h); });
+        return;
+      }
       if (m.t === 'meta') {
         const f = { id: String(m.id ?? ''), name: String(m.name || t('tr.fileDefault')), size: +m.size || 0, type: String(m.type || ''), got: 0, dead: false, sink: null,
           verifyChunk: Number(m.verifyChunk) === VERIFY_CHUNK ? VERIFY_CHUNK : 0,
-          hashes: Array.isArray(m.hashes) ? m.hashes : [], verifyBuffer: new Uint8Array(VERIFY_CHUNK), verifyUsed: 0, verifyIndex: 0, verifyFailed: false };
+          hashStream: m.hashStream === true, // özetler 'hash' iletileriyle bloklarla birlikte gelir
+          hashes: Array.isArray(m.hashes) ? m.hashes.slice() : [], digests: [], compared: [], comparedCount: 0,
+          verifyBuffer: new Uint8Array(VERIFY_CHUNK), verifyUsed: 0, verifyIndex: 0, verifyFailed: false };
+        if (f.hashStream && !f.verifyChunk) f.hashStream = false;
         // Yeni istemcilerde SHA-256 blok doğrulaması zorunlu; eski sürümle
         // geriye dönük bağlantı için doğrulama alanları yoksa aktarım sürer.
-        if (f.verifyChunk && f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
+        if (f.verifyChunk && !f.hashStream && f.hashes.length !== Math.ceil(f.size / VERIFY_CHUNK)) f.verifyFailed = true;
         const pause = pendingSinkPauses.get(f.id);
         f.q = (pause ? pause.then(() => makeSink(f)) : makeSink(f)).then((s) => {
           pendingSinkPauses.delete(f.id);
@@ -387,7 +494,7 @@ export class Peer {
               for (let i = 0; i < f.verifyIndex; i++) {
                 const bytes = await file.slice(i * VERIFY_CHUNK, (i + 1) * VERIFY_CHUNK).arrayBuffer();
                 const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-                if (hexDigest(digest) !== f.hashes[i]) f.verifyFailed = true;
+                setDigest(f, i, hexDigest(digest)); // akan modda gönderenin özeti sonra gelir ve o zaman karşılaştırılır
               }
             })();
           }
@@ -429,13 +536,10 @@ export class Peer {
         f.q = f.q.then(async () => {
           if (f.dead) return;
           try {
-            if (f.verifyChunk && f.verifyUsed) {
-              const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', f.verifyBuffer.slice(0, f.verifyUsed)));
-              if (hexDigest(digest) !== f.hashes[f.verifyIndex]) f.verifyFailed = true;
-              f.verifyIndex++;
-              f.verifyUsed = 0;
-            }
-            if (f.verifyChunk && (f.verifyFailed || f.verifyIndex !== f.hashes.length)) {
+            if (f.verifyChunk && f.verifyUsed) await flushVerifyBlock(f);
+            const total = Math.ceil(f.size / VERIFY_CHUNK);
+            const incomplete = f.hashStream ? f.comparedCount !== total || f.verifyIndex !== total : f.verifyIndex !== f.hashes.length;
+            if (f.verifyChunk && (f.verifyFailed || incomplete)) {
               await f.sink.abort();
               try { this.dc.send(JSON.stringify({ t: 'reject', id: f.id, reason: 'integrity' })); } catch {}
               this.o.onError?.(f, new Error(t('err.integrity')));
@@ -479,21 +583,19 @@ export class Peer {
         if (f.dead) return;
         try {
           if (f.verifyChunk) {
+            // Parçalar 4 MB'lık blokta toplanır; blok dolunca özet ve diske yazma birlikte yapılır
+            // (64 KB'lık yüzlerce küçük yazma yerine tek büyük yazma).
             let pos = 0;
             while (pos < buf.byteLength) {
               const take = Math.min(f.verifyChunk - f.verifyUsed, buf.byteLength - pos);
               f.verifyBuffer.set(new Uint8Array(buf, pos, take), f.verifyUsed);
               f.verifyUsed += take;
               pos += take;
-              if (f.verifyUsed === f.verifyChunk) {
-                const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', f.verifyBuffer));
-                if (hexDigest(digest) !== f.hashes[f.verifyIndex]) f.verifyFailed = true;
-                f.verifyIndex++;
-                f.verifyUsed = 0;
-              }
+              if (f.verifyUsed === f.verifyChunk) await flushVerifyBlock(f);
             }
+          } else {
+            await f.sink.write(buf); // doğrulaması olmayan eski gönderici
           }
-          await f.sink.write(buf);
         } catch {
           if (f.dead) return;
           f.dead = true;

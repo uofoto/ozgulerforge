@@ -57,7 +57,7 @@ function save(key, val) {
 }
 
 const settings = Object.assign(
-  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true },
+  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true, bg: true },
   load('hg.settings', {})
 );
 const trusted = load('hg.trusted', {}); // { pid: ad }
@@ -204,6 +204,7 @@ function bindCheck(id, key, after) {
 
 bindCheck('#opt-stun', 'stun');
 bindCheck('#opt-sound', 'sound');
+bindCheck('#opt-bg', 'bg', () => syncBg());
 bindCheck('#opt-zip', 'zip');
 if (canPickSave) $('#opt-asksave-row').hidden = false;
 bindCheck('#opt-asksave', 'askSave');
@@ -329,6 +330,7 @@ function restartDisc() {
 
 let discState = 'connecting';
 let peerCount = 0;
+let radarPeers = [];
 
 function setNearbyStatus(st) {
   discState = st;
@@ -371,6 +373,69 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && disc && !$('#v-home').hidden && !peerCount && !scanning) scanNow();
 });
 
+function updateRadarBlips(peers = []) {
+  const layer = $('#radar-blips');
+  if (!layer) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const spots = [
+    { x:91, y:55, side:'right' },
+    { x:239, y:119, side:'left' },
+    { x:188, y:30, side:'right' },
+    { x:116, y:139, side:'right' },
+    { x:258, y:62, side:'left' },
+    { x:160, y:25, side:'right' }
+  ];
+  layer.replaceChildren();
+  for (let i = 0; i < Math.min(peers.length, spots.length); i++) {
+    const p = peers[i];
+    const { x, y, side } = spots[i];
+    const label = String(p.name || 'Cihaz').trim();
+    const shortName = label.length > 13 ? `${label.slice(0, 12)}…` : label;
+    const width = Math.min(88, Math.max(34, shortName.length * 5.1 + 13));
+    const gx = side === 'right' ? x + 7 : x - 7 - width;
+    const gy = Math.max(5, Math.min(167, y - 9));
+    const group = document.createElementNS(ns, 'g');
+    group.setAttribute('class', 'radar-contact');
+    group.setAttribute('role', 'button');
+    group.setAttribute('tabindex', '0');
+    group.setAttribute('aria-label', `${label} cihazına bağlantı daveti gönder`);
+    group.setAttribute('focusable', 'true');
+    group.appendChild(Object.assign(document.createElementNS(ns, 'title'), { textContent: `${label} — bağlan` }));
+
+    const pill = document.createElementNS(ns, 'rect');
+    pill.setAttribute('class', 'radar-contact-pill');
+    pill.setAttribute('x', gx);
+    pill.setAttribute('y', gy);
+    pill.setAttribute('width', width);
+    pill.setAttribute('height', 18);
+    pill.setAttribute('rx', 7);
+
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('class', 'radar-contact-text');
+    text.setAttribute('x', gx + width / 2);
+    text.setAttribute('y', gy + 11.8);
+    text.setAttribute('text-anchor', 'middle');
+    text.textContent = shortName;
+
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('class', 'radar-contact-dot');
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('r', '4.5');
+
+    const invite = () => requestPeer(p);
+    group.addEventListener('click', invite);
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        invite();
+      }
+    });
+    group.append(pill, text, dot);
+    layer.append(group);
+  }
+}
+
 function updateNearby() {
   const el = $('#nearby-status');
   if (discState === 'connecting') el.textContent = t('nearby.connecting');
@@ -383,6 +448,8 @@ function updateNearby() {
   const idle = !peerCount && discState !== 'offline';
   row.hidden = !idle;
   row.classList.toggle('busy', scanning);
+  $('.nearby').classList.toggle('is-scanning', scanning);
+  updateRadarBlips(radarPeers);
   $('#scan-text').textContent = scanning ? t('scan.running') : t('scan.none');
   $('#scan-btn').hidden = scanning;
   // Tarama bitti, kimse yok, kod odasında da değiliz: farklı ağ için kodu öner.
@@ -391,7 +458,8 @@ function updateNearby() {
 }
 
 function renderPeers(list) {
-  peerCount = list.length;
+  radarPeers = Array.isArray(list) ? list : [];
+  peerCount = radarPeers.length;
   if (peerCount) {
     scanning = false;
     scanClear();
@@ -511,8 +579,11 @@ async function onSignal(from, name, data) {
     }
     $('#ask-text').textContent = t('ask.text', { name: incomingReq.name });
     show('ask');
-    navigator.vibrate?.(150);
-    if (document.hidden) notifyUser(t('ask.title'), incomingReq.name);
+    if (settings.sound) {
+      navigator.vibrate?.(90);
+      playInviteChime();
+    }
+    if (document.hidden) notifyUser(t('ask.title'), incomingReq.name, false);
   } else if (k === 'answer') {
     if (!outgoing || outgoing.id !== from || !peer) return;
     const c = parseCode(data.code);
@@ -798,10 +869,32 @@ if (!$('#v-home').hidden) startDisc();
 let unread = 0;
 let audioCtx = null;
 
+function playInviteChime() {
+  try {
+    audioCtx ??= new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    // Kısa, yumuşak iki notalı bildirim; keskin alarm sesi oluşturmaz.
+    [[660, 0], [880, 0.14]].forEach(([frequency, offset]) => {
+      const oscillator = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now + offset);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + offset + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.28);
+      oscillator.connect(gain);
+      gain.connect(audioCtx.destination);
+      oscillator.start(now + offset);
+      oscillator.stop(now + offset + 0.30);
+    });
+  } catch {}
+}
+
 function beep() {
   try {
     audioCtx ??= new AudioContext();
-    audioCtx.resume?.();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.frequency.value = 880;
@@ -813,8 +906,8 @@ function beep() {
   } catch {}
 }
 
-function notifyUser(title, body) {
-  if (settings.sound) {
+function notifyUser(title, body, playAlert = true) {
+  if (settings.sound && playAlert) {
     navigator.vibrate?.(120);
     beep();
   }
@@ -960,6 +1053,19 @@ function releaseAwake() {
   setAwakeHint(false);
 }
 
+// Bağlantı yolunu (yerel / genel IP / relay) göster: dolaylı yol hızı düşürür, kullanıcı fark etsin.
+async function showConnectionPath(p) {
+  const el = $('#path-hint');
+  el.hidden = true;
+  el.classList.remove('warn');
+  const info = await p?.connectionInfo?.();
+  if (!info || peer !== p) return;
+  const key = info.path === 'local' ? 'live.pathLocal' : info.path === 'relay' ? 'live.pathRelay' : 'live.pathPublic';
+  el.textContent = t(key);
+  el.classList.toggle('warn', info.path !== 'local');
+  el.hidden = false;
+}
+
 async function goLive() {
   clearTimeout(connTimer);
   clearTimeout(waitTimer);
@@ -969,6 +1075,7 @@ async function goLive() {
   $('#live-status').textContent = peerName ? t('live.connectedTo', { name: peerName }) : t('live.connected');
   clearItems();
   updateTrustBtn();
+  showConnectionPath(peer);
   await keepAwake();
   if (pendingShare && peer) {
     const p = pendingShare;
@@ -1636,6 +1743,7 @@ function setProgress(item, p, force) {
   const now = performance.now();
   if (!item.t0) {
     item.t0 = item.lt = now;
+    item.b0 = p * item.size; // ortalama hız bu noktadan sonrası için hesaplanır
   }
   if (!force && now - item.last < 100) return; // arayüzü yormamak için seyrelt
   item.last = now;
@@ -1655,8 +1763,41 @@ function setProgress(item, p, force) {
       : '';
     item.stats.textContent = amount + live;
   } else {
+    // Bitti: ölçüm için ortalama hızı kaydet (kısa/anlık aktarımlarda anlamsız olduğundan 1 sn altı atlanır).
+    const secs = (now - item.t0) / 1000;
+    const moved = item.size - (item.b0 || 0);
+    if (secs >= 1 && moved > 0) item.avg = `${fmtBytes(moved / secs)}/${t('tr.sec', { n: '' }).trim()}`;
     item.stats.textContent = '';
   }
+}
+
+// Arka planda aktarım: uygulamadan çıkılınca tarayıcı sayfayı dondurur. Aktarım sürerken
+// sessiz bir ses döngüsü çalınırsa (Android Chrome'da) sayfa medya oynatıcı sayılıp canlı kalır.
+let bgAudio = null;
+function silentWavUrl() {
+  const n = 8000; // 1 sn, 8 kHz, 8 bit tek kanal sessizlik
+  const b = new Uint8Array(44 + n).fill(0x80);
+  const v = new DataView(b.buffer);
+  const s = (o, str) => [...str].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function syncBg() {
+  const active = settings.bg !== false && [...items].some((i) => i.cancelBtn);
+  try {
+    if (active) {
+      if (!bgAudio) { bgAudio = new Audio(silentWavUrl()); bgAudio.loop = true; }
+      if (bgAudio.paused) bgAudio.play().catch(() => {});
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: t('bg.title'), artist: 'hadiGET', artwork: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] });
+      }
+    } else if (bgAudio && !bgAudio.paused) {
+      bgAudio.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+    }
+  } catch {}
 }
 
 function addCancel(item, fn, label = t('tr.cancel')) {
@@ -1669,6 +1810,7 @@ function addCancel(item, fn, label = t('tr.cancel')) {
   };
   item.cancelBtn = b;
   item.actions.append(b);
+  syncBg();
 }
 
 // Gönderici, dosya karşı tarafa eksiksiz teslim edildikten sonra kendi aktarım
@@ -1693,8 +1835,9 @@ function addSentDeleteAction(item, name) {
 function endItem(item, label, options = {}) {
   item.cancelBtn?.remove();
   item.cancelBtn = null;
+  syncBg();
   item.stats.textContent = '';
-  item.meta.textContent = `${label} · ${fmtBytes(item.size)}`;
+  item.meta.textContent = `${label} · ${fmtBytes(item.size)}${item.avg ? ` · ø ${item.avg}` : ''}`;
   if (options.delivered) {
     const tick = document.createElement('span');
     tick.className = 'delivery-check';

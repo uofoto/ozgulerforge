@@ -84,6 +84,8 @@ print(val)
     b.waitForSelector('#v-live:not([hidden])', { timeout: 20000 }),
   ]);
   ok(true, 'iki taraf da bağlandı');
+  await a.waitForSelector('#path-hint:not([hidden])', { timeout: 5000 });
+  ok(/yerel ağ/i.test(await a.textContent('#path-hint')), 'bağlantı yolu rozeti: doğrudan yerel ağ');
 
   // 4) A → B: 5 MB rastgele dosya
   const data = crypto.randomBytes(5 * 1024 * 1024);

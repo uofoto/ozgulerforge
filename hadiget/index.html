@@ -9,6 +9,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('hadiget-theme');
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) { document.documentElement.dataset.theme = 'light'; }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script src="version.js"></script>
 </head>
@@ -20,6 +30,12 @@
         <span class="word"><span class="w1">hadi</span><span class="w2">GET</span></span>
       </a>
     </h1>
+    <div class="header-actions">
+      <span class="connection-pill"><span class="connection-dot"></span> Aynı Wi-Fi · P2P</span>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Koyu temaya geç" title="Temayı değiştir">
+        <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Koyu tema</span>
+      </button>
+    </div>
     <p class="tag" data-i18n="tag">Telefon ile bilgisayar arasında dosya aktar.</p>
   </header>
 
@@ -34,6 +50,20 @@
       <div class="card nearby">
         <h2 data-i18n="nearby.title">Yakındaki cihazlar</h2>
         <p id="nearby-status" class="status" aria-live="polite">…</p>
+        <div id="nearby-radar" class="nearby-radar" role="group" aria-label="Yakındaki cihazlar radar taraması">
+          <svg class="radar-visual" viewBox="0 0 320 190" aria-hidden="true">
+            <defs>
+              <radialGradient id="radar-core"><stop offset="0" stop-color="var(--accent)" stop-opacity=".16"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+              <linearGradient id="radar-sweep-fill" x1="160" y1="95" x2="160" y2="5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity=".02"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".28"/></linearGradient>
+            </defs>
+            <circle cx="160" cy="95" r="88" fill="url(#radar-core)"/>
+            <g class="radar-rings"><circle cx="160" cy="95" r="27"/><circle cx="160" cy="95" r="54"/><circle cx="160" cy="95" r="81"/></g>
+            <g class="radar-beam"><path d="M160 95 L160 14 A81 81 0 0 1 236.5 150.8 Z"/><line x1="160" y1="95" x2="160" y2="14"/></g>
+            <circle class="radar-origin-halo" cx="160" cy="95" r="17"/>
+            <circle class="radar-origin" cx="160" cy="95" r="7"/>
+            <g id="radar-blips" class="radar-blips"></g>
+          </svg>
+        </div>
         <div id="scan-row" class="scan" hidden>
           <span class="spin" aria-hidden="true"></span>
           <span id="scan-text" class="scan-text" aria-live="polite"></span>
@@ -119,6 +149,7 @@
             </label>
             <label class="check" id="opt-asksave-row" hidden><input type="checkbox" id="opt-asksave"><span data-i18n="set.askSave"></span></label>
             <label class="check"><input type="checkbox" id="opt-stun"><span data-i18n="set.stun"></span></label>
+            <label class="check"><input type="checkbox" id="opt-bg"><span data-i18n="set.bg"></span></label>
             <label class="check"><input type="checkbox" id="opt-sound"><span data-i18n="set.sound"></span></label>
             <label class="check"><input type="checkbox" id="opt-notif"><span data-i18n="set.notif"></span></label>
             <label class="check"><input type="checkbox" id="opt-auto"><span data-i18n="set.auto"></span></label>
@@ -196,6 +227,7 @@
         <p id="live-status" class="status ok" aria-live="polite"></p>
         <button id="btn-trust" class="btn trust-btn" hidden></button>
       </div>
+      <p id="path-hint" class="hint" role="status" hidden></p>
       <p id="awake-hint" class="hint warn" role="status" hidden data-i18n="awake.warn"></p>
 
       <label id="drop" class="drop" tabindex="0">
@@ -256,9 +288,45 @@
       <a href="kosullar.html" target="_blank" rel="noopener" data-i18n="foot.terms">Koşullar</a>
       <a href="mailto:iletisim@ozgulerforge.com.tr" data-i18n="foot.contact">İletişim</a>
     </nav>
+    <div class="oforge-brand" aria-label="Özgüler Forge">
+      <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" aria-label="Özgüler Forge web sitesi">
+        <img class="oforge-logo oforge-logo-light" src="assets/oforge-logo-light.png" alt="Özgüler Forge">
+        <img class="oforge-logo oforge-logo-dark" src="assets/oforge-logo-dark.png" alt="Özgüler Forge">
+      </a>
+    </div>
     <p class="ver">hadiGET <span data-version>sürüm</span> · <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Özgüler Forge</a> · MIT</p>
   </footer>
 
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const key = 'hadiget-theme';
+      let theme = 'light';
+      try {
+        const saved = localStorage.getItem(key);
+        theme = saved === 'dark' || saved === 'light' ? saved :
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) {}
+      root.dataset.theme = theme;
+      const paint = () => {
+        const button = document.getElementById('theme-toggle');
+        if (!button) return;
+        const dark = root.dataset.theme === 'dark';
+        button.setAttribute('aria-label', dark ? 'Açık temaya geç' : 'Koyu temaya geç');
+        button.querySelector('.theme-icon').textContent = dark ? '☀' : '☾';
+        button.querySelector('.theme-label').textContent = dark ? 'Açık tema' : 'Koyu tema';
+      };
+      document.addEventListener('DOMContentLoaded', () => {
+        const button = document.getElementById('theme-toggle');
+        paint();
+        button?.addEventListener('click', () => {
+          root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem(key, root.dataset.theme); } catch (_) {}
+          paint();
+        });
+      });
+    })();
+  </script>
   <script type="module" src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

@@ -1,3 +1,30 @@
+# v1.5.15 – ölçüm kolaylığı
+
+- Aktarım bitince kartta ortalama hız gösterilir ("ø 24,5 MB/sn"; 1 sn altı aktarımlarda gösterilmez). Hesap ilk ilerleme noktasından sonrasını kapsar, yani başlangıç gecikmesi hariçtir. Canlı hız ve kalan süre zaten vardı.
+- `OLCUM_REHBERI.md`: gerçek telefon↔bilgisayar karşılaştırması için adım adım rehber ve sonuç tablosu.
+
+# v1.5.14 – arka planda aktarımın kesilmesini azaltma
+
+- Aktarım sürerken (iptal düğmesi olan kart varken) sessiz, döngülü bir ses çalınır ve Media Session ile "Aktarım sürüyor" kartı gösterilir; aktarım bitince durur. Android Chrome'da bu, uygulamadan çıkılınca sayfanın dondurulmasını büyük ölçüde engeller. Ayarlar'da kapatılabilir ("Aktarım sürerken uygulamayı arka planda canlı tut", varsayılan açık).
+- Sınırlar: iOS Safari'de güvenilir değildir; üreticinin agresif pil tasarrufu (bazı Xiaomi/Huawei vb.) yine öldürebilir; alıcı tarafta ses ilk dokunuştan sonra çalabilir (tarayıcı otomatik çalma kuralı). Bağlantı yine de kopsa 1.5.7'deki yeniden bağlanma ve 4 MB'tan sürdürme devreye girer.
+- Gerçek telefonda denenmedi; yayından önce Android'de aktarım sırasında başka uygulamaya geçip elle sınanmalı.
+
+# v1.5.13 – aktarım hızı: bağlantı yolu, akan özet, 256 KB mesaj
+
+- **Sürüm anlaşması (`hello`):** veri kanalı açılınca iki taraf `{t:'hello',v:2,caps:['hash-stream','chunk256']}` yollar. Gönderici yalnızca karşı taraf yeteneği bildirdiyse yeni yolu kullanır; eski (1.5.12 ve öncesi) eş `hello` yollamadığı için eski yol aynen sürer. Bilinmeyen iletiler eski sürümde yok sayılır, bu yüzden iki yönde de uyumlu.
+- **Akan özet (`hash-stream`):** meta artık `hashes` taşımaz (`hashStream:true`); gönderim öncesi tüm dosyayı okuyup özetleme bekleyişi kalktı. Her 4 MB bloğun SHA-256'sı blok ağa verilirken hesaplanır ve verinin hemen ardından `{t:'hash',id,i,h}` ile gider (kanal sıralı). Alıcı blok özetini yerelde hesaplar, gönderenin özeti gelince (sıra fark etmez) karşılaştırır; bitişte her bloğun karşılaştırılmış olması şarttır, aksi halde `integrity` reddi. Sürdürmede alıcıda zaten olan bloklar için gönderici yalnızca özet yollar (veri tekrar gitmez).
+- **256 KB mesaj (`chunk256`):** iki taraf da bildirirse ve SCTP `maxMessageSize` izin veriyorsa 256 KB; değilse 64 KB. `send()` büyük mesajı reddederse gönderici aynı parçayı 64 KB ile yeniden dener (yedek).
+- **Bağlantı yolu:** `Peer.connectionInfo()` seçili ICE çiftini okur (`local` = host↔host, `public` = genel IP/STUN, `relay`). Bağlı ekranda rozet çıkar; yerel değilse uyarı kutusu "Farklı ağlardayız" kutusunu kapatıp yeniden bağlanmayı önerir. Not: yalnızca Google STUN tanımlı olduğundan gerçek bir relay (TURN) yoktur; `relay` ileride TURN eklenirse gösterilir.
+- **Testler:** `test/peer-protocol.mjs` (hello, akan özet, bozulma reddi, boş/küçük dosya, 256 KB, 64 KB yedeği, eski eşle uyum), `test/e2e.mjs` (rozet). Tüm paket Chromium'da geçti. Aynı makinede (loopback) 300 MB: 1.5.12 ≈ 25 MB/s, 1.5.13 ≈ 27-29 MB/s; kazanç loopback'te sınırlı, gerçek Wi-Fi'de gönderim öncesi bekleme kalktığı için büyük dosyada daha belirgin olmalı. Gerçek telefon↔bilgisayar'da önce/sonra denenmeli.
+
+# v1.5.12 – aktarım hızı iyileştirmeleri (protokol değişmedi)
+
+- **Alıcı, toplu yazma:** gelen 64 KB'lık parçalar 4 MB'lık doğrulama bloğunda toplanır; blok dolunca SHA-256 özeti ve diske yazma aynı anda (Promise.all) yapılır. Eskiden her 64 KB için ayrı bir diske yazma beklemesi vardı (4 MB için 64 kez). Son kısmi blok da dosya bitince aynı yolla yazılır. Kesilen aktarımı sürdürme mantığı aynı kaldı (OPFS'te her zaman 4 MB'a hizalı veri vardır).
+- **Gönderici, önden okuma:** bir sonraki 4 MB dilim, mevcut dilim ağa verilirken diskten okunur; ağ artık her dilim sonunda okumayı beklemez.
+- **Başlangıç özeti:** blok özetleri hesaplanırken bir sonraki blok diskten okunur (okuma ve hesap üst üste biner); büyük dosyada gönderim öncesi bekleme kısalır.
+- **Yapılmayanlar:** mesaj boyutu 64 KB'ta bırakıldı (256 KB'ın kazancı küçük, farklı tarayıcılar arası uyum riski var). Özetlerin aktarım sırasında akarak gönderilmesi protokol değişikliği ister; eski/yeni sürüm uyumsuzluğu riski yüzünden yapılmadı.
+- **Testler:** `test/peer-protocol.mjs`'e 9,3 MB'lık çok bloklu dosyanın bayt bayt eşitliği ve ikinci bloğun ortasındaki tek baytın bozulmasının reddedilmesi eklendi (hem yeni hem eski kodda geçer). Gerçek hız kazancı ölçülmedi: Playwright/gerçek cihaz bu ortamda yok; telefon↔bilgisayar'da önce/sonra denenmeli.
+
 # v1.5.7 – kaydetme konumu seçme, kasıtlı kesme düzeltmesi
 
 - **Kaydetme konumu:** Masaüstü Chrome/Edge'de "Kaydet" dosya kaydetme penceresini açar (önerilen ad dosya adıdır, aynı adlı dosyanın üzerine yazma onayı tarayıcıdan gelir). "Tümünü indir" tek bir klasör seçtirir ve dosyaları oraya yazar; aynı adlı dosya varsa `ad (1).uzantı` üretilir, üzerine yazılmaz. Veri `blob.stream().pipeTo()` ile akıtılır, büyük dosya belleğe alınmaz. Vazgeçilirse dosya "Kaydedildi" sayılmaz. Ayarlar'daki "Kaydederken konumu sor" kutusu (varsayılan açık, yalnızca API varsa görünür) kapatılırsa eski tarayıcı indirmesi sürer.
