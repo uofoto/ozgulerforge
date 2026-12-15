@@ -1,0 +1,5 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v26
+
+Ana sayfa kategori temelli yeni görünüme geçirildi. Modüller Personel, Öğrenci, İdari İşler, Mali ve Kaynaklar, Sistem Araçları başlıkları altında tekil kartlarla gruplanır. Kategori kısayolları, görev özetleri ve mobil uyumlu modül kartları eklendi; eski Özel Planlama Modülleri bölümü kaldırılarak Nöbet, Yıllık Çalışma ve Bahçe Planlaması uygun gruplara taşındı.
+
+Sürüm 32, Service Worker önbelleği mni-v33 olarak güncellendi. ZIP içeriğini uygulamanın ana dizinine çıkarıp Ctrl+F5 ile yenileyin.

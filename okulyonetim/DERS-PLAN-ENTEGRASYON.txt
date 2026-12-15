@@ -1,8 +1,8 @@
-DERS PLANI ENTEGRASYONU
-========================
-- Ders Planı, ana sayfadaki yeni karttan ve sol menüden açılır.
-- Modül, js/modules/ders-plan/ altında izole bir iframe içinde çalışır.
-- Mevcut Okul Yönetim Sistemi modülleri, ayarları ve Store kayıtları değiştirilmemiştir.
-- Ders Planı kendi verisini aynı tarayıcı kökeninde ayrı 'dersplan-data-v1' localStorage anahtarında saklar.
-- Ana uygulamanın Service Worker önbelleğine modülün HTML/CSS/JS dosyaları eklenmiştir.
-- Ders Planı bağımsız PWA/service worker olarak çalıştırılmaz; Okul Yönetim Sistemi içinde modül olarak açılır.
+DERS PROGRAMI ENTEGRASYONU
+==========================
+- Ders Programı, ana sayfa kartından ve sol menüden ana uygulamanın yerel modülü olarak açılır; ayrı iframe/marka şeridi kullanılmaz.
+- Ana uygulamanın ortak başlık, gezinme, bildirim, kart, renk ve mobil yerleşimi kullanılır.
+- Çakışma denetimi, haftalık çizelge, sınıf filtresi/tüm sınıflar görünümü, otomatik dağıtım, sınıf-öğretmen ayarları, CSV ve yazdırma/PDF özellikleri korunmuştur.
+- Ders programı kayıtları 'dersplan-data-v1' localStorage anahtarında kalır. Eski 'mni_timetable' kayıtları silinmez; eski #/ders bağlantıları birleşik #/ders-plan ekranına yönlenir.
+- Ana uygulamanın Service Worker önbellek sürümü yenilenmiştir; modülün scheduler.mjs dosyası uygulama çevrimdışı önbelleğine alınır.
+- Ders Planı alt klasöründeki bağımsız kabuk kaynak dosyaları ve eski yerel kayıtlar geriye dönük veri kaybı oluşturmamak için arşivde tutulur; ana uygulamada ayrı bir ekran olarak kullanılmaz.

@@ -29,6 +29,7 @@ const fmtDur = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed
 const KIND_TR = { image: 'Resim', video: 'Video', animated: 'Hareketli resim', audio: 'Ses', unknown: 'Bilinmiyor' };
 const isHeicFile = f => /\.(heic|heif)$/i.test(f?.name || '') || /^image\/(heic|heif)/i.test(f?.type || '');
 const isVideoFile = f => /^video\//i.test(f?.type || '') || /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|ts|mts|m2ts)$/i.test(f?.name || '');
+const isMobileDevice = () => !!navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 const videoPreviewPanel = $('#videoPreviewPanel');
 let videoPreviewUrl = null;
 const closeVideoPreview = () => {
@@ -63,7 +64,7 @@ const PRESETS = {
 const CARD_DESC = {
   png: 'Saydamlık ve 16 bit destekli', webp: 'Küçük boyutlu web görseli', tiff: '16 bit arşiv görseli',
   bmp: 'Sıkıştırmasız ham görsel', jpg: 'Her yerde açılan fotoğraf', gif: '256 renkli basit görsel',
-  'mkv-ffv1': 'Arşiv için standart video', 'mp4-h264': 'Yaygın video formatı',
+  'mkv-ffv1': 'Kayıpsız arşiv; küçültmez, büyüyebilir', 'mp4-h264': 'H.264 kayıpsız (QP 0); küçültme için değil',
   'mov-h264': 'QuickTime kapsayıcısı',
   apng: 'Kayıpsız hareketli PNG', 'gif-anim': '256 renkli animasyon',
   'frames-png': 'Her kareyi ayrı PNG yap',
@@ -1007,8 +1008,14 @@ function memHint(it) {
   const a = assessItem(it, t);
   if (!a) return null;
   const txt = `Tahmini bellek ≈ ${fmtBytes(a.total)}` + (a.level === 'high' ? ' · bu cihaz için yüksek, çökebilir' : a.level === 'warn' ? ' · yüksek' : '');
-  return el('p', { class: 'mem-hint ' + a.level, title: `Kaba tahmin. Bütçe ≈ ${fmtBytes(state.memBudget.bytes)} (${state.memBudget.source})` },
-    txt, ...a.notes.map(n => el('span', { class: 'mem-note' }, ' ' + n)));
+  const mobile = isMobileDevice();
+  const duration = Number(it.info?.duration) || 0;
+  const adviseDesktop = mobile && it.kind === 'video' && (duration > 8 || a.level === 'high' || a.level === 'warn');
+  const routeNote = it.kind !== 'video' || !mobile ? null : adviseDesktop
+    ? el('span', { class: 'mem-note' }, ` Bu video ${duration > 8 ? `${Math.ceil(duration)} sn ile 8 sn öneri sınırını aşıyor` : 'bu cihaz için yüksek bellek tahmini veriyor'}. İşlemi bilgisayarda aynı uygulamayı açarak yapmanız önerilir. Bu eşik kesin teknik sınır değildir; dosya boyutu ve çözünürlük de etkilidir.`)
+    : el('span', { class: 'mem-note' }, ' Kısa video mobilde denenebilir; dosya boyutu ve çözünürlük yine de performansı etkiler.');
+  return el('p', { class: 'mem-hint ' + (adviseDesktop ? 'warn' : a.level), title: `Kaba tahmin. Bütçe ≈ ${fmtBytes(state.memBudget.bytes)} (${state.memBudget.source})` },
+    txt, ...a.notes.map(n => el('span', { class: 'mem-note' }, ' ' + n)), routeNote);
 }
 
 // ---- Çıktı indirme, bellekten bırakma, kritik bellek uyarısı ----

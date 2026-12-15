@@ -72,9 +72,9 @@ export const TARGETS = [
   { id: 'bmp',  group: 'image', label: 'BMP', ext: 'bmp', mime: 'image/bmp', lossless: true, enc: ['bmp'], hint: 'Sıkıştırmasız ham görsel' },
   { id: 'gif',  group: 'image', label: 'GIF', ext: 'gif', mime: 'image/gif', lossless: false, enc: ['gif'], hint: '256 renk sınırı' },
 
-  { id: 'mp4-h264', group: 'video', label: 'MP4 · H.264', ext: 'mp4', mime: 'video/mp4', lossless: true, enc: ['libx264'], hint: 'qp 0; yaygın oynatıcılarda uyumlu' },
-  { id: 'mkv-ffv1', group: 'video', label: 'MKV · FFV1', ext: 'mkv', mime: 'video/x-matroska', lossless: true, enc: ['ffv1'], hint: 'Arşiv standardı, tüm piksel biçimleri' },
-  { id: 'mov-h264', group: 'video', label: 'MOV · H.264', ext: 'mov', mime: 'video/quicktime', lossless: true, enc: ['libx264'], hint: 'QuickTime / Apple uyumlu kapsayıcı' },
+  { id: 'mp4-h264', group: 'video', label: 'MP4 · H.264', ext: 'mp4', mime: 'video/mp4', lossless: true, enc: ['libx264'], hint: 'Kayıpsız H.264 (QP 0); dosya küçültmek için değil' },
+  { id: 'mkv-ffv1', group: 'video', label: 'MKV · FFV1', ext: 'mkv', mime: 'video/x-matroska', lossless: true, enc: ['ffv1'], hint: 'Kayıpsız arşiv; dosya büyüyebilir' },
+  { id: 'mov-h264', group: 'video', label: 'MOV · H.264', ext: 'mov', mime: 'video/quicktime', lossless: true, enc: ['libx264'], hint: 'Kayıpsız H.264 (QP 0); QuickTime kapsayıcısı' },
 
   { id: 'gif-anim', group: 'anim', label: 'GIF animasyon', ext: 'gif', mime: 'image/gif', lossless: false, enc: ['gif'], hint: '256 renk sınırı' },
   { id: 'apng', group: 'anim', label: 'APNG', ext: 'png', mime: 'image/apng', lossless: true, enc: ['apng'], hint: 'Kayıpsız hareketli PNG' },

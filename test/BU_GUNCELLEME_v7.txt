@@ -1,0 +1,9 @@
+OKUL YÖNETİMİ – REHBERLİK DÜZELTMESİ v7
+
+- Okul Rehberlik sayfasının açılmasını engelleyen tanımsız esc değişkeni düzeltildi.
+- Eğitim ve Danışmanlık Tedbiri ile Kaynaştırma Öğrencileri kartları ayrı liste sayfalarına yönlendirilir.
+- Rehberlik modülü çevrimdışı önbellek listesine eklendi.
+- Service Worker önbellek sürümü mni-v23 olarak artırıldı.
+- Öğrenci listeleri ve mevcut kayıt anahtarları korunmuştur.
+
+Kurulum: ZIP içeriğini mevcut uygulama klasörüne çıkarıp dosyaların üzerine yazın. Tarayıcıda sayfayı Ctrl+F5 ile yenileyin.
