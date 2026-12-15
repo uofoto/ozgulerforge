@@ -1,4 +1,4 @@
-# PosterForge Studio Pro — PWA 2.3.6
+# PosterForge Studio Pro — PWA 2.4.1
 
 ## Kurulum
 1. Bu klasörün içeriğinin tamamını GitHub Pages kök dizinine yükleyin.
@@ -9,7 +9,7 @@
 ## PWA kapsamı
 - Uygulama kabuğu ve ikonlar önbelleğe alınır.
 - İlk açılış için internet gerekir.
-- Harici CDN kitaplıkları ilk çevrimiçi açılışta önbelleğe alınmaya çalışılır. İlk ziyarette internet yoksa veya sağlayıcı kaynakları engellerse bazı özellikler çevrimdışı çalışmayabilir.
+- Tailwind CSS (derlenmiş), jsPDF, Lucide ve yazı tipleri `assets/` klasöründen yerel sunulur ve kurulumda önbelleğe alınır; harici CDN kullanılmaz. Tailwind sınıfları değişirse `assets/tailwind.css` yeniden derlenmelidir.
 - Güncelleme algılandığında uygulama yenileme bildirimi gösterir.
 
 ## Yayın öncesi yasal kontrol — zorunlu
@@ -21,8 +21,8 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 
 ## Sürüm
 - İlk yayın: 21.11.2026
-- Son güncelleme: 23.11.2026
-- Güncel sürüm: 2.3.6
+- Son güncelleme: 15.12.2026
+- Güncel sürüm: 2.4.1
 - Mobil düzen, PWA manifesti, servis çalışanı, yükleme/güncelleme akışı ve uygulama içi yasal bilgilendirme.
 
 
@@ -68,3 +68,37 @@ alanlarını gerçek bilgilerle değiştirin. KVKK aydınlatma yükümlülükler
 - Duvar Boyutu Özeti kartı açık ve yüksek kontrastlı yüzeye dönüştürüldü.
 - Kart başlığı, ölçü ve yaprak sayısı metinleri netleştirildi.
 - Canlı Önizleme / Orijinali Göster alt araç çubuğu açık yüzeye alındı.
+
+
+## Sürüm 2.3.7 — Hata düzeltmeleri
+- **Kritik:** Arayüzde bulunmayan `customPaperW/H` alanları yüzünden ana betik çöküyordu; başlangıç görseli, geri al/yinele, Kaydet/Aç, kontrast/parlaklık, hazır ayarlar, servis çalışanı ve “Yükle” düğmesi çalışmıyordu. Giderildi.
+- Önizleme, PNG ve PDF artık aynı raster motorunu kullanır (daha önce önizleme ile PDF farklı görünebiliyordu).
+- Sayfa önizleme küçük resimleri halftone stillerinde yanlış ölçekte çiziliyordu; düzeltildi. Panel dar ekranlarda varsayılan kapalıdır ve açılıp kapatılabilir.
+- iOS Safari gibi `canvas.filter` desteklemeyen tarayıcılarda parlaklık/kontrast/Vintage/Duotone/Siyah-Beyaz etkisiz kalıyordu; piksel tabanlı yedek eklendi.
+- Güncelleme algılandığında sayfa kendiliğinden yenilenip açık çalışmayı kaybettiriyordu; artık yalnızca “Yenile”ye basınca güncellenir.
+- Dikey kırpma sürükleme yönü ve hızı düzeltildi; dokunmatik sürükleme (touch-action) eklendi.
+- Kaydırıcı hareketleri tek geri alma adımında birleşir (60 adımlık geçmiş doldurulmuyordu). Geri al, kağıt/yön düğmelerinin vurgusunu da geri yükler.
+- Çok uzun/dar panolarda ve büyük çıktılarda tuval sınırı (iOS ~16 MP) aşılıp boş çıktı üretilmesi engellendi.
+- 26’dan fazla sütunda PDF sayfa etiketi (AA, AB…) düzeltildi.
+- Proje dosyası: orijinal görsel kayıpsız ve küçük boyutta saklanır; açılan dosyadaki ayarlar doğrulanır.
+- Aynı dosya art arda seçilince yüklenmemesi, bildirim kutusunun konumu (`top-16`), üst üste binen bildirim zamanlayıcısı, mobil adres çubuğu yüksekliği (`dvh`) ve iOS’ta sayı alanlarına yazamama sorunu giderildi.
+- Servis çalışanı hatalı (404/500) sayfayı çevrimdışı kabuk olarak saklamaz. Lucide sürümü sabitlendi (0.468.0).
+
+## Sürüm 2.3.8 — Tam çevrimdışı
+- Tailwind CDN, jsPDF, Lucide ve Google Fonts bağımlılıkları kaldırıldı; hepsi `assets/` altına gömüldü ve servis çalışanı bunları kurulumda önbelleğe alır. İlk açılış dahil internetsiz çalışır (OForge araç menüsü hariç; o çevrimiçi olunca yüklenir).
+- Gizlilik metni buna göre güncellendi. `/oforge-bridge.js` ağdan önce alınır.
+
+
+## Sürüm 2.4.0 — Yeni arayüz düzeni
+- Mobilde akış: önce poster, sonra yatay sayfa şeridi, en altta sekmeli ayarlar (ayar paneli en çok %40 yükseklik).
+- Masaüstünde üç bölge: solda ayarlar, ortada tuval, sağda sayfa şeridi.
+- Başlık çubuğu sadeleştirildi; ölçü, sayfa ve efektif DPI rozeti öne çıkarıldı.
+- Açık tema, dört ayrı yama yerine değişkenlere dayalı tek bloğa indirildi.
+- Sayfa şeridi artık dar ekranlarda da varsayılan açık; tuval boyutu yeniden boyutlandırmada otomatik uyarlanır.
+
+
+## Sürüm 2.4.1 — Mobilde ferah düzen
+- Dar ekranda ayarlar kapalı bir alt panel olarak başlar; sekmeye dokununca açılır, açık sekmeye tekrar dokununca kapanır. Poster ekranın büyük kısmını kullanır.
+- Panel açıkken sayfa şeridi gizlenir, poster nefes alır.
+- Alt bilgi (Hakkında, Gizlilik, Kullanım Koşulları, İletişim) dar ekranda ayar panelinin sonuna taşınır.
+- Şerit ve başlıkta boşluklar artırıldı, dokunma hedefleri büyütüldü.
