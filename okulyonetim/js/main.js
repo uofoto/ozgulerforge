@@ -1,6 +1,7 @@
 (async()=>{
   document.getElementById('current-date').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
   try{await Store.init()}catch(e){App.toast('Depolama açılamadı')}
+  App.initTitleEditor&&App.initTitleEditor();
   App.checkTaskReminders&&App.checkTaskReminders();
   window.addEventListener('focus',()=>App.checkTaskReminders&&App.checkTaskReminders());
   window.addEventListener('hashchange',App.render);App.render();
