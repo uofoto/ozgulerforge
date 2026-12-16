@@ -1,4 +1,4 @@
-const VERSION = 'kontak-v2.18.14';
+const VERSION = 'kontak-v2.18.16';
 // FFmpeg WASM (~32 MB) uygulama sürümünden bağımsız, ayrı bir önbellekte tutulur: uygulama sürümü artınca
 // silinip yeniden indirilmesin. Çekirdek sürümü değişirse ad değişir ve eski kopya temizlenir.
 const CORE_CACHE = 'kontak-core-ffmpeg-0.12.9';
@@ -44,6 +44,25 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/kontak-mark-192.png',
+  'fonts/fonts.css',
+  'fonts/figtree-latin-800-normal.woff2',
+  'fonts/figtree-latin-ext-800-normal.woff2',
+  'fonts/inter-latin-400-normal.woff2',
+  'fonts/inter-latin-500-normal.woff2',
+  'fonts/inter-latin-600-normal.woff2',
+  'fonts/inter-latin-700-normal.woff2',
+  'fonts/inter-latin-800-normal.woff2',
+  'fonts/inter-latin-ext-400-normal.woff2',
+  'fonts/inter-latin-ext-500-normal.woff2',
+  'fonts/inter-latin-ext-600-normal.woff2',
+  'fonts/inter-latin-ext-700-normal.woff2',
+  'fonts/inter-latin-ext-800-normal.woff2',
+  'fonts/jetbrains-mono-latin-400-normal.woff2',
+  'fonts/jetbrains-mono-latin-500-normal.woff2',
+  'fonts/jetbrains-mono-latin-600-normal.woff2',
+  'fonts/jetbrains-mono-latin-ext-400-normal.woff2',
+  'fonts/jetbrains-mono-latin-ext-500-normal.woff2',
+  'fonts/jetbrains-mono-latin-ext-600-normal.woff2',
   'icons/oforge-light.png',
   'icons/oforge-dark.png',
   'icons/maskable-512.png'

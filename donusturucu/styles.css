@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('fonts/fonts.css');
 
 :root {
   --paper: #f5f4ff;
@@ -1317,3 +1317,12 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 .rs-unit { font-style: normal; color: var(--mute); }
 .rs-field input:focus-visible + * { outline: none; box-shadow: none; }
 .brand-mark { display: block; width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 8px rgba(255, 90, 20, 0.28)); }
+
+/* Kontak Studio yazı logosu: logodaki lacivert + turuncu, kalın geometrik yazı */
+.wordmark { font-family: "Figtree", var(--sans); font-weight: 800; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
+.wordmark .wm-a { color: #04246a; }
+.wordmark .wm-b { color: #ff8a00; background: linear-gradient(180deg, #ffa10a 0%, #ff6a00 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media (prefers-color-scheme: dark) { .wordmark .wm-a { color: #f2f1ff; } }
+.brand-titles .wordmark { font-size: 1.6rem; }
+.splash-text .wordmark { font-size: 2rem; }
+@media (max-width: 560px) { .brand-titles .wordmark { font-size: 1.35rem; } }

@@ -2,10 +2,24 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.14`
+Sürüm: `v2.18.16`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.16 — Yazı logosu
+
+- Üst sol köşedeki simge ve “Ozguler Forge” alt yazısı kaldırıldı; “Kontak Studio” logodaki gibi kalın geometrik yazı (Figtree ExtraBold, cihazda barındırılır), lacivert “Kontak” ve turuncu geçişli “Studio” ile yazılıyor. Koyu temada “Kontak” açık renge döner.
+- Açılış ekranındaki başlık aynı yazı logosunu kullanır; simge artık header'a uçmak yerine solarak kaybolur.
+
+Değişen dosyalar: `index.html`, `styles.css`, `fonts/*`, `sw.js`, `README.md`.
+
+## v2.18.15 — Yazı tipleri cihazda barındırılıyor
+
+- Inter ve JetBrains Mono yazı tipleri artık Google Fonts yerine uygulamayla birlikte (`fonts/`, yaklaşık 380 KB, WOFF2, Türkçe karakterleri kapsayan latin + latin-ext alt kümeleri) sunulur. Yazı tipi için üçüncü taraf sunucuya istek gitmez; çevrimdışı da çalışır.
+- Gizlilik Politikası ve Lisanslar metni buna göre güncellendi; yazı tipi lisansları (SIL OFL 1.1) `fonts/LICENSE-*.txt` olarak pakete eklendi.
+
+Değişen dosyalar: `styles.css`, `fonts/*`, `index.html`, `sw.js`, `README.md`.
 
 ## v2.18.14 — Yeni Kontak Studio logosu
 
