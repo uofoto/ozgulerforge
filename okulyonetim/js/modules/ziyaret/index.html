@@ -29,19 +29,19 @@ button.p{background:var(--pb);color:#fff;border-color:var(--pb)}button.ok{backgr
 .ar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;margin:6px 0;font-size:13px}.ar b{text-align:right}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border-radius:14px;padding:3px 10px;font-size:12.5px}
 .chip.on{background:var(--pb);color:#fff;border-color:var(--pb)}
-.lay{display:grid;grid-template-columns:300px 1fr;gap:14px}@media(max-width:900px){.lay{grid-template-columns:1fr}}
+.lay{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px}.lay>*{min-width:0}@media(max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}}
 .side{position:sticky;top:8px;align-self:start}.list{max-height:56vh;overflow:auto;margin-top:8px}
 .grp{font-weight:600;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .t{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}
 .t:hover{background:var(--pri2)}.t.on{background:var(--pb);color:#fff}.t small{opacity:.7;margin-left:6px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .bd{font-size:11.5px;border-radius:10px;padding:2px 9px;border:1px solid var(--line)}.b1{color:var(--mid);border-color:var(--mid)}.b2{color:var(--ok);border-color:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label.f{font-size:12px;color:var(--mut);display:block}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 10px;padding-bottom:4px}.tabs button{white-space:nowrap;font-size:13px}.tabs button.on{background:var(--pb);color:#fff;border-color:var(--pb)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}.grid>*{min-width:0}label.f{font-size:12px;color:var(--mut);display:block}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;overflow:visible;margin:12px 0 10px;padding-bottom:4px}.tabs button{min-width:0;white-space:normal;font-size:13px;line-height:1.25}.tabs button.on{background:var(--pb);color:#fff;border-color:var(--pb)}
 .std{background:var(--pri2);border-left:4px solid var(--acc);padding:9px 12px;border-radius:4px;font-size:13.5px;margin-bottom:10px}
-.ind{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.ind>b{color:var(--mut)}
-.lv{display:flex;gap:5px}.lv label{cursor:pointer}.lv input{position:absolute;opacity:0;width:0}
-.lv span{display:block;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;white-space:nowrap}
+.ind{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}.ind>b{color:var(--mut)}
+.lv{display:flex;gap:5px;min-width:0}.lv label{cursor:pointer;min-width:0}.lv input{position:absolute;opacity:0;width:0}
+.lv span{display:block;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25}
 .lv input:focus-visible+span{outline:2px solid var(--pri)}
 .lv input:checked+span.y{background:var(--ok);color:#fff;border-color:var(--ok)}.lv input:checked+span.k{background:var(--mid);color:#fff;border-color:var(--mid)}.lv input:checked+span.g{background:var(--bad);color:#fff;border-color:var(--bad)}
 @media(max-width:700px){.ind{grid-template-columns:24px 1fr}.lv{grid-column:1/-1;flex-wrap:wrap}.ar{grid-template-columns:110px 1fr 44px}}
@@ -60,7 +60,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}.tb th,.tb td{bord
 
 /* ---------- Gelişmiş profesyonel katman ---------- */
 :root{--gold:#b78628;--soft:#f7f4ec;--shadow:0 10px 28px rgba(15,39,70,.08);--mobile-navy:#17365d;--mobile-red:#b4233c;--mobile-bg:#f4f7fb}
-.card{box-shadow:var(--shadow)}
+.card{box-shadow:var(--shadow)}.area{container-type:inline-size}
 .top{position:sticky;top:0;z-index:20;box-shadow:0 3px 18px rgba(0,0,0,.12)}
 .insight{border-left:4px solid var(--pri);background:linear-gradient(135deg,var(--pri2),var(--card));padding:12px 14px;border-radius:8px;margin:10px 0}
 .insight.warn{border-left-color:var(--mid)}.insight.good{border-left-color:var(--ok)}.insight.bad{border-left-color:var(--bad)}
@@ -80,13 +80,14 @@ html,body{max-width:100%;overflow-x:hidden}button,input,select,textarea{min-heig
  .wrap{padding:10px}.card{padding:11px;border-radius:10px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi b{font-size:25px}
  .g2,.two,.lay,.rgrid{gap:9px}.side{position:static}.list{max-height:none}.grid{grid-template-columns:1fr 1fr;gap:8px}
  .grid label:last-child{grid-column:1/-1}.tabs{margin:9px 0 8px}.tabs button{padding:9px 11px}
- .ind{grid-template-columns:22px 1fr;gap:7px;padding:10px 0}.lv{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.lv span{text-align:center;padding:8px 3px}
+ .ind{grid-template-columns:22px minmax(0,1fr);gap:7px;padding:10px 0}.lv{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.lv label,.lv span{width:100%;min-width:0}.lv span{text-align:center;padding:8px 3px;font-size:clamp(10px,3.1vw,12px)}
  .acts{gap:6px}.acts button{flex:1;min-width:calc(50% - 6px);padding:10px 7px}.acts .msg{flex-basis:100%}
  table.tb{font-size:12px;min-width:760px}.tb th,.tb td{padding:8px 6px}.rgrid{grid-template-columns:1fr}.ar{grid-template-columns:100px 1fr 42px}
  #v-rap .card,#v-takip .card{overflow:hidden}.metric-grid{gap:7px}.metric{padding:10px}.metric b{font-size:21px}
  #v-panel .g2>*,#v-rap .card,#v-takip .card{width:100%}
 }
 @media(min-width:701px){#installPwa{display:none}}
+#save.needs-save{border-color:#d97706;background:#fffbeb;color:#92400e;font-weight:800;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 /* ---------- Kurumsal mobil tema ve eylem hiyerarşisi ---------- */
 @media(max-width:700px){
  :root{--bg:var(--mobile-bg);--pb:var(--mobile-navy);--acc:var(--mobile-red);--pri2:#eaf0f8;--line:#d8e1ed}
@@ -110,9 +111,10 @@ html,body{max-width:100%;overflow-x:hidden}button,input,select,textarea{min-heig
  #v-rap .acts,#v-takip .acts{display:grid;grid-template-columns:1fr 1fr}
  #v-rap .acts input,#v-rap .acts select{grid-column:1/-1;max-width:none!important}
  #v-rap .acts button{min-width:0}
- .msg{line-height:1.35}
+ .msg{line-height:1.35}#save.needs-save{border-color:#d97706;background:#fffbeb;color:#92400e;font-weight:800;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 }
 @media print{.top,.acts,nav,#app{display:none!important}}
+@container (max-width: 1400px){.area .ind{grid-template-columns:minmax(22px,28px) minmax(0,1fr)}.area .lv{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.area .lv label,.area .lv span{width:100%;min-width:0}.area .lv span{white-space:normal;overflow-wrap:anywhere;text-align:center}}
 </style>
 <style id="emb-css">
 /* Yönetim uygulamasının içine gömüldüğünde ana uygulamayla aynı görünüm (yalnızca iframe içinde etkin) */
@@ -260,7 +262,7 @@ const TL={"2026-2027":T.slice(1),"2019-2020":[["Ayşe Ülker","Sınıf Öğretme
 const grp=t=>/^\d-/.test(t[2])?t[2][0]+". Sınıflar":t[2];
 const YRS=[];for(let y=2019;y<=2027;y++)YRS.push(y+"-"+(y+1));
 let YR=(()=>{try{const v=localStorage.getItem("mni:yil");if(YRS.includes(v))return v}catch(e){}return "2026-2027"})();
-const KEY=n=>"mni:"+YR+":"+n;let DB={},cur=null,D=null,tab=0,flt="all",armed=false;
+const KEY=n=>"mni:"+YR+":"+n;let DB={},cur=null,D=null,tab=0,flt="all",armed=false,formDirty=false;
 function loadDB(){P=TL[YR]||[];DB={};P.forEach(t=>{try{let v=localStorage.getItem(KEY(t[0]));if(!v&&YR=="2026-2027"){const o=localStorage.getItem("mni:"+t[0]);if(o){localStorage.setItem(KEY(t[0]),o);localStorage.removeItem("mni:"+t[0]);v=o}}if(v)DB[t[0]]=JSON.parse(v)}catch(e){}})}
 loadDB();
 function persist(n){try{DB[n]?localStorage.setItem(KEY(n),JSON.stringify(DB[n])):localStorage.removeItem(KEY(n))}catch(e){}}
@@ -281,11 +283,11 @@ let s=`<svg viewBox="0 0 220 220" width="240" height="240" role="img" aria-label
 A.forEach((_,i)=>{const [x,y]=pt(i,1),[a,b]=pt(i,1.16);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/><text x="${a}" y="${b+4}" text-anchor="middle" font-size="12" fill="currentColor">${i+1}</text>`});
 return s+`<polygon points="${v.map((p,i)=>pt(i,p/100).join(",")).join(" ")}" fill="var(--pb)" fill-opacity=".28" stroke="var(--pri)" stroke-width="2"/></svg>`}
 /* ---------- gezinme ---------- */
-function go(v){["panel","form","rap"].forEach(k=>$("#v-"+k).hidden=k!=v);$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
+function go(v){if(formDirty&&v!=="form"&&!confirm("Formda kaydedilmemiş değişiklikler var. Kaydetmeden başka bölüme geçilsin mi?"))return;["panel","form","rap"].forEach(k=>$("#v-"+k).hidden=k!=v);$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
 if(v=="panel")renderPanel();if(v=="rap")renderRap();if(v=="form")renderList();scrollTo(0,0)}
 $("#nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)};
 $("#yr").innerHTML=YRS.map(y=>`<option value="${y}" ${y==YR?"selected":""}>${y} Eğitim Öğretim Yılı</option>`).join("");
-$("#yr").onchange=e=>{YR=e.target.value;try{localStorage.setItem("mni:yil",YR)}catch(x){}loadDB();cur=null;D=null;flt="all";$("#form").hidden=true;$("#empty").hidden=false;const b=$("#nav button.on");go(b?b.dataset.v:"panel")};
+$("#yr").onchange=e=>{if(formDirty&&!confirm("Formda kaydedilmemiş değişiklikler var. Eğitim yılı değiştirilsin mi?")){e.target.value=YR;return}formDirty=false;YR=e.target.value;try{localStorage.setItem("mni:yil",YR)}catch(x){}loadDB();cur=null;D=null;flt="all";$("#form").hidden=true;$("#empty").hidden=false;const b=$("#nav button.on");go(b?b.dataset.v:"panel")};
 /* ---------- panel ---------- */
 function renderPanel(){const N=P.length,c=P.filter(t=>st(t[0])==2),d=P.filter(t=>st(t[0])==1),b=N-c.length-d.length,pc=N?Math.round(c.length/(N||1)*100):0;
 const done=c.map(t=>DB[t[0]]),lv={y:0,k:0,g:0};done.forEach(x=>lv[lvOf(avg(x))]++);
@@ -320,7 +322,7 @@ $("#list").innerHTML=Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[
 $("#list").onclick=e=>{const b=e.target.closest(".t");if(b)pick(b.dataset.n)};$("#q").oninput=renderList;
 $("#chips").onclick=e=>{const b=e.target.closest("button");if(b){flt=b.dataset.f=="all"?"all":+b.dataset.f;renderList()}};
 /* ---------- form ---------- */
-function pick(n){cur=n;const t=P.find(x=>x[0]==n);D=JSON.parse(JSON.stringify(DB[n]||blank()));tab=0;armed=false;$("#del").textContent="Kaydı sil";
+function pick(n){if(formDirty&&!confirm("Bu formda kaydedilmemiş değişiklikler var. Kaydetmeden başka kayda geçilsin mi?"))return;formDirty=false;cur=n;const t=P.find(x=>x[0]==n);D=JSON.parse(JSON.stringify(DB[n]||blank()));tab=0;armed=false;$("#del").textContent="Kaydı sil";
 const h=D.h;if(h.sinif===undefined)h.sinif=/^\d-/.test(t[2])?t[2]:"";
 const F=[["Adı ve Soyadı","ad",t[0],1],["T.C. Kimlik No","tc","",0],["Görevi - Alanı","gorev",t[1],0],["İl - İlçe","ilce","",0],["Okul Adı","okul",SCH,1],["Kariyer Basamağı / Mesleki Kıdemi","kariyer","",0],["Okuldaki Hizmet Süresi","hizmet","",0],["Haftalık Ders Saati Toplamı","saat","",0],["Dersin Adı / Konusu","ders","",0],["İzleme Yapılan Sınıf / Şube","sinif","",0],["İzleme Tarihi (isteğe bağlı, elle girilir)","tarih","",0]];
 $("#tt").textContent=n;
@@ -335,7 +337,8 @@ if(tab==8)renderRes()}
 $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.i;show()}};
 $("#prev").onclick=()=>{tab=Math.max(0,tab-1);show()};$("#next").onclick=()=>{tab=Math.min(8,tab+1);show()};
 $("#fm").addEventListener("input",e=>{const t=e.target;if(D.st=="c"&&(t.dataset.k||t.dataset.t||t.dataset.f||t.dataset.h)){}
-if(t.dataset.h)D.h[t.dataset.h]=t.value;else if(t.dataset.k){D.r[t.dataset.k]=t.value;show()}else if(t.dataset.t)({g:D.g,s:D.s,z:D.z})[t.dataset.t[0]][t.dataset.t.slice(1)]=t.value;else if(t.dataset.f)D[t.dataset.f]=t.value});
+if(t.dataset.h)D.h[t.dataset.h]=t.value;else if(t.dataset.k){D.r[t.dataset.k]=t.value;show()}else if(t.dataset.t)({g:D.g,s:D.s,z:D.z})[t.dataset.t[0]][t.dataset.t.slice(1)]=t.value;else if(t.dataset.f)D[t.dataset.f]=t.value;
+if(t.dataset.h||t.dataset.k||t.dataset.t||t.dataset.f||t.dataset.m)markFormDirty()});
 function renderRes(){const v=A.map((_,i)=>ap(D,i)),av=avg(D),w=[];A.forEach((a,i)=>a[2].forEach((x,j)=>{if(D.r[i+"_"+j]=="g")w.push([i,j,x])}));
 $("#res").innerHTML=`<h2>Sonuç ve Onay</h2><div class="rgrid"><div>${radar(v)}</div><div>${A.map((_,i)=>`<div class="ar"><span>${i+1}. ${SH[i]}</span>${bar(v[i])}<b>%${Math.round(v[i])}</b></div>`).join("")}
 <p><b>Genel yeterlik oranı: %${Math.round(av)}</b> · Düzey: <b>${av?LN[lvOf(av)]:"—"}</b></p><p class="sm">Hesap: Yeterli=3, Kabul edilebilir=2, Geliştirilmesi gerek=1 puan; oran = alınan puan / en yüksek puan. Yönetici karar desteğidir, resmî puan değildir.</p></div></div>
@@ -344,7 +347,8 @@ $("#res").innerHTML=`<h2>Sonuç ve Onay</h2><div class="rgrid"><div>${radar(v)}<
 <div class="two"><label class="f">Önerilen mesleki gelişim faaliyetleri / eylem planı<textarea data-f="p">${esc(D.p)}</textarea></label><label class="f">Sonraki izleme tarihi (isteğe bağlı)<input type="date" data-f="n" value="${esc(D.n)}"></label></div>
 <p class="sm">İzleme yapan: Okul Müdürü ${PRI}. Formda otomatik tarih yazılmaz; tarih yalnızca “İzleme Tarihi” alanına elle girilirse basılır.</p>`}
 function say(m,e){$("#msg").textContent=m;$("#msg").className="msg"+(e?" err":"")}
-function commit(){D.h.ad=cur;DB[cur]=JSON.parse(JSON.stringify(D));persist(cur);renderList();show()}
+function markFormDirty(){formDirty=true;$("#save").classList.add("needs-save");say("Kaydedilmemiş değişiklikler var. Eklemek için ‘Taslak kaydet’ düğmesine basın.")}
+function commit(){D.h.ad=cur;DB[cur]=JSON.parse(JSON.stringify(D));persist(cur);formDirty=false;$("#save").classList.remove("needs-save");renderList();show()}
 $("#save").onclick=()=>{if(D.st!="c")D.st="d";commit();say("Taslak kaydedildi.")};
 $("#fin").onclick=()=>{for(let i=0;i<8;i++)for(let j=0;j<A[i][2].length;j++)if(!D.r[i+"_"+j]){tab=i;show();say(`Eksik gösterge var: Alan ${i+1}, madde ${j+1}. Tamamlanmadan onaylanamaz.`,1);return}
 D.st="c";commit();say("Form tamamlandı ve onaylandı.")};
@@ -406,15 +410,13 @@ renderRes=renderEnhancedRes;
 const originalGo=go;
 go=function(v){["panel","form","rap","takip"].forEach(k=>{const el=$("#v-"+k);if(el)el.hidden=k!=v});$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));if(v=="panel")renderPanel();if(v=="rap")renderRap();if(v=="form")renderList();if(v=="takip")renderTakip();scrollTo(0,0)};
 /* Metadata ve otomatik kaydetme */
-$("#fm").addEventListener("change",e=>{const t=e.target;if(t.dataset.m){META()[t.dataset.m]=t.value;commit();say("İzleme kaydı güncellendi.")}});
-let autosaveTimer;$("#fm").addEventListener("input",e=>{if(e.target.dataset.m||e.target.dataset.f){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>{if(cur&&D){commit();say("Otomatik kaydedildi.")}},700)}});
+$("#fm").addEventListener("change",e=>{const t=e.target;if(t.dataset.m){META()[t.dataset.m]=t.value;markFormDirty()}});
 /* Yedek paketine sürüm bilgisi ve son değişiklik zamanını ekle */
 const makeBackup=()=>({schema:"mni-ogretmen-v2",year:YR,exportedAt:new Date().toISOString(),records:DB});
 const oldBx2=$("#bx2");if(oldBx2)oldBx2.onclick=()=>{$("#bx").value=JSON.stringify(makeBackup());cp("Sürüm bilgili yedek hazır ve kopyalandı.")};
 const oldBx3=$("#bx3");if(oldBx3)oldBx3.onclick=()=>{try{const raw=JSON.parse($("#bx").value),o=raw.records||raw;Object.keys(o).forEach(k=>{if(P.some(t=>t[0]==k)){DB[k]=o[k];persist(k)}});$("#bm").textContent="Yedek yüklendi.";renderRap()}catch(e){$("#bm").textContent="Geçersiz yedek metni."}};
-$("#bx4").onclick=()=>{const blob=new Blob([JSON.stringify(makeBackup(),null,2)],{type:"application/json;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`ogretmen-izleme-yedek-${YR}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("#bm").textContent="JSON yedeği indirildi."};
-$("#bx5").onclick=()=>$("#jsonFile").click();
-$("#jsonFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const raw=JSON.parse(await file.text()),o=raw.records||raw;if(!o||typeof o!=="object"||Array.isArray(o))throw new Error("bad backup");let count=0;Object.keys(o).forEach(k=>{if(P.some(t=>t[0]==k)){DB[k]=o[k];persist(k);count++}});$("#bm").textContent=count?`${count} kayıt JSON dosyasından yüklendi.`:"Bu yedekte tanınan kayıt bulunamadı.";renderRap()}catch(e){$("#bm").textContent="Geçersiz JSON yedek dosyası."}e.target.value=""};
+document.addEventListener("click",e=>{if(e.target.closest("#bx4")){const blob=new Blob([JSON.stringify(makeBackup(),null,2)],{type:"application/json;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`ogretmen-izleme-yedek-${YR}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("#bm").textContent="JSON yedeği indirildi."}else if(e.target.closest("#bx5"))$("#jsonFile")?.click()});
+document.addEventListener("change",async e=>{if(e.target.id!="jsonFile")return;const file=e.target.files[0];if(!file)return;try{const raw=JSON.parse(await file.text()),o=raw.records||raw;if(!o||typeof o!=="object"||Array.isArray(o))throw new Error("bad backup");let count=0;Object.keys(o).forEach(k=>{if(P.some(t=>t[0]==k)){DB[k]=o[k];persist(k);count++}});$("#bm").textContent=count?`${count} kayıt JSON dosyasından yüklendi.`:"Bu yedekte tanınan kayıt bulunamadı.";renderRap()}catch(e){$("#bm").textContent="Geçersiz JSON yedek dosyası."}e.target.value=""});
 /* İlk açılışta yeni takip merkeziyle birlikte çalış */
 go("panel");
 function exportSummary(format){

@@ -75,8 +75,8 @@ document.addEventListener('click',e=>{
  if(b=T('[data-sy]')){go(b.dataset.sy)}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const b=e.target.closest&&e.target.closest('[data-sy]');if(b&&e.target===b)go(b.dataset.sy)});
-document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!/^syl_/.test(s.dataset.t||'')||s.dataset.c!=='4')return;
+ document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!/^syl_/.test(s.dataset.t||'')||s.dataset.c!=='4')return;
  s.dataset.st=s.value;const R=A.rows(s.dataset.t)[+s.dataset.r];
- if(s.value==='Teslim edildi'&&!String(R[5]||'').trim()){R[5]=today();const i=s.closest('tr').querySelector('input[data-c="5"]');if(i)i.value=R[5];Store.save(s.dataset.t)}
- A.upd()});
+ if(s.value==='Teslim edildi'&&!String(R?.[5]||'').trim()){const i=s.closest('tr')?.querySelector('input[data-c="5"]');if(i)i.value=today()}
+ A.syncTableSave(s.closest('[data-table-block]'));A.upd()});
 })();
