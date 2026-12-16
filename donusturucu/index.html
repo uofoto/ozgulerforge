@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.18.10">
+<link rel="manifest" href="manifest.webmanifest?v=2.18.11">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -1007,18 +1007,20 @@
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.18.10</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
-      <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
-    </div>
     <nav class="footer-links" aria-label="Yasal metinler">
-      <button type="button" class="link-btn" data-modal="privacy">Gizlilik Politikası</button>
-      <button type="button" class="link-btn" data-modal="kvkk">KVKK Aydınlatma Metni</button>
-      <button type="button" class="link-btn" data-modal="terms">Kullanım Koşulları</button>
-      <button type="button" class="link-btn" data-modal="licenses">Açık Kaynak Lisansları</button>
+      <button type="button" class="link-btn" data-modal="privacy">Gizlilik</button>
+      <button type="button" class="link-btn" data-modal="kvkk">KVKK</button>
+      <button type="button" class="link-btn" data-modal="terms">Koşullar</button>
+      <button type="button" class="link-btn" data-modal="licenses">Lisanslar</button>
     </nav>
-    <p class="copyright">© 2026 Ozguler Forge (ozgulerforge.com.tr). Tüm hakları saklıdır.</p>
+    <a class="footer-logo" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" aria-label="Özgüler Forge">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="icons/oforge-dark.png">
+        <img src="icons/oforge-light.png" alt="OForge" width="720" height="292" decoding="async">
+      </picture>
+    </a>
+    <p class="footer-meta">Kontak Studio sürüm <code id="appVersion">v2.18.11</code> · © 2026 <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Özgüler Forge</a> · <a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></p>
+    <p class="footer-meta footer-engine"><span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></p>
   </div>
 </footer>
 
@@ -1108,7 +1110,7 @@
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.18.10 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.18.11 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>
