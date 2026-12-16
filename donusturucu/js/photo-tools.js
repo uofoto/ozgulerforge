@@ -133,8 +133,17 @@ async function smartCompressImage(file) {
   const mime = resizeState.format;
   const ext = mime === 'image/webp' ? 'webp' : mime === 'image/png' ? 'png' : 'jpg';
   const decoded = await decodeImageSource(file);
+  const tag = r => (r && typeof r === 'object' ? Object.assign(r, { srcW: decoded.w, srcH: decoded.h }) : r);
 
   try {
+    return tag(await compressDecoded(file, decoded, targetBytes, mime, ext));
+  } finally {
+    decoded.close();
+  }
+}
+
+async function compressDecoded(file, decoded, targetBytes, mime, ext) {
+  {
     let baseW = decoded.w;
     let baseH = decoded.h;
     const fixed = computeFixedDims(baseW, baseH);
@@ -273,8 +282,6 @@ async function smartCompressImage(file) {
       name: cleanFileName(file.name, ext, resizeState.simplifyName),
       hitTarget: bestScaleRes.blob.size <= targetBytes,
     };
-  } finally {
-    decoded.close();
   }
 }
 
@@ -294,6 +301,7 @@ async function processResizeQueue() {
       renderResizeList();
       try {
         const res = await smartCompressImage(next.file);
+        next.srcW = res.srcW; next.srcH = res.srcH;
         if (!resizeState.items.includes(next)) {
           continue;
         }
@@ -333,6 +341,7 @@ async function addResizeFiles(fileList, { fromShared = false } = {}) {
     resizeState.syncedSigs.add(sig);
     try {
       const f = await normalizeImage(raw);
+      if (resizeState.items.some(x => x.sig === sig)) continue; // eşzamanlı çift ekleme (paylaşılan kuyruk) engeli
       resizeState.items.push({
         id: resizeState.nextId++,
         sig,
@@ -381,6 +390,7 @@ function renderResizeList() {
   if (!list) return;
   list.replaceChildren();
   updateResizeButtons();
+  updateRsSummary();
 
   for (const it of resizeState.items) {
     const r = it.result;
@@ -409,6 +419,51 @@ function renderResizeList() {
   }
 }
 
+
+const FORMAT_LABEL = { 'image/jpeg': 'JPEG', 'image/webp': 'WebP', 'image/png': 'PNG' };
+
+function updateRsSummary() {
+  const sum = $('#rsSummary');
+  if (!sum) return;
+  const px = getPxValue();
+  const edge = { width: 'Genişlik', height: 'Yükseklik', long: 'Uzun kenar' }[resizeState.pxMode];
+  const target = getTargetBytes();
+  const parts = [
+    edge ? `${edge} ${px} px` : 'Ölçü otomatik',
+    target ? `en fazla ${fmtSize(target).replace('.0 ', ' ')}` : 'dosya boyutu sınırsız',
+    FORMAT_LABEL[resizeState.format] || 'JPEG',
+  ];
+  sum.textContent = parts.join(' · ');
+
+  // Canlı ölçü satırı (1. adım)
+  const hint = $('#rsPxHint');
+  if (hint) {
+    const first = resizeState.items.find(i => i.srcW);
+    if (!edge) {
+      hint.textContent = target ? 'Hedef dosya boyutuna göre gerekirse küçültülür.' : 'Fotoğraf orijinal ölçüsünde kalır.';
+    } else if (first) {
+      const d = computeFixedDims(first.srcW, first.srcH);
+      hint.textContent = `${first.srcW}×${first.srcH} → ${d.w}×${d.h} px (diğer kenar en-boy oranına göre otomatik)`;
+    } else {
+      const other = resizeState.pxMode === 'width' ? 'Yükseklik' : resizeState.pxMode === 'height' ? 'Genişlik' : 'Diğer kenar';
+      hint.textContent = `${other} en-boy oranına göre otomatik hesaplanır.`;
+    }
+  }
+
+  // Çakışma uyarısı
+  const warn = $('#rsWarn');
+  if (warn) {
+    let msg = '';
+    if (edge && target && resizeState.format === 'image/png') {
+      msg = 'PNG kayıpsız olduğu için kalitesi düşürülemez; bu ölçüde dosya boyutu tutmayabilir. JPEG ya da WebP seçin.';
+    } else if (edge && target) {
+      msg = 'Ölçü sabit olduğundan dosya boyutuna kalite düşürülerek ulaşılır.';
+    }
+    warn.textContent = msg;
+    warn.hidden = !msg;
+  }
+}
+
 function initResizeTool() {
   const drop = $('#rsDrop');
   const fileIn = $('#rsFile');
@@ -432,91 +487,66 @@ function initResizeTool() {
     addResizeFiles(e.dataTransfer?.files);
   });
 
-  // Hedef boyut butonları (50 KB, 100 KB, 200 KB, 500 KB, 1 MB, Özel, Kaliteyi koru)
+  const rerun = () => { updateRsSummary(); if (resizeState.items.length) processResizeQueue(); };
+  const setActive = (selector, test) => document.querySelectorAll(selector).forEach(b => b.classList.toggle('active', test(b)));
+
+  // 1) Piksel ölçüsü
+  const pxFields = $('#rsPxFields');
+  const pxValIn = $('#rsPxVal');
+  const syncPx = () => {
+    if (pxFields) pxFields.hidden = resizeState.pxMode === 'off';
+    setActive('[data-rs-px-mode]', b => b.dataset.rsPxMode === resizeState.pxMode);
+    setActive('[data-rs-px]', b => resizeState.pxMode !== 'off' && Number(b.dataset.rsPx) === getPxValue());
+    if (pxValIn && document.activeElement !== pxValIn) pxValIn.value = getPxValue();
+  };
+  document.querySelectorAll('[data-rs-px-mode]').forEach(btn => btn.addEventListener('click', () => {
+    resizeState.pxMode = btn.dataset.rsPxMode;
+    syncPx(); rerun();
+  }));
+  document.querySelectorAll('[data-rs-px]').forEach(btn => btn.addEventListener('click', () => {
+    resizeState.pxValue = Number(btn.dataset.rsPx);
+    syncPx(); rerun();
+  }));
+  pxValIn?.addEventListener('input', e => {
+    resizeState.pxValue = Number(e.target.value) || 0;
+    setActive('[data-rs-px]', b => Number(b.dataset.rsPx) === getPxValue());
+    updateRsSummary();
+  });
+  pxValIn?.addEventListener('change', e => {
+    resizeState.pxValue = getPxValue();
+    e.target.value = resizeState.pxValue;
+    syncPx(); rerun();
+  });
+  $('#rsPxNoUp')?.addEventListener('change', e => { resizeState.pxNoUpscale = e.target.checked; rerun(); });
+
+  // 2) Hedef dosya boyutu
   const customRow = $('#rsCustomRow');
   document.querySelectorAll('[data-rs-target]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-rs-target]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      setActive('[data-rs-target]', b => b === btn);
       const val = btn.dataset.rsTarget;
-      if (val === 'custom') {
-        resizeState.mode = 'custom';
-        if (customRow) customRow.hidden = false;
-      } else if (val === 'keep') {
-        resizeState.mode = 'keep';
-        if (customRow) customRow.hidden = true;
-      } else {
-        resizeState.mode = 'preset';
-        resizeState.presetBytes = Number(val);
-        if (customRow) customRow.hidden = true;
-      }
-      if (resizeState.items.length) processResizeQueue();
+      if (val === 'custom') resizeState.mode = 'custom';
+      else if (val === 'keep') resizeState.mode = 'keep';
+      else { resizeState.mode = 'preset'; resizeState.presetBytes = Number(val); }
+      if (customRow) customRow.hidden = val !== 'custom';
+      rerun();
     });
   });
+  $('#rsCustomVal')?.addEventListener('input', e => { resizeState.customVal = Number(e.target.value) || 250; updateRsSummary(); });
+  $('#rsCustomVal')?.addEventListener('change', () => { if (resizeState.mode === 'custom') rerun(); });
+  $('#rsCustomUnit')?.addEventListener('change', e => { resizeState.customUnit = e.target.value; if (resizeState.mode === 'custom') rerun(); });
 
-  $('#rsCustomVal')?.addEventListener('input', e => {
-    resizeState.customVal = Number(e.target.value) || 250;
-  });
-  $('#rsCustomVal')?.addEventListener('change', () => {
-    if (resizeState.mode === 'custom' && resizeState.items.length) processResizeQueue();
-  });
-  $('#rsCustomUnit')?.addEventListener('change', e => {
-    resizeState.customUnit = e.target.value;
-    if (resizeState.mode === 'custom' && resizeState.items.length) processResizeQueue();
-  });
+  // 3) Biçim
+  document.querySelectorAll('[data-rs-format]').forEach(btn => btn.addEventListener('click', () => {
+    resizeState.format = btn.dataset.rsFormat;
+    setActive('[data-rs-format]', b => b === btn);
+    rerun();
+  }));
 
-  $('#rsFormat')?.addEventListener('change', e => {
-    resizeState.format = e.target.value;
-    if (resizeState.items.length) processResizeQueue();
-  });
+  $('#rsSimplify')?.addEventListener('change', e => { resizeState.simplifyName = e.target.checked; rerun(); });
 
-  $('#rsMaxEdge')?.addEventListener('change', e => {
-    resizeState.maxEdge = Number(e.target.value) || 0;
-    if (resizeState.items.length) processResizeQueue();
-  });
-
-  // Piksel ölçüsü belirleme (genişlik / yükseklik / uzun kenar; diğer kenar orana göre otomatik)
-  const pxModeSel = $('#rsPxMode');
-  const pxValIn = $('#rsPxVal');
-  const pxFields = $('#rsPxFields');
-  const maxEdgeSel = $('#rsMaxEdge');
-  const syncPxUi = () => {
-    const on = resizeState.pxMode !== 'off';
-    if (pxFields) pxFields.hidden = !on;
-    if (maxEdgeSel) maxEdgeSel.disabled = on;
-    const hint = $('#rsPxHint');
-    if (hint) {
-      const px = getPxValue();
-      const other = resizeState.pxMode === 'width' ? 'Yükseklik' : resizeState.pxMode === 'height' ? 'Genişlik' : 'Kısa kenar';
-      hint.textContent = on ? `Sonuç: ${resizeState.pxMode === 'width' ? 'genişlik' : resizeState.pxMode === 'height' ? 'yükseklik' : 'uzun kenar'} ${px} px · ${other} en-boy oranına göre otomatik hesaplanır.` : '';
-    }
-  };
-  pxModeSel?.addEventListener('change', e => {
-    resizeState.pxMode = e.target.value;
-    syncPxUi();
-    if (resizeState.items.length) processResizeQueue();
-  });
-  pxValIn?.addEventListener('input', e => {
-    resizeState.pxValue = Number(e.target.value) || 0;
-    syncPxUi();
-  });
-  pxValIn?.addEventListener('change', e => {
-    const v = getPxValue();
-    resizeState.pxValue = v;
-    e.target.value = v;
-    syncPxUi();
-    if (resizeState.pxMode !== 'off' && resizeState.items.length) processResizeQueue();
-  });
-  $('#rsPxNoUp')?.addEventListener('change', e => {
-    resizeState.pxNoUpscale = e.target.checked;
-    if (resizeState.pxMode !== 'off' && resizeState.items.length) processResizeQueue();
-  });
-  syncPxUi();
-
-  $('#rsSimplify')?.addEventListener('change', e => {
-    resizeState.simplifyName = e.target.checked;
-    if (resizeState.items.length) processResizeQueue();
-  });
+  syncPx();
+  updateRsSummary();
 
   $('#rsZipBtn')?.addEventListener('click', async () => {
     const done = resizeState.items.filter(i => i.status === 'done' && i.result);

@@ -2,10 +2,33 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.11`
+Sürüm: `v2.18.14`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.14 — Yeni Kontak Studio logosu
+
+- Üst sol köşedeki eski dört kare işareti yeni Kontak Studio simgesiyle değiştirildi. Simge saydam arka planlıdır (`icons/kontak-mark.png`, `icons/kontak-mark-192.png`); açık ve koyu temada beyaz halka oluşturmaz.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `icons/kontak-mark*.png`, `README.md`.
+
+## v2.18.13 — Yasal metinlerin güncellenmesi
+
+- Kullanım Koşulları kapsamı fotoğraf, video, ses ve PDF araçlarını (hedef boyut/piksel ölçüsüyle sıkıştırma, yüz/plaka gizleme, OCR) kapsayacak şekilde genişletildi; kayıplı sıkıştırma ve otomatik sonuçlara ilişkin sorumluluk notu eklendi.
+- Gizlilik Politikası'na Google Fonts üzerinden yazı tipi yüklendiği ve tercihlerin tarayıcı deposunda tutulduğu bilgisi eklendi.
+- Açık Kaynak Lisansları listesine heic2any, MP4Box.js, Transformers.js/Whisper ve yazı tipleri eklendi; son güncelleme tarihi 16 Aralık 2026 yapıldı.
+- Sürüm başına yasal metin kontrol listesi `index.html` içindeki `LEGAL_UPDATED` yorumuna yazıldı.
+
+Değişen dosyalar: `index.html`, `sw.js`, `README.md`.
+
+## v2.18.12 — Fotoğraf boyutlandırma ayarlarının sadeleştirilmesi
+
+- Ayarlar üç soruya indirildi: (1) kaç piksel, (2) dosya en fazla ne kadar, (3) hangi biçim. Çakışan “Üst sınır” ayarı kaldırıldı; yerini “Uzun kenar” seçeneği aldı.
+- Seçimlere göre canlı özet cümlesi ve çakışma uyarısı (ör. PNG + sabit ölçü + hedef boyut) eklendi.
+- Hazır piksel değerleri (800, 1024, 1280, 1920) eklendi; “Sınırsız” seçeneği eski “Kaliteyi koru” yerine geçti. Dosya adı ve büyütme seçenekleri “Daha fazla seçenek” altına alındı.
+
+Değişen dosyalar: `js/photo-tools.js`, `index.html`, `styles.css`, `sw.js`, `README.md`.
 
 ## v2.18.11 — Sade alt bilgi ve temaya duyarlı OForge logosu
 
