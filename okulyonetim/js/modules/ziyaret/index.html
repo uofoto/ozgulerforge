@@ -36,7 +36,7 @@ button.p{background:var(--pb);color:#fff;border-color:var(--pb)}button.ok{backgr
 .t:hover{background:var(--pri2)}.t.on{background:var(--pb);color:#fff}.t small{opacity:.7;margin-left:6px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .bd{font-size:11.5px;border-radius:10px;padding:2px 9px;border:1px solid var(--line)}.b1{color:var(--mid);border-color:var(--mid)}.b2{color:var(--ok);border-color:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label.f{font-size:12px;color:var(--mut);display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}.grid>*{min-width:0}label.f{font-size:12px;color:var(--mut);display:block}
 .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;overflow:visible;margin:12px 0 10px;padding-bottom:4px}.tabs button{min-width:0;white-space:normal;font-size:13px;line-height:1.25}.tabs button.on{background:var(--pb);color:#fff;border-color:var(--pb)}
 .std{background:var(--pri2);border-left:4px solid var(--acc);padding:9px 12px;border-radius:4px;font-size:13.5px;margin-bottom:10px}
 .ind{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}.ind>b{color:var(--mut)}
@@ -60,7 +60,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}.tb th,.tb td{bord
 
 /* ---------- Gelişmiş profesyonel katman ---------- */
 :root{--gold:#b78628;--soft:#f7f4ec;--shadow:0 10px 28px rgba(15,39,70,.08);--mobile-navy:#17365d;--mobile-red:#b4233c;--mobile-bg:#f4f7fb}
-.card{box-shadow:var(--shadow)}
+.card{box-shadow:var(--shadow)}.area{container-type:inline-size}
 .top{position:sticky;top:0;z-index:20;box-shadow:0 3px 18px rgba(0,0,0,.12)}
 .insight{border-left:4px solid var(--pri);background:linear-gradient(135deg,var(--pri2),var(--card));padding:12px 14px;border-radius:8px;margin:10px 0}
 .insight.warn{border-left-color:var(--mid)}.insight.good{border-left-color:var(--ok)}.insight.bad{border-left-color:var(--bad)}
@@ -113,6 +113,7 @@ html,body{max-width:100%;overflow-x:hidden}button,input,select,textarea{min-heig
  .msg{line-height:1.35}
 }
 @media print{.top,.acts,nav,#app{display:none!important}}
+@container (max-width: 1400px){.area .ind{grid-template-columns:minmax(22px,28px) minmax(0,1fr)}.area .lv{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.area .lv label,.area .lv span{width:100%;min-width:0}.area .lv span{white-space:normal;overflow-wrap:anywhere;text-align:center}}
 </style>
 <style id="emb-css">
 /* Yönetim uygulamasının içine gömüldüğünde ana uygulamayla aynı görünüm (yalnızca iframe içinde etkin) */
