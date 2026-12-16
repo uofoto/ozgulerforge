@@ -1326,3 +1326,5 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 .brand-titles .wordmark { font-size: 1.6rem; }
 .splash-text .wordmark { font-size: 2rem; }
 @media (max-width: 560px) { .brand-titles .wordmark { font-size: 1.35rem; } }
+.top .brand-mark { width: 44px; height: 44px; }
+@media (max-width: 560px) { .top .brand-mark { width: 36px; height: 36px; } }
