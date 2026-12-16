@@ -207,6 +207,9 @@ main{background:transparent!important}
 #legalDialog,#printPreflight{background:rgba(35,45,68,.38)!important}
 #legalDialog>div,#printPreflight section{background:#fff!important;border-color:var(--pf-border)!important;color:var(--pf-text2)!important;box-shadow:0 24px 70px rgba(38,51,74,.2)!important}
 #legalDialog .sticky{background:rgba(255,255,255,.96)!important}
+#legalDialog>div *{color:var(--pf-text2)!important}
+#legalDialog>div h2,#legalDialog>div h3,#legalDialog>div strong{color:var(--pf-text)!important}
+#legalDialog>div a{color:var(--pf-primary)!important}
 #toastBox{background:#fff!important;color:var(--pf-text2)!important;border-color:var(--pf-border)!important}
 #qualityCard{background:rgba(255,255,255,.94)!important;border-color:var(--pf-border)!important;color:var(--pf-text2)!important}
 aside [class*="from-indigo-950"]{background:linear-gradient(135deg,#edf2ff,#f4f7ff 58%,#e9f5f3)!important;border:1px solid #b9c8e8!important}
@@ -744,7 +747,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#cfd8e6}
     <div id="legalDialog" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
       <div class="max-w-3xl mx-auto my-4 bg-studio-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between gap-3 p-4 border-b border-zinc-800 sticky top-0 bg-studio-900/95 backdrop-blur z-10">
-          <div><h2 id="legalTitle" class="font-bold text-base">PosterForge Studio Pro</h2><p class="text-[11px] text-zinc-400">Ürün bilgileri ve politikalar · Sürüm 2.3.8</p></div>
+          <div><h2 id="legalTitle" class="font-bold text-base">PosterForge Studio Pro</h2><p class="text-[11px] text-zinc-400">Ürün bilgileri ve politikalar · Sürüm 2.4.1</p></div>
           <button id="btnCloseLegal" class="rounded-lg px-3 py-2 bg-zinc-800 text-sm" type="button" aria-label="Kapat">Kapat ✕</button>
         </div>
         <div class="p-4 sm:p-6 space-y-6 text-sm text-zinc-300 leading-relaxed select-text">
