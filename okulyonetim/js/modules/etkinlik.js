@@ -16,9 +16,14 @@
  };
  App.ensureEventRows=rows;
  const nameIndex=()=>App.idx('etk','gosteri'),countIndex=()=>App.idx('etk','katilan');
+ const ratioText=value=>{
+  if(String(value??'').trim()==='')return 'Katılım sayısı girilince hesaplanır';
+  const percent=App.basePercent?App.basePercent(value):null;
+  return percent===null?'Okul öğrenci sayısı girilince hesaplanır':`%${percent.toLocaleString('tr-TR',{maximumFractionDigits:1})} okul genelinin`;
+ };
  const summary=()=>`<div id="etk-attendance-summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${rows().map((r,i)=>{
   const name=String(r[nameIndex()]||'').trim()||'Etkinlik adı girilmedi',value=String(r[countIndex()]??'').trim();
-  return `<article class="etk-attendance-card"><p class="etk-attendance-name" data-attendance-name="${i}">${ESC(name)}</p><p class="etk-attendance-value"><b data-attendance-count="${i}">${value?ESC(value):'Henüz girilmedi'}</b><span>${value?' öğrenci':''}</span></p></article>`
+  return `<article class="etk-attendance-card"><p class="etk-attendance-name" data-attendance-name="${i}">${ESC(name)}</p><p class="etk-attendance-value"><b data-attendance-count="${i}">${value?ESC(value):'Henüz girilmedi'}</b><span>${value?' öğrenci':''}</span></p><p class="etk-attendance-ratio"><span>Okul geneline oranı</span><b data-attendance-percent="${i}">${ESC(ratioText(value))}</b></p></article>`
  }).join('')||'<p class="text-sm text-gray-500">Henüz etkinlik eklenmemiş.</p>'}</div>`;
  App.fx.e_top=()=>App.sum('etk','gelir');
  App.mods.etkinlik=()=>{
@@ -38,6 +43,7 @@
   if(Number(t.c)===countIndex()){
    const node=document.querySelector(`[data-attendance-count="${i}"]`),tail=node?.nextElementSibling;
    const value=String(e.target.value??'').trim();if(node)node.textContent=value||'Henüz girilmedi';if(tail)tail.textContent=value?' öğrenci':'';
+   const ratio=document.querySelector(`[data-attendance-percent="${i}"]`);if(ratio)ratio.textContent=ratioText(value);
   }
  });
 })();

@@ -433,3 +433,40 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 .tbl-cell-dirty{background:#fef3c7!important;box-shadow:inset 0 0 0 1px #f59e0b}
 .tbl-block{min-width:0}
 @media(max-width:640px){.tbl-save-bar{align-items:stretch}.tbl-save-bar [data-save-status]{flex-basis:100%}.tbl-save-btn,.tbl-cancel-btn{flex:1}}
+
+
+/* TEMEL VERİLER: okul profil formu ve ortak özet kartları */
+.base-intro{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px;padding:17px 19px;border:1px solid #bae6fd;border-radius:16px;background:linear-gradient(120deg,#f0f9ff,#fff)}
+.base-intro-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:#e0f2fe;color:#0369a1;font-size:17px}
+.base-intro h3{margin:0 0 5px;color:#0f172a;font-size:15px;font-weight:800}
+.base-intro p{margin:0;color:#475569;font-size:12px;line-height:1.6}
+.base-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.base-metric{display:flex;align-items:center;gap:11px;min-width:0;padding:13px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.035)}
+.base-metric>span{display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:10px;background:#f0f9ff;color:#0284c7}
+.base-metric small{display:block;color:#64748b;font-size:10px}.base-metric strong{display:block;margin-top:2px;color:#1e293b;font-size:19px;font-weight:800}
+.base-form{display:grid;gap:13px}
+.base-section{padding:17px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.025)}
+.base-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.base-section-heading h4{margin:3px 0 0;color:#1e293b;font-size:15px;font-weight:800}
+.base-eyebrow{color:#0284c7;font-size:9px;font-weight:800;letter-spacing:1.35px}
+.base-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f1f5f9;color:#64748b}
+.base-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.base-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#334155;font-size:11px;font-weight:700}
+.base-field input{width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;background:#fff;color:#1e293b;font-size:13px;outline:0}
+.base-field input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(14,165,233,.12)}
+.base-field small{color:#64748b;font-size:9px;font-weight:400}
+.base-year-field{max-width:380px}
+.base-check{margin:12px 0 0;padding:9px 11px;border:1px solid #dbeafe;border-radius:9px;background:#f8fbff;color:#475569;font-size:10px;line-height:1.5}
+.base-check.is-warning{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
+.base-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px}
+.base-save-row>span{color:#64748b;font-size:10px}
+.base-save-row>div{display:flex;gap:8px}
+.base-save,.base-cancel{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 15px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer}
+.base-save{border:1px solid #047857;background:#059669;color:#fff}.base-save:hover{background:#047857}
+.base-cancel{border:1px solid #cbd5e1;background:#fff;color:#475569}
+.base-privacy{margin:0;color:#64748b;font-size:10px}.base-privacy i{margin-right:5px;color:#0284c7}
+.etk-attendance-ratio{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;padding-top:8px;border-top:1px solid #e2e8f0;color:#64748b;font-size:10px}
+.etk-attendance-ratio b{color:#047857;font-size:11px;text-align:right}
+@media(max-width:700px){.base-intro{padding:14px}.base-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.base-metric{gap:8px;padding:10px}.base-metric strong{font-size:17px}.base-section{padding:13px}.base-field-grid{grid-template-columns:1fr;gap:10px}.base-save-row{align-items:stretch;flex-direction:column}.base-save-row>div{width:100%}.base-save-row button{flex:1}.etk-attendance-ratio{align-items:flex-start;flex-direction:column;gap:3px}}
+
+.base-unsaved{color:#b45309!important;font-weight:700}

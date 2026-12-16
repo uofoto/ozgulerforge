@@ -5,9 +5,10 @@ App.CARDS=[
  K('projeler','Projeler','Ulusal, il, ilçe ve okul projeleri','project-diagram','bg-indigo-100 text-indigo-600'),
  K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-green-100 text-green-600'),
  K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-orange-100 text-orange-600'),
- K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
- K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
- K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
+	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
+	 K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
+	 K('temel-veriler','TEMEL VERİLER','Okulun öğrenci, sınıf ve personel sayıları','school','bg-sky-100 text-sky-700'),
+	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
  K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-cyan-100 text-cyan-600'),
  K('kurul','Kurul ve Komisyonlar','Toplantı, gündem ve karar kayıtları','gavel','bg-indigo-100 text-indigo-600'),
@@ -29,7 +30,7 @@ const HOME_GROUPS=[
  {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','dagitim','servis']},
  {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','demirbas']},
- {id:'sistem',title:'Sistem Araçları',desc:'Uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['veri']}
+	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','veri']}
 ];
 App.homeHTML=()=>{
  const modules=new Map([...App.CARDS,...App.SPECIAL].map(item=>[item.id,item]));
@@ -52,5 +53,5 @@ document.addEventListener('click',event=>{
   if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
  }
 });
-App.nav=()=>{const L=[['home','Ana Sayfa','th-large'],['gorev','Görev Takibi','tasks'],['projeler','Projeler','project-diagram'],['izin','Öğretmen İzin Takibi','user-check'],['ziyaret','Sınıf Ziyaretleri','door-open'],['nobet','Nöbet Çizelgesi','clipboard-check'],['kadro','Personel','user-tie'],['belgeler','Belge Arşivi','folder-open'],['kurul','Kurul ve Komisyonlar','gavel'],['raporlar','Raporlama','chart-bar'],['calisma','Yıllık Çalışma Programı','calendar-alt'],['rehberlik','Okul Rehberlik','hand-holding-heart'],['oab','Okul Aile Birliği','handshake'],['ihtiyac','Sosyal Destek Takibi','hands-helping'],['dagitim','Öğrenci Dağıtım Listeleri','clipboard-list'],['ders-plan','Ders Programı','calendar-week'],['etkinlik','Etkinlik Takvimi','calendar-check'],['parasal','Parasal İşler','lira-sign'],['servis','Okul Servisi','bus'],['demirbas','Demirbaş ve Bakım','toolbox'],['veri','Veri Yönetimi','database']];
- document.getElementById('nav').innerHTML=L.map(l=>`<a href="#/${l[0]}" class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${App.cur===l[0]||(l[0]==='servis'&&/^servis\d$/.test(App.cur))||(l[0]==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(App.cur))?'active':''}"><i class="fas fa-${l[2]} w-6"></i><span>${l[1]}</span></a>`).join('')};
+App.nav=()=>{const L=[['home','Ana Sayfa','th-large'],['gorev','Görev Takibi','tasks'],['projeler','Projeler','project-diagram'],['izin','Öğretmen İzin Takibi','user-check'],['ziyaret','Sınıf Ziyaretleri','door-open'],['nobet','Nöbet Çizelgesi','clipboard-check'],['kadro','Personel','user-tie'],['belgeler','Belge Arşivi','folder-open'],['kurul','Kurul ve Komisyonlar','gavel'],['raporlar','Raporlama','chart-bar'],['calisma','Yıllık Çalışma Programı','calendar-alt'],['rehberlik','Okul Rehberlik','hand-holding-heart'],['oab','Okul Aile Birliği','handshake'],['ihtiyac','Sosyal Destek Takibi','hands-helping'],['dagitim','Öğrenci Dağıtım Listeleri','clipboard-list'],['ders-plan','Ders Programı','calendar-week'],['etkinlik','Etkinlik Takvimi','calendar-check'],['temel-veriler','TEMEL VERİLER','school'],['parasal','Parasal İşler','lira-sign'],['servis','Okul Servisi','bus'],['demirbas','Demirbaş ve Bakım','toolbox'],['veri','Veri Yönetimi','database']];
+	 document.getElementById('nav').innerHTML=L.map(l=>`<a href="#/${l[0]}" class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${App.cur===l[0]||(l[0]==='servis'&&/^servis\d$/.test(App.cur))||(l[0]==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(App.cur))?'active':''}"><i class="fas fa-${l[2]} w-6"></i><span>${l[1]}</span></a>`).join('')};
