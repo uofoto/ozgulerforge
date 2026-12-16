@@ -30,14 +30,14 @@
  };
  document.addEventListener('input',e=>{
   const t=e.target?.dataset;if(t?.t!=='etk')return;
-  const i=Number(t.r),r=rows()[i];if(!r)return;
+  const i=Number(t.r);if(!Number.isInteger(i))return;
   if(Number(t.c)===nameIndex()){
    const node=document.querySelector(`[data-attendance-name="${i}"]`);
-   if(node)node.textContent=String(r[nameIndex()]||'').trim()||'Etkinlik adı girilmedi';
+   if(node)node.textContent=String(e.target.value||'').trim()||'Etkinlik adı girilmedi';
   }
   if(Number(t.c)===countIndex()){
    const node=document.querySelector(`[data-attendance-count="${i}"]`),tail=node?.nextElementSibling;
-   const value=String(r[countIndex()]??'').trim();if(node)node.textContent=value||'Henüz girilmedi';if(tail)tail.textContent=value?' öğrenci':'';
+   const value=String(e.target.value??'').trim();if(node)node.textContent=value||'Henüz girilmedi';if(tail)tail.textContent=value?' öğrenci':'';
   }
  });
 })();

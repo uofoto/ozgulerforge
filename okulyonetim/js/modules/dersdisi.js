@@ -13,13 +13,13 @@ const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 const r2=v=>Math.round(v*100)/100;
 let fAy='';                                  /* aylık takip filtresi ('' = tümü) */
 const T=(id,th,idx,foot)=>{const h=A.cfg[id],R=A.rows(id);idx=idx||R.map((_,i)=>i);
- const cell=(x,ci,ri)=>{const v=R[ri][ci],at=`data-t="${id}" data-r="${ri}" data-c="${ci}" data-m="${x.t}"`;
-  if(x.o)return `<select ${at} class="dd-in"><option value=""></option>${x.o.map(s=>`<option${s===v?' selected':''}>${esc(s)}</option>`).join('')}</select>`;
+ const cell=(x,ci,ri)=>{const v=R[ri][ci]??'',at=`data-t="${id}" data-r="${ri}" data-c="${ci}" data-m="${x.t}" data-original="${esc(v)}"`;
+  if(x.o)return `<select ${at} class="dd-in"><option value=""></option>${x.o.map(s=>`<option value="${esc(s)}"${s===v?' selected':''}>${esc(s)}</option>`).join('')}</select>`;
   if(x.ta)return `<textarea ${at} rows="1" class="dd-in dd-ta">${esc(v)}</textarea>`;
   return `<input ${at} value="${esc(v)}" ${x.t==='num'?'inputmode="decimal"':''} class="dd-in ${x.t==='num'?'text-right':''}">`};
- let s=`<div class="overflow-x-auto dd-wrap"><table class="rt w-full text-xs border-collapse"><thead><tr class="${th}"><th class="border p-2 w-10">S.NO</th>${h.map(x=>`<th class="border p-2">${x.l}</th>`).join('')}<th class="border p-2 w-8"></th></tr></thead><tbody>`;
- idx.forEach((ri,n)=>{s+=`<tr><td class="sn border p-1 text-center font-semibold" data-label="S.NO">${n+1}</td>${h.map((x,ci)=>`<td class="border p-0" data-label="${x.l}">${cell(x,ci,ri)}</td>`).join('')}<td class="dl border text-center"><button type="button" data-del="${id}:${ri}" class="text-rose-400 hover:text-rose-600"><i class="fas fa-times"></i></button></td></tr>`});
- s+=`</tbody>${foot?`<tfoot><tr class="bg-amber-100 font-bold"><td class="border p-2 text-right">TOPLAM</td>${h.map(x=>`<td class="border p-2 text-right" data-label="${x.l}" ${x.s?`data-f="${foot(x)}"`:''}></td>`).join('')}<td class="border"></td></tr></tfoot>`:''}</table></div>`;
+ let s=`<div class="tbl-block" data-table-block="${id}"><div class="overflow-x-auto dd-wrap"><table class="rt w-full text-xs border-collapse"><thead><tr class="${th}"><th class="border p-2 w-10">S.NO</th>${h.map(x=>`<th class="border p-2">${x.l}</th>`).join('')}<th class="border p-2 w-8"></th></tr></thead><tbody>`;
+ idx.forEach((ri,n)=>{s+=`<tr data-row-index="${ri}"><td class="sn border p-1 text-center font-semibold" data-label="S.NO">${n+1}</td>${h.map((x,ci)=>`<td class="border p-0" data-label="${x.l}">${cell(x,ci,ri)}</td>`).join('')}<td class="dl border text-center"><button type="button" data-del="${id}:${ri}" class="text-rose-400 hover:text-rose-600"><i class="fas fa-times"></i></button></td></tr>`});
+ s+=`</tbody>${foot?`<tfoot><tr class="bg-amber-100 font-bold"><td class="border p-2 text-right">TOPLAM</td>${h.map(x=>`<td class="border p-2 text-right" data-label="${x.l}" ${x.s?`data-f="${foot(x)}"`:''}></td>`).join('')}<td class="border"></td></tr></tfoot>`:''}</table></div>${A.saveBar(id)}</div>`;
  return s};
 const addBtn=(id,extra)=>`<button type="button" ${extra||`data-add="${id}"`} class="mt-2 text-xs bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-lg"><i class="fas fa-plus mr-1"></i>Satır Ekle</button>`;
 const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
@@ -45,20 +45,16 @@ A.mods.dersdisi=()=>{fitAll();
  +grid(A.stat('Görevli Öğretmen','dd_ogr_n',ST)+A.stat('İYEP (haftalık saat)','dd_iyep_n',ST)+A.stat('Egzersiz (haftalık saat)','dd_egz_n',ST)+A.stat('Destek Eğitimi (haftalık saat)','dd_destek_n',ST))
  +A.box('1) Görevlendirmeler: kim, hangi eğitimi veriyor?',T('ddg','bg-sky-100')+addBtn('ddg')+'<p class="text-[11px] text-gray-400 mt-2">Bir öğretmen birden fazla eğitim veriyorsa her eğitim için ayrı satır açın.</p>')
  +A.box('2) Aylık Ek Ders Takibi',`<div class="dd-flt"><label>Ay: <select id="dd-ay"><option value="">Tümü</option>${AYLAR.map(a=>`<option${a===fAy?' selected':''}>${a}</option>`).join('')}</select></label></div>`
-  +T('ddt','bg-yellow-200',idx,x=>'ddt_'+x.k+'_n')+addBtn('ddt','data-dadd="1"')+`<button data-add="ddt" hidden></button>`)};
+  +T('ddt','bg-yellow-200',idx,x=>'ddt_'+x.k+'_n')+addBtn('ddt','data-add="ddt" data-month-default="1"'))};
 A.mods.projeler=()=>{fitAll();return A.head('Projeler','prj')
  +grid(A.stat('Toplam Proje','pr_n',ST)+A.stat('Devam Eden','pr_dev_n',ST)+A.stat('Tamamlanan','pr_bit_n',ST))
  +A.box('Proje Listesi',T('prj','bg-violet-100')+addBtn('prj'))};
 
 /* --- etkileşim --- */
-const topla=r=>{r[5]=String(r2(P(r[2])+P(r[3])+P(r[4]))).replace('.',',');if(r[5]==='0')r[5]=''};
 document.addEventListener('input',e=>{const d=e.target.dataset||{};
  if(e.target.classList&&e.target.classList.contains('dd-ta'))fit(e.target);
- if(d.t==='ddt'&&[2,3,4].includes(+d.c)){const r=A.rows('ddt')[+d.r];topla(r);Store.save('ddt');
-  const tr=e.target.closest('tr'),i=tr&&tr.querySelectorAll('input[data-c="5"]')[0];if(i)i.value=r[5];A.upd()}});
-document.addEventListener('change',e=>{if(e.target.id==='dd-ay'){fAy=e.target.value;const v=document.getElementById('view'),y=v.scrollTop;A.render();v.scrollTop=y}});
-document.addEventListener('click',e=>{if(!e.target.closest('[data-dadd]'))return;
- const v=document.getElementById('view'),y=v.scrollTop,r=Array(7).fill('');r[0]=fAy;A.rows('ddt').push(r);Store.save('ddt');A.render();v.scrollTop=y;
- const n=v.querySelectorAll('select[data-t="ddt"]');const l=n[n.length-1];if(l&&l.closest('tr')){const i=l.closest('tr').querySelector('input[data-c="1"]');i&&i.focus()}});
+ if(d.t==='ddt'&&[2,3,4].includes(+d.c)){const tr=e.target.closest('tr'),total=tr&&tr.querySelector('[data-c="5"]');
+  if(total){const sum=[2,3,4].reduce((n,ci)=>n+P(tr.querySelector(`[data-c="${ci}"]`)?.value),0);total.value=String(r2(sum)).replace('.',',');if(total.value==='0')total.value=''}}});
+document.addEventListener('change',e=>{if(e.target.id==='dd-ay'){const block=document.querySelector('[data-table-block="ddt"]');if(A.syncTableSave(block)&&!confirm('Aylık tabloda kaydedilmemiş değişiklik var. Ay değiştirilirse bu taslak silinir. Devam edilsin mi?')){e.target.value=fAy;return}fAy=e.target.value;const v=document.getElementById('view'),y=v.scrollTop;A.render();v.scrollTop=y}});
 window.addEventListener('hashchange',()=>{fAy=''});
 })();

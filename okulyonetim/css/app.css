@@ -419,3 +419,17 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 .etk-attendance-value{margin:0;color:#0369a1;font-size:.9rem}
 .etk-attendance-value b{font-size:1.15rem;font-weight:700}
 @media(max-width:767.98px){.title-edit-toggle{padding:.45rem .55rem;font-size:10px}.etk-attendance-card{padding:.75rem}.etk-attendance-name{min-height:0}}
+
+
+/* Açık taslak tablolarda veriyi Kaydet'e basmadan kalıcılaştırma */
+.tbl-save-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.65rem;padding:.65rem .75rem;border:1px solid #fbbf24;border-radius:.75rem;background:#fffbeb;color:#92400e;font-size:.78rem;font-weight:600}
+.tbl-save-bar[hidden]{display:none!important}
+.tbl-save-bar [data-save-status]{flex:1 1 220px;min-width:0}
+.tbl-save-btn,.tbl-cancel-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:36px;padding:.48rem .85rem;border-radius:.6rem;font-size:.78rem;font-weight:700;cursor:pointer}
+.tbl-save-btn{border:1px solid #047857;background:#059669;color:#fff}
+.tbl-save-btn:hover{background:#047857}
+.tbl-cancel-btn{border:1px solid #cbd5e1;background:#fff;color:#475569}
+.tbl-cancel-btn:hover{background:#f1f5f9}
+.tbl-cell-dirty{background:#fef3c7!important;box-shadow:inset 0 0 0 1px #f59e0b}
+.tbl-block{min-width:0}
+@media(max-width:640px){.tbl-save-bar{align-items:stretch}.tbl-save-bar [data-save-status]{flex-basis:100%}.tbl-save-btn,.tbl-cancel-btn{flex:1}}
