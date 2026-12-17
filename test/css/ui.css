@@ -156,3 +156,53 @@
 }
 #view .tb-m i,#view .tb-p i,#view button[type="submit"] i{color:#fff!important}
 #view .tb i,#view label.tb i{color:var(--ui-primary-dark)}
+
+/* v53 Tam Senkronizasyon: Formlar, Giriş Alanları, Odak ve İnce Detaylar */
+#view input[type="text"],
+#view input[type="number"],
+#view input[type="date"],
+#view input[type="search"],
+#view input[type="email"],
+#view input[type="tel"],
+#view select,
+#view textarea{
+  border-color:#cbd5e1;
+  border-radius:.55rem;
+  color:var(--ui-ink);
+  transition:border-color .15s,box-shadow .15s,background-color .15s;
+}
+#view input:focus,
+#view select:focus,
+#view textarea:focus{
+  outline:none;
+  border-color:var(--ui-primary)!important;
+  box-shadow:0 0 0 3px rgba(14,165,233,.15)!important;
+}
+#view details>summary{
+  cursor:pointer;
+  transition:background-color .15s;
+}
+#view details>summary:hover{
+  background:var(--ui-primary-soft);
+}
+#view table tbody tr:nth-child(even){
+  background:#fcfdff;
+}
+#view table tbody tr:hover{
+  background:var(--ui-primary-soft)!important;
+}
+/* Kurul ve Görev modülleri için ortak başlık/tablo yumuşatma */
+#view .committee-wrap,
+#view .duty-document,
+#view .oab-board-panel{
+  border:1px solid var(--ui-line)!important;
+  border-radius:var(--ui-radius)!important;
+  box-shadow:var(--ui-shadow)!important;
+}
+
+/* v54 Derin Senkronizasyon: Tüm Modüllerde Tek Tip Nötrler ve Alt Uygulama Uyumu */
+#view .bg-slate-50,#view .bg-gray-50{background:#f8fafc}
+#view .border-slate-200,#view .border-gray-200,#view .border-gray-100{border-color:var(--ui-line)}
+#view .text-slate-800,#view .text-gray-800{color:var(--ui-ink)}
+#view .text-slate-500,#view .text-gray-500{color:var(--ui-muted)}
+#view iframe#ziyaretFrame{border-radius:var(--ui-radius);border:1px solid var(--ui-line)!important;background:#fff;box-shadow:var(--ui-shadow)}

@@ -36,19 +36,19 @@ const inF=r=>!fAy||r[0]===fAy;
 F.pr_n=()=>A.rows('prj').filter(r=>String(r[0]||'').trim()).length;
 F.pr_dev_n=()=>A.rows('prj').filter(r=>String(r[0]||'').trim()&&r[5]==='Devam ediyor').length;
 F.pr_bit_n=()=>A.rows('prj').filter(r=>String(r[0]||'').trim()&&r[5]==='Tamamlandı').length;
-const ST='bg-cyan-50 border-cyan-200 text-cyan-800';
+const ST='bg-sky-50 border-sky-200 text-sky-800';
 const grid=x=>`<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 max-w-4xl">${x}</div>`;
 
 A.mods.dersdisi=()=>{fitAll();
  const idx=A.rows('ddt').map((_,i)=>i).filter(i=>inF(A.rows('ddt')[i]));
  return A.head('Ders Dışı Eğitim (İYEP - Egzersiz - Destek Eğitim)','ddg')
  +grid(A.stat('Görevli Öğretmen','dd_ogr_n',ST)+A.stat('İYEP (haftalık saat)','dd_iyep_n',ST)+A.stat('Egzersiz (haftalık saat)','dd_egz_n',ST)+A.stat('Destek Eğitimi (haftalık saat)','dd_destek_n',ST))
- +A.box('1) Görevlendirmeler: kim, hangi eğitimi veriyor?',T('ddg','bg-sky-100')+addBtn('ddg')+'<p class="text-[11px] text-gray-400 mt-2">Bir öğretmen birden fazla eğitim veriyorsa her eğitim için ayrı satır açın.</p>')
+ +A.box('1) Görevlendirmeler: kim, hangi eğitimi veriyor?',T('ddg','bg-sky-100')+addBtn('ddg')+'<p class="text-[11px] text-slate-400 mt-2">Bir öğretmen birden fazla eğitim veriyorsa her eğitim için ayrı satır açın.</p>')
  +A.box('2) Aylık Ek Ders Takibi',`<div class="dd-flt"><label>Ay: <select id="dd-ay"><option value="">Tümü</option>${AYLAR.map(a=>`<option${a===fAy?' selected':''}>${a}</option>`).join('')}</select></label></div>`
-  +T('ddt','bg-yellow-200',idx,x=>'ddt_'+x.k+'_n')+addBtn('ddt','data-add="ddt" data-month-default="1"'))};
+  +T('ddt','bg-amber-200',idx,x=>'ddt_'+x.k+'_n')+addBtn('ddt','data-add="ddt" data-month-default="1"'))};
 A.mods.projeler=()=>{fitAll();return A.head('Projeler','prj')
  +grid(A.stat('Toplam Proje','pr_n',ST)+A.stat('Devam Eden','pr_dev_n',ST)+A.stat('Tamamlanan','pr_bit_n',ST))
- +A.box('Proje Listesi',T('prj','bg-violet-100')+addBtn('prj'))};
+ +A.box('Proje Listesi',T('prj','bg-indigo-100')+addBtn('prj'))};
 
 /* --- etkileşim --- */
 document.addEventListener('input',e=>{const d=e.target.dataset||{};

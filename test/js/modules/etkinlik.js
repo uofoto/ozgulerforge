@@ -24,7 +24,7 @@
  const summary=()=>`<div id="etk-attendance-summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${rows().map((r,i)=>{
   const name=String(r[nameIndex()]||'').trim()||'Etkinlik adı girilmedi',value=String(r[countIndex()]??'').trim();
   return `<article class="etk-attendance-card"><p class="etk-attendance-name" data-attendance-name="${i}">${ESC(name)}</p><p class="etk-attendance-value"><b data-attendance-count="${i}">${value?ESC(value):'Henüz girilmedi'}</b><span>${value?' öğrenci':''}</span></p><p class="etk-attendance-ratio"><span>Okul geneline oranı</span><b data-attendance-percent="${i}">${ESC(ratioText(value))}</b></p></article>`
- }).join('')||'<p class="text-sm text-gray-500">Henüz etkinlik eklenmemiş.</p>'}</div>`;
+ }).join('')||'<p class="text-sm text-slate-500">Henüz etkinlik eklenmemiş.</p>'}</div>`;
  App.fx.e_top=()=>App.sum('etk','gelir');
  App.mods.etkinlik=()=>{
   rows();
