@@ -21,7 +21,7 @@ const T=(id,th,idx,foot)=>{const h=A.cfg[id],R=A.rows(id);idx=idx||R.map((_,i)=>
  idx.forEach((ri,n)=>{s+=`<tr data-row-index="${ri}"><td class="sn border p-1 text-center font-semibold" data-label="S.NO">${n+1}</td>${h.map((x,ci)=>`<td class="border p-0" data-label="${x.l}">${cell(x,ci,ri)}</td>`).join('')}<td class="dl border text-center"><button type="button" data-del="${id}:${ri}" class="text-rose-400 hover:text-rose-600"><i class="fas fa-times"></i></button></td></tr>`});
  s+=`</tbody>${foot?`<tfoot><tr class="bg-amber-100 font-bold"><td class="border p-2 text-right">TOPLAM</td>${h.map(x=>`<td class="border p-2 text-right" data-label="${x.l}" ${x.s?`data-f="${foot(x)}"`:''}></td>`).join('')}<td class="border"></td></tr></tfoot>`:''}</table></div>${A.saveBar(id)}</div>`;
  return s};
-const addBtn=(id,extra)=>`<button type="button" ${extra||`data-add="${id}"`} class="mt-2 text-xs bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-lg"><i class="fas fa-plus mr-1"></i>Satır Ekle</button>`;
+const addBtn=(id,extra)=>`<button type="button" ${extra||`data-add="${id}"`} class="mt-2 tb tb-m"><i class="fas fa-plus mr-1"></i>Satır Ekle</button>`;
 const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 const fitAll=()=>setTimeout(()=>document.querySelectorAll('#view .dd-ta').forEach(fit),0);
 

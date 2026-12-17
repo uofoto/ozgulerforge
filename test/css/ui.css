@@ -542,3 +542,67 @@ body{
   min-width:85px;
   font-size:.76rem;
 }
+
+
+/* ==========================================================================
+   MUSTAFA NECATİ İLKOKULU - v61 Birleşik Tablo Estetiği (Tüm Modüller)
+   ========================================================================== */
+#view table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-radius-sm);
+  overflow:hidden;
+  background:#fff;
+  font-size:.8rem;
+}
+#view table thead th{
+  background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%)!important;
+  color:#1e293b!important;
+  font-weight:700!important;
+  font-size:.71rem!important;
+  letter-spacing:.035em!important;
+  text-transform:uppercase;
+  padding:.68rem .75rem!important;
+  border-bottom:1px solid var(--ui-line-strong)!important;
+  border-right:1px solid #eef2f6!important;
+  white-space:nowrap;
+}
+#view table thead th:last-child{
+  border-right:0!important;
+}
+#view table tbody td{
+  padding:.58rem .75rem!important;
+  border-bottom:1px solid #eef2f6!important;
+  border-right:1px solid #f1f5f9!important;
+  color:var(--ui-ink-soft);
+  vertical-align:middle;
+}
+#view table tbody td:last-child{
+  border-right:0!important;
+}
+#view table tbody tr:last-child td{
+  border-bottom:0!important;
+}
+#view table tbody tr:nth-child(even){
+  background:#fafcff!important;
+}
+#view table tbody tr:hover{
+  background:#f0f9ff!important;
+}
+#view table.rt tbody td{
+  padding:0!important;
+}
+#view table.rt tbody td input,
+#view table.rt tbody td select,
+#view table.rt tbody td textarea{
+  padding:.55rem .7rem!important;
+  font-size:.78rem!important;
+  color:var(--ui-ink);
+  background:transparent;
+}
+#view table.rt tfoot td{
+  padding:.6rem .75rem!important;
+  font-size:.78rem!important;
+}

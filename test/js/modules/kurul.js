@@ -57,12 +57,7 @@
        <p>Mustafa Necati İlkokulu · 2024–2025 Eğitim Öğretim Yılı</p>
      </div>
      <div class="committee-tools">
-       <div class="committee-search-wrap">
-         <div class="committee-search-box">
-           <i class="fas fa-search"></i>
-           <input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara">
-         </div>
-       </div>
+       
        <div class="committee-toolbar-right">
          <span class="committee-count" id="committee-count"></span>
          <button class="tb" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button>
