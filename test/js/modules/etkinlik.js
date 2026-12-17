@@ -35,7 +35,7 @@
  };
  document.addEventListener('input',e=>{
   const t=e.target?.dataset;if(t?.t!=='etk')return;
-  const i=Number(t.r);if(!Number.isInteger(i))return;
+  const i=Number(t.r);if(!Number.isInteger(i)||i<0||i>=rows().length)return;
   if(Number(t.c)===nameIndex()){
    const node=document.querySelector(`[data-attendance-name="${i}"]`);
    if(node)node.textContent=String(e.target.value||'').trim()||'Etkinlik adı girilmedi';
