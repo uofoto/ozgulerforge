@@ -1,0 +1,8 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v37
+
+- Ana ekrana uygulamayı kapatmadan önce yedek alınmasını hatırlatan belirgin bir kart eklendi.
+- Karttaki “VERİLERİ YEDEKLE” düğmesi JSON yedeğini doğrudan indirir.
+- Dağıtım listeleri ana ekran kartı, sol menü bağlantısı ve Sosyal Destek ekranındaki yönetim bağlantısı kaldırıldı. Dağıtım modülünün mevcut yerel verileri silinmedi.
+- Uygulama ve Service Worker sürümleri önbellek güncellemesi için artırıldı.
+
+Güncel dosyaları mevcut uygulama dizininin üzerine çıkarın. PWA kullanılıyorsa uygulamayı kapatıp yeniden açın veya tarayıcıda Ctrl+F5 ile yenileyin.
