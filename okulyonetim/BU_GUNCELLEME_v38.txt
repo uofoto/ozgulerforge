@@ -1,0 +1,7 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v38
+
+- Yedek alınmadıysa uygulamadan çıkış, sayfa yenileme veya pencere/tab kapatma girişiminde tarayıcının standart ayrılma onayı gösterilir.
+- Yedekleme uyarı kartı ana ekranda kalıcı olarak görünür ve JSON yedeği indirme işlemini başlatır.
+- Uygulama ve Service Worker sürümleri artırıldı.
+
+Önemli: Tarayıcı güvenlik kuralları, uygulamanın kendi özel kapatma penceresini göstermesine veya kullanıcının “Ayrıl” kararını kesin olarak engellemesine izin vermez. Bu sürüm yalnızca tarayıcının standart onay penceresini kullanır.

@@ -1,0 +1,7 @@
+Sürüm 40 – Sosyal yardım çizelgesi güncellemesi
+
+- Sosyal yardım sayfasındaki “Toplu destek kaydı (kimliksiz)” giriş formu ve kullanılmayan içe aktarma kontrolü kaldırıldı. Önceden kaydedilmiş toplu destek kayıtlarının geçmişi ve özetleri korunuyor.
+- Yardım dağıtım çizelgesine “Yeni satır ekle” düğmesi eklendi. Öğrenci adı ve sınıf zorunlu; beden, ayakkabı numarası ve ek sütunlar isteğe bağlıdır.
+- “Yeni sütun ekle” ile en fazla 10 özel başlık oluşturulabiliyor. Başlıklar ve satır değerleri tarayıcıdaki çizelge verisine kaydediliyor; özel sütun değerleri mevcut satırlarda düzenlenebiliyor.
+- Temel dağıtım ve özel sütun istatistikleri çizelgeden otomatik hesaplanıyor.
+- Uygulama sürümü 40, Service Worker önbellek sürümü mni-v41 olarak artırıldı.
