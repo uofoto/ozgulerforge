@@ -1,336 +1,38 @@
-/* ==========================================================================
-   MUSTAFA NECATİ İLKOKULU - v66 SAKİN İDARİ MASA
-   Tek tasarım sistemi, yüksek kontrastlı editoryal hiyerarşi, sıfır görsel karmaşa.
-   Mevcut tüm modül isimleri, rota yapısı ve veri anahtarları birebir korunmuştur.
-   ========================================================================== */
-:root{
-  --ui-bg:#f6f7f9;
-  --ui-surface:#ffffff;
-  --ui-surface-soft:#f8f9fb;
-  --ui-ink:#111827;
-  --ui-ink-soft:#374151;
-  --ui-muted:#6b7280;
-  --ui-line:#e5e7eb;
-  --ui-line-strong:#d1d5db;
-  --ui-accent:#0f4c81;
-  --ui-accent-hover:#0c3d68;
-  --ui-accent-soft:#eef4f9;
-  --ui-danger:#b91c1c;
-  --ui-danger-soft:#fef2f2;
-  --ui-ok:#047857;
-  --ui-ok-soft:#ecfdf5;
-  --ui-warn:#b45309;
-  --ui-warn-soft:#fffbeb;
-  --ui-head:#f1f4f8;
-  --ui-head-ink:#1f2937;
-  --ui-radius:12px;
-  --ui-radius-sm:8px;
-  --ui-shadow:0 1px 2px rgba(17,24,39,.04);
-  --ui-shadow-md:0 6px 18px rgba(17,24,39,.06);
-}
-
-*, *::before, *::after{ box-sizing:border-box; }
-
-html, body{
-  background:var(--ui-bg)!important;
-  color:var(--ui-ink)!important;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-  line-height:1.45;
-}
-
-/* Sol Menü: Sakin, net ve düzenli */
-#side{
-  background:var(--ui-surface)!important;
-  border-right:1px solid var(--ui-line)!important;
-  box-shadow:none!important;
-}
-#logo-home{
-  padding:1.25rem 1rem!important;
-  border-bottom:1px solid var(--ui-line)!important;
-  border-radius:0!important;
-}
-#logo-home:hover{ background:var(--ui-surface-soft)!important; }
-#logo-home img{
-  border-radius:10px!important;
-  border:1px solid var(--ui-line);
-  padding:3px;
-  background:#fff;
-  box-shadow:none!important;
-}
-#nav{ padding:.75rem!important; }
-#nav a, #nav button{
-  border-radius:var(--ui-radius-sm)!important;
-  font-size:.82rem!important;
-  font-weight:500!important;
-  color:var(--ui-ink-soft)!important;
-  transition:background .15s ease, color .15s ease!important;
-}
-#nav a:hover{
-  background:var(--ui-surface-soft)!important;
-  color:var(--ui-ink)!important;
-  transform:none!important;
-}
-#nav a.active, #nav a[aria-current="page"]{
-  background:var(--ui-accent-soft)!important;
-  color:var(--ui-accent)!important;
-  font-weight:600!important;
-  box-shadow:inset 3px 0 0 var(--ui-accent)!important;
-}
-
-/* Üst Bar: Sade, yüksek kontrastlı */
-main > header{
-  height:60px!important;
-  background:var(--ui-surface)!important;
-  border-bottom:1px solid var(--ui-line)!important;
-  box-shadow:none!important;
-  backdrop-filter:none!important;
-}
-
-/* Ana Çalışma Alanı */
-#view{
-  background:var(--ui-bg)!important;
-  padding:1.5rem 1.75rem!important;
-}
-#view > section,
-.bg-white.rounded-2xl,
-.bg-white.rounded-xl{
-  background:var(--ui-surface)!important;
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow)!important;
-}
-
-/* Başlık Alanı */
-.hd{
-  border-bottom:1px solid var(--ui-line);
-  padding-bottom:.85rem;
-  margin-bottom:1.25rem;
-}
-.hd h3{
-  color:var(--ui-ink)!important;
-  letter-spacing:-.01em;
-}
-
-/* İstatistik Kartları */
-.ui-stats{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:.85rem;
-  margin-bottom:1.25rem;
-}
-.ui-stat{
-  background:var(--ui-surface)!important;
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius)!important;
-  padding:.95rem 1.1rem!important;
-  box-shadow:var(--ui-shadow)!important;
-  color:var(--ui-ink)!important;
-  position:relative;
-}
-.ui-stat::after{
-  content:"";
-  position:absolute;
-  left:0; top:12px; bottom:12px;
-  width:3px;
-  border-radius:0 3px 3px 0;
-  background:var(--ui-accent);
-  opacity:.7;
-}
-.ui-stat:hover{
-  transform:none!important;
-  border-color:var(--ui-line-strong)!important;
-  box-shadow:var(--ui-shadow-md)!important;
-}
-
-/* Modül Kartları (Servis, Rehberlik, Sosyal) */
-.svc, .sy-card, .base-metric{
-  background:var(--ui-surface)!important;
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow)!important;
-  transition:border-color .16s ease, box-shadow .16s ease!important;
-}
-.svc:hover, .sy-card:hover{
-  transform:none!important;
-  border-color:var(--ui-accent)!important;
-  box-shadow:var(--ui-shadow-md)!important;
-}
-
-/* Birleşik Buton Dili */
-.tb, .tb-m, .tb-p, .tb-s, .table-import-btn, .tbl-save-btn, .tbl-cancel-btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:.4rem;
-  border-radius:var(--ui-radius-sm)!important;
-  font-size:.76rem!important;
-  font-weight:600!important;
-  padding:.48rem .85rem!important;
-  border:1px solid var(--ui-line-strong)!important;
-  background:var(--ui-surface)!important;
-  color:var(--ui-ink-soft)!important;
-  cursor:pointer;
-  transition:background .15s ease, border-color .15s ease, color .15s ease!important;
-  box-shadow:none!important;
-}
-.tb:hover, .tb-s:hover, .table-import-btn:hover, .tbl-cancel-btn:hover{
-  background:var(--ui-surface-soft)!important;
-  border-color:var(--ui-ink-soft)!important;
-  color:var(--ui-ink)!important;
-}
-.tb-m, .tbl-save-btn{
-  background:var(--ui-accent)!important;
-  border-color:var(--ui-accent)!important;
-  color:#fff!important;
-}
-.tb-m:hover, .tbl-save-btn:hover{
-  background:var(--ui-accent-hover)!important;
-  border-color:var(--ui-accent-hover)!important;
-  color:#fff!important;
-  transform:none!important;
-  filter:none!important;
-}
-.tb-danger{
-  background:var(--ui-danger-soft)!important;
-  border-color:#fecaca!important;
-  color:var(--ui-danger)!important;
-}
-.tb-danger:hover{
-  background:#fee2e2!important;
-  border-color:#fca5a5!important;
-}
-
-/* Tek Tip, Ferah ve Okunaklı Tablolar */
-#view table{
-  width:100%;
-  border-collapse:separate;
-  border-spacing:0;
-  background:var(--ui-surface);
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius-sm)!important;
-  overflow:hidden;
-  font-size:.8rem;
-  box-shadow:none!important;
-}
-#view table thead th{
-  background:var(--ui-head)!important;
-  color:var(--ui-head-ink)!important;
-  font-weight:700!important;
-  font-size:.69rem!important;
-  letter-spacing:.04em!important;
-  text-transform:uppercase;
-  padding:.68rem .75rem!important;
-  border-bottom:1px solid var(--ui-line-strong)!important;
-  border-right:1px solid #e7ebf0!important;
-  text-align:left;
-  white-space:nowrap;
-}
-#view table thead th:last-child{ border-right:0!important; }
-#view table tbody td{
-  padding:.58rem .75rem!important;
-  border-bottom:1px solid #eef0f3!important;
-  border-right:1px solid #f2f4f7!important;
-  color:var(--ui-ink-soft);
-  vertical-align:middle;
-}
-#view table tbody td:last-child{ border-right:0!important; }
-#view table tbody tr:last-child td{ border-bottom:0!important; }
-#view table tbody tr:nth-child(even){ background:#fafbfc!important; }
-#view table tbody tr:hover{ background:var(--ui-accent-soft)!important; }
-
-/* Düzenlenebilir Tablo Hücreleri */
-#view table.rt tbody td{ padding:0!important; }
-#view table.rt tbody td input,
-#view table.rt tbody td select,
-#view table.rt tbody td textarea{
-  width:100%;
-  min-width:85px;
-  padding:.56rem .7rem!important;
-  font-size:.78rem!important;
-  color:var(--ui-ink);
-  background:transparent;
-  border:0;
-  outline:none;
-}
-#view table.rt tbody td input:focus,
-#view table.rt tbody td select:focus,
-#view table.rt tbody td textarea:focus{
-  background:#fff!important;
-  box-shadow:inset 0 0 0 1.5px var(--ui-accent)!important;
-}
-#view table.rt tfoot td{
-  background:var(--ui-warn-soft)!important;
-  color:var(--ui-ink)!important;
-  font-weight:700!important;
-  padding:.6rem .75rem!important;
-  border-top:1px solid var(--ui-line-strong)!important;
-}
-
-/* Kaydetme Çubuğu */
-.tbl-actions{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:.5rem;
-  margin-top:.75rem;
-}
-
-/* Alt Bilgi */
-main > footer{
-  background:var(--ui-surface)!important;
-  border-top:1px solid var(--ui-line)!important;
-}
-
-/* Toast Bildirimi */
-#toast{
-  border-radius:var(--ui-radius-sm)!important;
-  background:#111827!important;
-  color:#fff!important;
-  padding:.6rem 1.1rem!important;
-  box-shadow:var(--ui-shadow-md)!important;
-}
 
 
 /* ==========================================================================
-   v67 YÜKSEK KONTRAST VE OKUNABİLİRLİK DÜZELTMESİ
-   Ana sayfa karşılama alanı, tarih/sayaç etiketleri ve kart metinlerindeki
-   soluk/silik görünümleri ortadan kaldırır.
+   MUSTAFA NECATİ İLKOKULU - v68 RENK VE KONTRAST DENGESİ
+   Ana sayfa hero gradyanı, kart renkleri ve canlı vurgular korunurken
+   soluk/okunaksız metinler yüksek kontrastla netleştirildi.
    ========================================================================== */
-#view,
-#view h1, #view h2, #view h3, #view h4, #view h5, #view h6,
-#view p, #view span, #view div, #view b, #view strong, #view small{
-  -webkit-text-fill-color: currentColor;
-}
-#view p,
-#view span,
-#view small{
-  opacity: 1;
-}
-#view .text-slate-400,
-#view .text-gray-400,
-#view [class*="text-sky-200"],
-#view [class*="text-sky-300"],
-#view [class*="text-white/"]{
-  color: #475569 !important;
+#view .home-hero,
+#view .home-hero *:not(button):not(a){
   opacity: 1 !important;
+  -webkit-text-fill-color: currentColor !important;
 }
-#view h1, #view h2, #view h3, #view h4{
-  color: #0f172a !important;
-  opacity: 1 !important;
+#view .home-hero h3{
+  color: #ffffff !important;
+}
+#view .home-hero .home-section-eyebrow{
+  color: #bae6fd !important;
+}
+#view .home-hero > .home-hero-copy > p{
+  color: #e0f2fe !important;
+}
+#view .home-task-stats article{
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+#view .home-task-stats article span,
+#view .home-task-stats article small{
+  color: #e0f2fe !important;
+}
+#view .home-task-stats article strong,
+#view .home-task-stats article b{
+  color: #ffffff !important;
 }
 #view .ui-stat,
 #view .ui-stat *{
   opacity: 1 !important;
-}
-#view .ui-stat p,
-#view .ui-stat small,
-#view .ui-stat span{
-  color: #334155 !important;
-}
-#view .ui-stat b,
-#view .ui-stat strong,
-#view .ui-stat [data-f]{
-  color: #0f172a !important;
 }
