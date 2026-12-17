@@ -1,6 +1,0 @@
-Sürüm 42 – Sosyal yardım yazdırma/PDF raporu
-
-- Sosyal yardım çizelgesine “Tabloyu Yazdır / PDF” düğmesi eklendi. Çıktı ekran görüntüsü gibi değil, A4 yatay sayfaya düzenlenmiş rapor tabloları olarak hazırlanır.
-- PDF raporunda seçili tarihin yardım dağıtım çizelgesi, genel özet, sınıf/beden/ek sütun istatistikleri, sosyal yardım komisyonu ve kayıtlıysa önceki toplu destek geçmişi yer alır.
-- Tarayıcının normal yazdırma komutu da ekrandaki arayüz yerine aynı rapor görünümünü yazdırır.
-- Uygulama sürümü 42, Service Worker önbellek sürümü mni-v43 olarak artırıldı.

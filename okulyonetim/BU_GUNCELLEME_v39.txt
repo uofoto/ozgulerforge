@@ -1,9 +1,0 @@
-MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v39
-
-- Öğrenci Sosyal Destek sayfasına tarih seçilebilir yardım dağıtım çizelgesi eklendi: sıra, öğrenci adı-soyadı, sınıf, beden ölçüsü ve ayakkabı numarası.
-- Okul Sosyal Yardım Komisyonu için okul müdürü, müdür yardımcısı, öğretmen ve Okul Aile Birliği başkanı adları kaydedilebilir.
-- İstatistik özeti temel verilerdeki okul öğrenci/sınıf toplamlarını kullanır; çizelgeden yararlanan öğrenci, sınıf, beden ve ayakkabı dağılımlarını; toplu destek kayıtlarından yardım türü ve durum adetlerini hesaplar.
-- İsimli çizelge verileri cihazın yerel IndexedDB alanında saklanır ve uygulama yedeğine eklenir.
-- Uygulama sürümü 39, Service Worker önbelleği mni-v40 olarak güncellendi.
-
-Yükleme: Güncel ZIP içeriğini uygulamanın mevcut ana dizinine çıkarın. PWA kullanılıyorsa uygulamayı tamamen kapatıp yeniden açın veya tarayıcıda Ctrl+F5 ile yenileyin.
