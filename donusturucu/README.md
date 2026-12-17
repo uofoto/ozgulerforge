@@ -2,10 +2,24 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.18`
+Sürüm: `v2.19.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.19.0 — PDF Stüdyosu sadeleştirildi
+
+- **PDF Küçült (eski “Sıkıştır”):** Kalite/yöntem seçicileri kalktı; tek düğme ve isteğe bağlı **hedef boyut (MB)**. Boş bırakılırsa dengeli sıkıştırır; hedef girilirse o boyuta inene dek kademeli dener. Yazılar önce korunur, hedefe başka türlü inilemezse sayfalar görsele çevrilir ve kullanıcıya söylenir. Kazanç azsa “Metni görsele çevirerek küçült” düğmesi çıkar.
+- **Araç sayısı 10 → 7:** “PDF Düzenle” kaldırıldı; döndürme, sayfa numarası ve filigran **Sayfaları Düzenle** aracına taşındı (yeni “Tüm sayfaları döndür” düğmesiyle). OCR, Word ve Excel tek karta (**Metin ve Belge Çıkar**) alındı; çıktı türü sekmeyle seçilir. Excel “deneysel” olarak işaretlendi. “Gelişmiş araçlar” bölümü kalktı.
+- **Metinler kısaltıldı;** Word çıktısının “düz metin ve basit tablolar” olduğu açıkça yazıldı.
+- **Başka araçtan alınan dosya** artık “Daha önce yüklediğiniz dosya alındı · Kaldır” satırıyla görünür.
+- **İptal düğmesi:** PDF→JPG, Küçült, OCR, Word ve Excel gibi uzun işlemlerde görünür.
+- **Büyük dosya uyarısı:** 100 MB üstü dosyalarda (özellikle telefonda) bellek uyarısı gösterilir.
+- **İnternetsiz OCR:** “Metin ve Belge Çıkar” altındaki düğme OCR bileşenlerini (~13 MB) önceden indirip önbelleğe alır; internet kapalıyken OCR çalıştığı doğrulandı.
+- “Tek tek indir” düğmesi (tarayıcılar çoklu indirmeyi engelliyor) ve `alert()` kaldırıldı.
+- **Duman testi:** `tests/` klasörü (`make_fixtures.py`, `smoke.js`) PDF bölümünün 19 uçtan uca kontrolünü çalıştırır.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `js/pdf-tools.js`, `js/pdf-extras.js`, `js/pdf-advanced.js`, `js/pdf-stamp.js` (yeni), `tests/*` (yeni), `README.md`.
 
 ## v2.18.18 — PDF araçları hata düzeltmeleri
 

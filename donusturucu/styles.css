@@ -1328,3 +1328,12 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 @media (max-width: 560px) { .brand-titles .wordmark { font-size: 1.35rem; } }
 .top .brand-mark { width: 44px; height: 44px; }
 @media (max-width: 560px) { .top .brand-mark { width: 36px; height: 36px; } }
+
+/* v2.19 · PDF: metin/belge çıkar sekmeleri, çevrimdışı OCR, taşınan dosya göstergesi */
+.extract-bar { display: grid; gap: 10px; margin-bottom: 12px; }
+.extract-bar[hidden] { display: none; }
+.extract-offline { font-size: 0.85rem; }
+.extract-offline > summary { cursor: pointer; color: var(--mute); }
+.extract-offline .pt-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.pdf-carried { margin: 6px 0 0; }
+.pdf-large-warn { margin: 8px 0 0; }

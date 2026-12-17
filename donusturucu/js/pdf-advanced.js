@@ -153,11 +153,12 @@ function bindInput(section, onFile) {
   const drop = $('.pt-drop', section);
   const input = $('input[type=file]', section);
   if (!drop || !input) return;
-  section._applySharedFiles = files => { if (files?.[0]) onFile(files[0], { fromShared: true }); };
+  section._applySharedFiles = files => { if (files?.[0]) { helpers.warnLarge?.(section, [files[0]]); onFile(files[0], { fromShared: true }); } };
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
     if (file) {
+      helpers.warnLarge?.(section, [file]);
       if (isPdf(file)) helpers.shareQuietly('pdf', [file]);
       onFile(file);
     }
@@ -174,6 +175,7 @@ function bindInput(section, onFile) {
     event.stopPropagation();
     const file = [...(event.dataTransfer?.files || [])].find(isPdf);
     if (file) {
+      helpers.warnLarge?.(section, [file]);
       helpers.shareQuietly('pdf', [file]);
       onFile(file);
     } else setStatus(section, 'PDF dosyası seçin.', true);
@@ -185,6 +187,7 @@ function initPdfTextOcr(section, openPdf) {
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const output = $('textarea', result);
   const download = $('[data-act=download]', result);
@@ -236,6 +239,7 @@ function initPdfTextOcr(section, openPdf) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -252,6 +256,7 @@ function initPdfTextOcr(section, openPdf) {
         }
       });
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `OCR yapılıyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         const canvas = await renderPage(page);
@@ -275,9 +280,10 @@ function initPdfTextOcr(section, openPdf) {
         !finalText
       );
     } catch (error) {
-      setStatus(section, `OCR başarısız: ${friendly(error)}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `OCR başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
@@ -509,6 +515,7 @@ function initPdfWord(section, openPdf) {
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
   const ocrToggle = $('[data-opt=ocr]', section);
@@ -557,6 +564,7 @@ function initPdfWord(section, openPdf) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -570,6 +578,7 @@ function initPdfWord(section, openPdf) {
 
     try {
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `Metin ve sütunlar analiz ediliyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         try {
@@ -627,9 +636,10 @@ function initPdfWord(section, openPdf) {
       }
       setStatus(section, `Word belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) {
-      setStatus(section, `Word’e dönüştürme başarısız: ${friendly(error)}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Word’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
@@ -964,6 +974,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
   const ocrToggle = $('[data-opt=ocr]', section);
@@ -1012,6 +1023,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -1026,6 +1038,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
 
     try {
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `Tablo ve satırlar çözümleniyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         try {
@@ -1083,9 +1096,10 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
       }
       setStatus(section, `Excel belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) {
-      setStatus(section, `Excel’e dönüştürme başarısız: ${friendly(error)}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Excel’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
