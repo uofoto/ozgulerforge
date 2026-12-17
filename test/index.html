@@ -3,55 +3,85 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mustafa Necati İlkokulu — Yönetim Sistemi</title>
+<title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0ea5e9">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/tailwind.css">
+<link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
-<body>
-<div class="app">
-  <aside class="side">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="Okul">
-      <h1>Mustafa Necati<br>İlkokulu</h1>
-      <p>Yönetim Bilgi Sistemi</p>
-    </div>
-    <nav class="nav" id="nav"></nav>
-  </aside>
-  <main class="main">
-    <header class="top">
-      <strong>Yönetim Paneli</strong>
-      <span id="ver">v1.0</span>
-    </header>
-    <div class="view" id="view"></div>
-  </main>
-</div>
-<div id="toast" style="position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:.6rem 1rem;border-radius:.6rem;font-size:.8rem;opacity:0;transition:.2s;pointer-events:none"></div>
-<script src="js/core.js"></script>
-<script src="js/modules/home.js"></script>
-<script src="js/modules/kadro.js"></script>
+<body class="flex min-h-screen bg-slate-50">
+<aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
+  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="p-6 border-b border-gray-100 flex flex-col items-center text-decoration-none hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset rounded-b-xl transition-colors cursor-pointer">
+    <img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu" class="w-24 h-24 object-contain mb-3 rounded-2xl">
+    <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
+    <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
+  </a>
+  <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
+  <div class="p-4 border-t border-gray-100 space-y-2">
+    <button id="bk" class="w-full text-xs text-left px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50"><i class="fas fa-download w-5"></i>Yedek Al (JSON)</button>
+    <label class="block w-full text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50 cursor-pointer"><i class="fas fa-upload w-5"></i>Yedeği Yükle<input id="rs" type="file" accept=".json" class="hidden"></label>
+  </div>
+</aside>
+<div id="scrim" class="scrim"></div>
+<main class="flex-1 flex flex-col min-w-0">
+  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
+    <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
+    <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+  </header>
+  <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
+  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
+    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım · <span id="app-ver"></span></p>
+    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  </footer>
+</main>
+<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
+<script src="js/version.js"></script>
+<script src="js/store.js"></script>
+	<script src="js/ui-kit.js"></script>
+	<script src="js/core.js"></script>
+	<script src="js/menu.js"></script>
+	<script src="js/modules/temel-veriler.js"></script>
+	<script src="js/modules/etkinlik.js"></script>
+<script src="js/modules/acik5.js"></script>
+<script src="js/modules/halk.js"></script>
+<script src="js/modules/karakalem.js"></script>
+<script src="js/modules/hasan.js"></script>
+<script src="js/modules/album.js"></script>
+<script src="js/modules/servis.js"></script>
 <script src="js/modules/aidat.js"></script>
-<script src="js/modules/etkinlik.js"></script>
-<script src="js/modules/izin.js"></script>
+<script src="js/modules/parasal.js"></script>
+<script src="js/modules/genel.js"></script>
 <script src="js/modules/gorev.js"></script>
-<script src="js/modules/rehberlik.js"></script>
+<script src="js/modules/projeler.js"></script>
+<script src="js/modules/kadro.js"></script>
+<script src="js/modules/izin.js"></script>
+<script src="js/modules/ziyaret.js"></script>
+<script src="js/modules/planlama.js"></script>
+<script src="js/modules/belgeler.js"></script>
+<script src="js/modules/kurul.js"></script>
 <script src="js/modules/raporlar.js"></script>
-<script src="js/modules/all.js"></script>
-<script>
-const NAV = [
-  {g:'GENEL', items:[['home','Ana Sayfa','th-large'],['raporlar','Raporlar','chart-bar'],['temel-veriler','Temel Veriler','school'],['veri','Veri Yönetimi','database']]},
-  {g:'PERSONEL', items:[['kadro','Öğretmen ve Personel','user-tie'],['izin','İzin Takibi','user-check'],['gorev','Görevler','tasks'],['nobet','Nöbet Çizelgesi','clipboard-check'],['calisma','Yıllık Çalışma','calendar-alt'],['ders-plan','Ders Programı','calendar-week']]},
-  {g:'ÖĞRENCİ', items:[['aidat','Aidat-Bağış','hand-holding-usd'],['etkinlik','Etkinlikler','calendar-check'],['rehberlik','Rehberlik','heart'],['ziyaret','Sınıf Ziyaretleri','door-open'],['ihtiyac','İhtiyaçlı Öğrenciler','graduation-cap'],['servis','Okul Servisi','bus']]},
-  {g:'İDARİ', items:[['projeler','Projeler','project-diagram'],['belgeler','Belgeler','folder-open'],['kurul','Kurul ve Komisyonlar','gavel'],['oab','Okul Aile Birliği','handshake'],['sifre','Okul Şifreleri','unlock-alt']]},
-  {g:'MALİ', items:[['parasal','Parasal İşler','wallet'],['acik5','Açık Hesap-5','file-invoice-dollar'],['halk','Halk Oyunu','music'],['karakalem','Karakalem','palette'],['hasan','Hasan Öztimur','receipt'],['album','Fotoğraf Albümü','images'],['demirbas','Demirbaş','toolbox']]}
-];
-document.getElementById('nav').innerHTML = NAV.map(g =>
-  `<div class="nav-group">${g.g}</div>` + g.items.map(([id,t,i]) =>
-    `<a href="#/${id}" data-id="${id}"><i class="fas fa-${i}"></i>${t}</a>`).join('')
-).join('');
-App.render();
-</script>
+<script src="js/modules/kurumsal.js"></script>
+<script src="js/modules/oab-board.js"></script>
+<script src="js/modules/rehberlik.js"></script>
+<script src="js/modules/demirbas.js"></script>
+<script src="js/modules/veri.js"></script>
+<script src="js/modules/dagitim.js"></script>
+<script src="js/modules/ders-plan.js"></script>
+<script src="js/vendor/xlsx.mini.min.js"></script>
+<script src="js/table-import.js"></script>
+<script src="js/smart-import.js"></script>
+<script src="js/page-import.js"></script>
+<script src="js/page-table-archive.js"></script>
+<script src="js/import.js"></script>
+<script src="js/docx-export.js"></script>
+<script src="js/export.js"></script>
+<script src="js/title-editor.js"></script>
+<script src="js/search.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

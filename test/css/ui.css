@@ -1,0 +1,158 @@
+/* Okul Yönetim Sistemi - Birleşik Tasarım Sistemi v52 */
+:root{
+  --ui-primary:#0ea5e9;
+  --ui-primary-dark:#0369a1;
+  --ui-primary-soft:#f0f9ff;
+  --ui-success:#059669;
+  --ui-success-soft:#ecfdf5;
+  --ui-warning:#d97706;
+  --ui-warning-soft:#fffbeb;
+  --ui-danger:#e11d48;
+  --ui-danger-soft:#fff1f2;
+  --ui-ink:#1f2937;
+  --ui-muted:#64748b;
+  --ui-line:#e2e8f0;
+  --ui-head:#e0f2fe;
+  --ui-head-ink:#0c4a6e;
+  --ui-radius:1rem;
+  --ui-gap:.75rem;
+  --ui-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+
+/* Kartlar */
+#view section.bg-white,
+#view .bg-white.rounded-2xl,
+#view .svc{
+  border:1px solid var(--ui-line)!important;
+  box-shadow:var(--ui-shadow);
+  border-radius:var(--ui-radius);
+}
+
+/* İstatistik kartları - anlamsal renkler */
+.ui-stat{border-width:1px;border-style:solid;border-radius:var(--ui-radius);padding:1rem;min-width:0;background:#fff}
+.ui-stat.bg-emerald-50,.ui-stat.bg-green-50{background:var(--ui-success-soft);border-color:#a7f3d0;color:#065f46}
+.ui-stat.bg-rose-50,.ui-stat.bg-red-50{background:var(--ui-danger-soft);border-color:#fecdd3;color:#9f1239}
+.ui-stat.bg-amber-50,.ui-stat.bg-yellow-50{background:var(--ui-warning-soft);border-color:#fde68a;color:#92400e}
+.ui-stat.bg-sky-50,.ui-stat.bg-blue-50,.ui-stat.bg-cyan-50{background:var(--ui-primary-soft);border-color:#bae6fd;color:#0c4a6e}
+.ui-stat.bg-slate-50,.ui-stat.bg-gray-50{background:#f8fafc;border-color:#e2e8f0;color:#334155}
+
+/* Tablolar */
+#view table{border-collapse:collapse;width:100%}
+#view table th{background:var(--ui-head);color:var(--ui-head-ink);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.02em}
+#view table th,#view table td{border:1px solid var(--ui-line);padding:.5rem .65rem}
+#view table tbody tr:hover{background:#f8fafc}
+
+/* Butonlar - tek dil */
+#view .tbar .tb,
+#view .committee-tools button,
+#view button.ui-btn,
+#view .tbl-actions button{
+  background:#fff!important;
+  color:var(--ui-ink)!important;
+  border:1px solid #cbd5e1!important;
+  border-radius:.6rem;
+  padding:.5rem .85rem;
+  font-size:.8rem;
+  font-weight:600;
+  min-height:2.4rem;
+  white-space:nowrap;
+  box-shadow:none;
+  transition:all .15s;
+}
+#view .tbar .tb:hover,
+#view .committee-tools button:hover,
+#view button.ui-btn:hover,
+#view .tbl-actions button:hover{
+  background:var(--ui-primary-soft)!important;
+  border-color:var(--ui-primary-dark)!important;
+  color:var(--ui-primary-dark)!important;
+}
+#view .tbar .tb i,
+#view .committee-tools button i,
+#view .tbl-actions button i{color:var(--ui-primary-dark);margin-right:.35rem}
+
+/* Tehlikeli işlemler */
+#view .tb-danger,#view [data-staff-clear]{
+  background:#fff!important;
+  color:var(--ui-danger)!important;
+  border-color:#fecdd3!important;
+}
+#view .tb-danger:hover{background:var(--ui-danger-soft)!important}
+
+/* Sayfa başlığı */
+.hd h3{font-size:1.25rem;font-weight:700;color:var(--ui-ink);margin:0}
+.hd a{color:var(--ui-primary-dark);text-decoration:none;font-size:.75rem}
+.hd a:hover{text-decoration:underline}
+
+/* Bilgi / uyarı kutuları */
+#view .rounded-xl.bg-sky-50,#view .rounded-xl.bg-amber-50,#view .rounded-xl.bg-emerald-50,#view .rounded-xl.bg-rose-50{
+  border-radius:var(--ui-radius);
+  border-width:1px;
+}
+
+/* Servis kartları */
+.svc{background:#fff;border:1px solid var(--ui-line);border-top:4px solid var(--ui-primary);border-radius:var(--ui-radius);padding:1rem;transition:all .2s}
+.svc:hover{transform:translateY(-2px);box-shadow:0 8px 20px -6px rgba(0,0,0,.12)}
+
+/* Arama kutusu */
+.tq-b{border:1px solid #cbd5e1;border-radius:.6rem;background:#fff}
+.tq-b:focus-within{border-color:var(--ui-primary);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+
+/* Genel tipografi */
+#view{color:var(--ui-ink);line-height:1.5}
+#view h4{font-size:.9rem;font-weight:700;color:var(--ui-ink);margin-bottom:.75rem}
+
+/* Mobil uyum */
+@media (max-width:640px){
+  .ui-stats{grid-template-columns:1fr 1fr}
+  .hd{flex-direction:column;align-items:flex-start;gap:.5rem}
+}
+
+/* Birleşik Tasarım Sistemi - Genişletilmiş Semantik Kartlar ve Butonlar */
+.ui-stat.bg-indigo-50,.ui-stat.bg-violet-50,.ui-stat.bg-purple-50{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.ui-stat.bg-teal-50{background:#f0fdfa;border-color:#99f6e4;color:#115e59}
+.ui-stat.bg-pink-50{background:#fdf2f8;border-color:#fbcfe8;color:#9d174d}
+.ui-stat.bg-orange-50{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.ui-stat.bg-lime-50{background:#f7fee7;border-color:#d9f99d;color:#3f6212}
+
+#view .tb,
+#view button[type="submit"],
+#view label.tb{
+  background:#fff!important;
+  color:var(--ui-ink)!important;
+  border:1px solid #cbd5e1!important;
+  border-radius:.6rem;
+  padding:.5rem .85rem;
+  font-size:.8rem;
+  font-weight:600;
+  min-height:2.4rem;
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  white-space:nowrap;
+  box-shadow:none;
+  transition:all .15s;
+}
+#view .tb:hover,
+#view button[type="submit"]:hover,
+#view label.tb:hover{
+  background:var(--ui-primary-soft)!important;
+  border-color:var(--ui-primary-dark)!important;
+  color:var(--ui-primary-dark)!important;
+}
+#view .tb-m,
+#view .tb-p,
+#view button[type="submit"]{
+  background:var(--ui-primary)!important;
+  border-color:var(--ui-primary)!important;
+  color:#fff!important;
+}
+#view .tb-m:hover,
+#view .tb-p:hover,
+#view button[type="submit"]:hover{
+  background:var(--ui-primary-dark)!important;
+  border-color:var(--ui-primary-dark)!important;
+  color:#fff!important;
+}
+#view .tb-m i,#view .tb-p i,#view button[type="submit"] i{color:#fff!important}
+#view .tb i,#view label.tb i{color:var(--ui-primary-dark)}
