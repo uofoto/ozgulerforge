@@ -1,0 +1,7 @@
+Sürüm 46 – Yardım dağıtım çizelgesine toplu yapıştırma
+
+- Excel/Google Sheets veya başka bir tablodan kopyalanan sekme ayrımlı çok hücreli veri Ctrl+V ile çizelgeye topluca aktarılır.
+- Başlık satırları tanınarak atlanır; başlıklı veriler alan adlarına göre eşleştirilir. Sıra numarası sütunu veri olarak içeri alınmaz.
+- Yapıştırma görünür satırları doldurur; 30 hazır satır sınırı aşılırsa ek öğrenci kayıtları oluşturulur. Kısmi satırlar taslak, ad ve sınıfı tamamlanan satırlar öğrenci kaydı olur.
+- Ayakkabı numarası doğrulaması toplu yapıştırmada da uygulanır; geçersiz numara varsa blok kısmen kaydedilmez.
+- Uygulama sürümü 46, Service Worker önbellek sürümü mni-v47 olarak artırıldı.
