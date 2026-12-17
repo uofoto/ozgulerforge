@@ -10,36 +10,36 @@
    setTimeout(draw,0);
    return App.head('Kurul ve Komisyonlar · 2024–2025','kurul')+`
    <style>
-   .committee-card{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow-sm);padding:20px;margin-bottom:24px}
-   .committee-intro{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--ui-line)}
-   .committee-intro h4{margin:0;font-size:15px;font-weight:700;color:var(--ui-ink)}
-   .committee-intro p{margin:0;font-size:12px;color:var(--ui-muted)}
-   .committee-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
-   .committee-search-wrap{position:relative;flex:1 1 280px;max-width:440px}
-   .committee-search-wrap i{position:relative;margin-right:8px;color:var(--ui-muted)}
-   .committee-search-box{display:flex;align-items:center;gap:8px;border:1px solid var(--ui-line-strong);border-radius:var(--ui-radius-sm);background:#fff;padding:0 12px;min-height:2.4rem;transition:border-color .15s,box-shadow .15s}
-   .committee-search-box:focus-within{border-color:var(--ui-primary);box-shadow:0 0 0 3px var(--ui-primary-ring)}
-   .committee-search-box input{border:0!important;box-shadow:none!important;background:transparent!important;padding:7px 0!important;width:100%;font-size:13px;outline:none}
-   .committee-toolbar-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-   .committee-count{font-size:12px;color:var(--ui-muted)}
-   .committee-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--ui-line);border-radius:var(--ui-radius-sm)}
-   .committee-table{width:100%;min-width:780px;border-collapse:collapse;font-size:12.5px;color:var(--ui-ink)}
-   .committee-table th{background:var(--ui-head)!important;color:var(--ui-head-ink)!important;text-align:left;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:10px 12px;border-bottom:1px solid var(--ui-line)}
-   .committee-table td{padding:9px 12px;border-bottom:1px solid var(--ui-line);vertical-align:top;line-height:1.45}
+   .committee-card{background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 4px 16px rgba(15,23,42,.05);padding:22px;margin-bottom:24px}
+   .committee-intro{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #e2e8f0}
+   .committee-intro h4{margin:0;font-size:16px;font-weight:700;color:#0f172a}
+   .committee-intro p{margin:0;font-size:12.5px;color:#475569}
+   .committee-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px}
+   .committee-toolbar-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+   .committee-count{font-size:12px;font-weight:600;color:#334155;margin-right:4px}
+   .committee-toolbar-right button.tb{background:#0284c7!important;color:#ffffff!important;border:1px solid #0369a1!important;border-radius:8px!important;padding:7px 12px!important;font-size:12px!important;font-weight:600!important;display:inline-flex!important;align-items:center!important;gap:6px!important;opacity:1!important;visibility:visible!important}
+   .committee-toolbar-right button.tb:hover{background:#0369a1!important}
+   .committee-toolbar-right button.tb[data-committee-add="section"]{background:#0f766e!important;border-color:#115e59!important;color:#ffffff!important}
+   .committee-toolbar-right button.tb[data-committee-add="section"]:hover{background:#115e59!important}
+   .committee-table-wrap{width:100%;overflow-x:auto;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+   .committee-table{width:100%;min-width:820px;border-collapse:collapse;font-size:12.5px;color:#0f172a}
+   .committee-table th{background:#e2e8f0!important;color:#0f172a!important;text-align:left;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:10px 12px;border-bottom:1.5px solid #94a3b8;border-right:1px solid #cbd5e1}
+   .committee-table th:last-child{border-right:0}
+   .committee-table td{padding:9px 12px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0;vertical-align:middle;line-height:1.45;color:#1e293b}
+   .committee-table td:last-child{border-right:0}
    .committee-table tbody tr:last-child td{border-bottom:0}
-   .committee-table tbody tr.data-row:nth-child(even){background:#fafcff}
-   .committee-table tbody tr.data-row:hover{background:var(--ui-primary-soft)!important}
-   .committee-table td:first-child{width:52px;text-align:center;color:var(--ui-muted);font-weight:700}
-   .committee-table tr.section-row td{background:var(--ui-primary-soft)!important;color:var(--ui-primary-deep)!important;font-weight:700;letter-spacing:.015em;padding:10px 12px}
-   .committee-table tr.numbered td:first-child{color:var(--ui-primary-dark);font-weight:800}
+   .committee-table tbody tr.data-row:nth-child(even){background:#f8fafc}
+   .committee-table tbody tr.data-row:hover{background:#eff6ff!important}
+   .committee-table td:first-child{width:56px;text-align:center;color:#334155;font-weight:700;background:#f8fafc}
+   .committee-table tr.section-row td{background:#e0f2fe!important;color:#0c4a6e!important;font-weight:700;letter-spacing:.02em;padding:10px 14px;border-top:1px solid #bae6fd;border-bottom:1px solid #bae6fd}
+   .committee-table tr.numbered td:first-child{color:#0369a1;font-weight:800}
    .committee-table td[contenteditable="true"]{cursor:text;border-radius:4px}
-   .committee-table td[contenteditable="true"]:focus{outline:2px solid var(--ui-primary);outline-offset:-2px;background:#fff}
-   .committee-actions{width:46px;white-space:nowrap;text-align:center!important}
-   .committee-remove{border:0;background:transparent!important;color:var(--ui-danger);cursor:pointer;padding:4px 6px;border-radius:6px;transition:background-color .15s}
-   .committee-remove:hover{background:var(--ui-danger-soft)!important}
+   .committee-table td[contenteditable="true"]:focus{outline:2px solid #0284c7;outline-offset:-2px;background:#fff}
+   .committee-actions{width:48px;white-space:nowrap;text-align:center!important}
+   .committee-remove{border:1px solid #fecaca!important;background:#fff1f2!important;color:#be123c!important;cursor:pointer;padding:5px 8px;border-radius:7px;opacity:1!important;visibility:visible!important}
+   .committee-remove:hover{background:#ffe4e6!important;color:#9f1239!important}
    @media(max-width:700px){
-     .committee-card{padding:14px;border-radius:var(--ui-radius)}
-     .committee-search-wrap{max-width:none;width:100%}
+     .committee-card{padding:14px;border-radius:12px}
    }
    @media print{
      #side,header,footer,.hd,.committee-tools,.committee-actions{display:none!important}
@@ -50,7 +50,7 @@
      .committee-table th,.committee-table td{padding:5px;border:1px solid #cbd5e1}
      .committee-table tr{break-inside:avoid}
    }
-   </style>
+  </style>
    <section class="committee-card">
      <div class="committee-intro">
        <h4>Kurul ve Komisyonlarda Görevli Öğretmen Listesi</h4>
