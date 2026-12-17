@@ -527,3 +527,10 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 .aid-roster-empty td{padding:22px!important;color:#64748b!important;text-align:center;font-size:11px}
 .aid-draft-actions{display:flex;flex-wrap:wrap;gap:5px;min-width:145px}.aid-draft-actions .tb{min-height:32px;padding:7px 9px;font-size:10px}
 @media(max-width:600px){.aid-roster-toolbar{display:grid;grid-template-columns:1fr 1fr}.aid-roster-toolbar .tb{width:100%;padding:8px 6px;font-size:10px}.aid-draft-actions{min-width:0}.aid-draft-actions .tb{flex:1}}
+
+/* Mevcut yardım çizelgesi satırlarını kaydı silmeden düzenleme kontrolleri */
+.aid-row-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:100px}
+.aid-row-action-buttons{display:flex;flex-wrap:wrap;gap:5px}
+.aid-row-action-buttons .tb,.aid-edit-button{min-height:32px;padding:7px 9px;font-size:10px;justify-content:center}
+.aid-edit-date{display:flex;flex-direction:column;gap:3px;color:#475569;font-size:10px;font-weight:700}
+.aid-edit-date input{width:100%;min-height:32px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1e293b;font:inherit;font-size:11px}

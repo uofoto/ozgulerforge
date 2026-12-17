@@ -58,11 +58,12 @@
  // Sosyal destek: toplu kayıtlarla birlikte yerel öğrenci yardım dağıtım çizelgesi.
  const AID='mni_student_support_aggregate';
  const AID_ROSTER='mni_aid_distribution_roster';
- let aidRosterViewDate=today();
+ let aidRosterViewDate=today(),aidEditingEntryId=null;
  const AID_BASE_COLUMNS=[{key:'name',label:'Öğrencinin Adı Soyadı',required:true},{key:'className',label:'Sınıf',required:true},{key:'bodySize',label:'Beden Ölçüsü'},{key:'shoeSize',label:'Ayakkabı Numarası',type:'number'}];
  const aidRoster=()=>{let d=Store.get(AID_ROSTER,{entries:[],committee:{},columns:[]});if(!d||typeof d!=='object'||Array.isArray(d)){d={entries:[],committee:{},columns:[]};Store.cache()[AID_ROSTER]=d}if(!Array.isArray(d.entries))d.entries=[];if(!d.committee||typeof d.committee!=='object')d.committee={};if(!Array.isArray(d.columns))d.columns=[];return d};
  const aidColumns=r=>[...AID_BASE_COLUMNS,...r.columns.filter(c=>c&&typeof c.key==='string'&&c.key.startsWith('extra_')&&String(c.label||'').trim()).slice(0,10)];
  const aidIsExtra=key=>key.startsWith('extra_');
+ const aidDraftOpen=()=>!!document.querySelector('#aid-roster-table tbody [data-aid-draft]');
  const aidPersonKey=s=>String(s||'').trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,' ');
  const aidCountMap=(items,getKey)=>{const m=new Map();items.forEach(x=>{const key=String(getKey(x)||'').trim();if(key)m.set(key,(m.get(key)||0)+1)});return m};
  const aidStatsBars=(title,map,emptyText='Henüz veri yok.')=>{
@@ -82,7 +83,7 @@
   const aidTypes=new Map(),aidStatuses=new Map();
   a.forEach(x=>{const kind=String(x.kind||'Diğer'),status=String(x.status||'Belirtilmedi'),count=Number(x.count)||0;aidTypes.set(kind,(aidTypes.get(kind)||0)+count);aidStatuses.set(status,(aidStatuses.get(status)||0)+count)});
   const pct=reach===null?'Temel veriler girilmedi':`${reach.toLocaleString('tr-TR',{maximumFractionDigits:1})}%`;
-  const rosterTable=`<div class="overflow-x-auto"><table id="aid-roster-table" class="aid-roster-table"><thead><tr><th>Sıra</th>${columns.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th>İşlem</th></tr></thead><tbody>${dayEntries.length?dayEntries.map((x,i)=>`<tr data-aid-entry-id="${esc(x.id)}"><td data-label="Sıra">${i+1}</td>${columns.map(c=>{const value=aidIsExtra(c.key)?x.custom?.[c.key]:x[c.key];return `<td data-label="${esc(c.label)}">${aidIsExtra(c.key)?`<input class="aid-row-edit-input" data-aid-custom-entry="${esc(x.id)}" data-aid-custom-key="${esc(c.key)}" value="${esc(value||'')}" aria-label="${esc(c.label)}">`:esc(value||'—')}</td>`}).join('')}<td data-label="İşlem"><button type="button" class="aid-row-delete" data-aid-roster-del="${esc(x.id)}" aria-label="Öğrenci kaydını sil"><i class="fas fa-trash"></i> Sil</button></td></tr>`).join(''):`<tr class="aid-roster-empty"><td colspan="${columns.length+2}">Bu tarih için henüz öğrenci kaydı yok. “Yeni satır ekle” düğmesiyle başlayın.</td></tr>`}</tbody></table></div>`;
+  const rosterTable=`<div class="overflow-x-auto"><table id="aid-roster-table" class="aid-roster-table"><thead><tr><th>Sıra</th>${columns.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th>İşlem</th></tr></thead><tbody>${dayEntries.length?dayEntries.map((x,i)=>{const editing=aidEditingEntryId===x.id;return `<tr data-aid-entry-id="${esc(x.id)}"><td data-label="Sıra">${i+1}</td>${columns.map(c=>{const value=aidIsExtra(c.key)?x.custom?.[c.key]:x[c.key];return `<td data-label="${esc(c.label)}">${editing?`<input class="aid-row-edit-input" data-aid-edit-field="${esc(c.key)}" type="${c.type==='number'?'number':'text'}"${c.type==='number'?' min=\"15\" max=\"50\" step=\"1\"':''} maxlength="${c.key==='name'?120:100}" value="${esc(value||'')}" aria-label="${esc(c.label)}">`:esc(value||'—')}</td>`}).join('')}<td data-label="İşlem"><div class="aid-row-actions">${editing?`<label class="aid-edit-date">Dağıtım tarihi<input type="date" data-aid-edit-date value="${esc(x.date||'')}"></label><div class="aid-row-action-buttons"><button type="button" class="tb tb-m" data-aid-save-edit><i class="fas fa-save"></i> Kaydet</button><button type="button" class="tb tb-s" data-aid-cancel-edit>İptal</button></div>`:`<button type="button" class="tb tb-s aid-edit-button" data-aid-edit-row="${esc(x.id)}"><i class="fas fa-edit"></i> Düzenle</button>`}<button type="button" class="aid-row-delete" data-aid-roster-del="${esc(x.id)}" aria-label="Öğrenci kaydını sil"><i class="fas fa-trash"></i> Sil</button></div></td></tr>`}).join(''):`<tr class="aid-roster-empty"><td colspan="${columns.length+2}">Bu tarih için henüz öğrenci kaydı yok. “Yeni satır ekle” düğmesiyle başlayın.</td></tr>`}</tbody></table></div>`;
   return App.head('Öğrenci Sosyal Destek – Yardım Dağıtım Takibi','ihtiyac')+
    `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-xs text-amber-900"><i class="fas fa-lock mr-1"></i>Bu çizelge öğrenci adı-soyadı gibi kişisel veriler içerir. Veriler bu cihazın tarayıcısında saklanır ve JSON yedeğine dâhil edilir. Yalnızca yetkili kişilerce erişilen güvenli cihazlarda kullanın; yedeği de güvenli saklayın.</div>
    <section class="aid-summary"><div class="aid-summary-head"><div><span class="aid-kicker">YARDIM DAĞITIM İSTATİSTİKLERİ</span><h3>Kayıtlardan otomatik özet</h3><p>Öğrenci/sınıf sayıları TEMEL VERİLER ekranından; dağıtım ve beden özetleri bu çizelgeden hesaplanır.</p></div><a href="#/temel-veriler" class="tb tb-s"><i class="fas fa-school"></i> TEMEL VERİLER</a></div><div class="aid-metrics"><article><small>Farklı öğrenci</small><b>${uniqueStudents.toLocaleString('tr-TR')}</b></article><article><small>Yardım dağıtım satırı</small><b>${entries.length.toLocaleString('tr-TR')}</b></article><article><small>Okul toplam öğrencisi</small><b>${studentTotal?studentTotal.toLocaleString('tr-TR'):'—'}</b></article><article><small>Okul öğrenci erişim oranı</small><b>${pct}</b></article><article><small>Sınıfı temsil edilen</small><b>${classTotal?`${representedClasses} / ${classTotal}`:String(representedClasses)}</b></article><article><small>Dağıtım günü</small><b>${new Set(entries.map(x=>x.date).filter(Boolean)).size.toLocaleString('tr-TR')}</b></article><article><small>Toplu yardım adedi</small><b>${total.toLocaleString('tr-TR')}</b></article><article><small>Toplu destek kaydı</small><b>${a.length.toLocaleString('tr-TR')}</b></article></div>${!studentTotal||!classTotal?`<p class="aid-base-hint"><i class="fas fa-info-circle"></i> Okul toplam öğrenci ve sınıf/şube sayılarını <a href="#/temel-veriler">TEMEL VERİLER</a> sayfasından kaydedin; erişim oranı ve sınıf karşılaştırması burada otomatik güncellenir.</p>`:''}<div class="aid-stat-grid">${aidStatsBars('Sınıflara göre dağıtım satırı',aidCountMap(entries,x=>x.className))}${aidStatsBars('Beden ölçülerine göre',aidCountMap(entries,x=>x.bodySize))}${aidStatsBars('Ayakkabı numarasına göre',aidCountMap(entries,x=>x.shoeSize))}${columns.filter(c=>aidIsExtra(c.key)).map(c=>aidStatsBars(`${c.label} dağılımı`,aidCountMap(entries,x=>x.custom?.[c.key]))).join('')}${aidStatsBars('Önceki toplu kayıtlarda yardım türü',aidTypes,'Önceki toplu destek kayıtlarında veri yok.')}${aidStatsBars('Önceki toplu kayıtlarda durum',aidStatuses,'Önceki toplu destek kayıtlarında veri yok.')}</div></section>
@@ -97,13 +98,11 @@
   if(e.target.id==='aid-committee-form'){e.preventDefault();const f=new FormData(e.target),r=aidRoster();r.committee={principal:String(f.get('principal')||'').trim(),vicePrincipal:String(f.get('vicePrincipal')||'').trim(),teacher:String(f.get('teacher')||'').trim(),ptaPresident:String(f.get('ptaPresident')||'').trim()};save(AID_ROSTER);App.render();App.toast('Komisyon isimleri kaydedildi')}
  });
  document.addEventListener('change',e=>{
-  if(e.target.id==='aid-roster-date'){aidRosterViewDate=e.target.value||today();App.render();return}
-  const input=e.target.closest('[data-aid-custom-entry]');if(!input)return;
-  const r=aidRoster(),row=r.entries.find(x=>x.id===input.dataset.aidCustomEntry);if(!row)return;
-  row.custom=row.custom||{};row.custom[input.dataset.aidCustomKey]=input.value;save(AID_ROSTER);App.render();
+  if(e.target.id==='aid-roster-date'){if((aidEditingEntryId||aidDraftOpen())&&!confirm('Açık satırdaki değişiklikleri kaydetmeden çıkarsanız değişiklikler kaybolur. Devam edilsin mi?')){e.target.value=aidRosterViewDate;return}aidEditingEntryId=null;aidRosterViewDate=e.target.value||today();App.render()}
  });
  document.addEventListener('click',e=>{
   if(e.target.closest('[data-aid-add-row]')){
+   if(aidEditingEntryId){App.toast('Önce açık düzenlemeyi kaydedin veya iptal edin.');return}
    const tbody=document.querySelector('#aid-roster-table tbody');if(!tbody)return;
    if(tbody.querySelector('[data-aid-draft]')){tbody.querySelector('[data-aid-field]')?.focus();App.toast('Önce açık satırı kaydedin veya iptal edin.');return}
    tbody.querySelector('.aid-roster-empty')?.remove();
@@ -121,14 +120,25 @@
    cols.filter(c=>aidIsExtra(c.key)).forEach(c=>entry.custom[c.key]=values[c.key]||'');r.entries.push(entry);save(AID_ROSTER);App.render();App.toast('Yeni satır çizelgeye eklendi');return;
   }
   if(e.target.closest('[data-aid-cancel-row]')){e.target.closest('[data-aid-draft]')?.remove();if(!document.querySelector('#aid-roster-table tbody [data-aid-entry-id]'))App.render();return}
+  const edit=e.target.closest('[data-aid-edit-row]');if(edit){if(aidDraftOpen()){App.toast('Önce yeni satırı kaydedin veya iptal edin.');return}if(aidEditingEntryId&&aidEditingEntryId!==edit.dataset.aidEditRow){App.toast('Önce açık satır düzenlemesini kaydedin veya iptal edin.');return}aidEditingEntryId=edit.dataset.aidEditRow;App.render();return}
+  if(e.target.closest('[data-aid-save-edit]')){
+   const tr=e.target.closest('[data-aid-entry-id]'),r=aidRoster();if(!tr)return;const row=r.entries.find(x=>x.id===tr.dataset.aidEntryId);if(!row)return;
+   const values={};tr.querySelectorAll('[data-aid-edit-field]').forEach(input=>values[input.dataset.aidEditField]=String(input.value||'').trim());
+   if(!values.name||!values.className){App.toast('Öğrenci adı ve sınıf alanları zorunludur.');return}
+   if(values.shoeSize&&(!Number.isInteger(Number(values.shoeSize))||Number(values.shoeSize)<15||Number(values.shoeSize)>50)){App.toast('Ayakkabı numarası 15–50 arasında tam sayı olmalıdır.');return}
+   row.name=values.name;row.className=values.className;row.bodySize=values.bodySize||'';row.shoeSize=values.shoeSize||'';row.date=tr.querySelector('[data-aid-edit-date]')?.value||row.date;aidRosterViewDate=row.date||aidRosterViewDate;row.custom=row.custom||{};
+   aidColumns(r).filter(c=>aidIsExtra(c.key)).forEach(c=>row.custom[c.key]=values[c.key]||'');save(AID_ROSTER);aidEditingEntryId=null;App.render();App.toast('Çizelge satırı güncellendi');return;
+  }
+  if(e.target.closest('[data-aid-cancel-edit]')){aidEditingEntryId=null;App.render();return}
   if(e.target.closest('[data-aid-add-column]')){
+   if(aidEditingEntryId||aidDraftOpen()){App.toast('Önce açık satırdaki işlemi kaydedin veya iptal edin.');return}
    const label=window.prompt('Yeni sütun başlığını yazın (en fazla 60 karakter):');if(label===null)return;
    const clean=label.trim().slice(0,60);if(!clean){App.toast('Sütun başlığı boş olamaz.');return}
    const r=aidRoster(),cols=aidColumns(r);if(cols.length-AID_BASE_COLUMNS.length>=10){App.toast('En fazla 10 yeni sütun eklenebilir.');return}
    if(cols.some(c=>aidPersonKey(c.label)===aidPersonKey(clean))){App.toast('Bu başlık zaten tabloda var.');return}
    const extras=cols.filter(c=>aidIsExtra(c.key));const key=`extra_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;r.columns=[...extras,{key,label:clean}];r.entries.forEach(x=>{x.custom=x.custom||{};x.custom[key]=''});save(AID_ROSTER);App.render();App.toast('Yeni sütun çizelgeye eklendi');return;
   }
-  const del=e.target.closest('[data-aid-roster-del]');if(del&&confirm('Bu öğrenci satırı yardım dağıtım çizelgesinden silinsin mi?')){const r=aidRoster();r.entries=r.entries.filter(x=>x.id!==del.dataset.aidRosterDel);save(AID_ROSTER);App.render();App.toast('Çizelge satırı silindi')}
+  const del=e.target.closest('[data-aid-roster-del]');if(del&&(aidDraftOpen()||(aidEditingEntryId&&aidEditingEntryId!==del.dataset.aidRosterDel))){App.toast('Önce açık satırdaki işlemi kaydedin veya iptal edin.');return}if(del&&confirm('Bu öğrenci satırı yardım dağıtım çizelgesinden silinsin mi?')){const r=aidRoster();r.entries=r.entries.filter(x=>x.id!==del.dataset.aidRosterDel);if(aidEditingEntryId===del.dataset.aidRosterDel)aidEditingEntryId=null;save(AID_ROSTER);App.render();App.toast('Çizelge satırı silindi')}
  });
 
  document.addEventListener('click',e=>{
