@@ -1,0 +1,2 @@
+Sürüm 47 – Mali ve Kaynaklar altına Aidat-Bağış modülü (24 şube, Excel verileri, istatistikler).
+Not (v48 ile değişti): js/modules/aidat.js öğrenci adı ve T.C. kimlik numarası içerir; herkese açık bir adrese yüklemeyin.

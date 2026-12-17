@@ -1,0 +1,6 @@
+Sürüm 41 – Yardım dağıtım çizelgesi satır düzenleme
+
+- Yardım dağıtım çizelgesindeki mevcut satırlara Düzenle düğmesi eklendi. Öğrenci adı, sınıf, beden ölçüsü, ayakkabı numarası, ek sütun değerleri ve dağıtım tarihi silmeden değiştirilebilir.
+- Düzenleme Kaydet ile saklanır; İptal mevcut veriyi korur. Satırı tamamen silme seçeneği de kullanılmaya devam eder.
+- Açık düzenleme veya yeni satır taslağı varken başka işlemlerle değişikliklerin fark edilmeden kaybolması önlenir.
+- Uygulama sürümü 41, Service Worker önbellek sürümü mni-v42 olarak artırıldı.
