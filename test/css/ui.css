@@ -291,3 +291,46 @@ main > footer{
   padding:.6rem 1.1rem!important;
   box-shadow:var(--ui-shadow-md)!important;
 }
+
+
+/* ==========================================================================
+   v67 YÜKSEK KONTRAST VE OKUNABİLİRLİK DÜZELTMESİ
+   Ana sayfa karşılama alanı, tarih/sayaç etiketleri ve kart metinlerindeki
+   soluk/silik görünümleri ortadan kaldırır.
+   ========================================================================== */
+#view,
+#view h1, #view h2, #view h3, #view h4, #view h5, #view h6,
+#view p, #view span, #view div, #view b, #view strong, #view small{
+  -webkit-text-fill-color: currentColor;
+}
+#view p,
+#view span,
+#view small{
+  opacity: 1;
+}
+#view .text-slate-400,
+#view .text-gray-400,
+#view [class*="text-sky-200"],
+#view [class*="text-sky-300"],
+#view [class*="text-white/"]{
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+#view h1, #view h2, #view h3, #view h4{
+  color: #0f172a !important;
+  opacity: 1 !important;
+}
+#view .ui-stat,
+#view .ui-stat *{
+  opacity: 1 !important;
+}
+#view .ui-stat p,
+#view .ui-stat small,
+#view .ui-stat span{
+  color: #334155 !important;
+}
+#view .ui-stat b,
+#view .ui-stat strong,
+#view .ui-stat [data-f]{
+  color: #0f172a !important;
+}
