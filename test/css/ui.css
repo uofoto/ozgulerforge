@@ -1,608 +1,293 @@
-/* Okul Yönetim Sistemi - Birleşik Tasarım Sistemi v52 */
+/* ==========================================================================
+   MUSTAFA NECATİ İLKOKULU - v66 SAKİN İDARİ MASA
+   Tek tasarım sistemi, yüksek kontrastlı editoryal hiyerarşi, sıfır görsel karmaşa.
+   Mevcut tüm modül isimleri, rota yapısı ve veri anahtarları birebir korunmuştur.
+   ========================================================================== */
 :root{
-  --ui-primary:#0ea5e9;
-  --ui-primary-dark:#0369a1;
-  --ui-primary-soft:#f0f9ff;
-  --ui-success:#059669;
-  --ui-success-soft:#ecfdf5;
-  --ui-warning:#d97706;
-  --ui-warning-soft:#fffbeb;
-  --ui-danger:#e11d48;
-  --ui-danger-soft:#fff1f2;
-  --ui-ink:#1f2937;
-  --ui-muted:#64748b;
-  --ui-line:#e2e8f0;
-  --ui-head:#e0f2fe;
-  --ui-head-ink:#0c4a6e;
-  --ui-radius:1rem;
-  --ui-gap:.75rem;
-  --ui-shadow:0 1px 3px rgba(0,0,0,.06);
+  --ui-bg:#f6f7f9;
+  --ui-surface:#ffffff;
+  --ui-surface-soft:#f8f9fb;
+  --ui-ink:#111827;
+  --ui-ink-soft:#374151;
+  --ui-muted:#6b7280;
+  --ui-line:#e5e7eb;
+  --ui-line-strong:#d1d5db;
+  --ui-accent:#0f4c81;
+  --ui-accent-hover:#0c3d68;
+  --ui-accent-soft:#eef4f9;
+  --ui-danger:#b91c1c;
+  --ui-danger-soft:#fef2f2;
+  --ui-ok:#047857;
+  --ui-ok-soft:#ecfdf5;
+  --ui-warn:#b45309;
+  --ui-warn-soft:#fffbeb;
+  --ui-head:#f1f4f8;
+  --ui-head-ink:#1f2937;
+  --ui-radius:12px;
+  --ui-radius-sm:8px;
+  --ui-shadow:0 1px 2px rgba(17,24,39,.04);
+  --ui-shadow-md:0 6px 18px rgba(17,24,39,.06);
 }
 
-/* Kartlar */
-#view section.bg-white,
-#view .bg-white.rounded-2xl,
-#view .svc{
-  border:1px solid var(--ui-line)!important;
-  box-shadow:var(--ui-shadow);
-  border-radius:var(--ui-radius);
-}
+*, *::before, *::after{ box-sizing:border-box; }
 
-/* İstatistik kartları - anlamsal renkler */
-.ui-stat{border-width:1px;border-style:solid;border-radius:var(--ui-radius);padding:1rem;min-width:0;background:#fff}
-.ui-stat.bg-emerald-50,.ui-stat.bg-green-50{background:var(--ui-success-soft);border-color:#a7f3d0;color:#065f46}
-.ui-stat.bg-rose-50,.ui-stat.bg-red-50{background:var(--ui-danger-soft);border-color:#fecdd3;color:#9f1239}
-.ui-stat.bg-amber-50,.ui-stat.bg-yellow-50{background:var(--ui-warning-soft);border-color:#fde68a;color:#92400e}
-.ui-stat.bg-sky-50,.ui-stat.bg-blue-50,.ui-stat.bg-cyan-50{background:var(--ui-primary-soft);border-color:#bae6fd;color:#0c4a6e}
-.ui-stat.bg-slate-50,.ui-stat.bg-gray-50{background:#f8fafc;border-color:#e2e8f0;color:#334155}
-
-/* Tablolar */
-#view table{border-collapse:collapse;width:100%}
-#view table th{background:var(--ui-head);color:var(--ui-head-ink);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.02em}
-#view table th,#view table td{border:1px solid var(--ui-line);padding:.5rem .65rem}
-#view table tbody tr:hover{background:#f8fafc}
-
-/* Butonlar - tek dil */
-#view .tbar .tb,
-#view .committee-tools button,
-#view button.ui-btn,
-#view .tbl-actions button{
-  background:#fff!important;
+html, body{
+  background:var(--ui-bg)!important;
   color:var(--ui-ink)!important;
-  border:1px solid #cbd5e1!important;
-  border-radius:.6rem;
-  padding:.5rem .85rem;
-  font-size:.8rem;
-  font-weight:600;
-  min-height:2.4rem;
-  white-space:nowrap;
-  box-shadow:none;
-  transition:all .15s;
-}
-#view .tbar .tb:hover,
-#view .committee-tools button:hover,
-#view button.ui-btn:hover,
-#view .tbl-actions button:hover{
-  background:var(--ui-primary-soft)!important;
-  border-color:var(--ui-primary-dark)!important;
-  color:var(--ui-primary-dark)!important;
-}
-#view .tbar .tb i,
-#view .committee-tools button i,
-#view .tbl-actions button i{color:var(--ui-primary-dark);margin-right:.35rem}
-
-/* Tehlikeli işlemler */
-#view .tb-danger,#view [data-staff-clear]{
-  background:#fff!important;
-  color:var(--ui-danger)!important;
-  border-color:#fecdd3!important;
-}
-#view .tb-danger:hover{background:var(--ui-danger-soft)!important}
-
-/* Sayfa başlığı */
-.hd h3{font-size:1.25rem;font-weight:700;color:var(--ui-ink);margin:0}
-.hd a{color:var(--ui-primary-dark);text-decoration:none;font-size:.75rem}
-.hd a:hover{text-decoration:underline}
-
-/* Bilgi / uyarı kutuları */
-#view .rounded-xl.bg-sky-50,#view .rounded-xl.bg-amber-50,#view .rounded-xl.bg-emerald-50,#view .rounded-xl.bg-rose-50{
-  border-radius:var(--ui-radius);
-  border-width:1px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  line-height:1.45;
 }
 
-/* Servis kartları */
-.svc{background:#fff;border:1px solid var(--ui-line);border-top:4px solid var(--ui-primary);border-radius:var(--ui-radius);padding:1rem;transition:all .2s}
-.svc:hover{transform:translateY(-2px);box-shadow:0 8px 20px -6px rgba(0,0,0,.12)}
-
-/* Arama kutusu */
-.tq-b{border:1px solid #cbd5e1;border-radius:.6rem;background:#fff}
-.tq-b:focus-within{border-color:var(--ui-primary);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
-
-/* Genel tipografi */
-#view{color:var(--ui-ink);line-height:1.5}
-#view h4{font-size:.9rem;font-weight:700;color:var(--ui-ink);margin-bottom:.75rem}
-
-/* Mobil uyum */
-@media (max-width:640px){
-  .ui-stats{grid-template-columns:1fr 1fr}
-  .hd{flex-direction:column;align-items:flex-start;gap:.5rem}
+/* Sol Menü: Sakin, net ve düzenli */
+#side{
+  background:var(--ui-surface)!important;
+  border-right:1px solid var(--ui-line)!important;
+  box-shadow:none!important;
 }
-
-/* Birleşik Tasarım Sistemi - Genişletilmiş Semantik Kartlar ve Butonlar */
-.ui-stat.bg-indigo-50,.ui-stat.bg-violet-50,.ui-stat.bg-purple-50{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
-.ui-stat.bg-teal-50{background:#f0fdfa;border-color:#99f6e4;color:#115e59}
-.ui-stat.bg-pink-50{background:#fdf2f8;border-color:#fbcfe8;color:#9d174d}
-.ui-stat.bg-orange-50{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
-.ui-stat.bg-lime-50{background:#f7fee7;border-color:#d9f99d;color:#3f6212}
-
-#view .tb,
-#view button[type="submit"],
-#view label.tb{
-  background:#fff!important;
+#logo-home{
+  padding:1.25rem 1rem!important;
+  border-bottom:1px solid var(--ui-line)!important;
+  border-radius:0!important;
+}
+#logo-home:hover{ background:var(--ui-surface-soft)!important; }
+#logo-home img{
+  border-radius:10px!important;
+  border:1px solid var(--ui-line);
+  padding:3px;
+  background:#fff;
+  box-shadow:none!important;
+}
+#nav{ padding:.75rem!important; }
+#nav a, #nav button{
+  border-radius:var(--ui-radius-sm)!important;
+  font-size:.82rem!important;
+  font-weight:500!important;
+  color:var(--ui-ink-soft)!important;
+  transition:background .15s ease, color .15s ease!important;
+}
+#nav a:hover{
+  background:var(--ui-surface-soft)!important;
   color:var(--ui-ink)!important;
-  border:1px solid #cbd5e1!important;
-  border-radius:.6rem;
-  padding:.5rem .85rem;
-  font-size:.8rem;
-  font-weight:600;
-  min-height:2.4rem;
-  display:inline-flex;
-  align-items:center;
-  gap:.35rem;
-  white-space:nowrap;
-  box-shadow:none;
-  transition:all .15s;
+  transform:none!important;
 }
-#view .tb:hover,
-#view button[type="submit"]:hover,
-#view label.tb:hover{
-  background:var(--ui-primary-soft)!important;
-  border-color:var(--ui-primary-dark)!important;
-  color:var(--ui-primary-dark)!important;
+#nav a.active, #nav a[aria-current="page"]{
+  background:var(--ui-accent-soft)!important;
+  color:var(--ui-accent)!important;
+  font-weight:600!important;
+  box-shadow:inset 3px 0 0 var(--ui-accent)!important;
 }
-#view .tb-m,
-#view .tb-p,
-#view button[type="submit"]{
-  background:var(--ui-primary)!important;
-  border-color:var(--ui-primary)!important;
-  color:#fff!important;
-}
-#view .tb-m:hover,
-#view .tb-p:hover,
-#view button[type="submit"]:hover{
-  background:var(--ui-primary-dark)!important;
-  border-color:var(--ui-primary-dark)!important;
-  color:#fff!important;
-}
-#view .tb-m i,#view .tb-p i,#view button[type="submit"] i{color:#fff!important}
-#view .tb i,#view label.tb i{color:var(--ui-primary-dark)}
 
-/* v53 Tam Senkronizasyon: Formlar, Giriş Alanları, Odak ve İnce Detaylar */
-#view input[type="text"],
-#view input[type="number"],
-#view input[type="date"],
-#view input[type="search"],
-#view input[type="email"],
-#view input[type="tel"],
-#view select,
-#view textarea{
-  border-color:#cbd5e1;
-  border-radius:.55rem;
-  color:var(--ui-ink);
-  transition:border-color .15s,box-shadow .15s,background-color .15s;
+/* Üst Bar: Sade, yüksek kontrastlı */
+main > header{
+  height:60px!important;
+  background:var(--ui-surface)!important;
+  border-bottom:1px solid var(--ui-line)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
 }
-#view input:focus,
-#view select:focus,
-#view textarea:focus{
-  outline:none;
-  border-color:var(--ui-primary)!important;
-  box-shadow:0 0 0 3px rgba(14,165,233,.15)!important;
+
+/* Ana Çalışma Alanı */
+#view{
+  background:var(--ui-bg)!important;
+  padding:1.5rem 1.75rem!important;
 }
-#view details>summary{
-  cursor:pointer;
-  transition:background-color .15s;
-}
-#view details>summary:hover{
-  background:var(--ui-primary-soft);
-}
-#view table tbody tr:nth-child(even){
-  background:#fcfdff;
-}
-#view table tbody tr:hover{
-  background:var(--ui-primary-soft)!important;
-}
-/* Kurul ve Görev modülleri için ortak başlık/tablo yumuşatma */
-#view .committee-wrap,
-#view .duty-document,
-#view .oab-board-panel{
+#view > section,
+.bg-white.rounded-2xl,
+.bg-white.rounded-xl{
+  background:var(--ui-surface)!important;
   border:1px solid var(--ui-line)!important;
   border-radius:var(--ui-radius)!important;
   box-shadow:var(--ui-shadow)!important;
 }
 
-/* v54 Derin Senkronizasyon: Tüm Modüllerde Tek Tip Nötrler ve Alt Uygulama Uyumu */
-#view .bg-slate-50,#view .bg-gray-50{background:#f8fafc}
-#view .border-slate-200,#view .border-gray-200,#view .border-gray-100{border-color:var(--ui-line)}
-#view .text-slate-800,#view .text-gray-800{color:var(--ui-ink)}
-#view .text-slate-500,#view .text-gray-500{color:var(--ui-muted)}
-#view iframe#ziyaretFrame{border-radius:var(--ui-radius);border:1px solid var(--ui-line)!important;background:#fff;box-shadow:var(--ui-shadow)}
-
-
-/* ==========================================================================
-   MUSTAFA NECATİ İLKOKULU - v55 Modern Kurumsal & Editorial Tasarım Sistemi
-   ========================================================================== */
-:root{
-  --ui-bg:#f4f7fb;
-  --ui-surface:#ffffff;
-  --ui-surface-soft:#f8fafc;
-  --ui-primary:#0284c7;
-  --ui-primary-dark:#0369a1;
-  --ui-primary-deep:#0c4a6e;
-  --ui-primary-soft:#f0f9ff;
-  --ui-primary-ring:rgba(2,132,199,.16);
-  --ui-ink:#0f172a;
-  --ui-ink-soft:#334155;
-  --ui-muted:#64748b;
-  --ui-line:#e2e8f0;
-  --ui-line-strong:#cbd5e1;
-  --ui-head:#f1f5f9;
-  --ui-head-ink:#0f172a;
-  --ui-success:#059669;
-  --ui-success-soft:#ecfdf5;
-  --ui-warning:#d97706;
-  --ui-warning-soft:#fffbeb;
-  --ui-danger:#e11d48;
-  --ui-danger-soft:#fff1f2;
-  --ui-radius:1rem;
-  --ui-radius-sm:.65rem;
-  --ui-shadow-sm:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.03);
-  --ui-shadow-md:0 8px 24px -6px rgba(15,23,42,.08),0 2px 6px -1px rgba(15,23,42,.04);
-  --ui-shadow-hover:0 14px 30px -10px rgba(2,132,199,.18),0 4px 10px -2px rgba(15,23,42,.05);
+/* Başlık Alanı */
+.hd{
+  border-bottom:1px solid var(--ui-line);
+  padding-bottom:.85rem;
+  margin-bottom:1.25rem;
 }
-
-/* Ana zemin ve tipografi */
-body{
-  background:var(--ui-bg)!important;
+.hd h3{
   color:var(--ui-ink)!important;
-  font-feature-settings:"cv02","cv03","cv04","cv11";
-  -webkit-font-smoothing:antialiased;
+  letter-spacing:-.01em;
 }
 
-/* Sol kenar çubuğu (Sidebar) */
-#side{
-  background:#ffffff!important;
-  border-right:1px solid var(--ui-line)!important;
-  box-shadow:2px 0 12px rgba(15,23,42,.03);
+/* İstatistik Kartları */
+.ui-stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:.85rem;
+  margin-bottom:1.25rem;
 }
-#logo-home{
-  background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%)!important;
-  border-bottom:1px solid var(--ui-line)!important;
-}
-#logo-home img{
-  box-shadow:0 6px 16px -4px rgba(2,132,199,.22);
-  border:2px solid #ffffff;
-}
-#logo-home h1{
-  color:var(--ui-primary-deep)!important;
-  letter-spacing:.12em!important;
-}
-.ui-nav-group{
-  font-size:.66rem!important;
-  font-weight:700!important;
-  letter-spacing:.09em!important;
-  text-transform:uppercase;
-  color:#94a3b8!important;
-  padding:1rem .75rem .35rem!important;
-  margin-top:.25rem;
-}
-.sidebar-link{
-  border-radius:.65rem!important;
-  font-size:.82rem!important;
-  font-weight:500;
-  color:var(--ui-ink-soft)!important;
-  padding:.6rem .75rem!important;
-  transition:all .16s ease!important;
-  position:relative;
-}
-.sidebar-link:hover{
-  background:var(--ui-primary-soft)!important;
-  color:var(--ui-primary-dark)!important;
-  transform:translateX(2px);
-}
-.sidebar-link.active{
-  background:linear-gradient(90deg,#e0f2fe 0%,#f0f9ff 100%)!important;
-  color:var(--ui-primary-deep)!important;
-  font-weight:600!important;
-  box-shadow:inset 3px 0 0 var(--ui-primary);
-}
-.sidebar-link i{
-  opacity:.8;
-  transition:transform .16s ease,color .16s ease;
-}
-.sidebar-link.active i,
-.sidebar-link:hover i{
-  opacity:1;
-  color:var(--ui-primary)!important;
-}
-
-/* Ana Sayfa Hero Bölümü */
-.home-hero{
-  background:linear-gradient(125deg,#0c4a6e 0%,#0369a1 52%,#0284c7 100%)!important;
-  border-radius:1.25rem!important;
-  border:none!important;
-  box-shadow:0 18px 36px -14px rgba(12,74,110,.38)!important;
-  color:#fff!important;
-}
-.home-hero .home-eyebrow{
-  background:rgba(255,255,255,.15)!important;
-  color:#e0f2fe!important;
-  border:1px solid rgba(255,255,255,.22);
-}
-.home-hero h3,
-.home-hero h3 span,
-.home-hero p{
-  color:#ffffff!important;
-}
-.home-hero p{
-  color:rgba(240,249,255,.88)!important;
-}
-.home-hero-button{
-  background:#ffffff!important;
-  color:var(--ui-primary-deep)!important;
-  border:none!important;
-  box-shadow:0 6px 16px rgba(15,23,42,.16)!important;
-  font-weight:700!important;
-}
-.home-hero-button:hover{
-  background:#f0f9ff!important;
-  transform:translateY(-2px);
-}
-.home-date-card,
-.home-task-stats article{
-  background:rgba(255,255,255,.12)!important;
-  border:1px solid rgba(255,255,255,.18)!important;
-  backdrop-filter:blur(10px);
-  color:#fff!important;
-}
-.home-date-card small,
-.home-task-stats article span{
-  color:rgba(224,242,254,.85)!important;
-}
-.home-date-card strong,
-.home-task-stats article strong{
-  color:#ffffff!important;
-}
-.home-task-stats article i{
-  color:rgba(224,242,254,.6)!important;
-}
-
-/* Yedekleme hatırlatma şeridi */
-.home-backup-reminder{
-  background:linear-gradient(90deg,#fffbeb 0%,#fef3c7 100%)!important;
-  border:1px solid #fcd34d!important;
-  border-left:4px solid var(--ui-warning)!important;
-  border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow-sm)!important;
-}
-
-/* Ana sayfa modül kartları */
-.home-module-card{
-  background:#fff!important;
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow-sm)!important;
-  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
-}
-.home-module-card:hover{
-  transform:translateY(-3px)!important;
-  border-color:#7dd3fc!important;
-  box-shadow:var(--ui-shadow-hover)!important;
-}
-.home-module-icon{
-  border-radius:.75rem!important;
-  box-shadow:inset 0 0 0 1px rgba(15,23,42,.04);
-}
-.home-module-arrow{
-  color:#94a3b8!important;
-  transition:transform .18s ease,color .18s ease;
-}
-.home-module-card:hover .home-module-arrow{
-  color:var(--ui-primary)!important;
-  transform:translateX(3px);
-}
-
-/* Kartlar ve bölüm kutuları */
-#view section.bg-white,
-#view .bg-white.rounded-2xl,
-#view .committee-wrap,
-#view .duty-document,
-#view .oab-board-panel{
-  background:#ffffff!important;
-  border:1px solid var(--ui-line)!important;
-  border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow-sm)!important;
-}
-
-/* İstatistik kartları (.ui-stat) */
 .ui-stat{
+  background:var(--ui-surface)!important;
+  border:1px solid var(--ui-line)!important;
   border-radius:var(--ui-radius)!important;
-  box-shadow:var(--ui-shadow-sm)!important;
-  transition:transform .15s ease,box-shadow .15s ease;
+  padding:.95rem 1.1rem!important;
+  box-shadow:var(--ui-shadow)!important;
+  color:var(--ui-ink)!important;
   position:relative;
-  overflow:hidden;
+}
+.ui-stat::after{
+  content:"";
+  position:absolute;
+  left:0; top:12px; bottom:12px;
+  width:3px;
+  border-radius:0 3px 3px 0;
+  background:var(--ui-accent);
+  opacity:.7;
 }
 .ui-stat:hover{
-  transform:translateY(-2px);
+  transform:none!important;
+  border-color:var(--ui-line-strong)!important;
   box-shadow:var(--ui-shadow-md)!important;
 }
 
-/* Sayfa başlığı (.hd) */
-.hd{
-  padding-bottom:.85rem;
-  border-bottom:1px solid var(--ui-line);
-  margin-bottom:1.25rem!important;
+/* Modül Kartları (Servis, Rehberlik, Sosyal) */
+.svc, .sy-card, .base-metric{
+  background:var(--ui-surface)!important;
+  border:1px solid var(--ui-line)!important;
+  border-radius:var(--ui-radius)!important;
+  box-shadow:var(--ui-shadow)!important;
+  transition:border-color .16s ease, box-shadow .16s ease!important;
 }
-.hd h3{
-  font-size:1.35rem!important;
-  font-weight:800!important;
-  letter-spacing:-.02em;
-  color:var(--ui-ink)!important;
-}
-
-/* Tablolar */
-#view table{
-  border-radius:var(--ui-radius-sm);
-  overflow:hidden;
-}
-#view table th{
-  background:#f1f5f9!important;
-  color:#334155!important;
-  font-weight:700!important;
-  font-size:.72rem!important;
-  letter-spacing:.04em!important;
-  border-color:var(--ui-line)!important;
-}
-#view table td{
-  border-color:var(--ui-line)!important;
-  color:var(--ui-ink-soft);
-}
-#view table tbody tr:nth-child(even){
-  background:#fafcff!important;
-}
-#view table tbody tr:hover{
-  background:#f0f9ff!important;
+.svc:hover, .sy-card:hover{
+  transform:none!important;
+  border-color:var(--ui-accent)!important;
+  box-shadow:var(--ui-shadow-md)!important;
 }
 
-/* Butonlar */
-#view .tb-m,
-#view .tb-p,
-#view button[type="submit"]{
-  background:linear-gradient(180deg,#0ea5e9 0%,#0284c7 100%)!important;
-  border:1px solid #0284c7!important;
-  color:#ffffff!important;
-  box-shadow:0 2px 6px rgba(2,132,199,.24)!important;
-}
-#view .tb-m:hover,
-#view .tb-p:hover,
-#view button[type="submit"]:hover{
-  background:linear-gradient(180deg,#0284c7 0%,#0369a1 100%)!important;
-  box-shadow:0 4px 12px rgba(2,132,199,.32)!important;
-  transform:translateY(-1px);
-}
-#view .tb,
-#view label.tb{
-  border-radius:.6rem!important;
+/* Birleşik Buton Dili */
+.tb, .tb-m, .tb-p, .tb-s, .table-import-btn, .tbl-save-btn, .tbl-cancel-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.4rem;
+  border-radius:var(--ui-radius-sm)!important;
+  font-size:.76rem!important;
   font-weight:600!important;
-}
-
-/* Zarif kaydırma çubukları */
-::-webkit-scrollbar{width:7px;height:7px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
-::-webkit-scrollbar-thumb:hover{background:#94a3b8}
-
-
-
-
-
-/* ==========================================================================
-   MUSTAFA NECATİ İLKOKULU - v58 Estetik & Senkron Tasarım Cilası
-   ========================================================================== */
-.tbl-th-sort{
+  padding:.48rem .85rem!important;
+  border:1px solid var(--ui-line-strong)!important;
+  background:var(--ui-surface)!important;
+  color:var(--ui-ink-soft)!important;
   cursor:pointer;
-  user-select:none;
-  transition:background-color .15s ease,color .15s ease;
-}
-.tbl-th-sort:hover{
-  background:#e2e8f0!important;
-  color:var(--ui-primary-deep)!important;
-}
-.tbl-sort-ico{
-  font-size:.65rem;
-  opacity:.42;
-  margin-left:.25rem;
-  transition:opacity .15s ease;
-}
-.tbl-th-sort:hover .tbl-sort-ico{
-  opacity:.95;
-  color:var(--ui-primary);
-}
-#view table.rt tbody tr td input,
-#view table.rt tbody tr td select,
-#view table.rt tbody tr td textarea{
-  border-radius:0!important;
+  transition:background .15s ease, border-color .15s ease, color .15s ease!important;
   box-shadow:none!important;
 }
-#view table.rt tbody tr td input:focus,
-#view table.rt tbody tr td select:focus,
-#view table.rt tbody tr td textarea:focus{
-  box-shadow:inset 0 0 0 2px var(--ui-primary)!important;
-  background:#ffffff!important;
+.tb:hover, .tb-s:hover, .table-import-btn:hover, .tbl-cancel-btn:hover{
+  background:var(--ui-surface-soft)!important;
+  border-color:var(--ui-ink-soft)!important;
+  color:var(--ui-ink)!important;
 }
-#view table.rt tfoot tr td{
-  background:#fef9c3!important;
-  color:#713f12!important;
-  border-top:2px solid #fde047!important;
+.tb-m, .tbl-save-btn{
+  background:var(--ui-accent)!important;
+  border-color:var(--ui-accent)!important;
+  color:#fff!important;
 }
-
-
-/* v60 Tablo Yerleşim ve Okunabilirlik Düzeltmesi */
-#view table.rt{
-  width:100%;
-  border-collapse:collapse;
+.tb-m:hover, .tbl-save-btn:hover{
+  background:var(--ui-accent-hover)!important;
+  border-color:var(--ui-accent-hover)!important;
+  color:#fff!important;
+  transform:none!important;
+  filter:none!important;
 }
-#view table.rt th,
-#view table.rt td{
-  padding:.48rem .55rem;
-  vertical-align:middle;
+.tb-danger{
+  background:var(--ui-danger-soft)!important;
+  border-color:#fecaca!important;
+  color:var(--ui-danger)!important;
 }
-#view table.rt td input,
-#view table.rt td select,
-#view table.rt td textarea{
-  min-width:85px;
-  font-size:.76rem;
+.tb-danger:hover{
+  background:#fee2e2!important;
+  border-color:#fca5a5!important;
 }
 
-
-/* ==========================================================================
-   MUSTAFA NECATİ İLKOKULU - v61 Birleşik Tablo Estetiği (Tüm Modüller)
-   ========================================================================== */
+/* Tek Tip, Ferah ve Okunaklı Tablolar */
 #view table{
   width:100%;
   border-collapse:separate;
   border-spacing:0;
-  border:1px solid var(--ui-line);
-  border-radius:var(--ui-radius-sm);
+  background:var(--ui-surface);
+  border:1px solid var(--ui-line)!important;
+  border-radius:var(--ui-radius-sm)!important;
   overflow:hidden;
-  background:#fff;
   font-size:.8rem;
+  box-shadow:none!important;
 }
 #view table thead th{
-  background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%)!important;
-  color:#1e293b!important;
+  background:var(--ui-head)!important;
+  color:var(--ui-head-ink)!important;
   font-weight:700!important;
-  font-size:.71rem!important;
-  letter-spacing:.035em!important;
+  font-size:.69rem!important;
+  letter-spacing:.04em!important;
   text-transform:uppercase;
   padding:.68rem .75rem!important;
   border-bottom:1px solid var(--ui-line-strong)!important;
-  border-right:1px solid #eef2f6!important;
+  border-right:1px solid #e7ebf0!important;
+  text-align:left;
   white-space:nowrap;
 }
-#view table thead th:last-child{
-  border-right:0!important;
-}
+#view table thead th:last-child{ border-right:0!important; }
 #view table tbody td{
   padding:.58rem .75rem!important;
-  border-bottom:1px solid #eef2f6!important;
-  border-right:1px solid #f1f5f9!important;
+  border-bottom:1px solid #eef0f3!important;
+  border-right:1px solid #f2f4f7!important;
   color:var(--ui-ink-soft);
   vertical-align:middle;
 }
-#view table tbody td:last-child{
-  border-right:0!important;
-}
-#view table tbody tr:last-child td{
-  border-bottom:0!important;
-}
-#view table tbody tr:nth-child(even){
-  background:#fafcff!important;
-}
-#view table tbody tr:hover{
-  background:#f0f9ff!important;
-}
-#view table.rt tbody td{
-  padding:0!important;
-}
+#view table tbody td:last-child{ border-right:0!important; }
+#view table tbody tr:last-child td{ border-bottom:0!important; }
+#view table tbody tr:nth-child(even){ background:#fafbfc!important; }
+#view table tbody tr:hover{ background:var(--ui-accent-soft)!important; }
+
+/* Düzenlenebilir Tablo Hücreleri */
+#view table.rt tbody td{ padding:0!important; }
 #view table.rt tbody td input,
 #view table.rt tbody td select,
 #view table.rt tbody td textarea{
-  padding:.55rem .7rem!important;
+  width:100%;
+  min-width:85px;
+  padding:.56rem .7rem!important;
   font-size:.78rem!important;
   color:var(--ui-ink);
   background:transparent;
+  border:0;
+  outline:none;
+}
+#view table.rt tbody td input:focus,
+#view table.rt tbody td select:focus,
+#view table.rt tbody td textarea:focus{
+  background:#fff!important;
+  box-shadow:inset 0 0 0 1.5px var(--ui-accent)!important;
 }
 #view table.rt tfoot td{
+  background:var(--ui-warn-soft)!important;
+  color:var(--ui-ink)!important;
+  font-weight:700!important;
   padding:.6rem .75rem!important;
-  font-size:.78rem!important;
+  border-top:1px solid var(--ui-line-strong)!important;
+}
+
+/* Kaydetme Çubuğu */
+.tbl-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.5rem;
+  margin-top:.75rem;
+}
+
+/* Alt Bilgi */
+main > footer{
+  background:var(--ui-surface)!important;
+  border-top:1px solid var(--ui-line)!important;
+}
+
+/* Toast Bildirimi */
+#toast{
+  border-radius:var(--ui-radius-sm)!important;
+  background:#111827!important;
+  color:#fff!important;
+  padding:.6rem 1.1rem!important;
+  box-shadow:var(--ui-shadow-md)!important;
 }
