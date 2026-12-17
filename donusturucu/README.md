@@ -2,10 +2,27 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.17`
+Sürüm: `v2.18.18`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.18.18 — PDF araçları hata düzeltmeleri
+
+- **PDF Sıkıştır ve Sayfa Sırala açılıyordu hata veriyordu:** pdf.js 6'da `PDFDocumentProxy.destroy()` yok; belgeler artık `loadingTask.destroy()` ile kapatılıyor (tüm PDF araçlarında bellek sızıntısı da giderildi).
+- **Çift yükleme:** İlk dosya seçiminde ortak dosya olayı aracı geri tetikliyor, Birleştir ve JPG→PDF dosyaları iki kez ekliyordu. Kendi paylaşımımız artık olayı yok sayıyor.
+- **Sayfa kutucukları:** Böl ve PDF→JPG'deki sayfa düğmeleri seçimi siliyordu; düzeltildi.
+- **PDF Sıkıştır yeniden yazıldı:** Varsayılan “Metni koru” yöntemi yalnızca gömülü JPEG görselleri küçültür (metin/bağlantı korunur). “Sayfaları görsele çevir” yönteminde çözünürlük doğru hesaplanır, sayfa boyutu artık %75'e küçülmez. Çıktı küçülmezse orijinal korunur, büyümüş dosya sunulmaz.
+- **Sayfa Sırala:** Ortak font/görseller sayfa başına kopyalanmıyor; çıktı dosyası şişmiyor.
+- **PDF Düzenle:** Türkçe karakterli filigran (ğ ş ı İ …) çalışıyor; filigran ve sayfa numarası döndürülmüş sayfalarda, CropBox'lı sayfalarda doğru konumlanıyor, filigran sayfaya sığdırılıyor.
+- **PDF→Excel:** Türkçe binlik ayracı doğru okunur (“1.500” → 1500); 12+ haneli kodlar metin kalır.
+- **PDF→Word:** ₺ € • # gibi simgeler artık “bozuk metin” sayılmıyor; OCR yalnızca gerçekten daha fazla metin bulursa mevcut metnin yerine geçer. Tablo gölgesine eksik `w:val` eklendi.
+- **OCR:** Sayfa çözünürlüğü ~300 DPI'ye yükseltildi (rakam/aksan doğruluğu için); işlem sürerken yeni dosya seçimi yok sayılıyor (sayfa karışması önlendi).
+- **JPG→PDF:** HEIC/HEIF dosyaları destekleniyor (heic.js ile).
+- **Parolalı PDF:** pdf.js ile açılan araçlar (PDF→JPG, OCR, Word, Excel, Sıkıştır, Sayfa Sırala önizlemesi) parola sorar. pdf-lib ile yazan araçlar parolalı PDF'i işleyemez ve bunu açıkça söyler.
+- Hata iletileri Türkçeleştirildi; OCR/Word/Excel hataları artık uyarı renginde görünür.
+
+Değişen dosyalar: `js/pdf-tools.js`, `js/pdf-extras.js`, `js/pdf-advanced.js`, `index.html`, `sw.js`, `README.md`.
 
 ## v2.18.17 — Simge header'a geri eklendi
 

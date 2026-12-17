@@ -4,6 +4,7 @@
 import { makeZip } from './zip.js';
 import { initPdfAdvancedTools } from './pdf-advanced.js';
 import { initPdfExtras } from './pdf-extras.js';
+import { isHeic, heicToPngBlob } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -60,21 +61,49 @@ function loadPdfJs() {
 }
 export async function openWithPdfJs(buffer) {
   const pdfjs = await loadPdfJs();
-  return pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     data: new Uint8Array(buffer),
     cMapUrl: new URL('pdfjs/cmaps/', VENDOR).href, cMapPacked: true,
     standardFontDataUrl: new URL('pdfjs/standard_fonts/', VENDOR).href,
     wasmUrl: new URL('pdfjs/wasm/', VENDOR).href,
     iccUrl: new URL('pdfjs/iccs/', VENDOR).href,
-  }).promise;
+  });
+  // Parola korumalı PDF: kullanıcıdan parola istenir (pdf.js ile açılan araçlar için).
+  let cancelled = false;
+  task.onPassword = (update, reason) => {
+    const pw = window.prompt(reason === pdfjs.PasswordResponses?.INCORRECT_PASSWORD
+      ? 'Parola yanlış. Lütfen tekrar deneyin:' : 'Bu PDF parola korumalı. Parolayı girin:');
+    if (pw == null) { cancelled = true; task.destroy().catch(() => {}); } else update(pw);
+  };
+  try { return await task.promise; }
+  catch (e) { if (cancelled) throw new Error('Parola girilmediği için PDF açılmadı.'); throw e; }
 }
 
-const friendlyPdfError = e => {
+// pdf.js 6'da PDFDocumentProxy.destroy() yoktur; belge yükleme görevi üzerinden kapatılır.
+export function destroyPdf(doc) {
+  try {
+    const r = doc?.loadingTask?.destroy?.() ?? doc?.destroy?.();
+    if (r && typeof r.catch === 'function') r.catch(() => {});
+  } catch { /* yoksay */ }
+}
+
+export const friendlyPdfError = e => {
   const msg = String(e?.message || e || '');
-  if (e?.name === 'PasswordException' || /encrypt|password/i.test(msg)) return 'Bu PDF parola korumalı. Parolayı kaldırdıktan sonra tekrar deneyin.';
+  if (e?.name === 'PasswordException' || /encrypt/i.test(msg)) return 'Bu PDF parola korumalı. Bu araç parolalı PDF’i işleyemez; parolayı kaldırdıktan sonra tekrar deneyin.';
+  if (/No password given|Incorrect Password/i.test(msg)) return 'Bu PDF parola korumalı ve parola girilmedi ya da yanlış.';
   if (/Invalid PDF|No PDF header|InvalidPDF|Failed to parse|Unexpected token/i.test(msg)) return 'Dosya geçerli bir PDF değil ya da bozuk.';
   return msg || 'Bilinmeyen hata.';
 };
+
+// Kendi yüklediğimiz dosyaları ortak listeye eklerken "shared-pdfs-updated" olayı aynı araca
+// geri dönüp dosyayı ikinci kez yüklemesin (çift yükleme hatası).
+export function shareQuietly(kind, files) {
+  window.__pdfSelfSync = true;
+  try {
+    if (kind === 'pdf') window.__app?.syncSharedPdfFiles?.(files);
+    else window.__app?.syncSharedPhotoFiles?.(files, { addToQueue: false });
+  } finally { window.__pdfSelfSync = false; }
+}
 
 /* ---------- Ortak yardımcılar ---------- */
 function saveBlob(blob, name) {
@@ -116,8 +145,11 @@ function bindDrop(section, accept, onFiles) {
   const preview = el('div', { class: 'pdf-upload-preview', hidden: true, 'aria-label': 'Yüklenen dosya önizlemesi' });
   drop.after(preview);
   let previewToken = 0;
+  let previewDocs = [];
+  const closePreviewDocs = () => { previewDocs.forEach(destroyPdf); previewDocs = []; };
   const renderPreview = async files => {
     const token = ++previewToken;
+    closePreviewDocs();
     preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
     preview.replaceChildren(); preview.hidden = !files.length;
     if (!files.length) return;
@@ -130,7 +162,8 @@ function bindDrop(section, accept, onFiles) {
       if (isPdf(file)) {
         try {
           const doc = await openWithPdfJs(await file.arrayBuffer());
-          if (token !== previewToken) return;
+          if (token !== previewToken) { destroyPdf(doc); return; }
+          previewDocs.push(doc);
           const canvas = el('canvas', { class: 'pdf-upload-page' });
           const label = el('span', { class: 'meta' }, `Sayfa 1 / ${doc.numPages}`);
           const prev = el('button', { type: 'button', class: 'btn ghost small', disabled: true, 'aria-label': 'Önceki sayfa' }, '‹');
@@ -161,7 +194,7 @@ function bindDrop(section, accept, onFiles) {
     if (files.length > shown.length) preview.append(el('p', { class: 'meta' }, `Diğer ${files.length - shown.length} dosya seçildi.`));
   };
   $('[data-act=clear]', section)?.addEventListener('click', () => {
-    previewToken++;
+    previewToken++; closePreviewDocs();
     preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
     preview.replaceChildren(); preview.hidden = true;
     if (accept === isPdf && window.__app) window.__app.sharedPdfFiles = [];
@@ -172,8 +205,8 @@ function bindDrop(section, accept, onFiles) {
     if (all.length > ok.length) setStatus(section, `${all.length - ok.length} dosya bu araca uygun olmadığı için atlandı.`, true);
     else setStatus(section, '');
     if (!fromShared && ok.length) {
-      if (accept === isPdf) window.__app?.syncSharedPdfFiles?.(ok);
-      else if (accept === isImg) window.__app?.syncSharedPhotoFiles?.(ok, { addToQueue: false });
+      if (accept === isPdf) shareQuietly('pdf', ok);
+      else if (accept === isImg) shareQuietly('photo', ok);
     }
     renderPreview(ok);
     if (ok.length) onFiles(ok, { fromShared });
@@ -288,7 +321,7 @@ function initPicker(root, onChange = () => {}) {
     if (count > CHIP_LIMIT) { grid.append(el('span', { class: 'meta' }, 'Çok sayfalı belge: sayfaları yukarıdaki alana yazarak seçin.')); return; }
     for (let p = 1; p <= count; p++) grid.append(el('button', { type: 'button', class: 'pdf-pg', 'data-p': p, 'aria-pressed': 'false' }, String(p)));
   };
-  const setSel = pages => { sel.clear(); pages.forEach(p => sel.add(p)); writeText(); syncChips(); invalid = ''; input.removeAttribute('aria-invalid'); updateMeta(); onChange(); };
+  const setSel = pages => { const next = [...pages]; sel.clear(); next.forEach(p => sel.add(p)); writeText(); syncChips(); invalid = ''; input.removeAttribute('aria-invalid'); updateMeta(); onChange(); };
 
   input.addEventListener('input', () => {
     const r = parseRanges(input.value, count);
@@ -479,7 +512,7 @@ function initToJpg(section) {
   const pickerApi = initPicker($('.pdf-picker', section), () => { result.clear(); update(); });
 
   const reset = () => {
-    try { state.doc?.destroy(); } catch {}
+    destroyPdf(state.doc);
     Object.assign(state, { file: null, doc: null, count: 0 });
     opts.hidden = true; info.hidden = true; pickerApi.setCount(0); result.clear(); update();
   };
@@ -585,6 +618,8 @@ async function decodeToCanvasImage(file) {
 
 // Görseli PDF'e gömer. Dönüş: { img, dw, dh, rot } (dw/dh: görüntülenen boyut, rot: saat yönünde derece)
 async function embedImage(pdf, file) {
+  // HEIC/HEIF: tarayıcı çözemiyorsa heic2any ile (yerel kopya) önce PNG'ye çevrilir.
+  if (isHeic(file)) file = await heicToPngBlob(file);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const isJpg = bytes[0] === 0xFF && bytes[1] === 0xD8;
   const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
@@ -699,7 +734,9 @@ function initFromJpg(section) {
   render();
 }
 
-/* ==========================================================================\n   5. PDF DÜZENLE (döndürme · sayfa numarası · filigran)\n   ========================================================================== */
+/* ==========================================================================
+   5. PDF DÜZENLE (döndürme · sayfa numarası · filigran)
+   ========================================================================== */
 function initPdfEdit(section) {
   let file = null, pageCount = 0;
   section._hasLoadedFiles = () => !!file;
@@ -751,8 +788,27 @@ function initPdfEdit(section) {
         const { PDFDocument, StandardFonts, rgb, degrees } = await loadPdfLib();
         const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
         const pages = doc.getPages();
-        let font = null;
-        if (addNumbers || mark) font = await doc.embedFont(StandardFonts.Helvetica);
+        let font = null, markImg = null, markAspect = 1, markFontPx = 120;
+        if (addNumbers) font = await doc.embedFont(StandardFonts.Helvetica);
+        if (mark) {
+          // Standart PDF yazı tipleri Türkçe karakterleri (ğ ş ı İ …) kodlayamaz; filigran tuvalde çizilip PNG olarak gömülür.
+          try { await document.fonts.load(`700 ${markFontPx}px Inter`, mark); } catch { /* sistem yazı tipine düşer */ }
+          const probe = document.createElement('canvas').getContext('2d');
+          const fontCss = `700 ${markFontPx}px Inter, "Segoe UI", Arial, sans-serif`;
+          probe.font = fontCss;
+          const tw = Math.max(1, Math.ceil(probe.measureText(mark).width)), th = Math.ceil(markFontPx * 1.4);
+          const cv = document.createElement('canvas');
+          cv.width = tw + 8; cv.height = th;
+          const cx = cv.getContext('2d');
+          cx.font = fontCss; cx.textBaseline = 'middle'; cx.fillStyle = 'rgb(107,107,118)';
+          cx.fillText(mark, 4, th / 2);
+          const png = await new Promise(r => cv.toBlob(r, 'image/png'));
+          if (!png) throw new Error('Filigran görseli üretilemedi.');
+          markImg = await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
+          markAspect = cv.width / cv.height;
+        }
+        const opacityValue = Number(opacity.value) || 0.22;
+        const TH = -35 * Math.PI / 180;
         for (let i = 0; i < pages.length; i++) {
           setLabel(`Düzenleniyor… ${i + 1}/${pages.length}`);
           const page = pages[i];
@@ -760,22 +816,34 @@ function initPdfEdit(section) {
             const current = page.getRotation().angle || 0;
             page.setRotation(degrees(((current + turn) % 360 + 360) % 360));
           }
-          const { width, height } = page.getSize();
+          // Görünen sayfa geometrisi: /Rotate, CropBox ve kutu başlangıcı hesaba katılır.
+          const R = (((page.getRotation().angle || 0) % 360) + 360) % 360;
+          const box = page.getCropBox ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+          const bw = box.width, bh = box.height;
+          const vw = R % 180 ? bh : bw, vh = R % 180 ? bw : bh;
+          const map = (vx, vy) => R === 90 ? [box.x + bw - vy, box.y + vx]
+            : R === 180 ? [box.x + bw - vx, box.y + bh - vy]
+            : R === 270 ? [box.x + vy, box.y + bh - vx]
+            : [box.x + vx, box.y + vy];
           if (addNumbers) {
             const label = `${i + 1} / ${pages.length}`;
-            const size = Math.max(8, Math.min(11, width / 45));
+            const size = Math.max(8, Math.min(11, vw / 45));
             const textWidth = font.widthOfTextAtSize(label, size);
-            const y = numberPosition.value === 'top' ? height - size - 18 : 18;
-            page.drawText(label, { x: Math.max(12, (width - textWidth) / 2), y, size, font, color: rgb(0.28, 0.28, 0.32) });
+            const vy = numberPosition.value === 'top' ? vh - size - 18 : 18;
+            const [x, y] = map(Math.max(12, (vw - textWidth) / 2), vy);
+            page.drawText(label, { x, y, size, font, color: rgb(0.28, 0.28, 0.32), rotate: degrees(R) });
           }
-          if (mark) {
-            const size = Math.max(24, Math.min(58, width / 8));
-            const textWidth = font.widthOfTextAtSize(mark, size);
-            page.drawText(mark, {
-              x: Math.max(12, (width - textWidth) / 2), y: height / 2,
-              size, font, color: rgb(0.42, 0.42, 0.46), opacity: Number(opacity.value) || 0.22,
-              rotate: degrees(-35),
-            });
+          if (markImg) {
+            // Hedef: yazı sayfa genişliğine sığsın, en çok ~58 pt yüksekliğinde olsun.
+            const maxLen = Math.min(0.98 * vw, 1.4 * vh);
+            let h = Math.min(58 * 1.4, (vw / 8) * 1.4);
+            let w = h * markAspect;
+            if (w > maxLen) { w = maxLen; h = w / markAspect; }
+            const cxv = vw / 2, cyv = vh / 2;
+            const vx = cxv - (w / 2) * Math.cos(TH) + (h / 2) * Math.sin(TH);
+            const vy = cyv - (w / 2) * Math.sin(TH) - (h / 2) * Math.cos(TH);
+            const [x, y] = map(vx, vy);
+            page.drawImage(markImg, { x, y, width: w, height: h, rotate: degrees(-35 + R), opacity: opacityValue });
           }
         }
         doc.setProducer('Kontak Studio'); doc.setCreator('Kontak Studio');
@@ -803,8 +871,8 @@ export function initPdfTools() {
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (section) init(section);
   }
-  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
-  initPdfAdvancedTools(openWithPdfJs, loadPdfJs);
+  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult, destroyPdf, friendlyPdfError, shareQuietly });
+  initPdfAdvancedTools(openWithPdfJs, loadPdfJs, { destroyPdf, friendlyPdfError, shareQuietly });
 
   const pullSharedIntoPdfTool = id => {
     if (!id) return;
@@ -834,9 +902,11 @@ export function initPdfTools() {
   };
   cards.forEach(c => c.addEventListener('click', () => show(c.classList.contains('on') ? '' : c.dataset.pdfTool)));
   window.addEventListener('shared-pdfs-updated', () => {
+    if (window.__pdfSelfSync) return;
     if (window.__app?.activePdfTool) pullSharedIntoPdfTool(window.__app.activePdfTool);
   });
   window.addEventListener('shared-photos-updated', () => {
+    if (window.__pdfSelfSync) return;
     if (window.__app?.activePdfTool === 'fromjpg') pullSharedIntoPdfTool('fromjpg');
   });
 }
