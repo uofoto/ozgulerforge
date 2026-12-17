@@ -2,10 +2,99 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.18.7`
+Sürüm: `v2.19.0`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.19.0 — PDF Stüdyosu sadeleştirildi
+
+- **PDF Küçült (eski “Sıkıştır”):** Kalite/yöntem seçicileri kalktı; tek düğme ve isteğe bağlı **hedef boyut (MB)**. Boş bırakılırsa dengeli sıkıştırır; hedef girilirse o boyuta inene dek kademeli dener. Yazılar önce korunur, hedefe başka türlü inilemezse sayfalar görsele çevrilir ve kullanıcıya söylenir. Kazanç azsa “Metni görsele çevirerek küçült” düğmesi çıkar.
+- **Araç sayısı 10 → 7:** “PDF Düzenle” kaldırıldı; döndürme, sayfa numarası ve filigran **Sayfaları Düzenle** aracına taşındı (yeni “Tüm sayfaları döndür” düğmesiyle). OCR, Word ve Excel tek karta (**Metin ve Belge Çıkar**) alındı; çıktı türü sekmeyle seçilir. Excel “deneysel” olarak işaretlendi. “Gelişmiş araçlar” bölümü kalktı.
+- **Metinler kısaltıldı;** Word çıktısının “düz metin ve basit tablolar” olduğu açıkça yazıldı.
+- **Başka araçtan alınan dosya** artık “Daha önce yüklediğiniz dosya alındı · Kaldır” satırıyla görünür.
+- **İptal düğmesi:** PDF→JPG, Küçült, OCR, Word ve Excel gibi uzun işlemlerde görünür.
+- **Büyük dosya uyarısı:** 100 MB üstü dosyalarda (özellikle telefonda) bellek uyarısı gösterilir.
+- **İnternetsiz OCR:** “Metin ve Belge Çıkar” altındaki düğme OCR bileşenlerini (~13 MB) önceden indirip önbelleğe alır; internet kapalıyken OCR çalıştığı doğrulandı.
+- “Tek tek indir” düğmesi (tarayıcılar çoklu indirmeyi engelliyor) ve `alert()` kaldırıldı.
+- **Duman testi:** `tests/` klasörü (`make_fixtures.py`, `smoke.js`) PDF bölümünün 19 uçtan uca kontrolünü çalıştırır.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `js/pdf-tools.js`, `js/pdf-extras.js`, `js/pdf-advanced.js`, `js/pdf-stamp.js` (yeni), `tests/*` (yeni), `README.md`.
+
+## v2.18.18 — PDF araçları hata düzeltmeleri
+
+- **PDF Sıkıştır ve Sayfa Sırala açılıyordu hata veriyordu:** pdf.js 6'da `PDFDocumentProxy.destroy()` yok; belgeler artık `loadingTask.destroy()` ile kapatılıyor (tüm PDF araçlarında bellek sızıntısı da giderildi).
+- **Çift yükleme:** İlk dosya seçiminde ortak dosya olayı aracı geri tetikliyor, Birleştir ve JPG→PDF dosyaları iki kez ekliyordu. Kendi paylaşımımız artık olayı yok sayıyor.
+- **Sayfa kutucukları:** Böl ve PDF→JPG'deki sayfa düğmeleri seçimi siliyordu; düzeltildi.
+- **PDF Sıkıştır yeniden yazıldı:** Varsayılan “Metni koru” yöntemi yalnızca gömülü JPEG görselleri küçültür (metin/bağlantı korunur). “Sayfaları görsele çevir” yönteminde çözünürlük doğru hesaplanır, sayfa boyutu artık %75'e küçülmez. Çıktı küçülmezse orijinal korunur, büyümüş dosya sunulmaz.
+- **Sayfa Sırala:** Ortak font/görseller sayfa başına kopyalanmıyor; çıktı dosyası şişmiyor.
+- **PDF Düzenle:** Türkçe karakterli filigran (ğ ş ı İ …) çalışıyor; filigran ve sayfa numarası döndürülmüş sayfalarda, CropBox'lı sayfalarda doğru konumlanıyor, filigran sayfaya sığdırılıyor.
+- **PDF→Excel:** Türkçe binlik ayracı doğru okunur (“1.500” → 1500); 12+ haneli kodlar metin kalır.
+- **PDF→Word:** ₺ € • # gibi simgeler artık “bozuk metin” sayılmıyor; OCR yalnızca gerçekten daha fazla metin bulursa mevcut metnin yerine geçer. Tablo gölgesine eksik `w:val` eklendi.
+- **OCR:** Sayfa çözünürlüğü ~300 DPI'ye yükseltildi (rakam/aksan doğruluğu için); işlem sürerken yeni dosya seçimi yok sayılıyor (sayfa karışması önlendi).
+- **JPG→PDF:** HEIC/HEIF dosyaları destekleniyor (heic.js ile).
+- **Parolalı PDF:** pdf.js ile açılan araçlar (PDF→JPG, OCR, Word, Excel, Sıkıştır, Sayfa Sırala önizlemesi) parola sorar. pdf-lib ile yazan araçlar parolalı PDF'i işleyemez ve bunu açıkça söyler.
+- Hata iletileri Türkçeleştirildi; OCR/Word/Excel hataları artık uyarı renginde görünür.
+
+Değişen dosyalar: `js/pdf-tools.js`, `js/pdf-extras.js`, `js/pdf-advanced.js`, `index.html`, `sw.js`, `README.md`.
+
+## v2.18.17 — Simge header'a geri eklendi
+
+- Üst sol köşede yeni Kontak Studio simgesi ve yanında yazı logosu birlikte gösterilir; “Ozguler Forge” alt yazısı kaldırılmış halde kalır. Açılış ekranındaki simge yeniden header'daki simgeye süzülür.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `README.md`.
+
+## v2.18.16 — Yazı logosu
+
+- Üst sol köşedeki simge ve “Ozguler Forge” alt yazısı kaldırıldı; “Kontak Studio” logodaki gibi kalın geometrik yazı (Figtree ExtraBold, cihazda barındırılır), lacivert “Kontak” ve turuncu geçişli “Studio” ile yazılıyor. Koyu temada “Kontak” açık renge döner.
+- Açılış ekranındaki başlık aynı yazı logosunu kullanır; simge artık header'a uçmak yerine solarak kaybolur.
+
+Değişen dosyalar: `index.html`, `styles.css`, `fonts/*`, `sw.js`, `README.md`.
+
+## v2.18.15 — Yazı tipleri cihazda barındırılıyor
+
+- Inter ve JetBrains Mono yazı tipleri artık Google Fonts yerine uygulamayla birlikte (`fonts/`, yaklaşık 380 KB, WOFF2, Türkçe karakterleri kapsayan latin + latin-ext alt kümeleri) sunulur. Yazı tipi için üçüncü taraf sunucuya istek gitmez; çevrimdışı da çalışır.
+- Gizlilik Politikası ve Lisanslar metni buna göre güncellendi; yazı tipi lisansları (SIL OFL 1.1) `fonts/LICENSE-*.txt` olarak pakete eklendi.
+
+Değişen dosyalar: `styles.css`, `fonts/*`, `index.html`, `sw.js`, `README.md`.
+
+## v2.18.14 — Yeni Kontak Studio logosu
+
+- Üst sol köşedeki eski dört kare işareti yeni Kontak Studio simgesiyle değiştirildi. Simge saydam arka planlıdır (`icons/kontak-mark.png`, `icons/kontak-mark-192.png`); açık ve koyu temada beyaz halka oluşturmaz.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `icons/kontak-mark*.png`, `README.md`.
+
+## v2.18.13 — Yasal metinlerin güncellenmesi
+
+- Kullanım Koşulları kapsamı fotoğraf, video, ses ve PDF araçlarını (hedef boyut/piksel ölçüsüyle sıkıştırma, yüz/plaka gizleme, OCR) kapsayacak şekilde genişletildi; kayıplı sıkıştırma ve otomatik sonuçlara ilişkin sorumluluk notu eklendi.
+- Gizlilik Politikası'na Google Fonts üzerinden yazı tipi yüklendiği ve tercihlerin tarayıcı deposunda tutulduğu bilgisi eklendi.
+- Açık Kaynak Lisansları listesine heic2any, MP4Box.js, Transformers.js/Whisper ve yazı tipleri eklendi; son güncelleme tarihi 16 Aralık 2026 yapıldı.
+- Sürüm başına yasal metin kontrol listesi `index.html` içindeki `LEGAL_UPDATED` yorumuna yazıldı.
+
+Değişen dosyalar: `index.html`, `sw.js`, `README.md`.
+
+## v2.18.12 — Fotoğraf boyutlandırma ayarlarının sadeleştirilmesi
+
+- Ayarlar üç soruya indirildi: (1) kaç piksel, (2) dosya en fazla ne kadar, (3) hangi biçim. Çakışan “Üst sınır” ayarı kaldırıldı; yerini “Uzun kenar” seçeneği aldı.
+- Seçimlere göre canlı özet cümlesi ve çakışma uyarısı (ör. PNG + sabit ölçü + hedef boyut) eklendi.
+- Hazır piksel değerleri (800, 1024, 1280, 1920) eklendi; “Sınırsız” seçeneği eski “Kaliteyi koru” yerine geçti. Dosya adı ve büyütme seçenekleri “Daha fazla seçenek” altına alındı.
+
+Değişen dosyalar: `js/photo-tools.js`, `index.html`, `styles.css`, `sw.js`, `README.md`.
+
+## v2.18.11 — Sade alt bilgi ve temaya duyarlı OForge logosu
+
+- Alt bilgi ortalı ve sade bir düzene geçirildi: yasal bağlantılar, OForge logosu, sürüm/geliştirici satırı ve motor durumu.
+- Logo açık temada siyah yazılı, koyu temada beyaz yazılı sürümle (`icons/oforge-light.png`, `icons/oforge-dark.png`) cihaz temasına göre otomatik değişir.
+
+Değişen dosyalar: `index.html`, `styles.css`, `sw.js`, `icons/oforge-*.png`, `README.md`.
+
+## v2.18.10 — Fotoğraf boyutlandırmada piksel ölçüsü belirleme
+
+- Fotoğraf Boyutlandır ve Sıkıştır sayfasına **Piksel** satırı eklendi: genişlik, yükseklik ya da uzun kenar için istenen piksel değeri girilir (ör. 1024); diğer kenar en-boy oranına göre otomatik hesaplanır.
+- Ölçü sabit olduğunda hedef dosya boyutuna yalnızca kalite ayarlanarak ulaşılır (kalite alt sınırı %20). Hedef bu ölçüde tutturulamazsa dosya listesinde belirtilir.
+- İsteğe bağlı “Küçük fotoğrafları büyütme” seçeneği eklendi.
+
+Değişen dosyalar: `js/photo-tools.js`, `index.html`, `sw.js`, `README.md`.
 
 ## v2.18.7 — Video doğrulama kilitlenmesi düzeltmesi
 

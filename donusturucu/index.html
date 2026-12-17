@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0d1b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=2.18.7">
+<link rel="manifest" href="manifest.webmanifest?v=2.18.12">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -20,23 +20,10 @@
 <div id="splash" class="splash" aria-hidden="true">
   <div class="splash-inner">
     <div id="splashMark" class="splash-mark">
-      <svg viewBox="0 0 32 32" width="76" height="76" aria-hidden="true">
-        <rect class="sq sq-1" x="2" y="2" width="12" height="12" rx="2.5" fill="var(--ink)"/>
-        <rect class="sq sq-2" x="18" y="2" width="12" height="12" rx="2.5" fill="var(--accent)"/>
-        <rect class="sq sq-4" x="2" y="18" width="12" height="12" rx="2.5" fill="var(--accent)"/>
-        <rect class="sq sq-3" x="18" y="18" width="12" height="12" rx="2.5" fill="var(--ink)"/>
-        <rect class="sheen" x="-16" y="0" width="12" height="32" fill="url(#sheenGrad)"/>
-        <defs>
-          <linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.45"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-      </svg>
+      <img class="brand-mark" src="icons/kontak-mark-192.png" width="76" height="76" alt="" decoding="async" style="width:76px;height:76px">
     </div>
     <div class="splash-text">
-      <strong>Kontak Studio</strong>
+      <strong class="wordmark"><span class="wm-a">Kontak</span> <span class="wm-b">Studio</span></strong>
       <span>Ozguler Forge · Zero-Loss Media Engine</span>
     </div>
   </div>
@@ -45,15 +32,10 @@
 
 <header class="top">
   <div class="brand">
-    <svg id="headerLogo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-      <rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/>
-      <rect x="18" y="2" width="12" height="12" rx="2.5" fill="var(--accent)"/>
-      <rect x="2" y="18" width="12" height="12" rx="2.5" fill="var(--accent)"/>
-      <rect x="18" y="18" width="12" height="12" rx="2.5" fill="currentColor"/>
-    </svg>
+    <img id="headerLogo" class="brand-mark" src="icons/kontak-mark-192.png" width="44" height="44" alt="" decoding="async">
+    
     <button type="button" class="brand-titles brand-home" data-go="home" aria-label="Kontak Studio ana sayfasına dön">
-      <strong>Kontak Studio</strong>
-      <small>Ozguler Forge</small>
+      <strong class="wordmark"><span class="wm-a">Kontak</span> <span class="wm-b">Studio</span></strong>
     </button>
   </div>
 
@@ -201,7 +183,7 @@
 <details class="panel fold tool" id="resizePanel" open>
     <summary class="fold-sum">
       <span class="fold-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
-      <span class="fold-t"><strong>Fotoğraf Boyutlandır ve Sıkıştır</strong><small>Hedef dosya boyutuna (50 KB – 1 MB) göre akıllı çözünürlük ve kalite ayarı</small></span>
+      <span class="fold-t"><strong>Fotoğraf Boyutlandır ve Sıkıştır</strong><small>Hedef dosya boyutuna (50 KB – 1 MB) ve istediğin piksel ölçüsüne göre çözünürlük ve kalite ayarı</small></span>
       <svg class="fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
     </summary>
     <div class="fold-body">
@@ -215,56 +197,66 @@
         </label>
       </div>
 
-      <div class="pt-card">
-        <div class="pt-row">
-          <span class="pt-lbl">HEDEF</span>
+      <div class="pt-card rs-steps">
+
+        <section class="rs-step" aria-labelledby="rsQ1">
+          <h3 class="rs-q" id="rsQ1"><span class="rs-n">1</span>Fotoğraf kaç piksel olsun?</h3>
+          <div class="pt-pills" role="group" aria-label="Piksel ölçüsü">
+            <button type="button" class="pt-pill active" data-rs-px-mode="off">Otomatik<small>araç ayarlasın</small></button>
+            <button type="button" class="pt-pill" data-rs-px-mode="width">Genişlik<small>yükseklik otomatik</small></button>
+            <button type="button" class="pt-pill" data-rs-px-mode="height">Yükseklik<small>genişlik otomatik</small></button>
+            <button type="button" class="pt-pill" data-rs-px-mode="long">Uzun kenar<small>diğeri otomatik</small></button>
+          </div>
+          <div id="rsPxFields" class="rs-sub" hidden>
+            <div class="pt-pills rs-chips" role="group" aria-label="Hazır piksel değerleri">
+              <button type="button" class="pt-pill small" data-rs-px="800">800</button>
+              <button type="button" class="pt-pill small" data-rs-px="1024">1024</button>
+              <button type="button" class="pt-pill small" data-rs-px="1280">1280</button>
+              <button type="button" class="pt-pill small" data-rs-px="1920">1920</button>
+            </div>
+            <label class="rs-field">ya da yaz <input id="rsPxVal" type="number" min="1" max="20000" step="1" value="1024" class="pt-input" inputmode="numeric"> <em class="rs-unit">px</em></label>
+          </div>
+          <p id="rsPxHint" class="rs-hint" aria-live="polite"></p>
+        </section>
+
+        <section class="rs-step" aria-labelledby="rsQ2">
+          <h3 class="rs-q" id="rsQ2"><span class="rs-n">2</span>Dosya en fazla ne kadar olsun?</h3>
           <div class="pt-pills" role="group" aria-label="Hedef dosya boyutu">
+            <button type="button" class="pt-pill" data-rs-target="keep">Sınırsız<small>kaliteyi koru</small></button>
             <button type="button" class="pt-pill" data-rs-target="51200">50 KB</button>
             <button type="button" class="pt-pill active" data-rs-target="102400">100 KB</button>
             <button type="button" class="pt-pill" data-rs-target="204800">200 KB</button>
             <button type="button" class="pt-pill" data-rs-target="512000">500 KB</button>
             <button type="button" class="pt-pill" data-rs-target="1048576">1 MB</button>
-            <button type="button" class="pt-pill" data-rs-target="custom">Özel<small>kendi değerin</small></button>
-            <button type="button" class="pt-pill" data-rs-target="keep">Kaliteyi koru<small>hedef yok</small></button>
+            <button type="button" class="pt-pill" data-rs-target="custom">Özel</button>
           </div>
-        </div>
-
-        <div class="pt-row" id="rsCustomRow" hidden>
-          <span class="pt-lbl">ÖZEL</span>
-          <div class="pt-inline">
-            <label>Hedef boyut <input id="rsCustomVal" type="number" min="5" max="50000" value="250" class="pt-input"></label>
-            <label>Birim
-              <select id="rsCustomUnit" class="pt-select">
-                <option value="KB" selected>KB</option>
-                <option value="MB">MB</option>
-              </select>
+          <div class="rs-sub" id="rsCustomRow" hidden>
+            <label class="rs-field">En fazla <input id="rsCustomVal" type="number" min="5" max="50000" value="250" class="pt-input" inputmode="numeric">
+              <select id="rsCustomUnit" class="pt-select" aria-label="Birim"><option value="KB" selected>KB</option><option value="MB">MB</option></select>
             </label>
           </div>
-        </div>
+        </section>
 
-        <div class="pt-row">
-          <span class="pt-lbl">ÇIKTI</span>
-          <div class="pt-inline">
-            <label>Format
-              <select id="rsFormat" class="pt-select">
-                <option value="image/jpeg" selected>JPEG — her yerde açılır</option>
-                <option value="image/webp">WebP — daha küçük dosya</option>
-                <option value="image/png">PNG — kayıpsız</option>
-              </select>
-            </label>
-            <label>Üst sınır
-              <select id="rsMaxEdge" class="pt-select">
-                <option value="0" selected>Çözünürlüğü araç seçsin</option>
-                <option value="2560">En fazla 2560 px</option>
-                <option value="1920">En fazla 1920 px (Full HD)</option>
-                <option value="1600">En fazla 1600 px</option>
-                <option value="1280">En fazla 1280 px</option>
-                <option value="1024">En fazla 1024 px</option>
-                <option value="800">En fazla 800 px</option>
-              </select>
-            </label>
+        <section class="rs-step" aria-labelledby="rsQ3">
+          <h3 class="rs-q" id="rsQ3"><span class="rs-n">3</span>Hangi biçimde kaydedilsin?</h3>
+          <div class="pt-pills" role="group" aria-label="Çıktı biçimi">
+            <button type="button" class="pt-pill active" data-rs-format="image/jpeg">JPEG<small>her yerde açılır</small></button>
+            <button type="button" class="pt-pill" data-rs-format="image/webp">WebP<small>daha küçük dosya</small></button>
+            <button type="button" class="pt-pill" data-rs-format="image/png">PNG<small>kayıpsız</small></button>
+          </div>
+        </section>
+
+        <details class="rs-more">
+          <summary>Daha fazla seçenek</summary>
+          <div class="rs-more-body">
+            <label class="check"><input id="rsPxNoUp" type="checkbox"> Küçük fotoğrafları büyütme</label>
             <label class="check"><input id="rsSimplify" type="checkbox"> Dosya adını sadeleştir</label>
           </div>
+        </details>
+
+        <div class="rs-summary" aria-live="polite">
+          <strong>Özet:</strong> <span id="rsSummary"></span>
+          <p id="rsWarn" class="rs-warn" hidden></p>
         </div>
       </div>
 
@@ -276,7 +268,7 @@
 
       <ul id="rsList" class="rs-list"></ul>
 
-      <p class="note"><strong>Nasıl çalışıyor:</strong> Araç yalnızca sıkıştırmayı artırmıyor. Hedefi tutturan ve kalitesi %78'in altına düşmeyen en büyük çözünürlüğü arıyor — yani fotoğrafı bozmak yerine gerektiği kadar küçültüyor. Sonuçta ulaşılan kalite ve çözünürlük her dosyanın yanında yazıyor.</p>
+      <p class="note"><strong>Nasıl çalışıyor:</strong> Araç yalnızca sıkıştırmayı artırmıyor. Hedefi tutturan ve kalitesi %78'in altına düşmeyen en büyük çözünürlüğü arıyor — yani fotoğrafı bozmak yerine gerektiği kadar küçültüyor. Sonuçta ulaşılan kalite ve çözünürlük her dosyanın yanında yazıyor. <strong>1. adımda</strong> genişlik, yükseklik ya da uzun kenarı (ör. 1024 px) kendin belirleyebilirsin; diğer kenar en-boy oranı korunarak otomatik hesaplanır. Ölçüyü sen belirlediğinde dosya boyutuna yalnızca kaliteyi ayarlayarak ulaşılır; “Otomatik” seçiliyken gerekirse çözünürlük küçültülür.</p>
     </div>
   </details>
 </div>
@@ -516,17 +508,24 @@
       <h3>PDF</h3>
       <div class="pdf-body">
         <div class="pdf-cards" role="group" aria-label="PDF araçları">
-          <button type="button" class="pdf-card" data-pdf-tool="merge" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⊕</span><strong>PDF Birleştir</strong><span>Birden fazla PDF’i tek dosya yap</span></button><button type="button" class="pdf-card" data-pdf-tool="split" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>PDF Böl</strong><span>Sayfa seç, ayır ya da sil</span></button><button type="button" class="pdf-card" data-pdf-tool="tojpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▧</span><strong>PDF → JPG</strong><span>Sayfaları görsele çevir</span></button><button type="button" class="pdf-card" data-pdf-tool="fromjpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▣</span><strong>JPG → PDF</strong><span>Fotoğraflardan PDF üret</span></button>
+          <button type="button" class="pdf-card" data-pdf-tool="merge" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⊕</span><strong>PDF Birleştir</strong><span>Birden fazla PDF’i tek dosya yap</span></button><button type="button" class="pdf-card" data-pdf-tool="split" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">↗</span><strong>PDF Böl</strong><span>Sayfa seç, ayır ya da sil</span></button><button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Sayfaları Düzenle</strong><span>Sırala, döndür, sil · numara ve filigran ekle</span></button><button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⇩</span><strong>PDF Küçült</strong><span>Hedef boyuta (MB) indir</span></button><button type="button" class="pdf-card" data-pdf-tool="tojpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▧</span><strong>PDF → JPG</strong><span>Sayfaları görsele çevir</span></button><button type="button" class="pdf-card" data-pdf-tool="fromjpg" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▣</span><strong>JPG → PDF</strong><span>Fotoğraflardan PDF üret</span></button><button type="button" class="pdf-card" data-pdf-tool="extract" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⌕</span><strong>Metin ve Belge Çıkar</strong><span>OCR, Word ve Excel’e aktar</span></button>
         </div>
-        <details class="studio-advanced-tools pdf-advanced-tools">
-          <summary>Gelişmiş araçlar</summary>
-          <p class="note">Daha seyrek kullanılan PDF araçları.</p>
-          <div class="pdf-cards" role="group" aria-label="Gelişmiş PDF araçları">
-          <button type="button" class="pdf-card" data-pdf-tool="edit" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">✎</span><strong>PDF Düzenle</strong><span>Sayfa döndür, numara ve filigran ekle</span></button><button type="button" class="pdf-card" data-pdf-tool="ocr" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⌕</span><strong>PDF Metin Tanıma (OCR)</strong><span>Taranmış sayfalardaki Türkçe metni çıkar</span></button><button type="button" class="pdf-card" data-pdf-tool="word" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▤</span><strong>PDF → Word</strong><span>Düzenlenebilir DOCX belgesi oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="excel" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⊞</span><strong>PDF → Excel</strong><span>Tablo ve satırlardan XLSX çalışma kitabı oluştur</span></button><button type="button" class="pdf-card" data-pdf-tool="compress" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">⇩</span><strong>PDF Sıkıştır</strong><span>Kalite seç, boyut farkını gör</span></button><button type="button" class="pdf-card" data-pdf-tool="pages" aria-pressed="false" aria-controls="pdfWork"><span class="studio-card-icon" aria-hidden="true">▦</span><strong>Sayfa Sırala ve Düzenle</strong><span>Önizle, sürükle, döndür, çoğalt veya sil</span></button>
-          </div>
-        </details>
 
         <div class="pdf-work" id="pdfWork" hidden>
+
+          <!-- METİN VE BELGE ÇIKAR: üç araç tek kartta -->
+          <div class="extract-bar" hidden>
+            <div class="pt-pills" role="group" aria-label="Çıktı türü">
+              <button type="button" class="pt-pill" data-extract="ocr">Metin<small>düz metin (TXT)</small></button>
+              <button type="button" class="pt-pill active" data-extract="word">Word<small>düzenlenebilir DOCX</small></button>
+              <button type="button" class="pt-pill" data-extract="excel">Excel<small>XLSX · deneysel</small></button>
+            </div>
+            <details class="extract-offline">
+              <summary>İnternetsiz kullanım</summary>
+              <p class="note">OCR bileşenleri (~13 MB) ilk kullanımda indirilir. Önceden indirirseniz sonraki kullanımlar internetsiz çalışır.</p>
+              <div class="pt-actions"><button type="button" class="btn small" data-act="ocr-offline">OCR bileşenlerini şimdi indir</button><span class="meta" data-ocr-offline-status role="status"></span></div>
+            </details>
+          </div>
 
           <!-- PDF OCR -->
           <section class="pdf-tool" data-tool="ocr" hidden>
@@ -536,7 +535,7 @@
               <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
-            <p class="note">İlk OCR kullanımında tanıma motoru ve Türkçe dil modeli (yaklaşık 15–16 MB) yüklenir; dosyanız sunucuya gönderilmez. Sayfa sayısı ve cihaz performansına göre işlem birkaç dakika sürebilir.</p>
+            <p class="note">İlk kullanımda tanıma motoru ve Türkçe dil modeli (~16 MB) indirilir. Dosyanız cihazınızdan çıkmaz; sayfa sayısına göre birkaç dakika sürebilir.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Metni tanı (OCR)</button>
@@ -558,8 +557,8 @@
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
             <label class="check"><input type="checkbox" data-opt="ocr" checked> Metin katmanı olmayan sayfalarda Türkçe OCR kullan</label>
-            <label class="check"><input type="checkbox" data-opt="force-ocr"> Bozuk fontlu / karışık karakterli PDF’lerde tüm sayfaları OCR ile oku</label>
-            <p class="note">Çıktı, Microsoft Word ve uyumlu kelime işlemcilerde açılabilen .docx dosyasıdır. Tekrarlanan sütun hizası ve tabloya özgü hücre yapısı doğrulandığında bloklar tablo olur; belirsiz normal metin satırları paragraf olarak korunur. OCR, yalnızca güven ve okunabilirlik denetimi kaynak metinden iyiyse seçilir; daha uzun olması tek başına yeterli değildir. Karmaşık sayfa tasarımları tam korunmayabilir. İşlem tarayıcıda yapılır.</p>
+            <label class="check"><input type="checkbox" data-opt="force-ocr"> Harfler bozuk/anlamsız çıkıyorsa tüm sayfaları OCR ile oku</label>
+            <p class="note">Çıktı düz metin ve basit tablolardan oluşur; sayfa düzeni, görseller ve biçimlendirme korunmaz. Metni olmayan (taranmış) sayfalar OCR ile okunur.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Word belgesi oluştur</button>
@@ -582,7 +581,7 @@
             <p class="meta pdf-fileinfo" hidden></p>
             <label class="check"><input type="checkbox" data-opt="ocr" checked> Taranmış veya görüntü içeren sayfalarda Türkçe OCR kullan</label>
             <label class="check"><input type="checkbox" data-opt="split-sheets"> Her PDF sayfasını ayrı Excel sekmesine (çalışma sayfasına) aktar</label>
-            <p class="note">Çıktı, Microsoft Excel, LibreOffice Calc ve Google E-Tablolar’da açılabilen gerçek .xlsx çalışma kitabıdır. Görüntü içeren sayfalarda OCR, metin katmanıyla birleştirilir; satırlar görsel okuma sırasına göre ayrıştırılır. Sayısal değerler otomatik sayı biçiminde yazılır. İşlem tamamen tarayıcıda yapılır.</p>
+            <p class="note">Deneysel: düzgün tablo yapısı olan PDF’lerde iyi çalışır, serbest düzenli sayfalarda satırlar karışabilir. Sayılar Excel sayısı olarak yazılır.</p>
             <p class="note pdf-status" role="status" hidden></p>
             <div class="pt-actions">
               <button type="button" class="btn primary small" data-act="run" disabled>Excel dosyası oluştur</button>
@@ -609,7 +608,7 @@
               <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
             </div>
             <div class="pdf-result" hidden></div>
-            <p class="note"><strong>Sıra önemli:</strong> Dosyalar listedeki sırayla birleşir; ↑ ↓ ile sırayı değiştirebilirsiniz. En az iki PDF gerekir. Sayfalar yeniden sıkıştırılmadan taşınır; yer imleri ve form alanları taşınmayabilir.</p>
+            <p class="note">Dosyalar listedeki sırayla birleşir (↑ ↓ ile değiştirin). Yer imleri ve form alanları taşınmayabilir.</p>
           </section>
 
           <!-- PDF BÖL -->
@@ -648,7 +647,7 @@
               <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
             </div>
             <div class="pdf-result" hidden></div>
-            <p class="note"><strong>Ayır</strong> modunda seçili her sayfa ayrı bir PDF olur (seçim yoksa tüm sayfalar) ve ZIP olarak indirilir. <strong>Sil</strong> modunda seçilen sayfalar çıkarılıp kalanı tek PDF olarak kaydedilir.</p>
+            <p class="note"><strong>Ayır</strong>: seçili her sayfa ayrı PDF olur (seçim yoksa hepsi, ZIP). <strong>Sil</strong>: seçilenler çıkarılır, kalanı tek PDF olur. Sayfaları görerek seçmek için “Sayfaları Düzenle”yi kullanın.</p>
           </section>
 
           <!-- PDF → JPG -->
@@ -699,7 +698,7 @@
               <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
             </div>
             <div class="pdf-result" hidden></div>
-            <p class="note">Sayfa seçmezseniz tüm sayfalar çevrilir. Birden fazla sayfa ZIP olarak, tek sayfa doğrudan JPG olarak indirilir. JPG kayıplı bir biçimdir; en yüksek kalite için PNG hedefini kullanabilirsiniz.</p>
+            <p class="note">Sayfa seçmezseniz tümü çevrilir; birden fazla sayfa ZIP olarak iner.</p>
           </section>
 
           <!-- JPG → PDF -->
@@ -707,7 +706,7 @@
             <div class="pt-drop" tabindex="0">
               <p><strong>Fotoğrafları buraya sürükleyin</strong></p>
               <p class="meta">ya da tıklayıp seçin · JPEG, PNG, WebP ve diğer resimler</p>
-              <label class="btn primary small"><span>Fotoğraf Seç</span><input type="file" accept="image/*" multiple></label>
+              <label class="btn primary small"><span>Fotoğraf Seç</span><input type="file" accept="image/*,.heic,.heif,.hif,image/heic,image/heif" multiple></label>
             </div>
             <ul class="rs-list pdf-list"></ul>
             <div class="pt-card pdf-opts">
@@ -744,30 +743,53 @@
               <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
             </div>
             <div class="pdf-result" hidden></div>
-            <p class="note">Her görsel bir sayfa olur; sırayı ↑ ↓ ile değiştirebilirsiniz. JPEG dosyalar yeniden sıkıştırılmadan olduğu gibi gömülür, telefon fotoğraflarının yönü otomatik düzeltilir. Yön ve kenar boşluğu yalnızca A4 / Letter seçildiğinde kullanılır.</p>
+            <p class="note">Her görsel bir sayfa olur; sırayı ↑ ↓ ile değiştirin. JPEG’ler yeniden sıkıştırılmaz, telefon fotoğraflarının yönü otomatik düzelir. Yön ve kenar boşluğu yalnızca A4/Letter’da geçerlidir.</p>
           </section>
 
-          <!-- PDF DÜZENLE -->
-          <section class="pdf-tool" data-tool="edit" hidden>
+          <!-- PDF SIKIŞTIR -->
+          <section class="pdf-tool" data-tool="compress" hidden>
             <div class="pt-drop" tabindex="0">
-              <p><strong>Düzenlenecek PDF’i buraya sürükleyin</strong></p>
-              <p class="meta">ya da tıklayıp seçin · tek PDF dosyası</p>
+              <p><strong>Küçültülecek PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">ya da tıklayıp seçin · tek PDF</p>
               <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
             </div>
             <p class="meta pdf-fileinfo" hidden></p>
             <div class="pt-card pdf-opts" hidden>
               <div class="pt-row">
-                <span class="pt-lbl">DÖNDÜR</span>
+                <span class="pt-lbl">HEDEF</span>
                 <div class="pt-inline">
-                  <label>Sayfalar
-                    <select class="pt-select" data-opt="rotation">
-                      <option value="0">Döndürme</option>
-                      <option value="90">90° sağa</option>
-                      <option value="180">180°</option>
-                      <option value="270">90° sola</option>
-                    </select>
-                  </label>
+                  <label>En çok (MB) <input class="pt-input" type="number" inputmode="decimal" min="0.1" step="0.1" data-opt="target" placeholder="Otomatik" style="width: 120px"></label>
+                  <button type="button" class="btn ghost small" data-target="1">1 MB</button>
+                  <button type="button" class="btn ghost small" data-target="2">2 MB</button>
+                  <button type="button" class="btn ghost small" data-target="5">5 MB</button>
+                  <button type="button" class="btn ghost small" data-target="10">10 MB</button>
                 </div>
+              </div>
+            </div>
+            <p class="note">Boş bırakırsanız dengeli sıkıştırılır. Hedef girerseniz o boyuta inene dek kademeli denenir. Yazılar önce korunur; hedefe başka türlü inilemezse sayfalar görsele çevrilir ve size söylenir.</p>
+            <p class="note pdf-status" role="status" hidden></p>
+            <div class="pt-actions">
+              <button type="button" class="btn primary small" data-act="run" disabled>PDF’i küçült</button>
+              <button type="button" class="btn small" data-act="raster" hidden>Metni görsele çevirerek küçült</button>
+              <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
+            </div>
+            <div class="pdf-size-compare" hidden aria-live="polite"><div><span>Önceki boyut</span><strong data-size-before>—</strong></div><div><span>Sonraki boyut</span><strong data-size-after>—</strong></div><p data-size-delta></p></div>
+            <div class="pdf-result" hidden></div>
+          </section>
+
+          <!-- SAYFALARI DÜZENLE -->
+          <section class="pdf-tool" data-tool="pages" hidden>
+            <div class="pt-drop" tabindex="0">
+              <p><strong>Düzenlenecek PDF’i buraya sürükleyin</strong></p>
+              <p class="meta">ya da tıklayıp seçin · tek PDF</p>
+              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
+            </div>
+            <p class="meta pdf-fileinfo" hidden></p>
+            <p class="note">Sayfaları sürükleyerek ya da ↑ ↓ ile sıralayın; her sayfayı döndürün, çoğaltın veya silin. İsterseniz sayfa numarası ve filigran da ekleyin.</p>
+            <div class="pt-card pdf-opts" hidden>
+              <div class="pt-row">
+                <span class="pt-lbl">TÜMÜ</span>
+                <div class="pt-inline"><button type="button" class="btn ghost small" data-act="rotateall" disabled>↻ Tüm sayfaları döndür</button></div>
               </div>
               <div class="pt-row">
                 <span class="pt-lbl">NUMARA</span>
@@ -796,45 +818,9 @@
                 </div>
               </div>
             </div>
-            <p class="note pdf-status" role="status" hidden></p>
-            <div class="pt-actions">
-              <button type="button" class="btn primary small" data-act="run" disabled>PDF’i düzenle</button>
-              <button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button>
-            </div>
-            <div class="pdf-result" hidden></div>
-            <p class="note">İşlem tüm sayfalara uygulanır. Filigran ve sayfa numarası PDF içeriğine işlenir; bu araç dijital imza veya hukuki belge doğrulaması sağlamaz. Kaynak dosya değiştirilmez.</p>
-          </section>
-
-          <!-- PDF SIKIŞTIR -->
-          <section class="pdf-tool" data-tool="compress" hidden>
-            <div class="pt-drop" tabindex="0">
-              <p><strong>Sıkıştırılacak PDF’i buraya sürükleyin</strong></p>
-              <p class="meta">ya da tıklayıp seçin · tek PDF dosyası</p>
-              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
-            </div>
-            <p class="meta pdf-fileinfo" hidden></p>
-            <div class="pt-card pdf-opts" hidden>
-              <div class="pt-row"><span class="pt-lbl">KALİTE</span><div class="pt-inline"><label>Görüntü kalitesi <select class="pt-select" data-opt="quality"><option value="low">Düşük · en küçük dosya</option><option value="medium" selected>Orta · dengeli</option><option value="high">Yüksek · daha net</option></select></label></div></div>
-            </div>
-            <p class="note">Sayfalar seçilen kaliteyle görsel olarak yeniden oluşturulur. Bu nedenle aranabilir/seçilebilir metin, bağlantılar, form alanları ve vektör içerik korunmayabilir. Metin ağırlıklı PDF’lerde çıktı büyüyebilir; önce/sonra boyut karşılaştırması bunu gösterir.</p>
-            <p class="note pdf-status" role="status" hidden></p>
-            <div class="pt-actions"><button type="button" class="btn primary small" data-act="run" disabled>PDF’i sıkıştır</button><button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button></div>
-            <div class="pdf-size-compare" hidden aria-live="polite"><div><span>Önceki boyut</span><strong data-size-before>—</strong></div><div><span>Sonraki boyut</span><strong data-size-after>—</strong></div><p data-size-delta></p></div>
-            <div class="pdf-result" hidden></div>
-          </section>
-
-          <!-- SAYFA SIRALA VE DÜZENLE -->
-          <section class="pdf-tool" data-tool="pages" hidden>
-            <div class="pt-drop" tabindex="0">
-              <p><strong>Sayfaları düzenlenecek PDF’i buraya sürükleyin</strong></p>
-              <p class="meta">ya da tıklayıp seçin · tek PDF dosyası</p>
-              <label class="btn primary small"><span>PDF Seç</span><input type="file" accept="application/pdf,.pdf"></label>
-            </div>
-            <p class="meta pdf-fileinfo" hidden></p>
-            <p class="note">Sayfaları sürükleyerek sırala. Her sayfayı ayrı ayrı döndürebilir, çoğaltabilir veya silebilirsiniz. Mobilde ve klavyeyle sıralamak için ↑ / ↓ düğmelerini kullanın. Kaynak dosyanız değiştirilmez.</p>
             <div class="pdf-page-grid" role="list" aria-label="PDF sayfaları" hidden></div>
             <p class="note pdf-status" role="status" hidden></p>
-            <div class="pt-actions"><button type="button" class="btn primary small" data-act="run" disabled>Düzenlenmiş PDF’i indir</button><button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button></div>
+            <div class="pt-actions"><button type="button" class="btn primary small" data-act="run" disabled>PDF’i kaydet</button><button type="button" class="btn ghost small" data-act="clear" disabled>Temizle</button></div>
             <div class="pdf-result" hidden></div>
           </section>
 
@@ -988,18 +974,20 @@
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <strong>Kontak Studio</strong>
-      <span>Sürüm <code id="appVersion">v2.18.7</code> · <span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></span>
-      <p>Geliştirici: <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Ozguler Forge</a> · İletişim: <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
-    </div>
     <nav class="footer-links" aria-label="Yasal metinler">
-      <button type="button" class="link-btn" data-modal="privacy">Gizlilik Politikası</button>
-      <button type="button" class="link-btn" data-modal="kvkk">KVKK Aydınlatma Metni</button>
-      <button type="button" class="link-btn" data-modal="terms">Kullanım Koşulları</button>
-      <button type="button" class="link-btn" data-modal="licenses">Açık Kaynak Lisansları</button>
+      <button type="button" class="link-btn" data-modal="privacy">Gizlilik</button>
+      <button type="button" class="link-btn" data-modal="kvkk">KVKK</button>
+      <button type="button" class="link-btn" data-modal="terms">Koşullar</button>
+      <button type="button" class="link-btn" data-modal="licenses">Lisanslar</button>
     </nav>
-    <p class="copyright">© 2026 Ozguler Forge (ozgulerforge.com.tr). Tüm hakları saklıdır.</p>
+    <a class="footer-logo" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" aria-label="Özgüler Forge">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="icons/oforge-dark.png">
+        <img src="icons/oforge-light.png" alt="OForge" width="720" height="292" decoding="async">
+      </picture>
+    </a>
+    <p class="footer-meta">Kontak Studio sürüm <code id="appVersion">v2.19.0</code> · © 2026 <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener">Özgüler Forge</a> · <a href="mailto:iletisim@ozgulerforge.com.tr">İletişim</a></p>
+    <p class="footer-meta footer-engine"><span id="footerEngineInfo">FFmpeg 5.1.4 · WASM</span> <button type="button" id="warmEngine" class="link-btn" hidden>Çevrimdışı kullanım için motoru şimdi indir (~32 MB)</button></p>
   </div>
 </footer>
 
@@ -1021,15 +1009,15 @@
 (function initSignatureSplash() {
   const splash = document.getElementById('splash');
   const mark = document.getElementById('splashMark');
-  const targetLogo = document.getElementById('headerLogo');
-  if (!splash || !mark || !targetLogo) return;
+  const targetLogo = document.getElementById('headerLogo'); // yoksa logo yalnızca solarak kaybolur
+  if (!splash || !mark) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) { splash.remove(); return; }
 
   setTimeout(() => {
     const startRect = mark.getBoundingClientRect();
-    const endRect = targetLogo.getBoundingClientRect();
+    const endRect = targetLogo ? targetLogo.getBoundingClientRect() : { width: 0 };
     if (endRect.width > 0 && startRect.width > 0) {
       const dx = (endRect.left + endRect.width / 2) - (startRect.left + startRect.width / 2);
       const dy = (endRect.top + endRect.height / 2) - (startRect.top + startRect.height / 2);
@@ -1049,8 +1037,10 @@
   const closeTop = document.getElementById('closeModal');
   const closeBottom = document.getElementById('closeModalBtn');
 
-  // Yasal metinlerin son güncelleme tarihi (gün ay yıl). Metinleri değiştirdiğinizde yalnızca burayı güncelleyin.
-  const LEGAL_UPDATED = '9 Aralık 2026';
+  // Yasal metinlerin son güncelleme tarihi (gün ay yıl). Metinleri değiştirdiğinizde bu tarihi de güncelleyin.
+  // Her sürümde şunları kontrol edin: yeni araç/özellik (Kullanım Koşulları kapsamı), yeni harici adres, CDN, font ya da
+  // model indirmesi (Gizlilik), yeni tarayıcı deposu kullanımı (Gizlilik), yeni kütüphane (Lisanslar).
+  const LEGAL_UPDATED = '16 Aralık 2026';
   const LEGAL_DOCS = {
     privacy: {
       title: 'Gizlilik Politikası',
@@ -1059,7 +1049,7 @@
         <h3>1. Sıfır Sunucu Aktarımı İlkesi</h3>
         <p>Kontak Studio uygulamasında dönüştürmek üzere seçtiğiniz hiçbir resim, video veya ses dosyası cihazınızdan dışarı çıkarılmaz; Ozguler Forge sunucularına veya üçüncü taraf bulut sistemlerine yüklenmez. Tüm medya işleme süreçleri WebAssembly teknolojisi ile doğrudan tarayıcınızın yerel belleğinde gerçekleşir.</p>
         <h3>2. Toplanan Veriler ve Çerezler</h3>
-        <p>Uygulama kullanıcı hesabı oluşturmaz, kimlik bilgisi talep etmez ve reklam/izleme çerezi kullanmaz. Dosyalarınız sunucuya gönderilmez; ancak bazı bileşenler (FFmpeg çekirdeği, HEIC çözücü, konuşmayı metne çevirme modeli) ilk kullanımda jsDelivr/Hugging Face gibi CDN'lerden indirilir ve bu isteklerde IP adresiniz o sağlayıcılara görünür. Uygulamanın çevrimdışı çalışabilmesi (PWA) amacıyla yalnızca arayüz dosyaları ve FFmpeg motoru tarayıcınızın yerel önbelleğinde saklanır. “İşlem geçmişi” özelliği dosya adı, boyut ve sonuç bilgisini yalnızca cihazınızın tarayıcı deposunda tutar; bu bilgi sunucuya gönderilmez ve geçmişi temizle düğmesiyle silinebilir.</p>
+        <p>Uygulama kullanıcı hesabı oluşturmaz, kimlik bilgisi talep etmez ve reklam/izleme çerezi kullanmaz. Dosyalarınız sunucuya gönderilmez; ancak bazı bileşenler (FFmpeg çekirdeği, HEIC çözücü, konuşmayı metne çevirme modeli) ilk kullanımda jsDelivr/Hugging Face gibi CDN'lerden indirilir. Bu isteklerde IP adresiniz ve tarayıcı bilgileriniz o sağlayıcılara görünür; dosyalarınız ise hiçbir zaman gönderilmez. Arayüz yazı tipleri (Inter, JetBrains Mono) uygulamayla birlikte cihazınıza yüklenir; yazı tipleri için üçüncü taraf bir sunucuya istek gönderilmez. Uygulamanın çevrimdışı çalışabilmesi (PWA) amacıyla yalnızca arayüz dosyaları ve FFmpeg motoru tarayıcınızın yerel önbelleğinde saklanır. “İşlem geçmişi” özelliği dosya adı, boyut ve sonuç bilgisini, uygulama ise tercihlerinizi yalnızca cihazınızın tarayıcı deposunda tutar; bu bilgi sunucuya gönderilmez ve geçmişi temizle düğmesiyle silinebilir.</p>
         <h3>3. İletişim</h3>
         <p>Sorularınız için <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a> adresinden ulaşabilirsiniz.</p>
       `
@@ -1081,21 +1071,26 @@
         <p><strong>Son Güncelleme:</strong> ${LEGAL_UPDATED}</p>
         <p><strong>Hizmet Sağlayıcı:</strong> Ozguler Forge (ozgulerforge.com.tr)</p>
         <h3>1. Hizmetin Kapsamı</h3>
-        <p>Kontak Studio, kullanıcıların kendi cihazlarındaki medya dosyalarını kayıpsız veya seçilen formatlarda dönüştürmelerine ve kare özetlerini doğrulamalarına olanak tanıyan bir web uygulamasıdır.</p>
+        <p>Kontak Studio, kullanıcıların kendi cihazlarındaki fotoğraf, video, ses ve PDF dosyalarını tarayıcı içinde dönüştürmelerine, hedef dosya boyutuna veya belirledikleri piksel ölçüsüne göre boyutlandırıp sıkıştırmalarına, düzenlemelerine (kırpma, döndürme, yüz ve plaka gizleme, metin tanıma gibi) ve kare özetlerini doğrulamalarına olanak tanıyan bir web uygulamasıdır.</p>
         <h3>2. Sorumluluk Sınırı</h3>
         <p>Uygulama "olduğu gibi" sunulmaktadır. Tarayıcı bellek sınırları veya oynatıcı uyumsuzluklarından kaynaklanabilecek durumlarda sorumluluk kullanıcıya aittir.</p>
+        <p>Hedef dosya boyutu veya piksel ölçüsüne göre yapılan boyutlandırma ve sıkıştırma (JPEG, WebP) kayıplı olabilir; çıktının kalitesi ve amacınıza uygunluğu size aittir. Önemli dosyalarınızın orijinalini saklamanızı öneririz. Yüz/plaka gizleme ve metin tanıma sonuçları otomatiktir; hatasız olduğu garanti edilmez, paylaşmadan önce kontrol etmeniz gerekir.</p>
       `
     },
     licenses: {
       title: 'Açık Kaynak Lisansları ve Sürüm Bilgisi',
       html: `
-        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.18.7 · <strong>Geliştirici:</strong> Ozguler Forge</p>
+        <p><strong>Uygulama Sürümü:</strong> Kontak Studio v2.19.0 · <strong>Geliştirici:</strong> Ozguler Forge</p>
         <ul>
           <li><strong>FFmpeg (v5.1.4):</strong> LGPL v2.1+ / GPL lisansı kapsamında derlenmiş WebAssembly çekirdeği.</li>
           <li><strong>ffmpeg.wasm (v0.12):</strong> MIT Lisansı altında açık kaynak.</li>
           <li><strong>pdf-lib (v1.17):</strong> MIT Lisansı · PDF birleştirme, bölme ve oluşturma.</li>
           <li><strong>PDF.js (Mozilla):</strong> Apache 2.0 Lisansı · PDF sayfalarını görsele çevirme.</li>
           <li><strong>Tesseract.js / Tesseract.js-core (v5.1.1):</strong> Apache 2.0 Lisansı · Türkçe OCR motoru ve dil modeli.</li>
+          <li><strong>heic2any:</strong> MIT Lisansı · HEIC/HEIF görüntü çözümü.</li>
+          <li><strong>MP4Box.js (GPAC):</strong> BSD 3-Clause Lisansı · MP4/MOV ayrıştırma ve kare seçici.</li>
+          <li><strong>Transformers.js (v3.7.2) ve Whisper (OpenAI):</strong> Apache 2.0 / MIT Lisansı · Konuşmayı metne çevirme; model ilk kullanımda indirilir.</li>
+          <li><strong>Inter, JetBrains Mono ve Figtree yazı tipleri:</strong> SIL Open Font License 1.1 · Uygulamayla birlikte cihazda barındırılır.</li>
           <li><strong>Kontak Studio Arayüz ve Doğrulama Katmanı:</strong> Ozguler Forge.</li>
         </ul>
       `

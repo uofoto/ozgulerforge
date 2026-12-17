@@ -1,34 +1,97 @@
 // PDF sıkıştırma ve sayfa düzenleme araçları.
 // PDF.js sayfa önizlemelerini üretir; pdf-lib düzenlenmiş PDF'i yerel olarak yazar.
-export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult }) {
+import { stampDocument } from './pdf-stamp.js';
+
+export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult, destroyPdf, friendlyPdfError, shareQuietly, attachCancel, warnLarge, yieldUi }) {
   initPdfCompression($('[data-tool="compress"]'));
   initPageEditor($('[data-tool="pages"]'));
+
+  // Kademeli sıkıştırma basamakları. "Metni koru" basamakları yalnızca gömülü JPEG görselleri küçültür;
+  // "görsele çevir" basamakları (yalnızca hedef boyuta ulaşmak için) her sayfayı resme çevirir.
+  const KEEP_STEPS = [{ maxSide: 1600, jpeg: 0.68 }, { maxSide: 1200, jpeg: 0.55 }, { maxSide: 900, jpeg: 0.45 }, { maxSide: 700, jpeg: 0.36 }];
+  const RASTER_STEPS = [{ dpi: 150, jpeg: 0.7 }, { dpi: 110, jpeg: 0.55 }, { dpi: 80, jpeg: 0.45 }, { dpi: 60, jpeg: 0.38 }];
+
+  // Gömülü DCT (JPEG) görselleri yeniden boyutlandırıp yeniden sıkıştırır; küçülmüyorsa dokunmaz.
+  async function shrinkEmbeddedImages(PDFLib, bytes, profile, onProgress) {
+    const { PDFDocument, PDFName, PDFRawStream, PDFArray, PDFBool } = PDFLib;
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    const ctx = doc.context;
+    const N = n => PDFName.of(n);
+    const entries = ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(N('Subtype')) === N('Image'));
+    let replaced = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const [ref, obj] = entries[i];
+      onProgress?.(i + 1, entries.length);
+      const d = obj.dict;
+      const filter = d.get(N('Filter'));
+      const isDct = filter === N('DCTDecode') || (filter instanceof PDFArray && filter.size() === 1 && filter.get(0) === N('DCTDecode'));
+      if (!isDct || obj.contents.length < 20 * 1024) continue;
+      const im = d.get(N('ImageMask'));
+      if (im instanceof PDFBool && im.asBoolean()) continue;
+      if (d.has(N('Decode')) || d.get(N('Mask')) instanceof PDFArray) continue;
+      // Yalnızca RGB/Gri (DeviceRGB, DeviceGray ya da bunların ICC profili) görseller; CMYK atlanır.
+      let cs = d.get(N('ColorSpace')), comps = 0;
+      if (cs === N('DeviceRGB')) comps = 3; else if (cs === N('DeviceGray')) comps = 1;
+      else if (cs instanceof PDFArray && cs.get(0) === N('ICCBased')) {
+        const icc = ctx.lookup(cs.get(1));
+        const n = icc?.dict?.get(N('N'));
+        comps = n?.asNumber ? n.asNumber() : 0;
+      }
+      if (comps !== 3 && comps !== 1) continue;
+      const w = d.get(N('Width'))?.asNumber?.(), h = d.get(N('Height'))?.asNumber?.();
+      if (!w || !h) continue;
+      try {
+        const bmp = await createImageBitmap(new Blob([obj.contents], { type: 'image/jpeg' }), { imageOrientation: 'none', colorSpaceConversion: 'none' });
+        const k = Math.min(1, profile.maxSide / Math.max(bmp.width, bmp.height));
+        const nw = Math.max(1, Math.round(bmp.width * k)), nh = Math.max(1, Math.round(bmp.height * k));
+        const cv = document.createElement('canvas'); cv.width = nw; cv.height = nh;
+        const c2 = cv.getContext('2d', { alpha: false });
+        c2.fillStyle = '#fff'; c2.fillRect(0, 0, nw, nh);
+        c2.drawImage(bmp, 0, 0, nw, nh); bmp.close?.();
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', profile.jpeg));
+        cv.width = cv.height = 0;
+        if (!blob) continue;
+        const out = new Uint8Array(await blob.arrayBuffer());
+        if (out.length >= obj.contents.length * 0.9) continue; // anlamlı kazanç yok
+        const nd = ctx.obj({ Type: 'XObject', Subtype: 'Image', Width: nw, Height: nh, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' });
+        const sm = d.get(N('SMask')); if (sm) nd.set(N('SMask'), sm);
+        const mk = d.get(N('Mask')); if (mk) nd.set(N('Mask'), mk);
+        ctx.assign(ref, PDFRawStream.of(nd, out));
+        replaced++;
+      } catch { /* bu görseli olduğu gibi bırak */ }
+    }
+    doc.setProducer('Kontak Studio'); doc.setCreator('Kontak Studio');
+    return { bytes: await doc.save({ useObjectStreams: true }), replaced, total: entries.length };
+  }
 
   function initPdfCompression(section) {
     if (!section) return;
     const state = { file: null, doc: null, bytes: null, token: 0, busy: false };
     const info = $('.pdf-fileinfo', section);
     const opts = $('.pdf-opts', section);
-    const quality = $('[data-opt="quality"]', section);
+    const target = $('[data-opt="target"]', section);
     const runBtn = $('[data-act="run"]', section);
+    const rasterBtn = $('[data-act="raster"]', section);
     const clearBtn = $('[data-act="clear"]', section);
     const compare = $('.pdf-size-compare', section);
     const result = makeResult($('.pdf-result', section));
-    section._hasLoadedFiles = () => !!state.file;
+    const cancel = attachCancel(runBtn);
     const reset = () => {
       state.token++;
       state.file = null;
       state.bytes = null;
-      if (state.doc) state.doc.destroy().catch(() => {});
+      destroyPdf(state.doc);
       state.doc = null;
       info.hidden = true;
       opts.hidden = true;
       compare.hidden = true;
       runBtn.disabled = true;
+      rasterBtn.hidden = true;
       clearBtn.disabled = true;
       result.clear();
       setStatus(section, '');
     };
+    $$('[data-target]', section).forEach(b => b.addEventListener('click', () => { target.value = b.dataset.target; }));
 
     bindPdfInput(section, async files => {
       if (state.busy) { setStatus(section, 'İşlem sürerken yeni PDF seçilemez.'); return; }
@@ -36,92 +99,139 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
       const token = state.token;
       const file = files[0];
       state.file = file;
+      warnLarge(section, [file]);
       setStatus(section, 'PDF inceleniyor…');
       try {
         state.bytes = await file.arrayBuffer();
         const doc = await openWithPdfJs(state.bytes.slice(0));
-        if (token !== state.token) { await doc.destroy(); return; }
+        if (token !== state.token) { destroyPdf(doc); return; }
         state.doc = doc;
         info.textContent = `${file.name} · ${doc.numPages} sayfa · ${fmtSize(file.size)}`;
         info.hidden = false;
         opts.hidden = false;
         runBtn.disabled = false;
         clearBtn.disabled = false;
-        setStatus(section, 'PDF hazır. Kaliteyi seçip sıkıştırmayı başlatın.');
+        setStatus(section, '');
       } catch (e) {
+        if (token !== state.token) return;
         reset();
-        setStatus(section, 'PDF açılamadı: ' + (e?.message || 'Bilinmeyen hata.'), true);
+        setStatus(section, 'PDF açılamadı: ' + friendlyPdfError(e), true);
       }
     });
-    section._hasLoadedFiles = () => !!state.file || !!state.loading;
-    if (!section._applySharedFiles) section._applySharedFiles = files => { if (files?.[0]) loadFile(files[0], { fromShared: true }); };
+    section._hasLoadedFiles = () => !!state.file;
     clearBtn.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
 
-    runBtn.addEventListener('click', async () => {
+    // Sayfaları görsele çevirir (metin kaybolur). pdf.js'te scale 1 = 72 DPI; çıktı sayfası özgün boyutta kalır.
+    async function rasterize(step, token, setLabel) {
+      const { PDFDocument } = await loadPdfLib();
+      const out = await PDFDocument.create();
+      for (let pageNo = 1; pageNo <= state.doc.numPages; pageNo++) {
+        cancel.check();
+        if (token !== state.token) throw Object.assign(new Error('İşlem iptal edildi.'), { cancelled: true });
+        setLabel(`Sayfa ${pageNo}/${state.doc.numPages}…`);
+        const page = await state.doc.getPage(pageNo);
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(step.dpi / 72, 3000 / Math.max(base.width, base.height));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        const context = canvas.getContext('2d', { alpha: false });
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: context, viewport, background: '#ffffff' }).promise;
+        const jpeg = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Sayfa görseli oluşturulamadı.')), 'image/jpeg', step.jpeg));
+        const embedded = await out.embedJpg(new Uint8Array(await jpeg.arrayBuffer()));
+        const outPage = out.addPage([base.width, base.height]);
+        outPage.drawImage(embedded, { x: 0, y: 0, width: base.width, height: base.height });
+        canvas.width = 0; canvas.height = 0;
+        page.cleanup();
+        await yieldUi();
+      }
+      out.setProducer('Kontak Studio'); out.setCreator('Kontak Studio');
+      return new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' });
+    }
+
+    async function execute(forceRaster) {
       if (!state.file || !state.doc) return;
       state.busy = true;
       clearBtn.disabled = true;
+      cancel.start();
       const token = state.token;
-      const profiles = {
-        low: { dpi: 72, jpeg: 0.48, label: 'Düşük' },
-        medium: { dpi: 110, jpeg: 0.68, label: 'Orta' },
-        high: { dpi: 160, jpeg: 0.84, label: 'Yüksek' },
-      };
-      const profile = profiles[quality.value] || profiles.medium;
-      compare.hidden = true;
+      const targetBytes = Number(String(target.value).replace(',', '.')) > 0 ? Number(String(target.value).replace(',', '.')) * 1048576 : 0;
+      compare.hidden = true; rasterBtn.hidden = true;
       result.clear();
       try {
-        await withBusy(runBtn, 'Sıkıştırılıyor…', async setLabel => {
-          const { PDFDocument } = await loadPdfLib();
-          const out = await PDFDocument.create();
-          for (let pageNo = 1; pageNo <= state.doc.numPages; pageNo++) {
-            if (token !== state.token) throw new Error('İşlem iptal edildi.');
-            setLabel(`Sayfa ${pageNo}/${state.doc.numPages}…`);
-            setStatus(section, `${profile.label} kalite uygulanıyor · ${pageNo}/${state.doc.numPages}`);
-            const page = await state.doc.getPage(pageNo);
-            const base = page.getViewport({ scale: 1, rotation: page.rotate || 0 });
-            const scale = Math.min(profile.dpi / 96, 2600 / Math.max(base.width, base.height));
-            const viewport = page.getViewport({ scale, rotation: page.rotate || 0 });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.ceil(viewport.width));
-            canvas.height = Math.max(1, Math.ceil(viewport.height));
-            const context = canvas.getContext('2d', { alpha: false });
-            context.fillStyle = '#ffffff';
-            context.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: context, viewport, background: '#ffffff' }).promise;
-            const jpeg = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Sayfa görseli oluşturulamadı.')), 'image/jpeg', profile.jpeg));
-            const imageBytes = new Uint8Array(await jpeg.arrayBuffer());
-            const embedded = await out.embedJpg(imageBytes);
-            const pointsPerPixel = 72 / (scale * 96);
-            const width = viewport.width * pointsPerPixel;
-            const height = viewport.height * pointsPerPixel;
-            const outPage = out.addPage([width, height]);
-            outPage.drawImage(embedded, { x: 0, y: 0, width, height });
-            canvas.width = 0; canvas.height = 0;
-            page.cleanup();
+        await withBusy(runBtn, 'Küçültülüyor…', async setLabel => {
+          const PDFLib = await loadPdfLib();
+          let best = null;
+          const consider = (blob, kind, replaced = 0) => { if (!best || blob.size < best.blob.size) best = { blob, kind, replaced }; };
+          const done = () => targetBytes && best && best.blob.size <= targetBytes;
+          if (!forceRaster) {
+            // Önce metin korunur. Hedef yoksa tek (dengeli) deneme; hedef varsa hedefe ulaşana dek kademeli.
+            const steps = targetBytes ? KEEP_STEPS : KEEP_STEPS.slice(0, 1);
+            for (let k = 0; k < steps.length; k++) {
+              const r = await shrinkEmbeddedImages(PDFLib, state.bytes, steps[k], (i, n) => {
+                cancel.check();
+                setLabel(`Görseller ${i}/${n}…`);
+                setStatus(section, `Görseller küçültülüyor · deneme ${k + 1}/${steps.length} · ${i}/${n}`);
+              });
+              consider(new Blob([r.bytes], { type: 'application/pdf' }), 'keep', r.replaced);
+              if (done()) break;
+              await yieldUi();
+            }
           }
-          out.setProducer('Kontak Studio');
-          out.setCreator('Kontak Studio');
-          const blob = new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' });
-          const reduction = state.file.size - blob.size;
-          const percent = state.file.size ? Math.abs(reduction / state.file.size * 100).toFixed(1) : '0.0';
-          $('[data-size-before]', compare).textContent = fmtSize(state.file.size);
-          $('[data-size-after]', compare).textContent = fmtSize(blob.size);
-          $('[data-size-delta]', compare).textContent = reduction >= 0
-            ? `Dosya boyutu ${fmtSize(reduction)} (%${percent}) küçüldü.`
-            : `Bu kaliteyle dosya ${fmtSize(-reduction)} (%${percent}) büyüdü. Daha düşük kaliteyi deneyin.`;
-          compare.hidden = false;
-          const stem = stemOf(state.file.name);
-          result.show([{ name: `${stem}-sikistirilmis.pdf`, blob }], `${stem}-sikistirilmis.zip`);
-          setStatus(section, reduction >= 0 ? 'Sıkıştırma tamamlandı. Önceki ve sonraki boyutları karşılaştırabilirsiniz.' : 'Dönüştürme tamamlandı; bu kaynak PDF görsel olarak yeniden oluşturulunca küçülmedi. Daha düşük kaliteyi deneyebilirsiniz.');
+          if (forceRaster || (targetBytes && !done())) {
+            const steps = forceRaster && !targetBytes ? [RASTER_STEPS[1]] : RASTER_STEPS;
+            for (let k = 0; k < steps.length; k++) {
+              setStatus(section, `Sayfalar görsele çevriliyor · deneme ${k + 1}/${steps.length}`);
+              consider(await rasterize(steps[k], token, setLabel), 'raster');
+              if (done()) break;
+            }
+          }
+          showResult(best, targetBytes);
         });
       } catch (e) {
-        setStatus(section, 'PDF sıkıştırılamadı: ' + (e?.message || 'Bilinmeyen hata.'), true);
+        setStatus(section, e?.cancelled ? 'İşlem iptal edildi.' : 'PDF küçültülemedi: ' + friendlyPdfError(e), !e?.cancelled);
       } finally {
+        cancel.end();
         state.busy = false;
         clearBtn.disabled = !state.file;
       }
-    });
+    }
+
+    function showResult(best, targetBytes) {
+      const blob = best.blob;
+      const reduction = state.file.size - blob.size;
+      const percent = state.file.size ? Math.abs(reduction / state.file.size * 100).toFixed(1) : '0.0';
+      $('[data-size-before]', compare).textContent = fmtSize(state.file.size);
+      compare.hidden = false;
+      const stem = stemOf(state.file.name);
+      if (reduction <= 0) {
+        // Küçülmeyen çıktı sunulmaz; orijinal zaten en iyisi.
+        $('[data-size-after]', compare).textContent = fmtSize(state.file.size);
+        $('[data-size-delta]', compare).textContent = 'Küçülmedi; orijinal dosya korundu.';
+        result.clear();
+        setStatus(section, 'Bu PDF daha fazla küçültülemedi.');
+        return;
+      }
+      $('[data-size-after]', compare).textContent = fmtSize(blob.size);
+      $('[data-size-delta]', compare).textContent = `${fmtSize(reduction)} (%${percent}) küçüldü.`;
+      result.show([{ name: `${stem}-kucuk.pdf`, blob }], `${stem}-kucuk.zip`);
+      const parts = [];
+      if (best.kind === 'raster') parts.push('Sayfalar görsele çevrildi; metin artık seçilemez ve aranamaz.');
+      else parts.push(best.replaced ? 'Metin ve bağlantılar korundu.' : 'Küçültülebilir görsel yoktu; yalnızca yapı en iyilendi, metin korundu.');
+      if (targetBytes && blob.size > targetBytes) parts.push(`Hedefe (${fmtSize(targetBytes)}) ulaşılamadı; ulaşılabilen en küçük sonuç sunuldu.`);
+      // Hedefsiz otomatik modda kazanç azsa, metni feda ederek denemeyi öner.
+      if (!targetBytes && best.kind === 'keep' && reduction / state.file.size < 0.1) {
+        parts.push('Kazanç az. Metin seçilebilirliği gerekmiyorsa aşağıdaki düğmeyle daha fazla küçültebilirsiniz.');
+        rasterBtn.hidden = false;
+      }
+      setStatus(section, parts.join(' '));
+    }
+
+    runBtn.addEventListener('click', () => execute(false));
+    rasterBtn.addEventListener('click', () => execute(true));
   }
 
   function bindPdfInput(section, onFiles) {
@@ -130,7 +240,7 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
     const handle = (files, { fromShared = false } = {}) => {
       const pdfs = [...(files || [])].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
       if (!pdfs.length) { setStatus(section, 'Lütfen bir PDF dosyası seçin.', true); return; }
-      if (!fromShared) window.__app?.syncSharedPdfFiles?.(pdfs);
+      if (!fromShared) shareQuietly('pdf', pdfs);
       if (pdfs.length > 1) setStatus(section, 'Bu araç tek PDF ile çalışır; ilk dosya kullanılacak.');
       onFiles(pdfs);
     };
@@ -151,11 +261,17 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
     const runBtn = $('[data-act="run"]', section);
     const clearBtn = $('[data-act="clear"]', section);
     const result = makeResult($('.pdf-result', section));
+    const tools = $('.pdf-opts', section);
+    const rotateAllBtn = $('[data-act="rotateall"]', section);
+    const numbersOpt = $('[data-opt="pageNumbers"]', section), numberPos = $('[data-opt="numberPosition"]', section);
+    const markOpt = $('[data-opt="watermark"]', section), opacityOpt = $('[data-opt="opacity"]', section);
 
     const reset = () => {
       state.token++;
+      if (tools) tools.hidden = true;
+      if (numbersOpt) { numbersOpt.checked = false; markOpt.value = ''; }
       state.file = null; state.bytes = null; state.pages = []; state.loading = false; state.busy = false;
-      if (state.doc) state.doc.destroy().catch(() => {});
+      destroyPdf(state.doc);
       state.doc = null;
       info.hidden = true; info.textContent = '';
       grid.replaceChildren(); grid.hidden = true;
@@ -173,6 +289,7 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
         $('[data-page-action="delete"]', card).disabled = state.pages.length <= 1;
       });
       runBtn.disabled = !state.file || !state.pages.length || state.loading || state.busy;
+      if (rotateAllBtn) rotateAllBtn.disabled = !state.file || state.loading || state.busy;
       clearBtn.disabled = !state.file || state.loading || state.busy;
     };
     const cardFor = item => {
@@ -217,7 +334,7 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
     };
     const loadFile = async (file, { fromShared = false } = {}) => {
       if (state.busy) { setStatus(section, 'PDF kaydedilirken yeni dosya seçilemez.'); return; }
-      if (!fromShared && file) window.__app?.syncSharedPdfFiles?.([file]);
+      if (!fromShared && file) shareQuietly('pdf', [file]);
       reset();
       const token = state.token;
       state.loading = true;
@@ -226,15 +343,18 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
       try {
         state.bytes = await file.arrayBuffer();
         const doc = await openWithPdfJs(state.bytes.slice(0));
-        if (token !== state.token) { await doc.destroy(); return; }
+        if (token !== state.token) { destroyPdf(doc); return; }
         state.doc = doc;
         state.pages = Array.from({ length: doc.numPages }, (_, i) => ({ id: state.nextId++, sourcePage: i, rotation: 0 }));
         info.textContent = `${file.name} · ${doc.numPages} sayfa · ${fmtSize(file.size)}`;
         info.hidden = false; grid.hidden = false; clearBtn.disabled = true;
+        warnLarge(section, [file]);
+        if (tools) tools.hidden = false;
         await renderAll(token);
         if (token === state.token) { state.loading = false; updatePositions(); }
       } catch (e) {
-        reset(); setStatus(section, 'PDF açılamadı: ' + (e?.message || 'Bilinmeyen hata.'), true);
+        if (token !== state.token) return;
+        reset(); setStatus(section, 'PDF açılamadı: ' + friendlyPdfError(e), true);
       }
     };
     input.addEventListener('change', () => { const file = input.files?.[0]; input.value = ''; if (file) loadFile(file); });
@@ -248,6 +368,20 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
     section._hasLoadedFiles = () => !!state.file || !!state.loading;
     if (!section._applySharedFiles) section._applySharedFiles = files => { if (files?.[0]) loadFile(files[0], { fromShared: true }); };
     clearBtn.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
+
+    rotateAllBtn?.addEventListener('click', async () => {
+      if (state.busy || state.loading || !state.pages.length) return;
+      result.clear(); rotateAllBtn.disabled = true;
+      try {
+        for (const item of state.pages) {
+          item.rotation = (item.rotation + 90) % 360;
+          const card = findCard(item.id);
+          if (card) await renderThumb(item, card, state.token);
+        }
+        setStatus(section, 'Tüm sayfalar 90° sağa döndürüldü.');
+      } catch (err) { setStatus(section, 'Önizleme güncellenemedi: ' + friendlyPdfError(err), true); }
+      finally { rotateAllBtn.disabled = false; }
+    });
 
     const moveItem = (from, to) => {
       if (from < 0 || to < 0 || from >= state.pages.length || to >= state.pages.length || from === to) return;
@@ -316,26 +450,40 @@ export function initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadP
       result.clear();
       try {
         await withBusy(runBtn, 'PDF oluşturuluyor…', async setLabel => {
-          const { PDFDocument, degrees } = await loadPdfLib();
+          const PDFLib = await loadPdfLib();
+          const { PDFDocument, degrees } = PDFLib;
           const src = await PDFDocument.load(state.bytes, { updateMetadata: false });
           const originals = src.getPages();
           const out = await PDFDocument.create();
-          for (let i = 0; i < state.pages.length; i++) {
-            setLabel(`Sayfa ${i + 1}/${state.pages.length}…`);
-            setStatus(section, `Düzenlenmiş PDF oluşturuluyor… ${i + 1}/${state.pages.length}`);
-            const item = state.pages[i];
-            const [page] = await out.copyPages(src, [item.sourcePage]);
-            const angle = ((originals[item.sourcePage].getRotation().angle + item.rotation) % 360 + 360) % 360;
-            page.setRotation(degrees(angle));
-            out.addPage(page);
+          // copyPages çağrısı başına ortak kaynaklar (font, görsel) bir kez kopyalanır. Her sayfa için ayrı çağrı
+          // dosyayı katlayarak şişirirdi; bu yüzden tüm sayfalar tek turda, aynı sayfanın tekrarları ek turlarda kopyalanır.
+          const rounds = []; const seen = new Map();
+          state.pages.forEach((item, i) => {
+            const n = seen.get(item.sourcePage) || 0; seen.set(item.sourcePage, n + 1);
+            (rounds[n] ||= []).push(i);
+          });
+          const copies = new Array(state.pages.length);
+          for (let r = 0; r < rounds.length; r++) {
+            setLabel(`Sayfalar kopyalanıyor… ${r + 1}/${rounds.length}`);
+            setStatus(section, `Düzenlenmiş PDF oluşturuluyor… ${r + 1}/${rounds.length}`);
+            const idxs = rounds[r];
+            const got = await out.copyPages(src, idxs.map(i => state.pages[i].sourcePage));
+            idxs.forEach((i, k) => { copies[i] = got[k]; });
           }
+          for (let i = 0; i < state.pages.length; i++) {
+            const item = state.pages[i];
+            const angle = ((originals[item.sourcePage].getRotation().angle + item.rotation) % 360 + 360) % 360;
+            copies[i].setRotation(degrees(angle));
+            out.addPage(copies[i]);
+          }
+          await stampDocument(PDFLib, out, { numbers: !!numbersOpt?.checked, numberPosition: numberPos?.value, mark: markOpt?.value, opacity: Number(opacityOpt?.value) || 0.22 }, setLabel);
           out.setProducer('Kontak Studio'); out.setCreator('Kontak Studio');
           const blob = new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' });
           const stem = stemOf(state.file.name);
           result.show([{ name: `${stem}-sayfa-duzenlendi.pdf`, blob }], `${stem}-sayfa-duzenlendi.zip`);
           setStatus(section, `Düzenleme tamamlandı · ${state.pages.length} sayfa. Orijinal PDF korunur.`);
         });
-      } catch (e) { setStatus(section, 'Düzenlenmiş PDF oluşturulamadı: ' + (e?.message || 'Bilinmeyen hata.'), true); }
+      } catch (e) { setStatus(section, 'Düzenlenmiş PDF oluşturulamadı: ' + friendlyPdfError(e), true); }
       finally {
         state.busy = false; grid.inert = false; input.disabled = false;
         updatePositions();

@@ -14,6 +14,15 @@ const escapeXml = text => sanitizeXmlText(text)
   .replace(/'/g, '&apos;');
 const xmlPart = text => enc.encode(text);
 
+// pdf-tools.js'den gelen ortak yardımcılar (initPdfAdvancedTools içinde atanır).
+let helpers = {
+  destroyPdf: d => { try { d?.loadingTask?.destroy?.(); } catch { /* yoksay */ } },
+  friendlyPdfError: e => String(e?.message || e || 'Bilinmeyen hata.'),
+  shareQuietly: () => {},
+};
+const destroyPdf = d => helpers.destroyPdf(d);
+const friendly = e => helpers.friendlyPdfError(e);
+
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -30,7 +39,7 @@ function setStatus(section, text, error = false) {
   if (!status) return;
   status.hidden = !text;
   status.textContent = text || '';
-  status.classList.toggle('bad', !!error);
+  if (text && error) status.dataset.lossy = '1'; else delete status.dataset.lossy;
 }
 
 export function makeDocx(pages, title) {
@@ -51,7 +60,7 @@ export function makeDocx(pages, title) {
       const cells = Array.from({ length: cols }, (_, ci) => {
         const value = row[ci] ?? '';
         const content = paragraphs(value);
-        return `<w:tc><w:tcPr><w:tcW w:w="${colWidthDxa}" w:type="dxa"/>${ri === 0 ? '<w:shd w:fill="EAF0F7"/>' : ''}</w:tcPr>${content || '<w:p/>'}</w:tc>`;
+        return `<w:tc><w:tcPr><w:tcW w:w="${colWidthDxa}" w:type="dxa"/>${ri === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="EAF0F7"/>' : ''}</w:tcPr>${content || '<w:p/>'}</w:tc>`;
       }).join('');
       return `<w:tr>${cells}</w:tr>`;
     }).join('');
@@ -127,7 +136,7 @@ async function createTurkishWorker(onProgress) {
 
 async function renderPage(page) {
   const base = page.getViewport({ scale: 1 });
-  const scale = Math.min(2.4, 3200 / Math.max(base.width, base.height), Math.sqrt(10_000_000 / Math.max(1, base.width * base.height)));
+  const scale = Math.min(4, 3600 / Math.max(base.width, base.height), Math.sqrt(12_000_000 / Math.max(1, base.width * base.height)));
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.ceil(viewport.width));
@@ -144,12 +153,13 @@ function bindInput(section, onFile) {
   const drop = $('.pt-drop', section);
   const input = $('input[type=file]', section);
   if (!drop || !input) return;
-  section._applySharedFiles = files => { if (files?.[0]) onFile(files[0], { fromShared: true }); };
+  section._applySharedFiles = files => { if (files?.[0]) { helpers.warnLarge?.(section, [files[0]]); onFile(files[0], { fromShared: true }); } };
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
     if (file) {
-      if (isPdf(file)) window.__app?.syncSharedPdfFiles?.([file]);
+      helpers.warnLarge?.(section, [file]);
+      if (isPdf(file)) helpers.shareQuietly('pdf', [file]);
       onFile(file);
     }
   });
@@ -165,24 +175,26 @@ function bindInput(section, onFile) {
     event.stopPropagation();
     const file = [...(event.dataTransfer?.files || [])].find(isPdf);
     if (file) {
-      window.__app?.syncSharedPdfFiles?.([file]);
+      helpers.warnLarge?.(section, [file]);
+      helpers.shareQuietly('pdf', [file]);
       onFile(file);
     } else setStatus(section, 'PDF dosyası seçin.', true);
   });
 }
 
 function initPdfTextOcr(section, openPdf) {
-  let file = null, doc = null, busy = false;
+  let file = null, doc = null, busy = false, loadSeq = 0;
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const output = $('textarea', result);
   const download = $('[data-act=download]', result);
   if (download) download.disabled = true;
 
   const reset = () => {
-    try { doc?.destroy(); } catch {}
+    destroyPdf(doc);
     doc = null;
     file = null;
     busy = false;
@@ -196,20 +208,24 @@ function initPdfTextOcr(section, openPdf) {
   };
 
   bindInput(section, async selected => {
+    if (busy) { setStatus(section, 'İşlem sürerken yeni PDF seçilemez.', true); return; }
+    const tk = ++loadSeq;
     reset();
     if (!isPdf(selected)) { setStatus(section, 'PDF dosyası seçin.', true); return; }
     file = selected;
     setStatus(section, 'PDF açılıyor…');
     if (info) { info.hidden = false; info.textContent = `${file.name} · okunuyor…`; }
     try {
-      doc = await openPdf(await file.arrayBuffer());
+      const opened = await openPdf(await file.arrayBuffer());
+      if (tk !== loadSeq) { destroyPdf(opened); return; }
+      doc = opened;
       if (info) info.textContent = `${file.name} · ${doc.numPages} sayfa · ${Math.ceil(file.size / 1024)} KB`;
       if (run) run.disabled = false;
       if (clear) clear.disabled = false;
       setStatus(section, 'Dosya hazır. İşlem bu tarayıcıda yapılır; PDF sunucuya yüklenmez.');
     } catch (error) {
       reset();
-      setStatus(section, error.message || 'PDF açılamadı.', true);
+      setStatus(section, friendly(error) || 'PDF açılamadı.', true);
     }
   });
 
@@ -223,6 +239,7 @@ function initPdfTextOcr(section, openPdf) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -239,6 +256,7 @@ function initPdfTextOcr(section, openPdf) {
         }
       });
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `OCR yapılıyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         const canvas = await renderPage(page);
@@ -262,9 +280,10 @@ function initPdfTextOcr(section, openPdf) {
         !finalText
       );
     } catch (error) {
-      setStatus(section, `OCR başarısız: ${error.message || error}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `OCR başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
@@ -285,7 +304,8 @@ function looksGarbledTurkish(text) {
     if (!clean) continue;
     const hasVowel = /[aeıioöuüAEIİOÖUÜ]/u.test(clean);
     if (clean.length >= 6 && !hasVowel) weirdTokens++;
-    if (/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9.,:;!?()/%\-+@&*'"’“”–—]/u.test(tok)) weirdTokens++;
+    // Bozuk font işareti: özel kullanım alanı (PUA) karakterleri ya da kontrol karakterleri.
+    if (/[\uE000-\uF8FF\u0000-\u0008\u000E-\u001F]/.test(tok)) weirdTokens++;
   }
   return (weirdTokens / tokens.length) > 0.22;
 }
@@ -491,10 +511,11 @@ export function buildWordPageBlocks(content) {
 }
 
 function initPdfWord(section, openPdf) {
-  let file = null, doc = null, busy = false;
+  let file = null, doc = null, busy = false, loadSeq = 0;
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
   const ocrToggle = $('[data-opt=ocr]', section);
@@ -502,7 +523,7 @@ function initPdfWord(section, openPdf) {
   let wordBlob = null, wordName = '';
 
   const reset = () => {
-    try { doc?.destroy(); } catch {}
+    destroyPdf(doc);
     doc = null;
     file = null;
     wordBlob = null;
@@ -515,20 +536,24 @@ function initPdfWord(section, openPdf) {
   };
 
   bindInput(section, async selected => {
+    if (busy) { setStatus(section, 'İşlem sürerken yeni PDF seçilemez.', true); return; }
+    const tk = ++loadSeq;
     reset();
     if (!isPdf(selected)) { setStatus(section, 'PDF dosyası seçin.', true); return; }
     file = selected;
     if (info) { info.hidden = false; info.textContent = `${file.name} · okunuyor…`; }
     setStatus(section, 'PDF açılıyor…');
     try {
-      doc = await openPdf(await file.arrayBuffer());
+      const opened = await openPdf(await file.arrayBuffer());
+      if (tk !== loadSeq) { destroyPdf(opened); return; }
+      doc = opened;
       if (info) info.textContent = `${file.name} · ${doc.numPages} sayfa`;
       if (run) run.disabled = false;
       if (clear) clear.disabled = false;
       setStatus(section, 'Word belgesi hazırlandığında indirilebilir.');
     } catch (error) {
       reset();
-      setStatus(section, error.message || 'PDF açılamadı.', true);
+      setStatus(section, friendly(error) || 'PDF açılamadı.', true);
     }
   });
 
@@ -539,6 +564,7 @@ function initPdfWord(section, openPdf) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -552,6 +578,7 @@ function initPdfWord(section, openPdf) {
 
     try {
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `Metin ve sütunlar analiz ediliyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         try {
@@ -574,7 +601,8 @@ function initPdfWord(section, openPdf) {
             try {
               const recognized = await worker.recognize(canvas);
               const ocrText = (recognized.data.text || '').trim();
-              if (ocrText && (forceOcr || alphaCount < 25 || garbled || ocrText.length > built.plainText.length * 1.15)) {
+              const ocrAlpha = (ocrText.match(/[\p{L}\p{N}]/gu) || []).length;
+              if (ocrText && (forceOcr || garbled || ocrAlpha > alphaCount * 1.15)) {
                 pageEntry = { blocks: [{ type: 'text', text: ocrText }], plainText: ocrText };
                 ocrUsedCount++;
               }
@@ -608,9 +636,10 @@ function initPdfWord(section, openPdf) {
       }
       setStatus(section, `Word belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) {
-      setStatus(section, `Word’e dönüştürme başarısız: ${error.message || error}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Word’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
@@ -860,6 +889,11 @@ export function mergeOcrRows(nativeRows, ocrData, page, canvas) {
 function parseNumericCellValue(raw) {
   if (/^0\d+/.test(raw) || raw.length > 15) return null;
   let normalized = raw;
+  if (/^-?\d{12,}$/.test(raw)) return null; // barkod/IBAN benzeri uzun kodlar metin kalsın (bilimsel gösterim olmasın)
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(raw)) {
+    // Türkçe binlik ayracı: 1.500 → 1500, 15.000 → 15000 (ondalık değil)
+    return String(Number(raw.replace(/\./g, '')));
+  }
   if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(raw)) {
     normalized = raw.replace(/\./g, '').replace(',', '.');
   } else if (/^-?\d+,\d+$/.test(raw)) {
@@ -936,10 +970,11 @@ export function makeXlsx(sheets, title) {
 }
 
 function initPdfExcel(section, openPdf, loadPdfJs) {
-  let file = null, doc = null, busy = false;
+  let file = null, doc = null, busy = false, loadSeq = 0;
   const info = $('.pdf-fileinfo', section);
   const run = $('[data-act=run]', section);
   const clear = $('[data-act=clear]', section);
+  const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
   const ocrToggle = $('[data-opt=ocr]', section);
@@ -947,7 +982,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   let xlsxBlob = null, xlsxName = '';
 
   const reset = () => {
-    try { doc?.destroy(); } catch {}
+    destroyPdf(doc);
     doc = null;
     file = null;
     xlsxBlob = null;
@@ -960,20 +995,24 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   };
 
   bindInput(section, async selected => {
+    if (busy) { setStatus(section, 'İşlem sürerken yeni PDF seçilemez.', true); return; }
+    const tk = ++loadSeq;
     reset();
     if (!isPdf(selected)) { setStatus(section, 'PDF dosyası seçin.', true); return; }
     file = selected;
     if (info) { info.hidden = false; info.textContent = `${file.name} · okunuyor…`; }
     setStatus(section, 'PDF açılıyor…');
     try {
-      doc = await openPdf(await file.arrayBuffer());
+      const opened = await openPdf(await file.arrayBuffer());
+      if (tk !== loadSeq) { destroyPdf(opened); return; }
+      doc = opened;
       if (info) info.textContent = `${file.name} · ${doc.numPages} sayfa`;
       if (run) run.disabled = false;
       if (clear) clear.disabled = false;
       setStatus(section, 'Excel çalışma kitabı hazırlandığında indirilebilir.');
     } catch (error) {
       reset();
-      setStatus(section, error.message || 'PDF açılamadı.', true);
+      setStatus(section, friendly(error) || 'PDF açılamadı.', true);
     }
   });
 
@@ -984,6 +1023,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
+    cancel?.start();
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
@@ -998,6 +1038,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
 
     try {
       for (let n = 1; n <= doc.numPages; n++) {
+        cancel?.check(); await helpers.yieldUi?.();
         setStatus(section, `Tablo ve satırlar çözümleniyor · sayfa ${n}/${doc.numPages}`);
         const page = await doc.getPage(n);
         try {
@@ -1055,9 +1096,10 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
       }
       setStatus(section, `Excel belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
     } catch (error) {
-      setStatus(section, `Excel’e dönüştürme başarısız: ${error.message || error}`, true);
+      setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Excel’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
       try { await worker?.terminate(); } catch {}
+      cancel?.end();
       busy = false;
       run.disabled = !doc;
       if (clear) clear.disabled = !doc;
@@ -1065,7 +1107,8 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   });
 }
 
-export function initPdfAdvancedTools(openPdf, loadPdfJs) {
+export function initPdfAdvancedTools(openPdf, loadPdfJs, extra = {}) {
+  helpers = { ...helpers, ...extra };
   const ocr = $('.pdf-tool[data-tool="ocr"]');
   const word = $('.pdf-tool[data-tool="word"]');
   const excel = $('.pdf-tool[data-tool="excel"]');

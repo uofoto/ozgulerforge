@@ -4,6 +4,7 @@
 import { makeZip } from './zip.js';
 import { initPdfAdvancedTools } from './pdf-advanced.js';
 import { initPdfExtras } from './pdf-extras.js';
+import { isHeic, heicToPngBlob } from './heic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -60,21 +61,76 @@ function loadPdfJs() {
 }
 export async function openWithPdfJs(buffer) {
   const pdfjs = await loadPdfJs();
-  return pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     data: new Uint8Array(buffer),
     cMapUrl: new URL('pdfjs/cmaps/', VENDOR).href, cMapPacked: true,
     standardFontDataUrl: new URL('pdfjs/standard_fonts/', VENDOR).href,
     wasmUrl: new URL('pdfjs/wasm/', VENDOR).href,
     iccUrl: new URL('pdfjs/iccs/', VENDOR).href,
-  }).promise;
+  });
+  // Parola korumalı PDF: kullanıcıdan parola istenir (pdf.js ile açılan araçlar için).
+  let cancelled = false;
+  task.onPassword = (update, reason) => {
+    const pw = window.prompt(reason === pdfjs.PasswordResponses?.INCORRECT_PASSWORD
+      ? 'Parola yanlış. Lütfen tekrar deneyin:' : 'Bu PDF parola korumalı. Parolayı girin:');
+    if (pw == null) { cancelled = true; task.destroy().catch(() => {}); } else update(pw);
+  };
+  try { return await task.promise; }
+  catch (e) { if (cancelled) throw new Error('Parola girilmediği için PDF açılmadı.'); throw e; }
 }
 
-const friendlyPdfError = e => {
+// pdf.js 6'da PDFDocumentProxy.destroy() yoktur; belge yükleme görevi üzerinden kapatılır.
+export function destroyPdf(doc) {
+  try {
+    const r = doc?.loadingTask?.destroy?.() ?? doc?.destroy?.();
+    if (r && typeof r.catch === 'function') r.catch(() => {});
+  } catch { /* yoksay */ }
+}
+
+export const friendlyPdfError = e => {
+  if (e?.cancelled) return 'İşlem iptal edildi.';
   const msg = String(e?.message || e || '');
-  if (e?.name === 'PasswordException' || /encrypt|password/i.test(msg)) return 'Bu PDF parola korumalı. Parolayı kaldırdıktan sonra tekrar deneyin.';
+  if (e?.name === 'PasswordException' || /encrypt/i.test(msg)) return 'Bu PDF parola korumalı. Bu araç parolalı PDF’i işleyemez; parolayı kaldırdıktan sonra tekrar deneyin.';
+  if (/No password given|Incorrect Password/i.test(msg)) return 'Bu PDF parola korumalı ve parola girilmedi ya da yanlış.';
   if (/Invalid PDF|No PDF header|InvalidPDF|Failed to parse|Unexpected token/i.test(msg)) return 'Dosya geçerli bir PDF değil ya da bozuk.';
   return msg || 'Bilinmeyen hata.';
 };
+
+export const yieldUi = () => new Promise(r => setTimeout(r, 0));
+
+// Uzun işlemler için "İptal" düğmesi: çalıştırma düğmesinin yanına eklenir, yalnızca işlem sürerken görünür.
+export function attachCancel(runBtn) {
+  const btn = el('button', { type: 'button', class: 'btn ghost small', hidden: true }, 'İptal');
+  runBtn.after(btn);
+  const c = {
+    cancelled: false,
+    start() { c.cancelled = false; btn.textContent = 'İptal'; btn.disabled = false; btn.hidden = false; },
+    end() { btn.hidden = true; },
+    check() { if (c.cancelled) throw Object.assign(new Error('İşlem iptal edildi.'), { cancelled: true }); },
+  };
+  btn.addEventListener('click', () => { c.cancelled = true; btn.disabled = true; btn.textContent = 'İptal ediliyor…'; });
+  return c;
+}
+
+// Çok büyük dosyalar mobilde belleği aşabilir; engellemeden açıkça uyarılır.
+const BIG_FILE = 100 * 1048576;
+export function warnLarge(section, files) {
+  let n = $('.pdf-large-warn', section);
+  const big = [...(files || [])].find(f => f.size > BIG_FILE);
+  if (!big) { n?.remove(); return; }
+  if (!n) { n = el('p', { class: 'note pdf-large-warn', 'data-lossy': '' }); $('.pt-drop', section).after(n); }
+  n.textContent = `Büyük dosya (${fmtSize(big.size)}). Telefonda ya da az belleği olan cihazlarda işlem yavaşlayabilir veya sekme kapanabilir; mümkünse bilgisayarda deneyin.`;
+}
+
+// Kendi yüklediğimiz dosyaları ortak listeye eklerken "shared-pdfs-updated" olayı aynı araca
+// geri dönüp dosyayı ikinci kez yüklemesin (çift yükleme hatası).
+export function shareQuietly(kind, files) {
+  window.__pdfSelfSync = true;
+  try {
+    if (kind === 'pdf') window.__app?.syncSharedPdfFiles?.(files);
+    else window.__app?.syncSharedPhotoFiles?.(files, { addToQueue: false });
+  } finally { window.__pdfSelfSync = false; }
+}
 
 /* ---------- Ortak yardımcılar ---------- */
 function saveBlob(blob, name) {
@@ -116,8 +172,11 @@ function bindDrop(section, accept, onFiles) {
   const preview = el('div', { class: 'pdf-upload-preview', hidden: true, 'aria-label': 'Yüklenen dosya önizlemesi' });
   drop.after(preview);
   let previewToken = 0;
+  let previewDocs = [];
+  const closePreviewDocs = () => { previewDocs.forEach(destroyPdf); previewDocs = []; };
   const renderPreview = async files => {
     const token = ++previewToken;
+    closePreviewDocs();
     preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
     preview.replaceChildren(); preview.hidden = !files.length;
     if (!files.length) return;
@@ -130,7 +189,8 @@ function bindDrop(section, accept, onFiles) {
       if (isPdf(file)) {
         try {
           const doc = await openWithPdfJs(await file.arrayBuffer());
-          if (token !== previewToken) return;
+          if (token !== previewToken) { destroyPdf(doc); return; }
+          previewDocs.push(doc);
           const canvas = el('canvas', { class: 'pdf-upload-page' });
           const label = el('span', { class: 'meta' }, `Sayfa 1 / ${doc.numPages}`);
           const prev = el('button', { type: 'button', class: 'btn ghost small', disabled: true, 'aria-label': 'Önceki sayfa' }, '‹');
@@ -161,7 +221,7 @@ function bindDrop(section, accept, onFiles) {
     if (files.length > shown.length) preview.append(el('p', { class: 'meta' }, `Diğer ${files.length - shown.length} dosya seçildi.`));
   };
   $('[data-act=clear]', section)?.addEventListener('click', () => {
-    previewToken++;
+    previewToken++; closePreviewDocs(); $('.pdf-large-warn', section)?.remove(); $('.pdf-carried', section)?.remove();
     preview.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
     preview.replaceChildren(); preview.hidden = true;
     if (accept === isPdf && window.__app) window.__app.sharedPdfFiles = [];
@@ -172,9 +232,10 @@ function bindDrop(section, accept, onFiles) {
     if (all.length > ok.length) setStatus(section, `${all.length - ok.length} dosya bu araca uygun olmadığı için atlandı.`, true);
     else setStatus(section, '');
     if (!fromShared && ok.length) {
-      if (accept === isPdf) window.__app?.syncSharedPdfFiles?.(ok);
-      else if (accept === isImg) window.__app?.syncSharedPhotoFiles?.(ok, { addToQueue: false });
+      if (accept === isPdf) shareQuietly('pdf', ok);
+      else if (accept === isImg) shareQuietly('photo', ok);
     }
+    warnLarge(section, ok);
     renderPreview(ok);
     if (ok.length) onFiles(ok, { fromShared });
   };
@@ -185,7 +246,7 @@ function bindDrop(section, accept, onFiles) {
   drop.addEventListener('drop', e => { e.stopPropagation(); handle(e.dataTransfer?.files); });
 }
 
-// Sonuç kutusu: tek dosya → İndir; çok dosya → ZIP indir / Tek tek indir
+// Sonuç kutusu: tek dosya → İndir; çok dosya → ZIP indir
 function makeResult(box) {
   return {
     clear() { box.hidden = true; box.replaceChildren(); },
@@ -212,15 +273,12 @@ function makeResult(box) {
             type: 'button', class: 'btn primary small',
             onclick: async e => {
               const b = e.currentTarget; b.disabled = true;
+              box.querySelector('.pdf-zip-err')?.remove();
               try { saveBlob(await makeZip(files.map(f => ({ name: f.name, data: f.blob }))), zipName); }
-              catch (err) { alert(err.message); }
+              catch (err) { box.append(el('p', { class: 'note pdf-zip-err', 'data-lossy': '' }, 'ZIP oluşturulamadı: ' + (err.message || err))); }
               b.disabled = false;
             },
-          }, 'ZIP indir'),
-          el('button', {
-            type: 'button', class: 'btn small',
-            onclick: () => files.forEach((f, i) => setTimeout(() => saveBlob(f.blob, f.name), i * 180)),
-          }, 'Tek tek indir')));
+          }, 'ZIP indir')));
       }
       box.hidden = false;
     },
@@ -288,7 +346,7 @@ function initPicker(root, onChange = () => {}) {
     if (count > CHIP_LIMIT) { grid.append(el('span', { class: 'meta' }, 'Çok sayfalı belge: sayfaları yukarıdaki alana yazarak seçin.')); return; }
     for (let p = 1; p <= count; p++) grid.append(el('button', { type: 'button', class: 'pdf-pg', 'data-p': p, 'aria-pressed': 'false' }, String(p)));
   };
-  const setSel = pages => { sel.clear(); pages.forEach(p => sel.add(p)); writeText(); syncChips(); invalid = ''; input.removeAttribute('aria-invalid'); updateMeta(); onChange(); };
+  const setSel = pages => { const next = [...pages]; sel.clear(); next.forEach(p => sel.add(p)); writeText(); syncChips(); invalid = ''; input.removeAttribute('aria-invalid'); updateMeta(); onChange(); };
 
   input.addEventListener('input', () => {
     const r = parseRanges(input.value, count);
@@ -470,6 +528,7 @@ function initToJpg(section) {
   const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
   const dpiSel = $('[data-opt=dpi]', section), qSel = $('[data-opt=quality]', section);
   const result = makeResult($('.pdf-result', section));
+  const cancel = attachCancel(runBtn);
   const MAX_PIXELS = 16_000_000; // iOS Safari tuval sınırı ≈ 16,7 MP
 
   const update = () => {
@@ -479,7 +538,7 @@ function initToJpg(section) {
   const pickerApi = initPicker($('.pdf-picker', section), () => { result.clear(); update(); });
 
   const reset = () => {
-    try { state.doc?.destroy(); } catch {}
+    destroyPdf(state.doc);
     Object.assign(state, { file: null, doc: null, count: 0 });
     opts.hidden = true; info.hidden = true; pickerApi.setCount(0); result.clear(); update();
   };
@@ -504,13 +563,15 @@ function initToJpg(section) {
     const targets = sel.length ? sel : Array.from({ length: state.count }, (_, i) => i + 1);
     const dpi = Number(dpiSel.value) || 150, quality = (Number(qSel.value) || 90) / 100;
     const stem = stemOf(state.file.name), w = String(state.count).length;
-    setStatus(section, ''); result.clear();
+    setStatus(section, ''); result.clear(); cancel.start();
     try {
       await withBusy(runBtn, 'Çevriliyor… %0', async setLabel => {
         const files = [];
         let shrunk = false;
         for (let k = 0; k < targets.length; k++) {
+          cancel.check();
           setLabel(`Çevriliyor… %${Math.round((k / targets.length) * 100)}`);
+          await yieldUi();
           const page = await state.doc.getPage(targets[k]);
           let scale = dpi / 72, vp = page.getViewport({ scale });
           if (vp.width * vp.height > MAX_PIXELS) {
@@ -530,7 +591,8 @@ function initToJpg(section) {
         result.show(files, `${stem}-jpg.zip`);
         if (shrunk) setStatus(section, 'Çok büyük sayfalar tarayıcı sınırı nedeniyle seçilen çözünürlükten biraz küçük üretildi.');
       });
-    } catch (e) { setStatus(section, 'Çevirme başarısız: ' + friendlyPdfError(e), true); }
+    } catch (e) { setStatus(section, e?.cancelled ? 'İşlem iptal edildi.' : 'Çevirme başarısız: ' + friendlyPdfError(e), !e?.cancelled); }
+    cancel.end();
     update();
   });
   update();
@@ -585,6 +647,8 @@ async function decodeToCanvasImage(file) {
 
 // Görseli PDF'e gömer. Dönüş: { img, dw, dh, rot } (dw/dh: görüntülenen boyut, rot: saat yönünde derece)
 async function embedImage(pdf, file) {
+  // HEIC/HEIF: tarayıcı çözemiyorsa heic2any ile (yerel kopya) önce PNG'ye çevrilir.
+  if (isHeic(file)) file = await heicToPngBlob(file);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const isJpg = bytes[0] === 0xFF && bytes[1] === 0xD8;
   const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
@@ -699,95 +763,6 @@ function initFromJpg(section) {
   render();
 }
 
-/* ==========================================================================\n   5. PDF DÜZENLE (döndürme · sayfa numarası · filigran)\n   ========================================================================== */
-function initPdfEdit(section) {
-  let file = null, pageCount = 0;
-  section._hasLoadedFiles = () => !!file;
-  const info = $('.pdf-fileinfo', section);
-  const opts = $('.pdf-opts', section);
-  const runBtn = $('[data-act=run]', section), clearBtn = $('[data-act=clear]', section);
-  const result = makeResult($('.pdf-result', section));
-  const rotation = $('[data-opt=rotation]', section);
-  const numbers = $('[data-opt=pageNumbers]', section);
-  const numberPosition = $('[data-opt=numberPosition]', section);
-  const watermark = $('[data-opt=watermark]', section);
-  const opacity = $('[data-opt=opacity]', section);
-
-  const reset = () => {
-    file = null; pageCount = 0; info.hidden = true; info.textContent = '';
-    opts.hidden = true; runBtn.disabled = true; clearBtn.disabled = true;
-    rotation.value = '0'; numbers.checked = false; numberPosition.value = 'bottom';
-    watermark.value = ''; opacity.value = '0.22'; result.clear(); setStatus(section, '');
-  };
-  bindDrop(section, isPdf, async files => {
-    const selected = files[0];
-    if (files.length > 1) setStatus(section, 'Bu araç tek PDF ile çalışır; ilk dosya seçildi.');
-    file = selected; result.clear(); setStatus(section, 'PDF inceleniyor…');
-    try {
-      const { PDFDocument } = await loadPdfLib();
-      const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
-      pageCount = doc.getPageCount();
-      info.hidden = false; info.textContent = `${file.name} · ${pageCount} sayfa · ${fmtSize(file.size)}`;
-      opts.hidden = false; runBtn.disabled = false; clearBtn.disabled = false;
-      setStatus(section, 'PDF hazır. İstediğiniz düzenlemeleri seçebilirsiniz.');
-    } catch (e) {
-      reset(); setStatus(section, 'PDF açılamadı: ' + friendlyPdfError(e), true);
-    }
-  });
-
-  clearBtn.addEventListener('click', reset);
-  runBtn.addEventListener('click', async () => {
-    if (!file || !pageCount) return;
-    const turn = Number(rotation.value) || 0;
-    const addNumbers = numbers.checked;
-    const mark = watermark.value.trim();
-    if (!turn && !addNumbers && !mark) {
-      setStatus(section, 'Önce en az bir düzenleme seçin veya filigran metni yazın.', true);
-      return;
-    }
-    result.clear(); setStatus(section, '');
-    try {
-      await withBusy(runBtn, 'PDF düzenleniyor…', async setLabel => {
-        const { PDFDocument, StandardFonts, rgb, degrees } = await loadPdfLib();
-        const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
-        const pages = doc.getPages();
-        let font = null;
-        if (addNumbers || mark) font = await doc.embedFont(StandardFonts.Helvetica);
-        for (let i = 0; i < pages.length; i++) {
-          setLabel(`Düzenleniyor… ${i + 1}/${pages.length}`);
-          const page = pages[i];
-          if (turn) {
-            const current = page.getRotation().angle || 0;
-            page.setRotation(degrees(((current + turn) % 360 + 360) % 360));
-          }
-          const { width, height } = page.getSize();
-          if (addNumbers) {
-            const label = `${i + 1} / ${pages.length}`;
-            const size = Math.max(8, Math.min(11, width / 45));
-            const textWidth = font.widthOfTextAtSize(label, size);
-            const y = numberPosition.value === 'top' ? height - size - 18 : 18;
-            page.drawText(label, { x: Math.max(12, (width - textWidth) / 2), y, size, font, color: rgb(0.28, 0.28, 0.32) });
-          }
-          if (mark) {
-            const size = Math.max(24, Math.min(58, width / 8));
-            const textWidth = font.widthOfTextAtSize(mark, size);
-            page.drawText(mark, {
-              x: Math.max(12, (width - textWidth) / 2), y: height / 2,
-              size, font, color: rgb(0.42, 0.42, 0.46), opacity: Number(opacity.value) || 0.22,
-              rotate: degrees(-35),
-            });
-          }
-        }
-        doc.setProducer('Kontak Studio'); doc.setCreator('Kontak Studio');
-        const bytes = await doc.save();
-        const stem = stemOf(file.name);
-        result.show([{ name: `${stem}-duzenlendi.pdf`, blob: new Blob([bytes], { type: 'application/pdf' }) }], 'kontak-duzenlenmis-pdf.zip');
-        setStatus(section, `${pages.length} sayfa başarıyla düzenlendi. Orijinal dosyanız değiştirilmedi.`);
-      });
-    } catch (e) { setStatus(section, 'PDF düzenlenemedi: ' + friendlyPdfError(e), true); }
-  });
-}
-
 /* ==========================================================================
    Giriş: kart seçimi + araçların bağlanması
    ========================================================================== */
@@ -797,46 +772,94 @@ export function initPdfTools() {
   if (!group || !work) return;
 
   const tools = {
-    merge: initMerge, split: initSplit, tojpg: initToJpg, fromjpg: initFromJpg, edit: initPdfEdit,
+    merge: initMerge, split: initSplit, tojpg: initToJpg, fromjpg: initFromJpg,
   };
   for (const [id, init] of Object.entries(tools)) {
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (section) init(section);
   }
-  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult });
-  initPdfAdvancedTools(openWithPdfJs, loadPdfJs);
+  initPdfExtras({ $, $$, el, fmtSize, stemOf, openWithPdfJs, loadPdfLib, setStatus, withBusy, makeResult, destroyPdf, friendlyPdfError, shareQuietly, attachCancel, warnLarge, yieldUi });
+  initPdfAdvancedTools(openWithPdfJs, loadPdfJs, { destroyPdf, friendlyPdfError, shareQuietly, attachCancel, warnLarge, yieldUi });
+
+  // Başka araçtan alınan dosyayı göster: sessizce yüklenmiş gibi durmasın.
+  const markCarried = (section, names) => {
+    $('.pdf-carried', section)?.remove();
+    const clearBtn = $('[data-act=clear]', section);
+    const note = el('p', { class: 'meta pdf-carried' },
+      `Daha önce yüklediğiniz dosya alındı: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` (+${names.length - 2})` : ''} · `,
+      el('button', { type: 'button', class: 'btn ghost small', onclick: () => clearBtn?.click() }, 'Kaldır'));
+    ($('.pt-drop', section) || section.firstChild).after(note);
+    $('input[type=file]', section)?.addEventListener('change', () => note.remove(), { once: true });
+  };
 
   const pullSharedIntoPdfTool = id => {
     if (!id) return;
     const section = $(`.pdf-tool[data-tool="${id}"]`, work);
     if (!section || section._hasLoadedFiles?.()) return;
-    if (id === 'fromjpg') {
-      const imgs = window.__app?.sharedPhotoFiles || [];
-      if (imgs.length && section._applySharedFiles) section._applySharedFiles(imgs);
-    } else {
-      const pdfs = window.__app?.sharedPdfFiles || [];
-      if (pdfs.length && section._applySharedFiles) section._applySharedFiles(pdfs);
+    const files = id === 'fromjpg' ? (window.__app?.sharedPhotoFiles || []) : (window.__app?.sharedPdfFiles || []);
+    if (files.length && section._applySharedFiles) {
+      section._applySharedFiles(files);
+      markCarried(section, files.map(f => f.name));
     }
   };
 
+  work.addEventListener('click', e => {
+    const b = e.target.closest('[data-act=clear]'); if (!b) return;
+    const sec = b.closest('.pdf-tool');
+    $('.pdf-large-warn', sec)?.remove(); $('.pdf-carried', sec)?.remove();
+  });
+
+  // "Metin ve Belge Çıkar" kartı: OCR, Word ve Excel tek kartta, çıktı türü sekmeyle seçilir.
+  const extractBar = $('.extract-bar', work);
+  let extractSub = 'word';
+  const realTool = id => id === 'extract' ? extractSub : id;
+
   const cards = $$('.pdf-card', group);
   const show = id => {
-    if (window.__app) window.__app.activePdfTool = id || '';
+    const real = realTool(id);
+    if (window.__app) window.__app.activePdfTool = real || '';
     cards.forEach(c => { const on = c.dataset.pdfTool === id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
-    $$('.pdf-tool', work).forEach(s => { s.hidden = s.dataset.tool !== id; });
+    $$('.pdf-tool', work).forEach(s => { s.hidden = s.dataset.tool !== real; });
+    if (extractBar) {
+      extractBar.hidden = id !== 'extract';
+      $$('[data-extract]', extractBar).forEach(b => b.classList.toggle('active', b.dataset.extract === extractSub));
+    }
     work.hidden = !id;
     if (id) {
-      pullSharedIntoPdfTool(id);
+      pullSharedIntoPdfTool(real);
       if (window.matchMedia('(max-width: 768px)').matches) {
         work.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
   };
   cards.forEach(c => c.addEventListener('click', () => show(c.classList.contains('on') ? '' : c.dataset.pdfTool)));
+  $$('[data-extract]', extractBar || document).forEach(b => b.addEventListener('click', () => { extractSub = b.dataset.extract; show('extract'); }));
+
+  // İnternetsiz OCR: bileşenler normal istekle alınır; Service Worker bunları önbelleğe yazar.
+  const offBtn = $('[data-act="ocr-offline"]', work), offStatus = $('[data-ocr-offline-status]', work);
+  offBtn?.addEventListener('click', async () => {
+    const FILES = ['tesseract/tesseract.min.js', 'tesseract/worker.min.js', 'tesseract-core/tesseract-core-simd-lstm.wasm.js', 'tessdata/tur.traineddata.gz'];
+    offBtn.disabled = true;
+    try {
+      for (let i = 0; i < FILES.length; i++) {
+        offStatus.textContent = `İndiriliyor… ${i + 1}/${FILES.length}`;
+        const r = await fetch(new URL(FILES[i], VENDOR).href);
+        if (!r.ok) throw new Error('indirilemedi');
+        await r.arrayBuffer();
+      }
+      let cached = false;
+      try { cached = !!window.caches && (await Promise.all(FILES.map(f => caches.match(new URL(f, VENDOR).href, { ignoreSearch: true })))).every(Boolean); } catch { /* yoksay */ }
+      offStatus.textContent = cached ? 'Hazır ✓ — OCR artık internetsiz çalışır.' : 'İndirildi, ancak çevrimdışı önbelleğe yazılamadı (uygulamayı yükleyip yeniden deneyin).';
+    } catch { offStatus.textContent = 'İndirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'; }
+    offBtn.disabled = false;
+  });
+
   window.addEventListener('shared-pdfs-updated', () => {
+    if (window.__pdfSelfSync) return;
     if (window.__app?.activePdfTool) pullSharedIntoPdfTool(window.__app.activePdfTool);
   });
   window.addEventListener('shared-photos-updated', () => {
+    if (window.__pdfSelfSync) return;
     if (window.__app?.activePdfTool === 'fromjpg') pullSharedIntoPdfTool('fromjpg');
   });
 }
