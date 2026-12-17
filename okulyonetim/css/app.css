@@ -516,3 +516,14 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 .aid-committee-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.aid-committee-actions{grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:2px}
 @media(max-width:900px){.aid-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.aid-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aid-entry-form{grid-template-columns:repeat(2,minmax(0,1fr))}.aid-entry-form button{grid-column:1/-1}.aid-committee-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.aid-summary,.aid-roster-card,.aid-committee{padding:14px;border-radius:14px}.aid-summary-head,.aid-roster-heading{flex-direction:column;gap:11px}.aid-roster-heading h3{font-size:16px}.aid-date-field{width:100%}.aid-stat-grid{grid-template-columns:1fr}.aid-entry-form{grid-template-columns:1fr}.aid-entry-form button{grid-column:auto}.aid-committee-form{grid-template-columns:1fr}.aid-committee-actions{justify-content:stretch}.aid-committee-actions button{width:100%}.aid-committee-title h3{font-size:14px}}
+
+
+/* Yardım çizelgesi: tablo içi satır ve sütun ekleme kontrolleri */
+.aid-roster-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.aid-roster-toolbar .tb{min-height:38px}
+.aid-roster-table .aid-row-edit-input,.aid-roster-table input[data-aid-field]{width:100%;min-width:110px;min-height:34px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1e293b;font:inherit;font-size:11px}
+.aid-roster-table .aid-row-edit-input:focus,.aid-roster-table input[data-aid-field]:focus{border-color:#0ea5e9;outline:0;box-shadow:0 0 0 2px rgba(14,165,233,.12)}
+.aid-roster-draft{background:#f0f9ff!important}
+.aid-roster-empty td{padding:22px!important;color:#64748b!important;text-align:center;font-size:11px}
+.aid-draft-actions{display:flex;flex-wrap:wrap;gap:5px;min-width:145px}.aid-draft-actions .tb{min-height:32px;padding:7px 9px;font-size:10px}
+@media(max-width:600px){.aid-roster-toolbar{display:grid;grid-template-columns:1fr 1fr}.aid-roster-toolbar .tb{width:100%;padding:8px 6px;font-size:10px}.aid-draft-actions{min-width:0}.aid-draft-actions .tb{flex:1}}
