@@ -1,5 +1,0 @@
-MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v25
-
-Ders Programı ekranındaki yinelenen iç başlık kaldırıldı. Sayfa adı yalnızca ana uygulama başlığında “Ders Programı” olarak gösterilir; haftalık çizelge etiketi ve açıklama korunmuştur.
-
-Sürüm 31, Service Worker önbelleği mni-v32 olarak güncellendi. Kurulumda uygulamanın ana dizinine çıkarıp Ctrl+F5 ile yenileyin.
