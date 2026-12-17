@@ -527,3 +527,44 @@ body{
   align-items:center;
   gap:.5rem;
 }
+
+
+/* ==========================================================================
+   MUSTAFA NECATİ İLKOKULU - v58 Estetik & Senkron Tasarım Cilası
+   ========================================================================== */
+.tbl-th-sort{
+  cursor:pointer;
+  user-select:none;
+  transition:background-color .15s ease,color .15s ease;
+}
+.tbl-th-sort:hover{
+  background:#e2e8f0!important;
+  color:var(--ui-primary-deep)!important;
+}
+.tbl-sort-ico{
+  font-size:.65rem;
+  opacity:.42;
+  margin-left:.25rem;
+  transition:opacity .15s ease;
+}
+.tbl-th-sort:hover .tbl-sort-ico{
+  opacity:.95;
+  color:var(--ui-primary);
+}
+#view table.rt tbody tr td input,
+#view table.rt tbody tr td select,
+#view table.rt tbody tr td textarea{
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+#view table.rt tbody tr td input:focus,
+#view table.rt tbody tr td select:focus,
+#view table.rt tbody tr td textarea:focus{
+  box-shadow:inset 0 0 0 2px var(--ui-primary)!important;
+  background:#ffffff!important;
+}
+#view table.rt tfoot tr td{
+  background:#fef9c3!important;
+  color:#713f12!important;
+  border-top:2px solid #fde047!important;
+}
