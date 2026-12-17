@@ -6,7 +6,8 @@ App.CARDS=[
  K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-green-100 text-green-600'),
  K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-orange-100 text-orange-600'),
 	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
-	 K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
+	 K('aidat','Aidat-Bağış','Okul Aile Birliği bağış takibi','hand-holding-usd','bg-lime-100 text-lime-700'),
+ K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
 	 K('temel-veriler','TEMEL VERİLER','Okulun öğrenci, sınıf ve personel sayıları','school','bg-sky-100 text-sky-700'),
 	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
@@ -16,7 +17,6 @@ App.CARDS=[
  K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-pink-100 text-pink-600'),
  K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-600'),
  K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600'),
- K('dagitim','Öğrenci Dağıtım Listeleri','Ayakkabı, kıyafet, kırtasiye ve diğer dağıtımlar','clipboard-list','bg-cyan-100 text-cyan-700'),
  K('ders-plan','Ders Programı','Haftalık çizelge, öğretmen ve sınıf planlaması','calendar-week','bg-sky-100 text-sky-700'),
  K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-orange-100 text-orange-600'),
  K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600')];
@@ -27,9 +27,9 @@ App.SPECIAL=[
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 const HOME_GROUPS=[
  {id:'personel',title:'Personel',desc:'Öğretmen kadrosu, görevleri ve haftalık planı',icon:'user-tie',accent:'personel',modules:['kadro','izin','nobet','ders-plan']},
- {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','dagitim','servis']},
+ {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis']},
  {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
- {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','demirbas']},
+ {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
 	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','veri']}
 ];
 App.homeHTML=()=>{
@@ -41,17 +41,24 @@ App.homeHTML=()=>{
    <div class="home-module-grid">${group.items.map(item=>`<a ${href(item.id)} class="home-module-card${App.mods[item.id]?'':' is-soon'}"><span class="home-module-icon ${item.c}"><i class="fas fa-${item.i}"></i></span><span class="home-module-copy"><strong>${item.t}</strong><small>${item.d}</small></span><span class="home-module-arrow"><i class="fas fa-arrow-right"></i></span></a>`).join('')}</div>
   </section>`).join('');
  return `<section class="home-hero"><div class="home-hero-copy"><span class="home-eyebrow"><i class="fas fa-sparkles"></i> OKUL YÖNETİM MERKEZİ</span><h3>Okulunuz için<br><span>her şey bir arada.</span></h3><p>Günlük işleri düzenleyin, süreçleri takip edin ve ihtiyaç duyduğunuz modüle kolayca ulaşın.</p><button type="button" class="home-hero-button" data-home-jump="home-group-personel">Modülleri keşfet <i class="fas fa-arrow-down"></i></button></div><div class="home-hero-aside"><div class="home-date-card"><span class="home-date-icon"><i class="far fa-calendar-alt"></i></span><span><small>BUGÜN</small><strong>${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</strong></span></div><div class="home-task-stats"><article><span>Açık görev</span><strong data-f="task_open_n">0</strong><i class="fas fa-list-check"></i></article><article><span>Bugün teslim</span><strong data-f="task_today_n">0</strong><i class="fas fa-flag-checkered"></i></article><article><span>Süresi geçmiş</span><strong data-f="task_late_n">0</strong><i class="fas fa-clock"></i></article></div></div><span class="home-hero-orb" aria-hidden="true"></span></section>
+ <section class="home-backup-reminder" role="note" aria-labelledby="home-backup-title"><div class="home-backup-icon" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></div><div class="home-backup-copy"><span class="home-backup-eyebrow">ÖNEMLİ HATIRLATMA</span><h3 id="home-backup-title">Uygulamayı kapatmadan önce verilerinizi yedekleyin</h3><p>Kayıtlarınız bu cihazın tarayıcısında saklanır. Cihaz veya tarayıcı verileri değişirse kayıp yaşamamak için düzenli yedek alın.</p></div><button type="button" class="home-backup-button" data-backup-reminder><i class="fas fa-download" aria-hidden="true"></i> VERİLERİ YEDEKLE</button></section>
  <section class="home-discovery"><div><span class="home-section-eyebrow">HIZLI ERİŞİM</span><h3>Hangi alanda çalışacaksınız?</h3></div><div class="home-jump-list">${jumpButtons}</div></section>
  <!--home-dashboard-slot-->
  <div class="home-groups">${groupSections}</div>
  <p class="home-footnote"><i class="fas fa-shield-alt"></i> Verileriniz bu cihazda saklanır; uygulama çevrimdışı da çalışır.</p>`;
 };
 document.addEventListener('click',event=>{
+ const backupButton=event.target.closest('[data-backup-reminder]');
+ if(backupButton){if(App.createBackup)App.createBackup().catch(error=>App.toast(error?.message||'Yedek oluşturulamadı'));else App.toast('Yedek modülü yüklenemedi');return}
  const button=event.target.closest('[data-home-jump]');
  if(button){
   const target=document.getElementById(button.dataset.homeJump);
   if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
  }
 });
-App.nav=()=>{const L=[['home','Ana Sayfa','th-large'],['gorev','Görev Takibi','tasks'],['projeler','Projeler','project-diagram'],['izin','Öğretmen İzin Takibi','user-check'],['ziyaret','Sınıf Ziyaretleri','door-open'],['nobet','Nöbet Çizelgesi','clipboard-check'],['kadro','Personel','user-tie'],['belgeler','Belge Arşivi','folder-open'],['kurul','Kurul ve Komisyonlar','gavel'],['raporlar','Raporlama','chart-bar'],['calisma','Yıllık Çalışma Programı','calendar-alt'],['rehberlik','Okul Rehberlik','hand-holding-heart'],['oab','Okul Aile Birliği','handshake'],['ihtiyac','Sosyal Destek Takibi','hands-helping'],['dagitim','Öğrenci Dağıtım Listeleri','clipboard-list'],['ders-plan','Ders Programı','calendar-week'],['etkinlik','Etkinlik Takvimi','calendar-check'],['temel-veriler','TEMEL VERİLER','school'],['parasal','Parasal İşler','lira-sign'],['servis','Okul Servisi','bus'],['demirbas','Demirbaş ve Bakım','toolbox'],['veri','Veri Yönetimi','database']];
-	 document.getElementById('nav').innerHTML=L.map(l=>`<a href="#/${l[0]}" class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${App.cur===l[0]||(l[0]==='servis'&&/^servis\d$/.test(App.cur))||(l[0]==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(App.cur))?'active':''}"><i class="fas fa-${l[2]} w-6"></i><span>${l[1]}</span></a>`).join('')};
+App.nav=()=>{
+ const items=new Map([...App.CARDS,...App.SPECIAL].map(x=>[x.id,x])),c=App.cur||'';
+ const on=id=>c===id||(id==='aidat'&&c.startsWith('aidat_'))||(id==='servis'&&/^servis\d$/.test(c))||(id==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(c));
+ const link=(id,t,i,h)=>`<a ${h} class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${on(id)?'active':''}"><i class="fas fa-${i} w-6"></i><span>${t}</span></a>`;
+ document.getElementById('nav').innerHTML=link('home','Ana Sayfa','th-large','href="#/home"')+HOME_GROUPS.map(g=>`<p class="ui-nav-group">${g.title}</p>`+g.modules.map(id=>items.get(id)).filter(Boolean).map(x=>link(x.id,x.t,x.i,href(x.id))).join('')).join('');
+};

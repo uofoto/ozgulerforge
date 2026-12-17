@@ -1,6 +1,7 @@
 /* Genel parasal özet: girdi / çıktı / kalan. Kaynaklar tek tek genel toplama dahil edilip çıkarılabilir (tercih cihazda saklanır). */
 (()=>{
 const SRC=[
+{k:'ab',t:'Aidat-Bağış',i:'ab_all_top',o:null,d:0,n:'Açık Hesap-5 gelirine işlendiyse işaretlemeyin'},
 {k:'ac',t:'Açık Hesap-5',i:'a_gelir',o:'a_gider',d:1},
 {k:'hk',t:'Halk Oyunu',i:'h_top',o:'h_ode',d:1,n:'Çıktı: çalıştırıcıya ödenen'},
 {k:'kk',t:'Karakalem ve Resim Eğitimi',i:'kk_top',o:'kk_ode',d:1,n:'Çıktı: eğitmene ödenen'},

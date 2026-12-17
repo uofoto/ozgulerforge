@@ -24,12 +24,13 @@
  };
  A.audit=log;
  A.createBackup=async()=>{
-   const data=snapshot(),raw=JSON.stringify(data),sha=await digest(raw);
+   const revision=A.dataRevision||0,data=snapshot(),raw=JSON.stringify(data),sha=await digest(raw);
    const pack={app:'Mustafa Necati İlkokulu Yönetim Bilgi Sistemi',format:'mni-backup',formatVersion:2,createdAt:now(),school:'Mustafa Necati İlkokulu',checksum:{algorithm:sha?'SHA-256':'none',value:sha},data};
    const out=JSON.stringify(pack,null,2),name=filename();
    const h=history();h.unshift({at:pack.createdAt,name,bytes:bytes(out),keys:Object.keys(data).length,checksum:sha?'Doğrulama kodlu':'Kontrol kodu yok'});
    h.splice(0,30);Store.cache()[HIST]=h;Store.save(HIST,{audit:false});
    download(out,name);log('Yedek oluşturuldu',`${name} · ${Object.keys(data).length} veri grubu`);
+   A.backupFresh=(A.dataRevision||0)===revision;
    A.toast('Yedek dosyası oluşturuldu');if(A.cur==='veri')A.render();
  };
  A.inspectBackup=async file=>{

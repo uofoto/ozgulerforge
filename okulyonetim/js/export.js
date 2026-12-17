@@ -28,7 +28,7 @@ function buildWb(){
   const d=collect(),wb=XLSX.utils.book_new(),used=new Set();
   if(d.stats.length){
     const rows=[[d.title],[],['Kalem','Değer']];
-    d.stats.forEach(s=>rows.push([s.l,{t:'n',v:s.v,z:s.f.endsWith('_n')?'0':'#,##0.00 "₺"'}]));
+    d.stats.forEach(s=>rows.push([s.l,typeof s.v==='string'?s.v:{t:'n',v:s.v,z:s.f.endsWith('_n')?'0':'#,##0.00 "₺"'}]));
     const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:44},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,sheetName('Özet',used));
   }
   if(d.info.length){
