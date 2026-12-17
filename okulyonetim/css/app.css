@@ -562,3 +562,6 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 @media print{body:has(#view > .aid-print-report) #view>.aid-print-report{page:aid-landscape}}
 .aid-cell-edit-hint{margin:0 0 10px;color:#475569;font-size:11px;line-height:1.5}
 .aid-roster-table .aid-row-edit-input:hover{border-color:#94a3b8}
+.aid-roster-ready{background:#fbfdff!important}
+.aid-roster-ready[data-aid-ready-pending="1"]{background:#fffaf0!important}
+.aid-ready-note{display:block;color:#64748b;font-size:9px;text-align:center}
