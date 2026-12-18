@@ -119,7 +119,7 @@ function text(max){
   return out.trim();
 }
 function wa(){window.open('https://wa.me/?text='+encodeURIComponent(text(3500)),'_blank')}
-function mail(){const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Mustafa Necati İlkokulu - '+title())+'&body='+encodeURIComponent(text(1800));a.click()}
+function mail(){const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(App.schoolName()+' - '+title())+'&body='+encodeURIComponent(text(1800));a.click()}
 async function fileShare(){
   if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
   try{
