@@ -28,6 +28,7 @@ export const OFORGE_BRAND = {
     ]
   },
   visual: {
+    principle: 'Sıcak ve enerjik ateş spektrumu (kızıl, turuncu, kehribar sarısı) ile derin kurumsal kontrastların (gece laciverti ve saf beyaz) dengeli birlikteliği.',
     colors: {
       forgeCrimson: '#D91E18',
       emberOrange: '#F97316',
@@ -36,17 +37,52 @@ export const OFORGE_BRAND = {
       obsidianInk: '#0F172A',
       slateMist: '#F8FAFC'
     },
+    colorSpecs: [
+      { key: 'forgeCrimson', name: 'OForge Kızılı (Forge Crimson)', role: 'Birincil Marka Rengi', hex: '#D91E18', rgb: '217, 30, 24', cmyk: '10, 96, 98, 2' },
+      { key: 'emberOrange', name: 'Alev Turuncusu (Ember Orange)', role: 'Birincil Geçiş Rengi', hex: '#F97316', rgb: '249, 115, 22', cmyk: '0, 68, 95, 0' },
+      { key: 'moltenGold', name: 'Kehribar Sarısı (Molten Gold)', role: 'Birincil Işık Vurgusu', hex: '#FBBF24', rgb: '251, 191, 36', cmyk: '2, 26, 92, 0' },
+      { key: 'deepForgeNavy', name: 'Gece Laciverti (Deep Forge Navy)', role: 'Koyu Zemin / Kurumsal Başlık', hex: '#0B132B', rgb: '11, 19, 43', cmyk: '96, 86, 46, 65' },
+      { key: 'obsidianInk', name: 'Karbon Siyahı (Obsidian Ink)', role: 'Gövde Metni ve Logotype', hex: '#0F172A', rgb: '15, 23, 42', cmyk: '88, 78, 52, 62' },
+      { key: 'slateMist', name: 'Kuvars Grisi (Slate Mist)', role: 'İkincil Yüzey / Tablo Zemini', hex: '#F8FAFC', rgb: '248, 250, 252', cmyk: '3, 1, 1, 0' }
+    ],
     fonts: ['Inter', 'Plus Jakarta Sans'],
     alternatives: ['Segoe UI', 'Helvetica Neue'],
+    typographyScale: {
+      h1: 'ExtraBold (800), 22–28 pt / 1.15 — Kapak başlıkları, sunum ana başlıkları, kampanya manşetleri',
+      h2: 'Bold (700), 14–16 pt / 1.25 — Rapor ana bölümleri, ürün tanıtım başlıkları',
+      h3: 'SemiBold (600), 11.5–12 pt / 1.35 — Tablo üst başlıkları, alt kriterler, kart başlıkları',
+      body: 'Regular (400), 10.5–11 pt / 1.50 — Kurumsal belgeler, kılavuz metinleri, e-posta ve açıklamalar',
+      caption: 'Medium (500), 8.5–9.5 pt / 1.40 — Sayfa altbilgileri, tablo verileri, yasal uyarılar'
+    },
+    logoSpecs: {
+      structure: 'Solda üç katmanlı dinamik alev/halka OForge Amblemi ("O" Monogramı) ve sağda amblemin sağ alt kıvrımından doğan keskin uçla küçük "f" harfine kenetlenen geometrik "forge" logotype.',
+      lightBg: 'Açık/beyaz zeminde standart sürüm; "forge" tipografisi #000000 veya derin gece tonu.',
+      darkBg: 'Koyu lacivert (#0B132B), antrasit ve siyah zeminlerde dişi (beyaz) sürüm; "forge" tipografisi #FFFFFF.',
+      clearSpace: 'Dört yönden en az 1x (logotype içindeki küçük "o" harfinin yüksekliği); tekil amblem kullanımında çapın en az %20’si.',
+      minSizes: {
+        printLogoWidthMm: 28,
+        printEmblemDiameterMm: 8,
+        webLogoWidthPx: 120,
+        webEmblemSizePx: 24
+      }
+    },
     logo: [
       'Logonun en-boy oranını bozma; yatay veya dikey esnetme yapma.',
-      'Amblem ve logotype bütünlüğünü koru; ana logoyu birbirinden ayırma.',
+      'Amblem içerisindeki kırmızı, turuncu ve sarı renk geçişlerinin sırası veya açısını değiştirme.',
+      'Amblem ve logotype bütünlüğünü koru; yazı tipini değiştirme veya amblem ile “forge” yazısını birbirinden ayırma.',
       'Açık zeminde standart, koyu zeminde negatif/beyaz logo sürümünü kullan.',
       'Karmaşık ve düşük kontrastlı fotoğraf üzerinde uygun zemin/versiyon olmadan logo kullanma.',
-      'Logoya dış ışıma, ağır gölge veya kontur ekleme.',
+      'Logoya dış ışıma (outer glow), ağır gölge veya kontur çizgisi ekleme.',
       'Amblem tek başına kullanıldığında çevresinde amblem çapının en az yüzde 20’si kadar boşluk bırak.'
     ],
-    productNaming: 'Ürün adlarını resmî yazımlarıyla kullan; rastgele kısaltma veya yeni ad üretme. Ürün sayfası ve açılış ekranında “Bir OForge Ürünüdür” ibaresi kurumsal kılavuz standardıdır.'
+    stationeryAndDigital: {
+      businessCard: '85×55 mm; ön yüzde beyaz zemin, sol üstte OForge ana logosu, altta unvan ve iletişim (9 pt); arka yüzde tam zemin #0B132B üzerinde ortalanmış beyaz logotypeli OForge logosu.',
+      letterhead: 'A4; sol üstte 34 mm genişliğinde OForge ana logosu, alt kenarda 1.5 pt kızıl-turuncu vurgu çizgisi ve kurumsal iletişim bilgileri.',
+      emailSignature: '140 px genişliğinde OForge logosu, 11 pt kalın isim-soyisim, 9.5 pt unvan ve alt satırda ilgili OForge ürün bağlantıları.',
+      slides16x9: 'Kapak slaydında gece laciverti (#0B132B) zemin ve beyaz logotypeli OForge logosu; içerik slaytlarında beyaz zemin, sağ üstte kompakt logo ve veri tablolarında kurumsal palet.',
+      socialAndStore: 'Profil görsellerinde yalnızca tekil "O" amblemi veya ürün ikonları; tanıtım görsellerinde arka plan kontrastı korunur ve köşe kavisleri (border-radius) uygulama ikonlarıyla uyumlu tutulur.'
+    },
+    productNaming: 'İki kelimeli/bileşik ürün adlarında ilk bölüm koyu lacivert veya beyaz, vurgu bölümü ürünün ana tema renginde yazılır; tek kelimelik Filigran #0B132B ile tek parça kullanılır. Her alt uygulamanın mağaza sayfası ve açılış ekranında “Bir OForge Ürünüdür” ibaresi yer alır.'
   }
 };
 
@@ -113,8 +149,19 @@ export const OFORGE_PRODUCTS = [
   }
 ];
 
+
+// OForge Kurumsal Kimlik Kılavuzu (5 sayfa) — Onaylı Alt Marka (Endorsed Brand) mimarisi ve renk standartları.
+export const OFORGE_CORPORATE_SUBBRANDS = [
+  { name: 'TopluPDF', area: 'Çoklu PDF birleştirme, bölme, sıkıştırma ve toplu belge dönüştürme', palette: '#0052D4 - #38BDF8', visual: 'Elektrik mavisi & camgöbeği zemin, beyaz belge konturu, kırmızı PDF rozeti ve OForge alev kavisi.' },
+  { name: 'PosterForge', area: 'Afiş, poster, sosyal medya görseli ve hızlı grafik tasarım stüdyosu', palette: '#06B6D4 - #0284C7', visual: 'Turkuaz & gök mavisi zemin, fırça uçlu "P" monogramı ve OForge alev kavisi.' },
+  { name: 'Ses Cebi', area: 'Ses kaydı, ses düzenleme, gürültü temizleme ve ses arşivi', palette: '#10B981 - #064E3B', visual: 'Zümrüt yeşili & koyu çam zemin, beyaz stüdyo mikrofonu, ses dalgaları ve OForge alev kavisi.' },
+  { name: 'Kontak Studio', area: 'Çoklu medya (PDF, ses, video ve görsel) birleşik üretim ve dönüşüm merkezi', palette: '#F97316 - #DC2626', visual: 'Sıcak turuncu & kızıl zemin, dört modüllü medya ızgarası ve OForge alev kavisi.' },
+  { name: 'hadiGET', area: 'Hızlı dosya indirme, bağlantı yakalama ve çevrimdışı içerik aktarımı', palette: '#10B981 - #0D9488 (vurgu: #FACC15)', visual: 'Canlı nane yeşili & turkuaz zemin, altın sarısı indirme oku entegreli "h" monogramı.' },
+  { name: 'Filigran', area: 'Belge imzalama, dijital filigran ekleme ve telif koruma güvenliği', palette: '#0F172A (tek kelime kuralı: #0B132B)', visual: 'Obsidyen siyahı zemin, beyaz koruma kalkanı, dolma kalem ucu sembolü ve OForge alev kavisi.' }
+];
+
 const BRAND_TERMS = /\boforge\b|kurumsal kimlik|marka (?:kimliği|vaadi|hikâyesi|konumlandırması)|ürün ailesi|alt marka|uygulamalarımız|uygulamanız|ürünleriniz/i;
-const PRODUCT_TERMS = /\bhadiget\b|\bpdfad\b|\bposterforge\b|\bses ?cebi\b|\bdönüştürücü\b|\bfotoritim\b|oforge araç|oforge uygulama|oforge ürün/i;
+const PRODUCT_TERMS = /\bhadiget\b|\bpdfad\b|\bposterforge\b|\bses ?cebi\b|\bdönüştürücü\b|\bfotoritim\b|\btoplupdf\b|\bkontak studio\b|\bfiligran\b|oforge araç|oforge uygulama|oforge ürün/i;
 
 export function isOForgeRelated(text = '') {
   return BRAND_TERMS.test(String(text || '')) || PRODUCT_TERMS.test(String(text || ''));
@@ -153,5 +200,14 @@ export function buildOForgeCorporateGuidance(text = '') {
     '• Fotoğraf seçkisi: FotoRitim ile görsel akışı düzenle; dışa aktarma/dönüştürme biçimini uygulamanın gerçek desteğiyle sınırla.'
   ].join('\n');
 
-  return '\n\n' + [brand, 'ÜRÜN KATALOĞU:\n' + products, catalogNote, workflows].join('\n\n');
+  const pdfStandards = [
+    'KURUMSAL KİMLİK KILAVUZU STANDARTLARI (5 SAYFA):',
+    'Logo ve koruma alanı: ' + OFORGE_BRAND.visual.logoSpecs.structure + ' Minimum koruma alanı 1x (“o” yüksekliği); tekil amblemde çapın %20’si. Asgari boyutlar: baskıda logo 28 mm, amblem 8 mm; dijitalde logo 120 px, favicon 24×24 px.',
+    'Kırtasiye ve dijital uygulama: Kartvizit ' + OFORGE_BRAND.visual.stationeryAndDigital.businessCard + ' Antetli A4: ' + OFORGE_BRAND.visual.stationeryAndDigital.letterhead + ' E-posta imzası: ' + OFORGE_BRAND.visual.stationeryAndDigital.emailSignature,
+    'Sunum (16:9) ve mağaza: ' + OFORGE_BRAND.visual.stationeryAndDigital.slides16x9 + ' ' + OFORGE_BRAND.visual.stationeryAndDigital.socialAndStore,
+    'Tipografi ölçeği: H1 ' + OFORGE_BRAND.visual.typographyScale.h1 + '; H2 ' + OFORGE_BRAND.visual.typographyScale.h2 + '; H3 ' + OFORGE_BRAND.visual.typographyScale.h3 + '; Gövde ' + OFORGE_BRAND.visual.typographyScale.body + '; Dipnot ' + OFORGE_BRAND.visual.typographyScale.caption + '.',
+    'Kılavuzdaki 6 onaylı alt marka (“Bir OForge Ürünüdür” ibaresi zorunlu): ' + OFORGE_CORPORATE_SUBBRANDS.map(s => `${s.name} (${s.area}; ${s.palette})`).join(' | ')
+  ].join('\n');
+
+  return '\n\n' + [brand, pdfStandards, 'ÜRÜN KATALOĞU:\n' + products, catalogNote, workflows].join('\n\n');
 }
