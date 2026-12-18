@@ -1,0 +1,16 @@
+YEDEKLEME VE GERI YUKLEME DUZELTMELERI
+
+1) Yedek olusturmadan once Store.flush() ile bekleyen IndexedDB yazimlari tamamlanir.
+2) JSON yedegine IndexedDB verilerinin yaninda tarayici localStorage verileri de eklenir. Bu kapsamda ders programi (dersplan-data-v1), kurul/komisyon tablosu (mni_committee_table_2024_25) ve sinif ziyaretleri (mni: onekli anahtarlar) korunur.
+3) Yedek formati 3. surume alindi. Eski mni-backup JSON yedekleri okunmaya devam eder.
+4) Yeni formatli yedek geri yuklenirken IndexedDB tek bir readwrite transaction icinde temizlenip yedekteki kayitlarla doldurulur. Yedekte olmayan eski IndexedDB anahtarlari artik kalmaz.
+5) Yeni formatli yedeklerde bulunan uygulama localStorage anahtarlari geri yuklenir; yedekte bulunmayan eski uygulama anahtarlari kaldirilir. Uygulama disi localStorage anahtarlari silinmez.
+6) Eski formatli (localStorage bolumu olmayan) yedekler geri yuklenirken localStorage verileri korunur; cunku bu eski yedekler bu verileri hic icermiyordu.
+7) Geri yukleme oncesi mevcut durumun yedegi indirilmeye devam eder.
+
+DEGISTIRILEN DOSYALAR
+- js/store.js
+- js/modules/veri.js
+
+KONTROL
+- Tum .js ve .mjs dosyalari node --check ile sozdizimi kontrolunden gecirildi.
