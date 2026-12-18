@@ -258,22 +258,34 @@ function bindDrop(section, accept, onFiles, { single = false } = {}) {
   drop.addEventListener('drop', e => { e.stopPropagation(); handle(e.dataTransfer?.files); });
 }
 
-// Sonuç kutusu: tek dosya → İndir; çok dosya → ZIP indir. opts.preview: PDF çıktılarının sayfa önizlemesi.
+// Sonuç kutusu: görsel/PDF çıktılarında indirme, önizleme hazır olana kadar kilitlidir.
 function makeResult(box) {
-  let token = 0, docs = [];
+  let token = 0, docs = [], imageUrls = [];
   const dropDocs = () => { docs.forEach(destroyPdf); docs = []; };
+  const dropImages = () => { imageUrls.forEach(URL.revokeObjectURL); imageUrls = []; };
   const PREVIEW_LIMIT = 24;
   const renderPreviews = async (files, tk, holder) => {
     for (const f of files.slice(0, PREVIEW_LIMIT)) {
       if (tk !== token) return;
       const card = el('article', { class: 'pdf-upload-preview-card' }, el('strong', { class: 'pdf-upload-preview-name' }, f.name));
       holder.append(card);
-      try {
-        const doc = await openWithPdfJs(await f.blob.arrayBuffer());
-        if (tk !== token) { destroyPdf(doc); return; }
-        docs.push(doc);
-        await attachPagePreview(card, doc, files.length > 4 ? 260 : 420);
-      } catch (e) { card.append(el('span', { class: 'meta' }, friendlyPdfError(e))); }
+      if (f.blob.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        try {
+          const doc = await openWithPdfJs(await f.blob.arrayBuffer());
+          if (tk !== token) { destroyPdf(doc); return; }
+          docs.push(doc);
+          await attachPagePreview(card, doc, files.length > 4 ? 260 : 420);
+        } catch (e) { throw new Error(`${f.name}: ${friendlyPdfError(e)}`); }
+      } else {
+        const url = URL.createObjectURL(f.blob);
+        imageUrls.push(url);
+        const img = el('img', { class: 'pdf-result-image', src: url, alt: `${f.name} önizlemesi` });
+        card.append(img);
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error(`${f.name}: Görsel önizlemesi açılamadı.`));
+        });
+      }
       if (files.length > 1 && tk === token) {
         card.append(el('button', { type: 'button', class: 'btn ghost small', onclick: () => saveBlob(f.blob, f.name) }, 'İndir'));
       }
@@ -281,11 +293,15 @@ function makeResult(box) {
     if (tk === token && files.length > PREVIEW_LIMIT) holder.append(el('p', { class: 'meta' }, `İlk ${PREVIEW_LIMIT} dosya önizlendi; tamamı ZIP içinde.`));
   };
   return {
-    clear() { token++; dropDocs(); box.hidden = true; box.replaceChildren(); },
-    show(list, zipName, { preview = false } = {}) {
-      const tk = ++token; dropDocs();
+    clear() { token++; dropDocs(); dropImages(); box.hidden = true; box.replaceChildren(); },
+    show(list, zipName, { preview = true } = {}) {
+      const tk = ++token; dropDocs(); dropImages();
       const files = uniqueNames(list);
       const total = files.reduce((s, f) => s + f.blob.size, 0);
+      const canPreview = preview && files.length > 0 && files.every(f =>
+        f.blob.type === 'application/pdf' || /\.pdf$/i.test(f.name) || f.blob.type.startsWith('image/'));
+      const downloadButtons = [];
+      let zipButton = null;
       box.replaceChildren();
       box.append(el('div', { class: 'pdf-result-head' },
         el('strong', {}, files.length === 1 ? 'Dosya hazır' : `${files.length} dosya hazır`),
@@ -296,20 +312,39 @@ function makeResult(box) {
           ul.append(el('li', { class: 'rs-item is-done' },
             el('div', { class: 'rs-item-info' }, el('strong', {}, f.name), el('span', { class: 'meta' }, fmtSize(f.blob.size))),
             files.length === 1 ? el('div', { class: 'rs-item-actions' },
-              el('button', { type: 'button', class: 'btn primary small', onclick: () => saveBlob(f.blob, f.name) }, 'İndir')) : null));
+              (() => {
+                const button = el('button', { type: 'button', class: 'btn primary small', disabled: canPreview, onclick: () => saveBlob(f.blob, f.name) }, 'İndir');
+                if (canPreview) downloadButtons.push(button);
+                return button;
+              })()) : null));
         }
         box.append(ul);
       }
-      if (preview && files.every(f => f.blob.type === 'application/pdf')) {
+      if (canPreview) {
         const holder = el('div', { class: 'pdf-upload-preview pdf-result-previews', 'aria-label': 'Çıktı önizlemesi' },
-          el('strong', { class: 'pdf-upload-preview-title' }, files.length === 1 ? 'Çıktı önizlemesi' : 'Ayrılan sayfaların önizlemesi'));
+          el('strong', { class: 'pdf-upload-preview-title' }, 'İndirmeden önce sonucu kontrol edin'),
+          el('p', { class: 'meta pdf-preview-status', role: 'status', 'aria-live': 'polite' }, 'Önizleme hazırlanıyor…'));
         box.append(holder);
-        renderPreviews(files, tk, holder);
+        renderPreviews(files, tk, holder).then(() => {
+          if (tk !== token) return;
+          downloadButtons.forEach(button => { button.disabled = false; });
+          box.querySelectorAll('.pdf-result-previews .btn').forEach(button => { button.disabled = false; });
+          if (zipButton) zipButton.disabled = false;
+          const status = holder.querySelector('.pdf-preview-status');
+          if (status) status.textContent = files.length > PREVIEW_LIMIT
+            ? `Önizleme hazır · ilk ${PREVIEW_LIMIT} dosya gösteriliyor; ZIP tüm çıktıları içerir.`
+            : 'Önizleme hazır · sonucu kontrol ettikten sonra indirebilirsiniz.';
+        }).catch(error => {
+          if (tk !== token) return;
+          const status = holder.querySelector('.pdf-preview-status');
+          if (status) status.textContent = `Önizleme oluşturulamadı: ${error.message}`;
+          status?.setAttribute('data-lossy', '1');
+        });
       }
       if (files.length > 1) {
         box.append(el('div', { class: 'pt-actions' },
-          el('button', {
-            type: 'button', class: 'btn primary small',
+          zipButton = el('button', {
+            type: 'button', class: 'btn primary small', disabled: canPreview,
             onclick: async e => {
               const b = e.currentTarget; b.disabled = true;
               box.querySelector('.pdf-zip-err')?.remove();

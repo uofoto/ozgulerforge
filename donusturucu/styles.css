@@ -730,6 +730,19 @@ body::after {
 .pdf-upload-preview-card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); }
 .pdf-upload-preview-name { overflow-wrap: anywhere; font-size: .8rem; }
 .pdf-upload-page, .pdf-upload-image { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; background: #fff; }
+.pdf-result-image { display: block; width: 100%; max-height: 520px; object-fit: contain; border-radius: 7px; background: #fff; border: 1px solid var(--line-soft); }
+.pdf-preview-status { grid-column: 1 / -1; margin: 0; }
+.pdf-preview-status[data-lossy] { color: var(--warn); }
+.pdf-document-preview { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.pdf-document-preview > strong { font-size: .88rem; }
+.pdf-document-preview > .meta { margin: 0; }
+.pdf-word-content-preview { max-height: 420px; overflow: auto; margin: 0; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--card-2); color: var(--ink); font: .84rem/1.5 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pdf-excel-content-preview { display: grid; gap: 12px; max-height: 480px; overflow: auto; }
+.pdf-excel-preview-sheet { display: grid; gap: 7px; min-width: 0; }
+.pdf-excel-preview-sheet > strong { font-size: .82rem; }
+.pdf-excel-preview-table { width: 100%; border-collapse: collapse; background: var(--card); font-size: .78rem; }
+.pdf-excel-preview-table th, .pdf-excel-preview-table td { max-width: 220px; padding: 6px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.pdf-excel-preview-table th { background: var(--accent-soft); font-weight: 700; }
 .pdf-upload-page-controls { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .pdf-upload-page-controls .btn { min-width: 38px; }
 .pdf-list .rs-item-info { flex: 1; }

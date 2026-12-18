@@ -518,6 +518,7 @@ function initPdfWord(section, openPdf) {
   const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
+  const contentPreview = $('.pdf-word-content-preview', result);
   const ocrToggle = $('[data-opt=ocr]', section);
   const forceOcrToggle = $('[data-opt=force-ocr]', section);
   let wordBlob = null, wordName = '';
@@ -529,6 +530,7 @@ function initPdfWord(section, openPdf) {
     wordBlob = null;
     wordName = '';
     if (result) result.hidden = true;
+    if (contentPreview) contentPreview.textContent = '';
     if (info) info.hidden = true;
     if (run) run.disabled = true;
     if (clear) clear.disabled = true;
@@ -568,6 +570,7 @@ function initPdfWord(section, openPdf) {
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
+    if (download) download.disabled = true;
     wordBlob = null;
     const pages = [];
     let worker = null;
@@ -625,7 +628,19 @@ function initPdfWord(section, openPdf) {
       setStatus(section, 'Tablolu Word dosyası hazırlanıyor…');
       wordBlob = await makeDocx(pages, safeStem(file.name));
       wordName = `${safeStem(file.name)}.docx`;
+      if (contentPreview) {
+        const previewText = pages.map((page, index) => {
+          const blocks = (page.blocks || []).map(block => block.type === 'table'
+            ? (block.rows || []).map(row => (Array.isArray(row) ? row : [row]).join(' | ')).join('\n')
+            : String(block.text || '')).filter(Boolean).join('\n');
+          return `Sayfa ${index + 1}\n${blocks || page.plainText || ''}`;
+        }).join('\n\n');
+        contentPreview.textContent = previewText.length > 30000
+          ? `${previewText.slice(0, 30000)}\n\n… Önizleme ilk 30.000 karakterle sınırlıdır.`
+          : previewText;
+      }
       if (result) result.hidden = false;
+      if (download) download.disabled = false;
       const note = result ? $('.pdf-word-result-note', result) : null;
       if (note) {
         const extras = [];
@@ -634,7 +649,7 @@ function initPdfWord(section, openPdf) {
         const extraText = extras.length ? ` (${extras.join(' · ')})` : '';
         note.textContent = `${doc.numPages} sayfa · Satır/sütun çizgileri ve düzenlenebilir Türkçe metin aktarıldı${extraText}.`;
       }
-      setStatus(section, `Word belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
+      setStatus(section, `Word belgesi hazır · ${doc.numPages} sayfa. Önizlemeyi kontrol edip indirebilirsiniz.`);
     } catch (error) {
       setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Word’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {
@@ -977,6 +992,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   const cancel = run ? helpers.attachCancel?.(run) : null;
   const result = $('.pdf-result', section);
   const download = $('[data-act=download]', result);
+  const contentPreview = $('.pdf-excel-content-preview', result);
   const ocrToggle = $('[data-opt=ocr]', section);
   const splitPagesToggle = $('[data-opt=split-sheets]', section);
   let xlsxBlob = null, xlsxName = '';
@@ -988,6 +1004,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
     xlsxBlob = null;
     xlsxName = '';
     if (result) result.hidden = true;
+    if (contentPreview) contentPreview.replaceChildren();
     if (info) info.hidden = true;
     if (run) run.disabled = true;
     if (clear) clear.disabled = true;
@@ -1020,6 +1037,44 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
   clear?.addEventListener('click', () => { if (window.__app) window.__app.sharedPdfFiles = []; reset(); });
   download?.addEventListener('click', () => { if (xlsxBlob) saveBlob(xlsxBlob, xlsxName); });
 
+  const renderWorkbookPreview = sheets => {
+    if (!contentPreview) return;
+    contentPreview.replaceChildren();
+    const shownSheets = sheets.slice(0, 5);
+    for (const sheet of shownSheets) {
+      const sectionEl = document.createElement('section');
+      sectionEl.className = 'pdf-excel-preview-sheet';
+      const title = document.createElement('strong');
+      title.textContent = sheet.name || 'Çalışma sayfası';
+      sectionEl.append(title);
+      const table = document.createElement('table');
+      table.className = 'pdf-excel-preview-table';
+      for (const [rowIndex, row] of (sheet.rows || []).slice(0, 20).entries()) {
+        const tr = document.createElement('tr');
+        for (const value of (Array.isArray(row) ? row : [row]).slice(0, 12)) {
+          const cell = document.createElement(rowIndex === 0 && sheet.rows.length > 1 ? 'th' : 'td');
+          cell.textContent = String(value ?? '');
+          tr.append(cell);
+        }
+        table.append(tr);
+      }
+      sectionEl.append(table);
+      if ((sheet.rows || []).length > 20) {
+        const note = document.createElement('p');
+        note.className = 'meta';
+        note.textContent = `İlk 20 / ${sheet.rows.length} satır gösteriliyor.`;
+        sectionEl.append(note);
+      }
+      contentPreview.append(sectionEl);
+    }
+    if (sheets.length > shownSheets.length) {
+      const note = document.createElement('p');
+      note.className = 'meta';
+      note.textContent = `İlk ${shownSheets.length} çalışma sayfası gösteriliyor; dosyada toplam ${sheets.length} sayfa var.`;
+      contentPreview.append(note);
+    }
+  };
+
   run?.addEventListener('click', async () => {
     if (!doc || busy) return;
     busy = true;
@@ -1027,6 +1082,7 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
     run.disabled = true;
     if (clear) clear.disabled = true;
     if (result) result.hidden = true;
+    if (download) download.disabled = true;
     xlsxBlob = null;
     const perPageSheets = [];
     const combinedRows = [];
@@ -1088,13 +1144,15 @@ function initPdfExcel(section, openPdf, loadPdfJs) {
       const sheetsToWrite = separateSheets ? perPageSheets : [{ name: 'Veriler', rows: combinedRows }];
       xlsxBlob = await makeXlsx(sheetsToWrite, safeStem(file.name));
       xlsxName = `${safeStem(file.name)}.xlsx`;
+      renderWorkbookPreview(sheetsToWrite);
       if (result) result.hidden = false;
+      if (download) download.disabled = false;
       const note = result ? $('.pdf-excel-result-note', result) : null;
       if (note) {
         const ocrNote = ocrPageCount ? ` · ${ocrPageCount} sayfada OCR kullanıldı` : '';
         note.textContent = `${doc.numPages} sayfa · ${combinedRows.length} satır ve ${sheetsToWrite.length} çalışma sayfası aktarıldı${ocrNote}.`;
       }
-      setStatus(section, `Excel belgesi hazır · ${doc.numPages} sayfa. İndirme düğmesine basın.`);
+      setStatus(section, `Excel belgesi hazır · ${doc.numPages} sayfa. Önizlemeyi kontrol edip indirebilirsiniz.`);
     } catch (error) {
       setStatus(section, error?.cancelled ? 'İşlem iptal edildi.' : `Excel’e dönüştürme başarısız: ${friendly(error)}`, !error?.cancelled);
     } finally {

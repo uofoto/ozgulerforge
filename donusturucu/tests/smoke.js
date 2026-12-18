@@ -29,14 +29,23 @@ server.listen(0, async () => {
   const up = (id, f) => page.setInputFiles(`${sec(id)} input[type=file]`, (Array.isArray(f) ? f : [f]).map(x => path.join(FIX, x)));
   const ready = (id, t = 60000) => page.waitForFunction(s => !document.querySelector(s + ' [data-act=run]').disabled, sec(id), { timeout: t });
   const dlBtn = id => `${sec(id)} .pdf-result .rs-item .btn`;
-  const dl = async (sel, name) => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), click(sel)]); const p = path.join(OUT, name); await d.saveAs(p); return p; };
+  const dl = async (sel, name) => {
+    await page.waitForFunction(s => { const b = document.querySelector(s); return b && !b.disabled; }, sel, { timeout: 60000 });
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), click(sel)]);
+    const p = path.join(OUT, name); await d.saveAs(p); return p;
+  };
   const run = async (id, resultSel, t = 90000) => { await click(`${sec(id)} [data-act=run]`); await page.waitForSelector(resultSel, { timeout: t }); };
   try {
     ok('PDF kartları: 7 (Düzenle kartı yok)', (await page.$$('.pdf-card[data-pdf-tool]')).length === 7 && !(await page.$('.pdf-card[data-pdf-tool=edit]')));
 
     await open('merge'); await up('merge', ['text.pdf', 'many.pdf']); await ready('merge');
     ok('birleştir: 2 dosya = 2 satır (çift yükleme yok)', (await page.$$(`${sec('merge')} .pdf-list li`)).length === 2);
-    await run('merge', dlBtn('merge')); ok('birleştir: 43 sayfa', (await pdfInfo(await dl(dlBtn('merge'), 'merged.pdf'))).pages === 43);
+    await run('merge', dlBtn('merge'));
+    await page.waitForSelector(`${sec('merge')} .pdf-result-previews canvas`);
+    ok('PDF sonucu indirme öncesi önizleniyor', !!(await page.$(`${sec('merge')} .pdf-result-previews canvas`)));
+    await page.waitForFunction(s => !document.querySelector(s + ' .pdf-result .rs-item .btn').disabled && document.querySelector(s + ' .pdf-preview-status').textContent.includes('Önizleme hazır'), sec('merge'));
+    ok('önizleme tamamlanınca indirme açılıyor', !(await page.$eval(dlBtn('merge'), b => b.disabled)));
+    ok('birleştir: 43 sayfa', (await pdfInfo(await dl(dlBtn('merge'), 'merged.pdf'))).pages === 43);
 
     await open('fromjpg'); await up('fromjpg', ['orient6.jpg', 'pic.webp']); await page.waitForTimeout(600);
     await page.selectOption(`${sec('fromjpg')} [data-opt=size]`, 'a4');
@@ -75,6 +84,8 @@ server.listen(0, async () => {
     for (const [id, f, ext, needle] of [['word', 'currency.pdf', 'docx', '₺100 • €20'], ['excel', 'text.pdf', 'xlsx', '<v>15000</v>']]) {
       await open('extract'); await page.click(`.extract-bar [data-extract=${id}]`); await up(id, f); await ready(id);
       await run(id, `${sec(id)} .pdf-result:not([hidden])`);
+      if (id === 'word') ok('Word içeriği indirme öncesi önizleniyor', (await page.textContent(`${sec(id)} .pdf-word-content-preview`)).trim().length > 0);
+      else ok('Excel tablosu indirme öncesi önizleniyor', (await page.$$(`${sec(id)} .pdf-excel-preview-table tr`)).length > 0);
       const file = await dl(`${sec(id)} [data-act=download]`, `${id}.${ext}`);
       ok(`${id}: ${needle} doğru`, fs.readFileSync(file).toString('utf8').includes(needle));
     }
