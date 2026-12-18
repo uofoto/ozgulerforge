@@ -1,4 +1,16 @@
-# Oforge AI (v7.0.0)
+# Oforge AI (v7.1.0)
+
+## 7.1.0 — OForge Corporate Intelligence
+
+- OForge kurumsal marka çekirdeği tüm API sağlayıcılarına giden sistem talimatına eklendi.
+- Marka kimliği, konumlandırma, marka vaadi, kişilik, iletişim tonu ve görsel standartlar merkezi `knowledge/oforge-brand.js` modülünde toplandı.
+- Kullanıcının OForge veya resmî ürün adları hakkında soru sorduğu durumlarda ürün kataloğu, teknik sınırlar, örnek iş akışları ve doğruluk kuralları bağlama göre sistem talimatına eklenir.
+- Güncel teknik envanter, kullanıcı tarafından sağlanan altı paket açıklamasına göre tanımlandı: hadiGET, Pdfad, PosterForge, SesCebi, Dönüştürücü ve FotoRitim.
+- Kurumsal PDF'deki önceki ürün tablosuyla yeni teknik envanter arasındaki isim farkları açıkça işaretlendi; Pdfad/TopluPDF, Dönüştürücü/Kontak Studio veya FotoRitim/Filigran eşleştirmeleri varsayılmadı.
+- Yerel işleme, Worker/sinyalizasyon, bulut eşitleme ve cihaz belleği sınırları için abartısız açıklama kuralları eklendi.
+- Çoklu API sağlayıcı mimarisi, sohbet arayüzü, kullanıcı ayarları ve mevcut özellikler korundu; backend veya Function Calling zorunluluğu eklenmedi.
+- `knowledge/` klasörü sürüm/import haritası güncellemesine dahil edildi.
+- Yeni marka/ürün testleri eklendi.
 
 ## 7.0.0 — Oforge Natural: bağlam ve kalite zekâsı
 
@@ -262,3 +274,7 @@ Yeni sürümü yayınlamadan önce `node tools/bump-version.mjs <yeni-sürüm>` 
 ## Bilinen sınırlar
 - API anahtarı tarayıcıda (localStorage) tutulur: yalnızca kişisel kullanım içindir. Herkese açık dağıtım için bir sunucu tarafı proxy gerekir.
 - `index.html` içindeki model adlarını (`gemini-3.6-flash`, `gemini-3.5-flash-lite`) Google'ın güncel model listesiyle doğrulayın.
+
+
+## Kuruluş amacı ve marka hikâyesi
+OForge, ozgulerforge.com.tr adresinde Ekim 2026’da; ağır kurumsal yazılımlara, reklam/izleme şişkinliğine ve sunucu bağımlılığına alternatif olarak yalın, hızlı, mahremiyet odaklı ve amaca yönelik tarayıcı araçları geliştirmek amacıyla hayata geçirilen bir uygulama ekosistemi olarak konumlandırılır. Bu anlatı, kurumsal kimlik kılavuzundaki marka konumlandırmasından ayrı bir kurumsal hafıza katmanıdır.

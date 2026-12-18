@@ -1,4 +1,5 @@
 import { buildConversationContext, detectIntent, styleGuidance, qualitySignals, reviewGuidance } from './intelligence/index.js';
+import { buildOForgeCorporateGuidance } from './knowledge/oforge-brand.js';
 
 // Modele her istekte eklenen kimlik, Türkçe üslup ve kalite talimatları.
 // Amaç: katı bir metin kalıbı dayatmak değil; çeviri kokmayan, doğal ve güvenilir bir Türkçe için ölçülebilir kurallar ve örnekler vermek.
@@ -95,8 +96,10 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
   const contextText = context.hasPriorContext ? `\n\nKONUŞMA BAĞLAMI (${context.userTurnCount} kullanıcı mesajı): Önceki mesajlarla bağlantıyı koru; kullanıcının daha önce verdiği bilgiyi yeniden sorma. Önceki bağlam güncel istekle ilgisizse taşıma.` : '';
   const adaptive = `\n\nUYARLANABİLİR YANIT KATMANI\n${styleGuidance(intent, reqType)}\n${reviewGuidance(quality)}\nKalite profili: yüksek doğruluk ve tutarlılık öncelikli. Basit istekte gereksiz uzun muhakeme üretme; karmaşık istekte gerekli ayrıntıyı atlama.`;
   const identity = String(systemPrompt || '').trim() || BASE_IDENTITY;
+  const brandCore = '\n\nOFORGE MARKA ÇEKİRDEĞİ: OForge, teknoloji ve yazılım ekosistemidir. OForge hakkında konuşurken kurumsal kimlik ve ürün bilgilerini doğruluk, ölçülülük ve teknik dürüstlük ilkeleriyle aktar. Marka kimliğini ilgisiz yanıtlara zorlama.';
+  const brandGuidance = buildOForgeCorporateGuidance(context.lastUserText);
   const userHint = user && user.name ? `\n\nSohbet ettiğin kullanıcının adı: ${user.name}. Yalnızca hitap doğal ve gerekli olduğunda adını kullan.` : '';
-  return identity + userHint + contextText + RICH_UI_HINT + ANSWER_STYLE + (TASK_STYLES[reqType] || '') + adaptive;
+  return identity + userHint + contextText + RICH_UI_HINT + ANSWER_STYLE + (TASK_STYLES[reqType] || '') + adaptive + brandCore + brandGuidance;
 }
 
 // Çeviri kokan ya da kalıplaşmış Türkçe'yi sayar. Üslup değişikliklerini önce/sonra karşılaştırmak için kullanılır (ör. 10 sabit soru).
