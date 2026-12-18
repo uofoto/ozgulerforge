@@ -33,9 +33,20 @@
     <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
   </header>
   <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
-  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
-    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım · <span id="app-ver"></span></p>
-    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  <footer id="app-footer" class="bg-white border-t border-gray-100 px-4 md:px-6 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 shrink-0">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
+      <a href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" title="ozgulerforge.com.tr" aria-label="Oforge — ozgulerforge.com.tr" class="inline-flex items-center"><img src="assets/oforge-logo.png" alt="Oforge" style="height:22px;width:auto"></a>
+      <span>© 2026 Oforge. Tüm hakları saklıdır.</span>
+      <a href="mailto:iletisim@ozgulerforge.com.tr" class="text-sky-600 hover:underline">iletisim@ozgulerforge.com.tr</a>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
+      <button type="button" data-legal="kullanim" class="hover:underline">Kullanım Koşulları</button>
+      <button type="button" data-legal="gizlilik" class="hover:underline">Gizlilik ve KVKK</button>
+      <button type="button" data-legal="telif" class="hover:underline">Telif Hakkı</button>
+      <button type="button" data-legal="sorumluluk" class="hover:underline">Sorumluluk Reddi</button>
+      <span id="app-ver" class="text-gray-400"></span>
+      <span class="text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+    </div>
   </footer>
 </main>
 <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
@@ -81,6 +92,7 @@
 <script src="js/docx-export.js"></script>
 <script src="js/export.js"></script>
 <script src="js/pdf-download.js"></script>
+<script src="js/legal.js"></script>
 <script src="js/title-editor.js"></script>
 <script src="js/search.js"></script>
 <script src="js/ui.js"></script>
