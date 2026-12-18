@@ -3,7 +3,7 @@
 const A=App,KEY='mni_archive',esc=s=>A.esc(String(s??''));
 const arch=()=>Store.get(KEY,[]);
 const META=['mni_archive','mni_backup_history','mni_audit_log','mni_title_overrides','mni_school_id'];
-const KEEP=new Set(['staff','mni_committees','mni_documents','mni_assets','mni_maintenance','mni_oab_boards','mni_base_data','kk_layout_v2']);
+const KEEP=new Set(['staff','mni_committees','mni_documents','mni_assets','mni_maintenance','mni_oab_boards','mni_base_data','kk_layout_v2','mni_table_columns']);
 const KEEPRE=/^mni_page_tables_(kadro|kurul|belgeler|demirbas|veri|temel-veriler|raporlar|arsiv)$/;
 const GR=[['Etkinlik Takvimi',/^etk$/],['Açık Hesap',/^(ag|ad)$/],['Halk Oyunu',/^(h[0-7]|hpay)$/],['Karakalem',/^(kk.*|kko)$/],['Hasan Öztimur Harcamaları',/^hz$/],['Fotoğraf Albümü',/^(fa|fah)$/],['Aidat-Bağış',/^adt_/],['Okul Servisi',/^(svk|sv\d)$/],['Parasal Genel Durum',/^gnl$/],['Görev ve İş Takibi',/^(mni_tasks|mni_deputy_duty.*|mni_task_notice_day)$/],['Projeler',/^mni_projects$/],['Öğretmen ve Personel',/^staff$/],['İzin ve Rapor',/^mni_leaves$/],['Nöbet',/^mni_duty_roster$/],['Ders Programı',/^mni_timetable$/],['Sınıf Ziyaretleri',/^mni_class_visits$/],['Belgeler',/^mni_documents$/],['Kurul ve Komisyonlar',/^mni_committees$/],['Çalışma Programı',/^mni_admin_annual_plan$/],['Okul Aile Birliği',/^mni_oab_/],['Rehberlik',/^(rht|rhk|mni_guidance_activities)$/],['İhtiyaçlı Öğrenciler',/^(mni_student_support_aggregate|mni_aid_distribution_roster)$/],['Demirbaş ve Bakım',/^(mni_assets|mni_maintenance)$/],['Dağıtım Listeleri',/^mni_distribution_meta$/],['Temel Veriler',/^mni_base_data$/],['İçe Aktarılan Tablolar',/^mni_page_tables_/]];
 const grp=k=>{const i=GR.findIndex(g=>g[1].test(k));return i<0?'Diğer':GR[i][0]};

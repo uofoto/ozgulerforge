@@ -17,6 +17,7 @@ const fix=(el,v)=>{v=v.trim();
     el.value=`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;return true}
   if(el.type==='number'){if(!v){el.value='';return true}let n=v.replace(/\s/g,'');n=n.includes(',')?n.replace(/\./g,'').replace(',','.'):n;if(isNaN(+n))return false;el.value=n;return true}
   el.value=v;return true};
+App.parseTSV=parse;App.pasteFix=fix;
 document.addEventListener('paste',e=>{
   const el=e.target;if(!el.closest||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;
   const table=el.closest('#view table');if(!table)return;
@@ -25,13 +26,13 @@ document.addEventListener('paste',e=>{
   const data=parse(text.replace(/[\r\n]+$/,''));if(!data.length)return;
   e.preventDefault();
   let g=grid(table),ri=g.findIndex(r=>r.c.includes(el)),ci=ri<0?-1:g[ri].c.indexOf(el);if(ri<0)return;
-  const block=table.closest('[data-table-block]'),id=block&&block.dataset.tableBlock;let added=0,set=0,bad=0;
+  const block=table.closest('[data-table-block]'),id=block&&block.dataset.tableBlock;let added=0,set=0,bad=0,over=0;
   data.forEach((row,k)=>{
     if(ri+k>=g.length&&id&&App.addDraftRow){if(!App.addDraftRow(id))return;added++;g=grid(table)}
-    const target=g[ri+k];if(!target)return;
+    const target=g[ri+k];if(!target)return;over=Math.max(over,row.length-(target.c.length-ci));
     row.forEach((v,j)=>{const x=target.c[ci+j];if(!x||x.readOnly||x.disabled)return;
       if(fix(x,v)){set++;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}else bad++})});
   el.focus&&el.focus();
-  App.toast(`${set} hücre yapıştırıldı${added?`, ${added} yeni satır açıldı`:''}${bad?`, ${bad} hücre biçimi tanınmadığı için atlandı`:''}.${block?' Kaydet’e basmayı unutmayın.':''}`);
+  App.toast(`${set} hücre yapıştırıldı${added?`, ${added} yeni satır açıldı`:''}${over>0&&id?`, ${over} sütun tabloya sığmadı (Sütunlar veya Toplu yapıştır düğmesini kullanın)`:''}${bad?`, ${bad} hücre biçimi tanınmadığı için atlandı`:''}.${block?' Kaydet’e basmayı unutmayın.':''}`);
 });
 })();
