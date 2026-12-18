@@ -1,3 +1,3 @@
 /* Uygulama sürümü: her güncellemede burayı ve sw.js içindeki V değerini artırın. */
-window.APP_VERSION='51';
+window.APP_VERSION='52';
 (()=>{const e=document.getElementById('app-ver');if(e)e.textContent='Sürüm '+window.APP_VERSION})();
