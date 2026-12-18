@@ -1173,7 +1173,7 @@
         btn.classList.toggle('is-hidden', !show);
         btn.tabIndex = show ? 0 : -1;
       };
-      const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+      const schedule = () => { if (!queued) { queued = true; if (state.isGenerating) setTimeout(() => requestAnimationFrame(update), 300); else requestAnimationFrame(update); } };
       c.addEventListener('scroll', schedule, { passive: true });
       window.addEventListener('resize', schedule);
       new MutationObserver(schedule).observe(c, { childList: true, subtree: true, characterData: true });
@@ -1443,15 +1443,21 @@
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
-        let renderQueued = false, streamDone = false;
+        let renderQueued = false, streamDone = false, lastRenderAt = 0;
         const flushRender = (force) => {
           renderQueued = false;
           if (streamDone && force !== true) return;   // bekleyen kare, son (zenginleştirilmiş) görünümün üzerine yazmasın
+          lastRenderAt = performance.now();
           proseEl.innerHTML = parseMarkdownSafe(hideSuggestions(aiMsg.content));
           if (state.autoStick !== false) els.messagesContainer.scrollTop = els.messagesContainer.scrollHeight;
         };
+        // Her çizim tüm yanıtı yeniden işler (marked + DOMPurify); yanıt uzadıkça çizimler seyrekleşir (60 ms → en fazla 450 ms), arayüz donmaz.
         const scheduleRender = () => {
-          if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => flushRender()); }
+          if (renderQueued) return;
+          renderQueued = true;
+          const gap = Math.min(450, 60 + Math.floor(aiMsg.content.length / 40));
+          const wait = Math.max(0, lastRenderAt + gap - performance.now());
+          setTimeout(() => requestAnimationFrame(() => flushRender()), wait);
         };
 
         const r = await runWithFallback({
@@ -2405,6 +2411,32 @@
       } catch (_) {}
     })();
 
+    // --- OKUL YÖNETİMİ VB. UYGULAMALARDAN GELEN SAYFA VERİSİ (#ask=<base64url JSON>) ---
+    // Veri adres çubuğunun # kısmında gelir (sunucuya gitmez). Yeni çalışmada ek (metin belgesi) olarak eklenir;
+    // KENDİLİĞİNDEN GÖNDERİLMEZ: kullanıcı sorusunu yazıp gönderir.
+    (function initIncomingShare() {
+      try {
+        const m = /^#ask=([A-Za-z0-9_-]+)$/.exec(location.hash);
+        if (!m) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const d = JSON.parse(new TextDecoder().decode(bytes));
+        const content = String(d.text || '').slice(0, 60000);
+        if (!content.trim()) return;
+        const base = String(d.title || 'sayfa-verisi').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 60) || 'sayfa-verisi';
+        const wait = document.getElementById('forgeSplash') ? 2400 : 500;
+        setTimeout(() => {
+          document.getElementById('newChatBtn').click();
+          state.attachedFiles.push({ id: 'doc_' + Math.random().toString(36).slice(2, 9), name: base + '.txt', type: 'text', content });
+          renderAttachmentsBar();
+          els.userInput.placeholder = 'Sayfa verisi eklendi. Sorunuzu yazın (ör. özetle, rapor yaz)…';
+          els.userInput.focus();
+        }, wait);
+      } catch (_) {}
+    })();
+
     // --- TEMA: Sistem / Açık / Koyu / Oforge + Yüksek kontrast ---
     window.ForgeTheme = (function initTheme() {
             const NAMES = { system: 'Sistem', light: 'Açık', dark: 'Koyu', forge: 'Oforge' };
@@ -3041,6 +3073,7 @@
       }, { passive: true });
 
       new MutationObserver(() => {
+        if (state.isGenerating) return;
         if (messages.scrollHeight <= messages.clientHeight + 120) {
           hideNav();
         }
@@ -3103,6 +3136,7 @@
         });
       };
       decorateSources(messages);
-      new MutationObserver(()=>decorateSources(messages)).observe(messages,{childList:true,subtree:true});
+      let decTimer=null;   // akış sürerken her karede tüm sohbeti taramasın; değişiklikler durunca bir kez çalışır
+      new MutationObserver(()=>{clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)}).observe(messages,{childList:true,subtree:true});
     })();
 

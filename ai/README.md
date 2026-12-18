@@ -1,4 +1,16 @@
-# Oforge AI (v7.1.0)
+# Oforge AI (v7.2.1)
+
+## 7.2.1 — Donma düzeltmesi ve test onarımı
+
+- Yanıt akarken her karede tüm metin yeniden işleniyordu (marked + DOMPurify); uzun yanıtlarda arayüz donuyordu. Çizim artık yanıt uzadıkça seyrekleşir (60 ms → en fazla 450 ms).
+- Kaynak etiketi (`decorateSources`) gözlemcisi her DOM değişikliğinde tüm sohbeti tarıyordu; artık değişiklikler durunca bir kez çalışır.
+- "Yanıtın başına dön" hesabı ve kaydırma oklarının ölçümü yanıt üretilirken seyreltildi/atlandı (zorunlu yerleşim hesaplarını azaltır).
+- Testler üretimdeki proxy adresinden bağımsız hale getirildi (`globalThis.__FORGE_NO_PROXY__`); eski davranışa göre yazılmış 3 test güncel koda uyduruldu. 62/62 başarılı.
+
+## 7.2.0 — Başka uygulamalardan sayfa verisi alma
+
+- Adrese `#ask=<base64url JSON {title,text}>` eklenerek açıldığında veri yeni çalışmada metin belgesi eki olarak eklenir (ilk giriş: okul yönetimi uygulaması).
+- Veri kendiliğinden gönderilmez; kullanıcı sorusunu yazıp gönderir. Veri adresin # kısmında taşındığı için sunucuya gitmez; en fazla 60.000 karakter alınır.
 
 ## 7.1.0 — OForge Corporate Intelligence
 
