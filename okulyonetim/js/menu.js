@@ -19,7 +19,8 @@ App.CARDS=[
  K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600'),
  K('ders-plan','Ders Programı','Haftalık çizelge, öğretmen ve sınıf planlaması','calendar-week','bg-sky-100 text-sky-700'),
  K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-orange-100 text-orange-600'),
- K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600')];
+ K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600'),
+ K('arsiv','Arşiv','Kapatılan eğitim yılları ve eski kayıtlar','box-archive','bg-slate-100 text-slate-600')];
 App.SPECIAL=[
  {id:'calisma',t:'Yıllık Çalışma Programı',d:'İdarenin yıllık iş ve etkinlik takvimi',i:'calendar-alt',c:'bg-sky-100 text-sky-700'},
  {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-violet-100 text-violet-700'},
@@ -30,7 +31,7 @@ const HOME_GROUPS=[
  {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis']},
  {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
-	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','veri']}
+	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
 ];
 App.homeHTML=()=>{
  const modules=new Map([...App.CARDS,...App.SPECIAL].map(item=>[item.id,item]));

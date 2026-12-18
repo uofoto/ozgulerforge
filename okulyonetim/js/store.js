@@ -25,6 +25,7 @@ const Store=(()=>{
       clearTimeout(timers[k]);say('kaydediliyor…');
       timers[k]=setTimeout(()=>{const t=tx('readwrite').put(cache[k],k).transaction;t.oncomplete=()=>{say('kaydedildi ✓');if(opts.audit!==false&&!['mni_audit_log','mni_backup_history'].includes(k)&&typeof App!=='undefined'&&App.audit)App.audit('Kayıt güncellendi',k)}},400);
     },
+    async remove(k){delete cache[k];clearTimeout(timers[k]);App.dataRevision=(App.dataRevision||0)+1;App.backupFresh=false;await new Promise(r=>{tx('readwrite').delete(k).transaction.oncomplete=r})},
     async restore(obj){
       App.dataRevision=(App.dataRevision||0)+1;App.backupFresh=false;
       for(const k in obj){cache[k]=obj[k];await new Promise(r=>{tx('readwrite').put(obj[k],k).transaction.oncomplete=r})}
