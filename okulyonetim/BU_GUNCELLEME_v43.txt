@@ -1,7 +1,0 @@
-Sürüm 43 – Yardım dağıtım çizelgesinde hücreleri doğrudan düzenleme
-
-- Mevcut satırlardaki tüm standart ve özel sütun hücreleri doğrudan düzenlenebilir giriş alanı yapıldı. Açıklama dahil herhangi bir hücre seçilip Backspace/Delete ile boşaltılabilir.
-- Hücreden çıkıldığında değer (boş değer dahil) aynı satırda kaydedilir; satır silinmez. Özet istatistikler ve PDF/yazdır raporu hücre değişince yenilenir.
-- Dağıtım tarihi de satırın içinden değiştirilebilir. Satır silme seçeneği korunmuştur.
-- Ayakkabı numarası hücrelerinde 15–50 aralığı doğrulanır; boş bırakılabilir.
-- Uygulama sürümü 43, Service Worker önbellek sürümü mni-v44 olarak artırıldı.

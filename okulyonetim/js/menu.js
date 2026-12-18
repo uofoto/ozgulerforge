@@ -11,6 +11,7 @@ App.CARDS=[
 	 K('temel-veriler','TEMEL VERİLER','Okulun öğrenci, sınıf ve personel sayıları','school','bg-sky-100 text-sky-700'),
 	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
+ K('kayit','Kayıt Bölgeleri','Mahalle, sokak ve bina bazlı kayıt alanı','map-marked-alt','bg-teal-100 text-teal-600'),
  K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-cyan-100 text-cyan-600'),
  K('kurul','Kurul ve Komisyonlar','Toplantı, gündem ve karar kayıtları','gavel','bg-indigo-100 text-indigo-600'),
  K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-violet-100 text-violet-600'),
@@ -28,7 +29,7 @@ App.SPECIAL=[
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 const HOME_GROUPS=[
  {id:'personel',title:'Personel',desc:'Öğretmen kadrosu, görevleri ve haftalık planı',icon:'user-tie',accent:'personel',modules:['kadro','izin','nobet','ders-plan']},
- {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis']},
+ {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis','kayit']},
  {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
 	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
