@@ -30,3 +30,18 @@
 @media(min-width:768px){#view .grid[class*="md:grid-cols-2 "],#view .grid[class*="md:grid-cols-2\""],#view .grid[class$="md:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="md:grid-cols-3 "],#view .grid[class*="md:grid-cols-3\""],#view .grid[class$="md:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="md:grid-cols-4 "],#view .grid[class*="md:grid-cols-4\""],#view .grid[class$="md:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="md:grid-cols-5 "],#view .grid[class*="md:grid-cols-5\""],#view .grid[class$="md:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="md:grid-cols-6 "],#view .grid[class*="md:grid-cols-6\""],#view .grid[class$="md:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:1024px){#view .grid[class*="lg:grid-cols-2 "],#view .grid[class*="lg:grid-cols-2\""],#view .grid[class$="lg:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-3 "],#view .grid[class*="lg:grid-cols-3\""],#view .grid[class$="lg:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-4 "],#view .grid[class*="lg:grid-cols-4\""],#view .grid[class$="lg:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-5 "],#view .grid[class*="lg:grid-cols-5\""],#view .grid[class$="lg:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-6 "],#view .grid[class*="lg:grid-cols-6\""],#view .grid[class$="lg:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:1280px){#view .grid[class*="xl:grid-cols-2 "],#view .grid[class*="xl:grid-cols-2\""],#view .grid[class$="xl:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-3 "],#view .grid[class*="xl:grid-cols-3\""],#view .grid[class$="xl:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-4 "],#view .grid[class*="xl:grid-cols-4\""],#view .grid[class$="xl:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-5 "],#view .grid[class*="xl:grid-cols-5\""],#view .grid[class$="xl:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-6 "],#view .grid[class*="xl:grid-cols-6\""],#view .grid[class$="xl:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Yazdırma: yalnızca rapor */
+.rp-head{display:none}
+@media print{
+ .rp-hide,.tbar,.tbl-actions,.tbl-save-bar,.tq,#sid-open{display:none!important}
+ .rp-head{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid #94a3b8;padding-bottom:4px;margin-bottom:8px}
+ body[data-rp] table th:last-child,body[data-rp] table td:last-child{display:table-cell!important}
+ body[data-rp] .rp-hide{display:none!important}
+ body[data-rp] table{width:100%!important;border-collapse:collapse}
+ body[data-rp] table tr{break-inside:avoid}body[data-rp] thead{display:table-header-group}
+ body[data-rp] .rt{display:table!important}body[data-rp] .rt thead{display:table-header-group!important}
+ body[data-rp] .rt tbody{display:table-row-group!important}body[data-rp] .rt tr{display:table-row!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important}
+ body[data-rp] .rt td{display:table-cell!important;width:auto!important;padding:3px 6px!important;border-bottom:1px solid #cbd5e1!important}
+ body[data-rp] .rt td[data-label]::before{content:none!important}
+}
+@media print{body[data-rp] td.rp-hide,body[data-rp] th.rp-hide,body[data-rp] .rt td.rp-hide{display:none!important}}
