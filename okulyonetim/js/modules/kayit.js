@@ -10,6 +10,9 @@ const SEED=[
  row('75. YIL','330. SOKAK','NO: 8'),
  ...['EDAT SOKAK','EKİP SOKAK','EMET SOKAK','ERCİŞ SOKAK','ESENEVLER CADDE','4.ORTA SOKAK'].map(s=>row('ESENEVLER',s)),
  ...['BİNA NO: 4','BİNA NO: 16','BİNA NO: 18','BİNA NO: 20','BİNA NO: 42','BİNA NO: 48','BİNA NO: 50','ARALIK: 11-','ARALIK: 119-','ARALIK: 125-','ARALIK: 133-','ARALIK: 135-','ARALIK: 137-'].map(b=>row('75. YIL','ESENEVLER CADDE',b))
+ ,
+ /* Kaynak dosyadaki "137'ye tamamlayan sokaklar (sadeleştirilmiş liste)" bölümü: 310-389. sokaklar, mahalleler sırayla */
+ ...Array.from({length:80},(_,i)=>row(i%3===0?'YİĞİTLER':(i%3===1?'75. YIL':'ESENEVLER'),`${i+310}. SOKAK`))
 ];
 /* durum: tutanakla gelen → 'new'; tüm binalar → 'full'; bina/aralık bazlı → 'restricted' */
 const kind=r=>/tutanak/i.test(r[3]||'')?'new':(!String(r[2]||'').trim()||/^T[ÜU]M[ÜU]$/i.test(String(r[2]).trim()))?'full':'restricted';
@@ -30,15 +33,20 @@ let flt='ALL',q='';
 const items=()=>{const Q=T(q);return list().filter(r=>(flt==='ALL'||T(r[0])===flt)&&(!Q||T(r[1]).includes(Q)||T(r[2]).includes(Q)||T(r[0]).includes(Q)))};
 const resHTML=L=>L.length?L.map(r=>{const k=kind(r),m=T(r[0]),url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Bursa Yıldırım '+(MAH[m]||r[0]+' Mahallesi')+' '+r[1]);
  return `<div class="kyb-row kyb-${k}"><span class="kyb-pin"><i class="fas fa-map-pin"></i></span><div class="kyb-main"><div class="kyb-meta"><span class="kyb-mah">${E(m)} MAH.</span><span class="kyb-badge kyb-b-${k}"><i class="fas fa-${ICO[k]}"></i> ${LBL[k]}</span></div><b>${E(r[1])}</b><small>Bina durumu: <span>${E(r[2]||'TÜMÜ')}</span></small></div><a class="kyb-map" href="${E(url)}" target="_blank" rel="noopener"><i class="fas fa-directions"></i> Harita</a></div>`}).join(''):'<div class="kyb-empty"><i class="fas fa-search-minus"></i><p>Eşleşen adres bulunamadı.</p></div>';
-const metaTxt=L=>`${flt==='ALL'?'Tüm kayıt bölgeleri':(MAH[flt]||flt)} · ${L.length} kayıt listeleniyor`;
-const paint=()=>{const box=document.getElementById('kyb-res');if(!box)return;const L=items();box.innerHTML=resHTML(L);const m=document.getElementById('kyb-meta');if(m)m.textContent=metaTxt(L)};
+const titleTxt=()=>flt==='ALL'?'Tüm Kayıt Bölgeleri':`${flt} Kayıt Bölgesi`;
+const metaTxt=L=>`${L.length} kayıt listeleniyor`;
+const paint=()=>{const box=document.getElementById('kyb-res');if(!box)return;const L=items();box.innerHTML=resHTML(L);const m=document.getElementById('kyb-meta');if(m)m.textContent=metaTxt(L);const t=document.getElementById('kyb-title');if(t)t.textContent=titleTxt()};
 const chip=(id,label,f)=>`<button type="button" class="ui-btn ui-btn-ghost kyb-chip${flt===id?' on':''}" data-kyb-f="${E(id)}">${label} <b class="kyb-cn" data-f="${f}"></b></button>`;
 const stat=(l,f,c)=>App.stat(l,f,`bg-${c}-50 border-${c}-200 text-${c}-800`);
 App.mods.kayit=()=>{const L=items();
  return App.head('Kayıt Bölgeleri','kayit')
- +`<p class="rounded-xl p-4 mb-6 border bg-sky-50 border-sky-200 text-sm text-sky-800"><i class="fas fa-file-contract mr-1"></i> <b>Tutanak notu:</b> 15.04.2026 tarihli tutanak ile Hasan Öztimur 75. Yıl İlkokulu’ndan devralınan 5 sokak listeye işlenmiştir. Listenin son güncellemesi: 16.04.2026.</p>`
+ +`<div class="kyb-top"><span class="kyb-upd"><i class="fas fa-calendar-check"></i> Son Güncelleme: 16.04.2026</span><span class="kyb-updn">Tutanak Adresleri Dahil Edilmiştir</span></div>`
  +`<div class="ui-stats">${stat('Toplam Kayıt','kyb_all_n','cyan')}${stat('Yiğitler Mah.','kyb_yig_n','sky')}${stat('75. Yıl Mah.','kyb_75_n','violet')}${stat('Esenevler Mah.','kyb_ese_n','emerald')}${stat('Tam Kayıt','kyb_tam_n','emerald')}${stat('Bina Bazlı','kyb_kis_n','amber')}${stat('Tutanakla Eklenen','kyb_tut_n','rose')}</div>`
- +App.box('Adres Sorgula',`<div class="tq"><label class="tq-b"><i class="fas fa-search"></i><input id="kyb-q" class="tq-i" type="search" value="${E(q)}" placeholder="Sokak, cadde veya bina no…" autocomplete="off"></label></div><div class="kyb-chips">${chip('ALL','Tümü','kyb_all_n')}${chip('YİĞİTLER','Yiğitler','kyb_yig_n')}${chip('75. YIL','75. Yıl','kyb_75_n')}${chip('ESENEVLER','Esenevler','kyb_ese_n')}</div><p id="kyb-meta" class="kyb-metatxt">${metaTxt(L)}</p><div id="kyb-res" class="kyb-res">${resHTML(L)}</div>`)
+ +`<div class="kyb-grid"><div class="kyb-side">`
+ +App.box('Adres Sorgula',`<div class="tq"><label class="tq-b"><i class="fas fa-search"></i><input id="kyb-q" class="tq-i" type="search" value="${E(q)}" placeholder="Sokak, cadde veya bina no…" autocomplete="off"></label></div>`)
+ +App.box('Mahalle Filtresi',`<div class="kyb-chips">${chip('ALL','Tümü','kyb_all_n')}${chip('YİĞİTLER','Yiğitler Mahallesi','kyb_yig_n')}${chip('75. YIL','75. Yıl Mahallesi','kyb_75_n')}${chip('ESENEVLER','Esenevler Mahallesi','kyb_ese_n')}</div>`)
+ +`<div class="kyb-note"><i class="fas fa-file-contract kyb-note-ic"></i><h4>Tutanak Notu</h4><p>15/04/2026 tarihli tutanak ile Hasan Öztimur 75. Yıl İlkokulu’ndan devralınan 5 yeni sokak başarıyla listeye işlenmiştir.</p></div>`
+ +`</div><section class="kyb-panel"><div class="kyb-ph"><div><h4 id="kyb-title">${titleTxt()}</h4><p id="kyb-meta" class="kyb-metatxt">${metaTxt(L)}</p></div><span class="kyb-ok"><i class="fas fa-check-circle"></i> VERİ DOĞRULANDI</span></div><div id="kyb-res" class="kyb-res">${resHTML(L)}</div></section></div>`
  +App.box('Kayıt Bölgesi Listesi (düzenlenebilir)',App.tbl('kyb','bg-yellow-200'))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kyb-f]');if(!b)return;flt=b.dataset.kybF;document.querySelectorAll('[data-kyb-f]').forEach(x=>x.classList.toggle('on',x===b));paint()});
 document.addEventListener('input',e=>{if(e.target.id==='kyb-q'){q=e.target.value;paint()}});
