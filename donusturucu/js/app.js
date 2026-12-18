@@ -250,9 +250,10 @@ function syncSharedPhotoFiles(files, { addToQueue = false } = {}) {
 }
 state.syncSharedPhotoFiles = syncSharedPhotoFiles;
 
-function syncSharedPdfFiles(files) {
+function syncSharedPdfFiles(files, { replace = false } = {}) {
   const incoming = [...(files || [])].filter(f => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')));
   if (!incoming.length) return;
+  if (replace) state.sharedPdfFiles = [];
   const sig = f => `${f.name}::${f.size}::${f.lastModified || 0}`;
   const seen = new Set(state.sharedPdfFiles.map(sig));
   for (const f of incoming) {

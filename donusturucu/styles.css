@@ -1337,3 +1337,7 @@ body[data-view="video"][data-vmode="tools"] #videoPreviewPanel,body[data-view="v
 .extract-offline .pt-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .pdf-carried { margin: 6px 0 0; }
 .pdf-large-warn { margin: 8px 0 0; }
+
+/* Çıktı önizlemesi (PDF Böl sonuçları) */
+.pdf-result-previews { margin-top: 12px; }
+.pdf-result-previews .pdf-upload-preview-card .btn { justify-self: start; }
