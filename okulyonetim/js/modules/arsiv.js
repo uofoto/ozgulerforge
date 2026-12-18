@@ -52,7 +52,7 @@ A.mods.arsiv=()=>{
   const e=list.find(x=>x.id===open);let view='';
   if(e){const g=byGroup(e.data),names=Object.keys(g);if(!names.includes(grpSel))grpSel=names[0]||'';
     view=`<div class="arc-view">${A.box(`${esc(e.year)} arşivi`,`<div class="flex flex-wrap gap-2 mb-4">${names.map(m=>`<button class="ui-btn ${m===grpSel?'ui-btn-primary':'ui-btn-ghost'}" data-arc="grp" data-g="${esc(m)}">${esc(m)}</button>`).join('')||'<span class="text-sm text-gray-500">Bu arşivde kayıt yok.</span>'}</div>${(g[grpSel]||[]).map(k=>(g[grpSel].length>1?`<h5 class="text-xs font-bold mb-1">${esc(k)}</h5>`:'')+tbl(k,e.data[k])).join('')}`)}</div>`}
-  return UI.pageHeader('Arşiv','home','')+cur+view+A.box('Arşivlenmiş yıllar',cards)};
+  return UI.pageHeader('Arşiv','home',A.bar?A.bar():'')+cur+view+A.box('Arşivlenmiş yıllar',cards)};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('#view [data-arc]');if(!b)return;const a=b.dataset.arc,e=arch().find(x=>x.id===b.dataset.id);
   if(a==='close')closeYear();
   else if(a==='view'){open=open===e.id?null:e.id;grpSel='';A.render()}

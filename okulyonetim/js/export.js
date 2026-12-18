@@ -148,7 +148,6 @@ function askOforge(){
     close();window.open(OFORGE_URL+'#ask='+payload,'_blank','noopener');
   };
 }
-function wa(){window.open('https://wa.me/?text='+encodeURIComponent(text(3500)),'_blank')}
 function mail(){const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(App.schoolName()+' - '+title())+'&body='+encodeURIComponent(text(1800));a.click()}
 async function fileShare(){
   if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
@@ -159,12 +158,7 @@ async function fileShare(){
 }
 const canFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.xlsx',{type:XM})]}))}catch(e){return false}};
 
-A.bar=()=>{
-  const uploadAttrs=A.importRecordRoutes?.includes(A.cur)
-    ?kind=>`data-page-import="${A.esc(A.cur)}" data-import-kind="${kind}"`
-    :kind=>`data-pta-import="${A.esc(A.cur)}" data-import-kind="${kind}"`;
-  return `<div class="tbar" data-bar="1" aria-label="Dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF Yazdır</button><button data-exp="word" class="tb tb-word"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><button data-sh="wa" class="tb tb-w"><i class="fab fa-whatsapp"></i>WhatsApp</button><button data-sh="oforge" class="tb tb-m"><i class="fas fa-wand-magic-sparkles"></i>Oforge AI</button><span class="tbar-sep" aria-hidden="true"></span><button ${uploadAttrs('excel')} class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button ${uploadAttrs('word')} class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`;
-};
+A.bar=()=>`<div class="tbar" data-bar="1" aria-label="Rapor işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF Yazdır</button><button data-exp="pdfdl" class="tb tb-p"><i class="fas fa-file-arrow-down"></i>PDF indir</button><button data-sh="oforge" class="tb tb-m"><i class="fas fa-wand-magic-sparkles"></i>Oforge AI</button></div>`;
 
 // Yazdırırken giriş kutularını düz metne çevir (uzun açıklamalar kesilmesin)
 window.addEventListener('beforeprint',()=>{
@@ -178,20 +172,18 @@ window.addEventListener('afterprint',()=>{
 });
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-exp]');if(b){if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:b.dataset.exp},'*')}else b.dataset.exp==='xlsx'?xlsx():b.dataset.exp==='word'?word():pdf();return}
-  const s=e.target.closest('[data-sh]');if(s){const k=s.dataset.sh;k==='wa'?wa():k==='oforge'?askOforge():k==='mail'?mail():fileShare()}
+  const b=e.target.closest('[data-exp]');if(b){
+    const k=b.dataset.exp;
+    if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:k},'*')}
+    else if(k==='pdfdl'){A.downloadPdf&&A.downloadPdf()}
+    else pdf();
+    return}
+  const s=e.target.closest('[data-sh]');if(s&&s.dataset.sh==='oforge')askOforge();
 });
 window.addEventListener('message',e=>{
   const frame=document.getElementById('ziyaretFrame');if(A.cur!=='ziyaret'||!frame||e.source!==frame.contentWindow||e.data?.type!=='mni-ziyaret-export-data')return;
   const {format,title,headers,rows}=e.data;if(!Array.isArray(headers)||!Array.isArray(rows))return;
-  if(format==='xlsx'){
-    if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
-    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...rows]);XLSX.utils.book_append_sheet(wb,ws,'Sınıf Ziyaretleri');
-    XLSX.writeFile(wb,`${slug(title)}-${stamp()}.xlsx`);A.toast('Excel dosyası indirildi');
-  }else if(format==='word'){
-    if(!A.exportDocxTable){A.toast('Word dışa aktarma modülü yüklenemedi');return}
-    try{A.exportDocxTable(`${title} · ${stamp()}`,headers,rows);A.toast('Word dosyası indirildi');}catch(error){console.error('Word dışa aktarma hatası:',error);A.toast('Word dosyası oluşturulamadı. Lütfen yeniden deneyin.');}
-  }
+  if(format==='pdfdl'&&A.downloadPdfTable)A.downloadPdfTable(title,headers,rows);
 });
 A.exportXlsx=xlsx;A.exportPdf=pdf;A.exportWord=word;
 })();
