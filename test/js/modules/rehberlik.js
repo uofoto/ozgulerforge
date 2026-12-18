@@ -16,11 +16,11 @@ const CARDS=[['rehberlik1','Eğitim ve Danışmanlık Tedbiri','Mahkeme kararıy
 App.mods.rehberlik=()=>App.head('Okul Rehberlik','rehberlik')
 +`<div class="svg">${CARDS.map(c=>`<div class="svc" data-go="${c[0]}" role="link" tabindex="0" style="--c:${c[5]}"><div class="svc-top"><span class="svc-ic"><i class="fas fa-${c[4]}"></i></span><span class="svc-t">${esc(c[1])}</span><span class="svc-n"><i class="fas fa-user-graduate"></i> <b data-f="${c[3]}"></b> öğrenci</span></div><p class="svc-tel">${c[2]}</p><div class="svc-foot"><span class="svc-go">Listeyi gör <i class="fas fa-chevron-right"></i></span></div></div>`).join('')}</div>`;
 App.mods.rehberlik1=()=>App.head('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi','rht','rehberlik')
-+`<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${App.stat('Listedeki Öğrenci Sayısı','rht_n','bg-cyan-50 border-cyan-200 text-cyan-800')}</div>`
-+App.box('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi','<div class="rh-wrap">'+App.tbl('rht','bg-gray-200')+'</div>');
++`<div class="ui-stats">${App.stat('Listedeki Öğrenci Sayısı','rht_n','bg-sky-50 border-sky-200 text-sky-800')}</div>`
++App.box('Eğitim-Danışmanlık Tedbiri Öğrencileri Listesi',App.tbl('rht','bg-slate-200'));
 App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehberlik')
-+`<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${App.stat('Kaynaştırma Öğrenci Sayısı','rhk_n','bg-cyan-50 border-cyan-200 text-cyan-800')}</div>`
-+App.box('Kaynaştırma Öğrenci Listesi',App.tbl('rhk','bg-yellow-200'));
++`<div class="ui-stats">${App.stat('Kaynaştırma Öğrenci Sayısı','rhk_n','bg-sky-50 border-sky-200 text-sky-800')}</div>`
++App.box('Kaynaştırma Öğrenci Listesi',App.tbl('rhk','bg-amber-200'));
 })();
 
 // Kart navigasyonu ve rehberlik listeleri için dosyadan aktarım
@@ -51,8 +51,6 @@ App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehber
   return Array.from(table.getElementsByTagName('w:tr')).map(tr=>Array.from(tr.getElementsByTagName('w:tc')).map(tc=>Array.from(tc.getElementsByTagName('w:t')).map(t=>t.textContent||'').join(''))).filter(r=>r.length);
  }
  document.addEventListener('click',e=>{
-  const card=e.target.closest('[data-go]');
-  if(card){location.hash='#/'+card.dataset.go;return;}
   const imp=e.target.closest('[data-rh-import]');
   if(imp){
    const id=imp.dataset.rhImport;
@@ -61,7 +59,6 @@ App.mods.rehberlik2=()=>App.head('Kaynaştırma Öğrenci Listesi','rhk','rehber
    input.dataset.table=id;input.click();
   }
  });
- document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-go]')){e.preventDefault();location.hash='#/'+e.target.dataset.go;}});
  document.addEventListener('change',async e=>{
   if(e.target.id!=='rh-import-file'||!e.target.files?.length)return;
   const file=e.target.files[0],id=e.target.dataset.table;e.target.value='';

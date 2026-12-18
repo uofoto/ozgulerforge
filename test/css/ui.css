@@ -1,0 +1,57 @@
+
+
+/* ==========================================================================
+   MUSTAFA NECATİ İLKOKULU - v69 KURUL VE GENEL TABLO ESTETİĞİ
+   ========================================================================== */
+#view .home-hero,
+#view .home-hero *:not(button):not(a){
+  opacity: 1 !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+#view .home-hero h3{ color: #ffffff !important; }
+#view .home-hero .home-section-eyebrow{ color: #bae6fd !important; }
+#view .home-hero > .home-hero-copy > p{ color: #e0f2fe !important; }
+#view .home-task-stats article{
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+#view .home-task-stats article span,
+#view .home-task-stats article small{ color: #e0f2fe !important; }
+#view .home-task-stats article strong,
+#view .home-task-stats article b{ color: #ffffff !important; }
+#view .ui-stat, #view .ui-stat *{ opacity: 1 !important; }
+
+/* Tüm uygulama tablolarında belirgin ızgara ve okunaklı düzen */
+#view table:not(.committee-table){
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: .8rem;
+}
+#view table:not(.committee-table) thead th{
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: .7rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: .65rem .75rem;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+}
+#view table:not(.committee-table) tbody td{
+  padding: .55rem .75rem;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  vertical-align: middle;
+}
+#view table:not(.committee-table) tbody tr:nth-child(even){
+  background: #f8fafc;
+}
+#view table:not(.committee-table) tbody tr:hover{
+  background: #eff6ff;
+}

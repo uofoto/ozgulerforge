@@ -24,5 +24,5 @@ App.defTable('hz',[C('acik','HARCAMA AÇIKLAMASI'),C('tutar','HARCANAN MİKTAR (
 ["TURGAY OZACAN (KASIM 2126)","30.181,17","OAB","01.12.2026","BANKA MAKBUSU",""]]);
 App.fx.hz_top=()=>App.sum('hz','tutar');
 App.mods.hasan=()=>App.head('Hasan Öztimur Ortak Harcamaları','hasan','parasal')
-+`<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">${App.stat('Okulun Yaptığı Toplam Katkı','hz_top','bg-rose-50 border-rose-200 text-rose-800')}</div>`
-+App.box('Hasan Öztimur Ortak Harcamalar İçin Okulumuzun Yaptığı Katkı',App.tbl('hz','bg-red-200'));})();
++`<div class="ui-stats">${App.stat('Okulun Yaptığı Toplam Katkı','hz_top','bg-rose-50 border-rose-200 text-rose-800')}</div>`
++App.box('Hasan Öztimur Ortak Harcamalar İçin Okulumuzun Yaptığı Katkı',App.tbl('hz','bg-rose-200'));})();

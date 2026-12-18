@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
 <body class="flex min-h-screen bg-slate-50">
 <aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
@@ -29,7 +30,7 @@
 <main class="flex-1 flex flex-col min-w-0">
   <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
     <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
-    <div class="flex items-center space-x-4"><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+    <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
   </header>
   <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
   <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
@@ -40,15 +41,18 @@
 <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
 <script src="js/version.js"></script>
 <script src="js/store.js"></script>
-<script src="js/core.js"></script>
-<script src="js/menu.js"></script>
-<script src="js/modules/etkinlik.js"></script>
+	<script src="js/ui-kit.js"></script>
+	<script src="js/core.js"></script>
+	<script src="js/menu.js"></script>
+	<script src="js/modules/temel-veriler.js"></script>
+	<script src="js/modules/etkinlik.js"></script>
 <script src="js/modules/acik5.js"></script>
 <script src="js/modules/halk.js"></script>
 <script src="js/modules/karakalem.js"></script>
 <script src="js/modules/hasan.js"></script>
 <script src="js/modules/album.js"></script>
 <script src="js/modules/servis.js"></script>
+<script src="js/modules/aidat.js"></script>
 <script src="js/modules/parasal.js"></script>
 <script src="js/modules/genel.js"></script>
 <script src="js/modules/gorev.js"></script>
@@ -75,7 +79,9 @@
 <script src="js/import.js"></script>
 <script src="js/docx-export.js"></script>
 <script src="js/export.js"></script>
+<script src="js/title-editor.js"></script>
 <script src="js/search.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

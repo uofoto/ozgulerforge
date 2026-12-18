@@ -1,0 +1,1 @@
+Sürüm 48 – Yüzdelik istatistikler. Öğrenci verileri koddan çıkarıldı; aidat_verileri.json cihazda "Yedeği Yükle" ile alınır. Bu JSON dosyasını sunucuya yüklemeyin.
