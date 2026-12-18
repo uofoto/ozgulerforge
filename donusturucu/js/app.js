@@ -5,6 +5,7 @@ import { MB, WASM_MAX, fmtBytes, memoryBudget, levelOf, estimateMemory, readHeap
 import { initPhotoTools } from './photo-tools.js';
 import { initPdfTools } from './pdf-tools.js';
 import { initPhotoEdit } from './photo-edit.js';
+import { initPreviewZoom } from './preview-zoom.js';
 import './video-tools.js';
 import { heicToPngBlob } from './heic.js';
 import { newRun, entryFromItem, loadPrefs, buildZipEntries, addRunToHistory, renderRunReport, initQueueTools, saveBlob } from './queue-tools.js';
@@ -934,7 +935,7 @@ function renderItems() {
     const retryable = !state.running && ['failed', 'cancelled'].includes(it.outcome) && it.info && RUNNABLE.includes(it.status);
 
     const thumbEl = it.thumbUrl
-      ? el('img', { class: 'thumb', src: it.thumbUrl, alt: displayName, loading: 'lazy' })
+      ? Object.assign(el('img', { class: 'thumb', src: it.thumbUrl, alt: displayName, loading: 'lazy' }), { _zoomOriginalFile: it.file })
       : el('div', { class: 'thumb-ph' }, (displayName.split('.').pop() || 'FILE').slice(0, 4));
 
     const card = el('li', { class: 'card s-' + it.status + (it.waiting ? ' is-waiting' : '') + (it.outcome === 'cancelled' && !it.waiting ? ' is-cancelled' : ''), 'data-id': it.id },
@@ -1480,6 +1481,7 @@ document.querySelector(`.preset[data-preset="${state.activePreset}"]`)?.classLis
 initPhotoTools();
 initPdfTools();
 initPhotoEdit();
+initPreviewZoom();
 initQueueTools();
 $('#warmEngine')?.addEventListener('click', () => ensureEngine());
 const applyStudioHash = initStudios();
