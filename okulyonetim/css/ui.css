@@ -1,0 +1,66 @@
+:root{--ui-line:#e2e8f0;--ui-head:#e0f2fe;--ui-head-ink:#0c4a6e;--ui-ink:#1f2937;--ui-radius:1rem;--ui-gap:.75rem}
+.ui-thead{background:var(--ui-head);color:var(--ui-head-ink)}
+.ui-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:var(--ui-gap);margin-bottom:1.5rem}
+.ui-stat{border-width:1px;border-style:solid;border-radius:var(--ui-radius);padding:1rem;min-width:0}
+.ui-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:.6rem;border:1px solid transparent;font-size:.8rem;font-weight:600;cursor:pointer}
+.ui-btn-primary{background:#0369a1;color:#fff}.ui-btn-danger{background:#be123c;color:#fff}.ui-btn-success{background:#047857;color:#fff}
+.ui-btn-ghost{border-color:var(--ui-line);color:var(--ui-ink);background:#fff}
+.ui-nav-group{padding:.9rem .75rem .25rem;font-size:.75rem;font-weight:700;opacity:.6}
+/* Tek buton dili: dosya işlemleri ve sayfa araçları aynı görünür */
+#view .tbar .tb,#view .committee-tools button{background:#fff!important;color:var(--ui-ink)!important;border:1px solid #cbd5e1!important;border-radius:.6rem;padding:.5rem .8rem;font-size:.8rem;font-weight:600;min-height:2.4rem;white-space:nowrap;box-shadow:none}
+#view .tbar .tb:hover,#view .committee-tools button:hover{background:#f0f9ff!important;border-color:#0369a1!important}
+#view .tbar .tb i,#view .committee-tools button i{color:#0369a1;margin-right:.35rem}
+/* Sayfa başlığı zaten var: ikinci başlık bandı yalnızca çıktıda görünür */
+@media screen{#view .committee-top{display:none}}
+.tq{display:flex;align-items:center;gap:.75rem;margin:.5rem 0}
+.tq-b{display:flex;align-items:center;gap:.5rem;border:1px solid #cbd5e1;border-radius:.6rem;padding:.4rem .75rem;background:#fff;flex:0 1 22rem}
+.tq-i{border:0;outline:0;width:100%;font-size:.85rem}.tq-b:focus-within{border-color:#0369a1}.tq-c{font-size:.75rem;color:#64748b}
+/* Tek tablo iskeleti: A.tbl ve modüllerin elle yazdığı bütün tablolar */
+#view table:not(.print-roster):not(.print-committee) th{background:var(--ui-head)!important;color:var(--ui-head-ink)!important;font-size:12px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;border-bottom:1px solid var(--ui-line)}
+#view table:not(.print-roster):not(.print-committee):not(.rt):not(.dp-table):not(.aid-roster-table) th,
+#view table:not(.print-roster):not(.print-committee):not(.rt):not(.dp-table):not(.aid-roster-table) td{padding:.45rem .6rem}
+#view table:not(.print-roster):not(.print-committee) td{font-size:12px;color:var(--ui-ink);border-bottom:1px solid var(--ui-line);vertical-align:middle}
+#view table:not(.print-roster):not(.print-committee):not(.rt) tbody tr:hover td{background:#f8fafc}
+#view table input[data-t],#view table select{border:1px solid transparent;background:transparent;border-radius:.4rem;font-size:12px}
+#view table input[data-t]:hover,#view table select:hover{border-color:var(--ui-line)}
+#view table input[data-t]:focus,#view table select:focus{border-color:#0369a1;background:#fff;outline:0}
+@media print{#view table th{background:#e5e7eb!important;color:#000!important}}
+/* tailwind.css önceden derlendi: eksik responsive grid sınıfları */
+@media(min-width:640px){#view .grid[class*="sm:grid-cols-2 "],#view .grid[class*="sm:grid-cols-2\""],#view .grid[class$="sm:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="sm:grid-cols-3 "],#view .grid[class*="sm:grid-cols-3\""],#view .grid[class$="sm:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="sm:grid-cols-4 "],#view .grid[class*="sm:grid-cols-4\""],#view .grid[class$="sm:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="sm:grid-cols-5 "],#view .grid[class*="sm:grid-cols-5\""],#view .grid[class$="sm:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="sm:grid-cols-6 "],#view .grid[class*="sm:grid-cols-6\""],#view .grid[class$="sm:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:768px){#view .grid[class*="md:grid-cols-2 "],#view .grid[class*="md:grid-cols-2\""],#view .grid[class$="md:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="md:grid-cols-3 "],#view .grid[class*="md:grid-cols-3\""],#view .grid[class$="md:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="md:grid-cols-4 "],#view .grid[class*="md:grid-cols-4\""],#view .grid[class$="md:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="md:grid-cols-5 "],#view .grid[class*="md:grid-cols-5\""],#view .grid[class$="md:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="md:grid-cols-6 "],#view .grid[class*="md:grid-cols-6\""],#view .grid[class$="md:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1024px){#view .grid[class*="lg:grid-cols-2 "],#view .grid[class*="lg:grid-cols-2\""],#view .grid[class$="lg:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-3 "],#view .grid[class*="lg:grid-cols-3\""],#view .grid[class$="lg:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-4 "],#view .grid[class*="lg:grid-cols-4\""],#view .grid[class$="lg:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-5 "],#view .grid[class*="lg:grid-cols-5\""],#view .grid[class$="lg:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="lg:grid-cols-6 "],#view .grid[class*="lg:grid-cols-6\""],#view .grid[class$="lg:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1280px){#view .grid[class*="xl:grid-cols-2 "],#view .grid[class*="xl:grid-cols-2\""],#view .grid[class$="xl:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-3 "],#view .grid[class*="xl:grid-cols-3\""],#view .grid[class$="xl:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-4 "],#view .grid[class*="xl:grid-cols-4\""],#view .grid[class$="xl:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-5 "],#view .grid[class*="xl:grid-cols-5\""],#view .grid[class$="xl:grid-cols-5"]{grid-template-columns:repeat(5,minmax(0,1fr))}#view .grid[class*="xl:grid-cols-6 "],#view .grid[class*="xl:grid-cols-6\""],#view .grid[class$="xl:grid-cols-6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Yazdırma: yalnızca rapor */
+.rp-head{display:none}
+@media print{
+ .rp-hide,.tbar,.tbl-actions,.tbl-save-bar,.tq,#sid-open{display:none!important}
+ .rp-head{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid #94a3b8;padding-bottom:4px;margin-bottom:8px}
+ body[data-rp] table th:last-child,body[data-rp] table td:last-child{display:table-cell!important}
+ body[data-rp] .rp-hide{display:none!important}
+ body[data-rp] table{width:100%!important;border-collapse:collapse}
+ body[data-rp] table tr{break-inside:avoid}body[data-rp] thead{display:table-header-group}
+ body[data-rp] .rt{display:table!important}body[data-rp] .rt thead{display:table-header-group!important}
+ body[data-rp] .rt tbody{display:table-row-group!important}body[data-rp] .rt tr{display:table-row!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important}
+ body[data-rp] .rt td{display:table-cell!important;width:auto!important;padding:3px 6px!important;border-bottom:1px solid #cbd5e1!important}
+ body[data-rp] .rt td[data-label]::before{content:none!important}
+}
+@media print{body[data-rp] td.rp-hide,body[data-rp] th.rp-hide,body[data-rp] .rt td.rp-hide{display:none!important}}
+/* Kayıt Bölgeleri */
+.kyb-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 .4rem}
+.kyb-chip.on{background:#0369a1;color:#fff;border-color:#0369a1}
+.kyb-cn{font-size:.7rem;background:rgba(100,116,139,.15);border-radius:.4rem;padding:1px 7px;margin-left:.2rem}.kyb-chip.on .kyb-cn{background:rgba(255,255,255,.25)}
+.kyb-metatxt{font-size:.75rem;color:#64748b;margin:.2rem 0 .6rem}
+.kyb-res{max-height:30rem;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem;padding-right:.25rem}
+.kyb-row{display:flex;align-items:center;gap:.8rem;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:.9rem;padding:.7rem .9rem;background:#fff;transition:all .2s}
+.kyb-row:hover{transform:translateX(3px);background:#f8fafc}
+.kyb-restricted{border-left-color:#f59e0b}.kyb-new{border-left-color:#0ea5e9}
+.kyb-pin{width:2.3rem;height:2.3rem;border-radius:.65rem;background:#f1f5f9;color:#64748b;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.kyb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.kyb-main b{color:#1f2937;font-size:.9rem}.kyb-main small{font-size:11px;color:#64748b}.kyb-main small span{color:#334155;font-weight:600}
+.kyb-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.kyb-mah{font-size:10px;font-weight:800;letter-spacing:.08em;color:#64748b}
+.kyb-badge{font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid}
+.kyb-b-full{background:#dcfce7;color:#166534;border-color:#bbf7d0}.kyb-b-restricted{background:#fef3c7;color:#92400e;border-color:#fde68a}.kyb-b-new{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
+.kyb-map{display:inline-flex;align-items:center;gap:.4rem;background:#0369a1;color:#fff!important;border-radius:.6rem;padding:.45rem .8rem;font-size:.75rem;font-weight:600;text-decoration:none;flex:0 0 auto}
+.kyb-map:hover{background:#075985}
+.kyb-empty{text-align:center;color:#94a3b8;padding:2rem 0}.kyb-empty i{font-size:2.5rem;margin-bottom:.5rem}
+@media(max-width:640px){.kyb-row{flex-wrap:wrap}.kyb-map{width:100%;justify-content:center}}

@@ -21,7 +21,7 @@ const PC=[['p_kat','Katılım Oranı','emerald',ks=>{const a=ks.flatMap(list).fi
  ['p_top','Genel Tahsilat','violet',ks=>pct(sum(ks,'bek')-sum(ks,'kalan'),sum(ks,'bek'))],
  ['p_kal','Kalan Alacak Oranı','amber',ks=>pct(sum(ks,'kalan'),sum(ks,'bek'))]];
 PC.forEach(([m,,,f])=>{App.fx['ab_all_'+m+'_n']=()=>f(K);K.forEach(k=>App.fx['ab_'+slug(k)+'_'+m+'_n']=()=>f([k]))});
-const pstats=s=>`<p class="text-sm font-bold text-gray-700 mb-2">Yüzdelik İstatistikler</p><div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${PC.map(([m,l,c])=>App.stat(l,'ab_'+s+'_'+m+'_n',`bg-${c}-50 border-${c}-200 text-${c}-800`)).join('')}</div>`;
+const pstats=s=>`<p class="text-sm font-bold text-gray-700 mb-2">Yüzdelik İstatistikler</p><div class="ui-stats">${PC.map(([m,l,c])=>App.stat(l,'ab_'+s+'_'+m+'_n',`bg-${c}-50 border-${c}-200 text-${c}-800`)).join('')}</div>`;
 const note=()=>sum(K,'n')?'':'<p class="rounded-xl p-4 mb-6 border bg-amber-50 border-amber-200 text-sm text-amber-800">Öğrenci listesi bu cihazda yüklü değil. Soldaki menüden <b>Yedeği Yükle</b> ile aidat_verileri.json dosyasını seçin.</p>';
 const grid=s=>`<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-w-3xl">${stats(s)}</div>`;
 const COL=['#0ea5e9','#10b981','#f59e0b','#8b5cf6'];

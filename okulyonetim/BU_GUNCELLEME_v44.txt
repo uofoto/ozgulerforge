@@ -1,7 +1,0 @@
-Sürüm 44 – Sosyal yardım çizelgesinde 30 hazır öğrenci satırı
-
-- Seçili dağıtım tarihi için en az 30 boş/hazır öğrenci satırı gösterilir; mevcut kayıtlar ve kısmi taslaklar bu kapasite içinde sayılır.
-- Kısmi hücre girişleri taslak olarak yerel kaydedilir. Öğrenci adı ve sınıf doldurulduğunda satır gerçek kayda dönüşür; kalan hücreler doğrudan düzenlenebilir ve boşaltılabilir.
-- 30 kayıt aşıldığında “Yeni satır ekle” kullanılabilir; özel sütun ekleme korunmuş ve yeni alan mevcut kayıt/taslaklara uygulanır.
-- Taslaklar özet istatistiklere katılmaz. Kayıt silme, hücre düzenleme/temizleme ve tablo biçimli yazdır/PDF özellikleri korunmuştur.
-- Uygulama sürümü 44, Service Worker önbellek sürümü mni-v45 olarak artırıldı.

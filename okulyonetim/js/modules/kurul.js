@@ -30,7 +30,7 @@
    </style>
    <section class="committee-wrap">
      <div class="committee-top"><h4>Kurul ve Komisyonlarda Görevli Öğretmen Listesi</h4><p>Mustafa Necati İlkokulu · 2024–2025 Eğitim Öğretim Yılı</p></div>
-     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button><button class="committee-print" type="button" onclick="window.print()"><i class="fas fa-print"></i> Yazdır</button></div>
+     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button></div>
      <div class="committee-scroll"><table class="committee-table"><thead><tr><th>No</th><th>Kurul / Komisyon / Bölüm</th><th>Görev / Şube</th><th>Asıl / Öğretmen</th><th>Yedek / Sabahçı</th><th>Yedek / Öğlenci</th><th aria-label="Satır işlemleri"></th></tr></thead><tbody id="committee-body"></tbody></table></div>
    </section>`;
  };

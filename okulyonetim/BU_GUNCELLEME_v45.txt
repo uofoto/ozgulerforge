@@ -1,6 +1,0 @@
-Sürüm 45 – Yardım dağıtım PDF çıktısını sadeleştirme
-
-- Yazdır/PDF raporundan genel özet, istatistikler, önceki toplu yardım kayıtları ve uygulama üst bilgileri çıkarıldı.
-- Çıktıda yalnızca tarihli “Yardım Dağıtım Çizelgesi”, öğrenci listesi ve hemen altındaki “OKUL SOSYAL YARDIM KOMİSYONU” imza tablosu yer alır.
-- Sürüm 44’teki 30 hazır satır, ek satır/sütun, hücre düzenleme ve önceki liste davranışları korundu.
-- Uygulama sürümü 45, Service Worker önbellek sürümü mni-v46 olarak artırıldı.
