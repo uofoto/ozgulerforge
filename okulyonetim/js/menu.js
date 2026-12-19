@@ -25,12 +25,13 @@ App.CARDS=[
 App.SPECIAL=[
  {id:'calisma',t:'Yıllık Çalışma Programı',d:'İdarenin yıllık iş ve etkinlik takvimi',i:'calendar-alt',c:'bg-sky-100 text-sky-700'},
  {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-violet-100 text-violet-700'},
+ {id:'telefon',t:'Önemli Telefonlar',d:'Tesisatçı, camcı, tamirci, kurum ve acil numaralar',i:'phone-alt',c:'bg-rose-100 text-rose-700'},
  {id:'bahce',t:'Bahçe Planlaması',d:'Beden eğitimi ve bahçe kullanım planı',i:'seedling',c:'bg-amber-100 text-amber-700'}];
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 const HOME_GROUPS=[
  {id:'personel',title:'Personel',desc:'Öğretmen kadrosu, görevleri ve haftalık planı',icon:'user-tie',accent:'personel',modules:['kadro','izin','nobet','ders-plan']},
  {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis','kayit']},
- {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
+ {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','telefon','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
 	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
 ];
