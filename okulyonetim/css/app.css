@@ -8,11 +8,17 @@ table input{font:inherit}
  aside,header,footer,button,#toast,#refbox,#view a[href^="#"]{display:none!important}
  body{display:block!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  main{display:block!important}#view{overflow:visible!important;padding:0!important}
- section{break-inside:avoid;box-shadow:none!important;margin-bottom:12px!important}
+ section{break-inside:auto;box-shadow:none!important;margin-bottom:12px!important}
  .overflow-x-auto{overflow:visible!important}
  table{font-size:10px!important}
  table th:last-child,table td:last-child{display:none}
- .grid{break-inside:avoid}
+ .grid{break-inside:auto}
+ .ui-stat,.ui-stats>*,.grid>*{break-inside:avoid}
+ h1,h2,h3,h4,h5,h6{break-after:avoid}
+ thead{display:table-header-group}tfoot{display:table-footer-group}
+ tr,img{break-inside:avoid}
+ /* Bağlantı kartlarından oluşan gezinme alanları ve başlıkları yazdırmada anlamsızdır */
+ .svg:has(>a.svc),p:has(+.svg>a.svc){display:none!important}
 }
 /* Önceden derlenmiş tailwind.css'te olmayan sınıflar */
 .bg-gray-100{background:#f3f4f6}.flex-wrap{flex-wrap:wrap}.gap-3{gap:.75rem}.justify-end{justify-content:flex-end}
@@ -416,7 +422,7 @@ section.bg-white textarea::placeholder{color:#64748b;opacity:1}
 .etk-attendance-name{min-height:2.5rem;margin:0 0 .6rem;color:#334155;font-size:.8rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .etk-attendance-value{margin:0;color:#0369a1;font-size:.9rem}
 .etk-attendance-value b{font-size:1.15rem;font-weight:700}
-@media(max-width:767.98px){
+@media(max-width:767.98px){.etk-attendance-card{padding:.75rem}.etk-attendance-name{min-height:0}}
 
 /* Açık taslak tablolarda veriyi Kaydet'e basmadan kalıcılaştırma */
 .tbl-save-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.65rem;padding:.65rem .75rem;border:1px solid #fbbf24;border-radius:.75rem;background:#fffbeb;color:#92400e;font-size:.78rem;font-weight:600}
