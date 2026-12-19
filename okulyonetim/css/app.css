@@ -583,3 +583,32 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 #logo-home{padding:20px 20px 16px}
 @media (max-width:767px){#logo-home{padding:18px 20px 14px}}
 @media (max-width:520px){.home-school-name:before{display:none}}
+
+/* Modül sayfalarında "Geri" bağlantısı: dokunması kolay hap düğme */
+.back-link{display:inline-flex;align-items:center;gap:9px;min-height:38px;margin-bottom:12px;padding:0 17px 0 13px;border:1px solid #bae6fd;border-radius:999px;background:#f0f9ff;color:#0369a1;font-size:14px;font-weight:650;line-height:1;text-decoration:none;transition:background .15s,border-color .15s,box-shadow .15s}
+.back-link i{font-size:13px;transition:transform .15s}
+.back-link:hover{border-color:#7dd3fc;background:#e0f2fe;box-shadow:0 2px 8px rgba(2,132,199,.12)}
+.back-link:hover i{transform:translateX(-3px)}
+.back-link:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
+@media (max-width:640px){.back-link{min-height:42px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){.back-link,.back-link i{transition:none}.back-link:hover i{transform:none}}
+
+/* Sol menü: kategoriler hafif renk tonuyla ayrışır */
+#nav .nav-cat{--nc:#2563a6;--nc-soft:#f1f6fd;--nc-line:#d6e4f6;margin-top:12px!important;padding:3px 7px 7px;border:1px solid var(--nc-line);border-radius:15px;background:var(--nc-soft)}
+#nav .nav-cat[data-accent="ogrenci"]{--nc:#0f8278;--nc-soft:#eef9f6;--nc-line:#cdeae2}
+#nav .nav-cat[data-accent="idari"]{--nc:#6652a3;--nc-soft:#f5f2fc;--nc-line:#e0d8f3}
+#nav .nav-cat[data-accent="mali"]{--nc:#a66a20;--nc-soft:#fcf6ec;--nc-line:#efdfc4}
+#nav .nav-cat[data-accent="sistem"]{--nc:#536579;--nc-soft:#f1f4f7;--nc-line:#dbe3ea}
+#nav .nav-cat .ui-nav-group{display:flex;align-items:center;gap:8px;margin:0;padding:.7rem .55rem .35rem;color:var(--nc);font-size:.74rem;font-weight:800;letter-spacing:.02em;opacity:1}
+#nav .nav-cat .ui-nav-group i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:#fff;box-shadow:0 0 0 1px var(--nc-line);font-size:10px}
+#nav .nav-cat .sidebar-link{color:#475569;padding-top:.62rem;padding-bottom:.62rem}
+#nav .nav-cat .sidebar-link:hover{background:rgba(255,255,255,.75);color:var(--nc)}
+#nav .nav-cat .sidebar-link.active{background:#fff;color:var(--nc);box-shadow:0 1px 4px rgba(15,23,42,.08),inset 3px 0 0 var(--nc)}
+.back-link{min-height:44px;gap:10px;padding:0 20px 0 16px;font-size:16px;font-weight:700;letter-spacing:.1px}
+.back-link i{font-size:15px}
+@media (max-width:640px){.back-link{min-height:46px;font-size:16px}}
+#nav{padding-left:.7rem;padding-right:.7rem}
+#nav .nav-cat{padding:3px 5px 6px}
+#nav .nav-cat .ui-nav-group{font-size:.82rem;padding:.75rem .5rem .4rem}
+#nav .nav-cat .ui-nav-group i{width:24px;height:24px;font-size:11px}
+#nav .nav-cat .sidebar-link{padding-left:.6rem;padding-right:.4rem}
