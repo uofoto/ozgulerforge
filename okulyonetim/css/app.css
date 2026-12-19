@@ -571,7 +571,15 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 .home-hero-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;margin-bottom:20px;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.15)}
 .home-hero-top .home-eyebrow{margin:0;line-height:1}
 .home-hero-copy h3{margin-top:0}
-.home-school-name{display:inline-flex;align-items:center;gap:8px;min-width:0;color:#fff;line-height:1;font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:15px;font-weight:600;font-style:italic;letter-spacing:.2px}
+.home-school-name{display:inline-flex;align-items:center;gap:9px;min-width:0;color:#fff;font-size:11.5px;font-weight:700;font-style:normal;line-height:1;letter-spacing:2.2px;text-transform:uppercase;text-shadow:0 1px 8px rgba(2,6,23,.25)}
+.home-school-name:before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:#7dd3fc;box-shadow:0 0 0 3px rgba(125,211,252,.18)}
 .home-school-edit{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;color:#bae6fd;font-size:9px;opacity:.5;transition:opacity .15s,background .15s}
 .home-school-edit:hover,.home-school-edit:focus-visible{opacity:1;background:rgba(255,255,255,.16);outline:0}
-@media (max-width:520px){.home-hero{padding:18px 20px 22px}.home-school-name{font-size:13px}}
+@media (max-width:520px){.home-hero{padding:18px 20px 22px}.home-school-name{font-size:10px;letter-spacing:1.6px}}
+
+/* Kenar çubuğu logosu: sütuna oranlı, sabit genişlik */
+#logo-home .brand-logo-img{display:block;width:150px;max-width:70%;height:auto;margin:0 auto}
+@media (max-width:767px){#logo-home .brand-logo-img{width:136px}}
+#logo-home{padding:20px 20px 16px}
+@media (max-width:767px){#logo-home{padding:18px 20px 14px}}
+@media (max-width:520px){.home-school-name:before{display:none}}
