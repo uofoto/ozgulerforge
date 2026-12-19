@@ -2,7 +2,7 @@
 /* 1.SINIFLAR SENE SONU ALBÜM ÇEKİMİ (ARALIK 2026) */
 const SN=["1A","1B","1C","1D","1E","1F"];
 App.defTable('fa',[C('sinif','SINIF'),C('birim','BİRİM FİYATI','money'),C('ogr','PARA GETİREN ÖĞRENCİ SAYISI','num',1),C('teslim','TESLİM EDİLEN TOPLAM (TL)','money',1),C('okul','OKULA KALAN (TL)','money',1),C('foto','FOTOĞRAFÇIYA VERİLECEK MİKTAR (TL)','money',1),C('acik','AÇIKLAMA')],
-SN.map(s=>[s,"800,00","","","","",""]));
+SN.map(s=>[s,"","","","","",""]));
 App.defTable('fah',[C('acik','ÖDENEN YER'),C('tarih','TARİH'),C('tutar','MİKTAR','money',1)]);
 Object.assign(App.fx,{fa_n:()=>App.sum('fa','ogr'),fa_teslim:()=>App.sum('fa','teslim'),fa_okul:()=>App.sum('fa','okul'),fa_foto:()=>App.sum('fa','foto'),fa_harc:()=>App.sum('fah','tutar')});
 App.mods.album=()=>App.head('Fotoğraf Albümü','album','parasal')

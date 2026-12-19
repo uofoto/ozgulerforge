@@ -27,7 +27,7 @@
       '10. Tasarruf ve İletişim: Tasarruf tedbirlerine tam uyulacak; veli, öğretmen ve öğrencilerle iletişimde devlet memuru vakarına uygun, nezaketli ve çözüm odaklı yaklaşım sergilenecektir.'
     ],
     section3:'3. GÖREV DAĞILIM TABLOSU',
-    headers:['Görev Alanı','MÜCAHİT PALA\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)','SELAHATTİN KOCAMAN\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)'],
+    headers:['Görev Alanı','MÜDÜR YARDIMCISI 1\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)','MÜDÜR YARDIMCISI 2\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)'],
     duties:[
       ['1. Öğrenci İşleri & Akademik Süreçler','• 1. Sınıf Kayıt, Nakil ve Kontenjan İşlemleri\n• İlkokul Öğrenci Devamsızlık Takibi ve Bildirimleri\n• Öğrenci Sağlık, Rapor ve İzinlerinin e-Okul Girişi\n• İlkokul Sınıf Geçme Çizelgeleri & Öğrenim Belgesi / Diploma Kayıt İşlemleri\n• UYUM Sınıfı İş ve İşlemleri\n• Ücretsiz Ders Kitapları Dağıtım ve Takip Organizasyonu\n• İYEP (İlkokullarda Yetiştirme Programı) Yönetimi\n• e-Okul Veri Güncelliği ve Öğrenci Dosya Kontrolleri','• Okul Öncesi / Anasınıfı Tüm İş ve İşlemleri\n• Anasınıfı Öğrenci Kayıt, Nakil ve Şube İşlemleri\n• e-Okul Eksik Öğrenci Bilgilerinin Takibi\n• BİLSEM Sınavı ve Aday Gösterme Süreçleri\n• Anasınıfı Günlük Temizlik, Hijyen ve Beslenme Takibi'],
       ['2. Personel, İdari & Mali İşler','• Haftalık Ders Programlarının Düzenlenmesi ve Onayı\n• Sınıf Ders Defterlerinin Haftalık Kontrolü ve Onayı\n• EBYS ve Resmî E-Posta Günlük Takibi ve Yazışmaları\n• Yardımcı Hizmetlilerin Günlük Temizlik Takibi ve Kontrolü\n• Birimler Aylık Temizlik Kontrol Çizelgesi Hazırlama\n• Temizlik Malzemesi İhtiyaç Tespiti, Dağıtım ve Zimmet Takibi','• MEBBİS Personel Özlük ve Hizmet İçi Eğitim İşlemleri\n• MYS (Muhasebe Yönetim Sistemi) ve TİF İşlemleri\n• Maaş, Ek Ders Bordro ve Ücret Onay İşlemleri\n• KBS (Kamu Harcama ve Muhasebe Bilişim Sistemi) İşlemleri\n• İŞKUR / TYP Çalışanları İşlemleri ve Aylık Puantajlar\n• Stajyer Öğrenci İşlemleri ve Ödeme Dosyaları\n• Okul Faturaları Takibi ve MEBBİS\u2019e İşlenmesi\n• Aylık Öğretmen Nöbet Çizelgelerinin Hazırlanması\n• Okul İdari Bilgisayar, Yazıcı ve Ağ Altyapısı Bakımı'],
@@ -40,10 +40,11 @@
     section4:'4. TEBLİĞ VE TEBELLÜĞ ZAPTI',
     receipt:'Yukarıda belirtilen görev tanımı, çalışma esasları ve yasal sorumluluklar tarafıma tebliğ edilmiş, bir örneği elden teslim alınmıştır. Görevlerimi 657 Sayılı Devlet Memurları Kanunu, Millî Eğitim Bakanlığı Okul Öncesi Eğitim ve İlköğretim Kurumları Yönetmeliği ve ilgili mevzuat hükümleri çerçevesinde titizlikle ve eksiksiz yerine getireceğimi beyan ederim.',
     signHeaders:['Tebliğ Edilen Personel','Görevi / Unvanı','Tebliğ Tarihi','İmza'],
-    signatures:[['Mücahit PALA','Müdür Yardımcısı','....................',''],['Selahattin KOCAMAN','Müdür Yardımcısı','....................','']],
-    approval:['UYGUNDUR','..... / ..... / 2026','Ümit ÖZGÜLER','Okul Müdürü']
+    signatures:[['Ad Soyad','Müdür Yardımcısı','....................',''],['Ad Soyad','Müdür Yardımcısı','....................','']],
+    approval:['UYGUNDUR','..... / ..... / 2026','Ad Soyad','Okul Müdürü']
   };
   const duty=()=>Store.get(DUTY_KEY,JSON.parse(JSON.stringify(DUTY_DEFAULT)));
+  (App.mergeDefaults=App.mergeDefaults||{})[DUTY_KEY]=()=>DUTY_DEFAULT;
   const saveDuty=()=>Store.save(DUTY_KEY);
   const edit=(text,attrs='')=>`<span contenteditable="true" spellcheck="false" class="duty-edit" ${attrs}>${esc(text||'')}</span>`;
   const lines=text=>esc(text||'');

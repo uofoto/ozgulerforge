@@ -2,13 +2,8 @@
 (()=>{
  const KEY='mni_oab_boards',esc=App.esc;
  const seed=Array.from({length:8},(_,i)=>{const y=2019+i;return {year:`${y}-${y+1}`,management:[],managementAlt:[],audit:[],auditAlt:[]}});
- const board2024=seed.find(x=>x.year==='2024-2025');
- Object.assign(board2024,{
-  management:[['OAB Başkanı','FİRDEVS AYDIN'],['Başkan Yardımcısı','AYŞEGÜL DEMİRAYAK'],['Muhasip','SEVAL DALAZ'],['Sekreter','YELİZ BADOĞLU'],['Üye','AYSEL KAHRAMANOĞLU']],
-  audit:[['Öğretmen - Asıl','MEHMET ÖZTÜRK'],['Öğretmen - Asıl','RESUL ÖZ'],['Veli - Asıl','HANDAN ALTUN']],
-  auditAlt:[['Öğretmen - Yedek','SERAP IŞIK'],['Öğretmen - Yedek','FATMA ÖZDEMİR'],['Veli - Yedek','AYNUR DOĞAN']]
- });
  const years=()=>Store.get(KEY,JSON.parse(JSON.stringify(seed)));
+ (App.mergeDefaults=App.mergeDefaults||{})[KEY]=()=>seed;
  const save=()=>Store.save(KEY);
  const groups=[
   ['management','Yönetim Kurulu Üyeleri'],
