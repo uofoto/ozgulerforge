@@ -37,7 +37,7 @@
   App.fx.project_done_n=()=>rows().filter(x=>x.status==='Tamamlandı').length;
   App.fx.project_incomplete_n=()=>rows().filter(x=>x.status==='Tamamlanmadı').length;
   document.addEventListener('submit',e=>{
-    if(e.target.id!=='project-form')return;e.preventDefault();const f=e.target,fd=new FormData(f),id=String(fd.get('id')||'');
+    if(e.target.getAttribute('id')!=='project-form')return;e.preventDefault();const f=e.target,fd=new FormData(f),id=String(fd.get('id')||'');
     const getMulti=n=>Array.from(f.elements[n].selectedOptions).map(o=>o.value);
     const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now())),name:String(fd.get('name')||'').trim(),type:String(fd.get('type')||'Okul'),coordinator:String(fd.get('coordinator')||'').trim(),classes:getMulti('classes'),teachers:getMulti('teachers'),start:String(fd.get('start')||''),end:String(fd.get('end')||''),status:String(fd.get('status')||'Devam Ediyor'),note:String(fd.get('note')||'').trim(),updated:new Date().toISOString()};
     if(item.start&&item.end&&item.end<item.start){App.toast('Bitiş tarihi başlangıç tarihinden önce olamaz.');return;}

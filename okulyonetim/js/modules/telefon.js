@@ -69,7 +69,7 @@
    `<div class="ph-grid">${cards||`<div class="ph-empty">${all.length?'Aramaya uyan kayıt yok.':'Henüz numara eklenmedi. “Yeni numara” ile ekleyin veya Excel / Word tablosunu (Ad · Kategori · Telefon · İkinci telefon · Not) kopyalayıp bu sayfada Ctrl+V yapın.'}</div>`}</div>`;
  };
 
- document.addEventListener('submit',e=>{if(e.target.id!=='ph-form')return;e.preventDefault();const f=e.target.elements,name=f.name.value.trim(),phone=f.phone.value.trim();
+ document.addEventListener('submit',e=>{if(e.target.getAttribute('id')!=='ph-form')return;e.preventDefault();const f=e.target.elements,name=f.name.value.trim(),phone=f.phone.value.trim();
   if(!name||digits(phone).replace('+','').length<3){A.toast('Ad ve geçerli bir telefon numarası girin');return}
   const rec={id:f.id.value||uid(),name,cat:f.cat.value,phone,phone2:f.phone2.value.trim(),note:f.note.value.trim()};const a=rows(),i=a.findIndex(x=>x.id===rec.id);
   if(i>=0){rec.fav=a[i].fav;a[i]=rec}else{if(a.some(x=>digits(x.phone)===digits(phone)&&x.name.toLocaleLowerCase('tr')===name.toLocaleLowerCase('tr'))){A.toast('Bu kişi / numara zaten kayıtlı');return}a.push(rec)}
