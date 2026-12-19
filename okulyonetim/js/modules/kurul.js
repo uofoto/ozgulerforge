@@ -30,7 +30,7 @@
    </style>
    <section class="committee-wrap">
      <div class="committee-top"><h4>Kurul ve Komisyonlarda Görevli Öğretmen Listesi</h4><p>Mustafa Necati İlkokulu · 2024–2025 Eğitim Öğretim Yılı</p></div>
-     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button></div>
+     <div class="committee-tools"><input id="committee-search" type="search" placeholder="Kurul, görev veya öğretmen adına göre ara…" aria-label="Tabloda ara"><span class="committee-count" id="committee-count"></span><button class="committee-action" type="button" data-committee-add="row"><i class="fas fa-plus"></i> Satır ekle</button><button class="committee-action" type="button" data-committee-add="section"><i class="fas fa-heading"></i> Bölüm ekle</button><button class="committee-action" type="button" data-committee-paste><i class="fas fa-paste"></i> Excel / Word'den yapıştır</button></div>
      <div class="committee-scroll"><table class="committee-table"><thead><tr><th>No</th><th>Kurul / Komisyon / Bölüm</th><th>Görev / Şube</th><th>Asıl / Öğretmen</th><th>Yedek / Sabahçı</th><th>Yedek / Öğlenci</th><th aria-label="Satır işlemleri"></th></tr></thead><tbody id="committee-body"></tbody></table></div>
    </section>`;
  };
@@ -42,6 +42,16 @@
  document.addEventListener('input',e=>{if(e.target.id==='committee-search'){draw();return}const cell=e.target.closest('[data-row][data-col]');if(cell&&cell.isContentEditable){const ri=Number(cell.dataset.row),ci=Number(cell.dataset.col);while(sourceRows[ri].length<=ci)sourceRows[ri].push('');sourceRows[ri][ci]=cell.textContent;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(sourceRows))}catch(_){}}});
  document.addEventListener('click',e=>{const add=e.target.closest('[data-committee-add]');if(add){if(add.dataset.committeeAdd==='section')sourceRows.push(['YENİ BÖLÜM BAŞLIĞI']);else sourceRows.push(['','','','','','']);persist();draw();return}const del=e.target.closest('[data-committee-delete]');if(del){if(confirm('Bu satır/bölüm silinsin mi?')){sourceRows.splice(Number(del.dataset.committeeDelete),1);persist();draw()}return}if(e.target.closest('.committee-print'))setTimeout(draw,0)});
 
+ /* Excel / Word tablosundan toplu yapıştırma: satırlar tablonun sonuna eklenir (tek hücreli satır = bölüm başlığı). */
+ const addPasted=text=>{const raw=String(text||'').replace(/[\r\n]+$/,'');if(!raw.trim())return 0;const rows=App.parseTSV(raw).map(r=>r.map(x=>String(x??'').trim())).filter(r=>r.some(Boolean));
+  rows.forEach(r=>{while(r.length>1&&!r[r.length-1])r.pop();sourceRows.push(r)});if(rows.length){persist();draw()}return rows.length};
+ document.addEventListener('click',e=>{if(!e.target.closest('[data-committee-paste]'))return;
+  document.getElementById('committee-paste-dlg')?.remove();const d=document.createElement('div');d.id='committee-paste-dlg';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem';
+  d.innerHTML='<div role="dialog" style="background:#fff;border-radius:1rem;padding:1.25rem;width:100%;max-width:36rem"><h3 style="font-weight:700;margin-bottom:.25rem">Excel / Word\'den yapıştır</h3><p class="text-xs text-gray-500 mb-2">Tablodan satırları kopyalayıp yapıştırın (Ctrl+V). Her satır tablonun sonuna eklenir; tek hücreli satırlar bölüm başlığı olur. Hücreleri sonra tabloda düzenleyebilirsiniz.</p><textarea rows="10" style="width:100%;border:1px solid #cbd5e1;border-radius:.6rem;padding:.5rem;font-size:.8rem;white-space:pre" placeholder="Verileri buraya yapıştırın…"></textarea><div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><button type="button" class="committee-action" data-x>Vazgeç</button><button type="button" class="committee-action" data-ok>Tabloya ekle</button></div></div>';
+  document.body.appendChild(d);d.querySelector('textarea').focus();d.querySelector('[data-x]').onclick=()=>d.remove();
+  d.querySelector('[data-ok]').onclick=()=>{const n=addPasted(d.querySelector('textarea').value);if(!n){App.toast('Yapıştırılan veride satır bulunamadı.');return}d.remove();App.toast(n+' satır eklendi.')}});
+ document.addEventListener('paste',e=>{if(App.cur!=='kurul')return;const el=e.target;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;
+  const text=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n\r]/.test(text.replace(/[\r\n]+$/,'')))return;e.preventDefault();const n=addPasted(text);if(n)App.toast(n+' satır eklendi.')});
  // The module renderer runs on each visit; draw once after its HTML has been inserted.
  setTimeout(draw,0);
 })();

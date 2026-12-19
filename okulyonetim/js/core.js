@@ -102,3 +102,4 @@ const App=(()=>{
   });
   document.addEventListener('focusout',e=>{const t=e.target.dataset||{};if(t.m==='money'){e.target.value=M(e.target.value);A.syncTableSave(e.target.closest('[data-table-block]'))}});
   return A})();
+window.App=App;/* smart-import vb. modüller window.App bekler */

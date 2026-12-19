@@ -130,7 +130,7 @@
       <button class="dp-primary" type="button" data-dp-action="add"${allClassesMode?' disabled':''}><i class="fas fa-plus"></i>Ders ekle</button>
       <button class="dp-secondary" type="button" data-dp-action="auto"><i class="fas fa-random"></i><span>Otomatik dağıt</span></button>
       <button class="dp-secondary${allClassesMode?' is-active':''}" type="button" data-dp-action="all" aria-pressed="${allClassesMode}"><i class="fas fa-th"></i><span>${allClassesMode?'Tek sınıf':'Tüm sınıflar'}</span></button>
-      <button class="dp-secondary" type="button" data-dp-action="settings"><i class="fas fa-cog"></i><span>Ayarlar</span></button>
+      <button class="dp-secondary" type="button" data-dp-action="settings"><i class="fas fa-cog"></i><span>Ayarlar</span></button><button class="dp-secondary" type="button" data-dp-action="paste"><i class="fas fa-paste"></i><span>Excel / Word\'den yapıştır</span></button>
     </div></div><div class="dp-meta"><span>${classText}</span><span class="dp-legend"><span><i class="sport"></i>Spor</span><span><i class="english"></i>İngilizce</span><span><i class="religion"></i>Din Kültürü</span></span></div>
       ${data.classes.length?buildTable():`<div class="dp-empty">Henüz sınıf eklenmemiş. <button type="button" data-dp-action="settings">Ayarlar bölümünden sınıf ekleyin</button></div>`}
       ${!allClassesMode&&data.classes.length&&visibleLessons.length===0?`<div class="dp-empty">Bu sınıf için henüz ders yok. <button type="button" data-dp-action="add">İlk dersi ekle</button></div>`:''}
@@ -266,6 +266,49 @@
       if(event.target.value==='Din Kültürü'&&!['Salı','Çarşamba'].includes($('#dp-lesson-day').value))$('#dp-lesson-day').value='Salı';
     }
   }
+
+  /* Excel / Word tablosundan toplu ders yapıştırma: Sınıf | Gün | Ders saati | Ders / Branş | Öğretmen */
+  const DP_DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'];
+  const dpNorm=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+  function dpDay(v){const n=dpNorm(v);if(!n)return '';const i=DP_DAYS.findIndex(d=>dpNorm(d).startsWith(n.slice(0,3)));if(i>=0)return DP_DAYS[i];const k=parseInt(n,10);return k>=1&&k<=5?DP_DAYS[k-1]:''}
+  function dpPlan(rows){
+    rows=rows.map(r=>r.map(x=>String(x??'').trim())).filter(r=>r.some(Boolean));
+    const heads=(rows[0]||[]).map(dpNorm),find=(...k)=>heads.findIndex(h=>k.some(x=>h===x||h.includes(x)));
+    let map={cls:find('sinif','sube'),day:find('gun'),per:find('dersSaati'.toLowerCase(),'saat','ders saati'.replace(' ','')),sub:find('brans','dersadi','ders'),tea:find('ogretmen')};
+    if(map.per>=0&&map.per===map.sub)map.sub=heads.findIndex((h,i)=>i!==map.per&&(h.includes('brans')||h==='ders'||h.includes('dersadi')));
+    const header=map.cls>=0&&map.day>=0&&map.tea>=0;
+    if(header)rows.shift();else map={cls:0,day:1,per:2,sub:3,tea:4};
+    const list=data.lessons.slice(),classes=data.classes.slice(),skipped=[];let added=0,replaced=0,newClasses=0;
+    rows.forEach((r,i)=>{
+      const cls=r[map.cls]||'',day=dpDay(r[map.day]),per=parseInt(String(r[map.per]||'').replace(/[^0-9]/g,''),10),sub=r[map.sub]||'',tea=r[map.tea]||'';
+      if(!cls||!day||!(per>=1)||!sub||!tea){skipped.push(`${i+1}. satır: eksik veya tanınmayan bilgi`);return}
+      const subj=(scheduler.SUBJECTS||[]).find(s=>dpNorm(s)===dpNorm(sub)||dpNorm(sub).startsWith(dpNorm(s).slice(0,4)));
+      if(!subj){skipped.push(`${i+1}. satır: ders türü tanınmadı (${sub}); bu modül ${(scheduler.SUBJECTS||[]).join(' / ')} derslerini yönetir`);return}
+      const idx=list.findIndex(x=>x.className===cls&&x.day===day&&Number(x.period)===per);const old=idx>=0?list.splice(idx,1)[0]:null;
+      const cand={id:safeId(),className:cls,subject:subj,teacher:tea,day,period:per};
+      const err=scheduler.validateLesson(list,cand,null,data.targets);
+      if(err){if(old)list.splice(idx,0,old);skipped.push(`${i+1}. satır: ${err}`);return}
+      list.push(cand);if(old)replaced++;else added++;
+      if(!classes.includes(cls)){classes.push(cls);newClasses++}
+    });
+    return {list,classes,skipped,added,replaced,newClasses};
+  }
+  function dpApplyPaste(text){
+    if(!scheduler||!data){App.toast('Ders programı henüz yüklenmedi.');return false}
+    const raw=String(text||'').replace(/[\r\n]+$/,'');if(!raw.trim()){App.toast('Yapıştırılacak veri yok.');return false}
+    const res=dpPlan(App.parseTSV(raw));
+    if(!res.added&&!res.replaced){App.toast('Eklenebilir ders bulunamadı. '+(res.skipped[0]||''));return false}
+    const msg=`${res.added} yeni ders eklenecek, ${res.replaced} ders güncellenecek${res.newClasses?`, ${res.newClasses} yeni sınıf açılacak`:''}.${res.skipped.length?`\n${res.skipped.length} satır atlanacak (örn. ${res.skipped[0]}).`:''}\nDevam edilsin mi?`;
+    if(!confirm(msg))return false;
+    data.lessons=res.list;data.classes=res.classes;const ok=persist();App.render();showToast(ok?`${res.added+res.replaced} ders işlendi.`:'Uygulandı ancak kaydedilemedi.');return true;
+  }
+  window.__dpApplyPaste=dpApplyPaste;
+  document.addEventListener('click',e=>{if(!e.target.closest('[data-dp-action="paste"]'))return;
+    document.getElementById('dp-paste-dlg')?.remove();const d=document.createElement('div');d.id='dp-paste-dlg';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem';
+    d.innerHTML='<div role="dialog" style="background:#fff;border-radius:1rem;padding:1.25rem;width:100%;max-width:38rem"><h3 style="font-weight:700;margin-bottom:.25rem">Ders programı yapıştır</h3><p class="text-xs text-gray-500 mb-2">Excel veya Word tablosundan satırları kopyalayıp yapıştırın. Sütun sırası: <b>Sınıf · Gün · Ders saati · Ders (Spor / İngilizce / Din Kültürü) · Öğretmen</b>. Başlık satırı varsa otomatik tanınır. Aynı sınıf-gün-saatteki ders güncellenir; çakışan satırlar atlanır.</p><textarea rows="10" style="width:100%;border:1px solid #cbd5e1;border-radius:.6rem;padding:.5rem;font-size:.8rem;white-space:pre" placeholder="Verileri buraya yapıştırın…"></textarea><div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><button type="button" class="dp-secondary" data-x>Vazgeç</button><button type="button" class="dp-primary" data-ok>Programa ekle</button></div></div>';
+    document.body.appendChild(d);d.querySelector('textarea').focus();d.querySelector('[data-x]').onclick=()=>d.remove();d.querySelector('[data-ok]').onclick=()=>{if(dpApplyPaste(d.querySelector('textarea').value))d.remove()}});
+  document.addEventListener('paste',e=>{if(App.cur!=='ders-plan')return;const el=e.target;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;
+    const text=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n\r]/.test(text.replace(/[\r\n]+$/,'')))return;e.preventDefault();dpApplyPaste(text)});
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
   document.addEventListener('change',handleChange);

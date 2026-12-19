@@ -24,8 +24,8 @@ const colsDialog=id=>{if(!guard())return;const h=own(id),cs=h.filter(x=>x.custom
     ex[id]=list.filter(x=>!dels.includes(x.k));Store.save(id);Store.save(KEY);
     const names=d.querySelector('#tt-new').value.split(',').map(s=>s.trim()).filter(Boolean);if(names.length)addCols(id,names);
     merge();A.render();A.toast('Tablo sütunları güncellendi.')},'Kaydet')};
-const bulk=id=>{if(!guard())return;const h=own(id);
-  modal(`<h3 style="font-weight:700;margin-bottom:.25rem">Toplu yapıştır</h3><p class="text-xs text-gray-500 mb-2">Excel, Google E-Tablolar veya Word tablosundan hücreleri kopyalayıp aşağıya yapıştırın (Ctrl+V). Veriler tablonun sonuna taslak satır olarak eklenir; <b>Kaydet</b>'e basana kadar kaydedilmez.</p>
+const bulk=(id,pre)=>{if(!guard())return;const h=own(id);
+  const dlg=modal(`<h3 style="font-weight:700;margin-bottom:.25rem">Toplu yapıştır</h3><p class="text-xs text-gray-500 mb-2">Excel, Google E-Tablolar veya Word tablosundan hücreleri kopyalayıp aşağıya yapıştırın (Ctrl+V). Veriler tablonun sonuna taslak satır olarak eklenir; <b>Kaydet</b>'e basana kadar kaydedilmez.</p>
    <textarea id="tt-text" rows="9" placeholder="Verileri buraya yapıştırın…" style="width:100%;border:1px solid #cbd5e1;border-radius:.6rem;padding:.5rem;font-size:.8rem;white-space:pre"></textarea>
    <label class="text-xs" style="display:flex;gap:.4rem;margin-top:.5rem"><input id="tt-head" type="checkbox"> İlk satır sütun başlıklarıdır (tabloda olmayan sütunlar bu adlarla eklenir)</label>
    <p class="text-xs text-gray-500 mt-2">Tablodaki sütun sırası: ${h.map(x=>esc(x.l)).join(' · ')}</p>`,
@@ -35,7 +35,8 @@ const bulk=id=>{if(!guard())return;const h=own(id);
     if(n>have){const names=[];for(let j=have;j<n;j++)names.push(hd&&hd[j]?hd[j]:'Sütun '+(j+1));addCols(id,names);A.render()}
     let ok=0,bad=0;rows.forEach(r=>{const tr=A.addDraftRow(id);if(!tr)return;const cs=[...tr.querySelectorAll('[data-t]')];
       r.forEach((v,j)=>{const x=cs[j];if(!x||x.readOnly||x.disabled)return;if(A.pasteFix(x,v)){ok++;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}else bad++})});
-    A.toast(`${rows.length} satır taslak olarak eklendi${n>have?`, ${n-have} yeni sütun açıldı`:''}${bad?`, ${bad} hücre biçimi tanınmadığı için atlandı`:''}. Kontrol edip Kaydet'e basın.`)},'Tabloya ekle')};
+    A.toast(`${rows.length} satır taslak olarak eklendi${n>have?`, ${n-have} yeni sütun açıldı`:''}${bad?`, ${bad} hücre biçimi tanınmadığı için atlandı`:''}. Kontrol edip Kaydet'e basın.`)},'Tabloya ekle');if(pre){const ta=dlg.querySelector('#tt-text');if(ta)ta.value=pre}};
+A.bulkPaste=bulk;
 const enhance=()=>document.querySelectorAll('#view [data-table-block]').forEach(b=>{const bar=b.querySelector('.tbl-actions');if(!bar||bar.querySelector('[data-tt]'))return;const id=b.dataset.tableBlock;
   bar.insertAdjacentHTML('beforeend',`<button type="button" data-tt="bulk" data-id="${esc(id)}" class="ui-btn ui-btn-ghost"><i class="fas fa-paste"></i> Toplu yapıştır</button><button type="button" data-tt="cols" data-id="${esc(id)}" class="ui-btn ui-btn-ghost"><i class="fas fa-table-columns"></i> Sütunlar</button>`)});
 const r0=A.render;A.render=function(){merge();const x=r0.apply(this,arguments);enhance();return x};
