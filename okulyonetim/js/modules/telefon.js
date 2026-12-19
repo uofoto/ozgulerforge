@@ -47,7 +47,7 @@
   <div class="wide" style="display:flex;gap:.5rem;justify-content:flex-end"><button type="button" class="ph-btn" data-ph-cancel>Vazgeç</button><button type="submit" class="ph-btn p"><i class="fas fa-save"></i> Kaydet</button></div></form>`;
  let editing=null,formOpen=false;
 
- A.fx.ph_n=()=>rows().length;A.fx.ph_fav=()=>rows().filter(x=>x.fav).length;
+ A.fx.ph_n=()=>rows().length;A.fx.ph_fav_n=()=>rows().filter(x=>x.fav).length;
  A.mods.telefon=()=>{
   const all=rows(),k=norm(q);
   const list=all.filter(x=>(!cat||x.cat===cat)&&(!k||norm([x.name,x.cat,x.phone,x.phone2,x.note].join(' ')).includes(k)))
@@ -62,7 +62,7 @@
     <div class="ph-foot"><button class="ph-mini" data-ph-edit="${esc(x.id)}" aria-label="Düzenle"><i class="fas fa-pen"></i></button><button class="ph-mini" style="color:#be123c" data-ph-del="${esc(x.id)}" aria-label="Sil"><i class="fas fa-trash"></i></button></div></article>`}).join('');
   return A.head('Önemli Telefonlar','telefon')+
    `<div class="ph-emg">${EMERGENCY.map(([n,t])=>`<a href="tel:${n}"><i class="fas fa-phone-alt"></i><span><b>${n}</b><small>${esc(t)}</small></span></a>`).join('')}</div>`+
-   `<div class="ui-stats">${A.stat('Kayıtlı numara','ph_n','bg-sky-50 border-sky-200 text-sky-800')}${A.stat('Favori','ph_fav','bg-amber-50 border-amber-200 text-amber-800')}</div>`+
+   `<div class="ui-stats">${A.stat('Kayıtlı numara','ph_n','bg-sky-50 border-sky-200 text-sky-800')}${A.stat('Favori','ph_fav_n','bg-amber-50 border-amber-200 text-amber-800')}</div>`+
    `<section class="ph-sec"${formOpen?'':' hidden'} id="ph-formbox"><h4 style="font-weight:800;color:#0f172a;margin-bottom:.7rem">${editing?'Kaydı düzenle':'Yeni numara ekle'}</h4>${form(editing)}</section>`+
    `<div class="ph-bar"><input type="search" id="ph-q" placeholder="İsim, kategori, numara veya not ara…" value="${esc(q)}" aria-label="Telefon ara"><button class="ph-btn p" data-ph-add><i class="fas fa-plus"></i> Yeni numara</button></div>`+
    `<div class="ph-chips"><button class="ph-chip${cat?'':' on'}" data-ph-cat="">Tümü<small>${all.length}</small></button>${CATS.filter(c=>counts.has(c[0])).map(c=>`<button class="ph-chip${cat===c[0]?' on':''}" data-ph-cat="${esc(c[0])}">${esc(c[0])}<small>${counts.get(c[0])}</small></button>`).join('')}</div>`+
