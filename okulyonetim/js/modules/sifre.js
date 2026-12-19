@@ -68,7 +68,7 @@
  .vx-cat-n{font-weight:700;font-size:.8rem;color:#0f172a;line-height:1.2}.vx-cat-c{font-size:.7rem;color:#64748b;font-weight:600}
  .vx-cat.on .vx-cat-b{border-color:#0284c7;background:#f0f9ff;box-shadow:0 0 0 2px #0284c733}
  .vx-cat.gen .vx-cat-i{background:#fef3c7;color:#b45309}.vx-cat.gen .vx-cat-b{border-style:dashed;border-color:#fcd34d}.vx-cat.gen.on .vx-cat-b{border-style:solid;border-color:#d97706;background:#fffbeb;box-shadow:0 0 0 2px #d9770633}
- .vx-cat-add{position:absolute;top:.5rem;right:.5rem;width:1.7rem;height:1.7rem;border-radius:.5rem;border:1px solid #fcd34d;background:#fffbeb;color:#b45309;cursor:pointer;font-size:.7rem}.vx-cat-add:hover{background:#fef3c7}
+ .vx-cat-add{position:absolute;top:.5rem;right:.5rem;width:1.7rem;height:1.7rem;border-radius:.5rem;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;cursor:pointer;font-size:.7rem}.vx-cat-add:hover{background:#e0f2fe}.vx-cat.gen .vx-cat-add{border-color:#fcd34d;background:#fffbeb;color:#b45309}.vx-cat.gen .vx-cat-add:hover{background:#fef3c7}.vx-cat.empty .vx-cat-i,.vx-cat.empty .vx-cat-n{opacity:.6}
  .vx-tag{display:inline-block;margin-top:.15rem;font-size:.64rem;font-weight:700;color:#0369a1;background:#e0f2fe;border-radius:.4rem;padding:.05rem .4rem}
  .vx-tag.g{color:#b45309;background:#fef3c7}
 .vx-row{display:flex;gap:.4rem}.vx-row>input{flex:1}.vx-acts{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
@@ -85,9 +85,9 @@
  const vaultHTML=()=>{
   const cnt=new Map();items.forEach(x=>{const c=catOf(x);cnt.set(c,(cnt.get(c)||0)+1)});
   if(fcat&&fcat!==GEN&&!cnt.get(fcat))fcat='';
-  const ex=new Set(CATS.map(c=>c.n)),names=[GEN,...CATS.map(c=>c.n).filter(n=>cnt.get(n)),...[...cnt.keys()].filter(n=>n!==GEN&&!ex.has(n)).sort((a,b)=>a.localeCompare(b,'tr'))];
+  const ex=new Set(CATS.map(c=>c.n)),names=[GEN,...CATS.map(c=>c.n),...[...cnt.keys()].filter(n=>n!==GEN&&!ex.has(n)).sort((a,b)=>a.localeCompare(b,'tr'))];
   const cards=names.map(n=>{const c=cnt.get(n)||0,on=fcat===n;
-   return `<div class="vx-cat${on?' on':''}${n===GEN?' gen':''}"><button type="button" class="vx-cat-b" data-vx-cat="${esc(n)}" aria-pressed="${on}"><span class="vx-cat-i"><i class="fas ${catMeta(n).i}"></i></span><span class="vx-cat-n">${esc(n)}</span><span class="vx-cat-c">${c} kayıt</span></button>${n===GEN?`<button type="button" class="vx-cat-add" data-vx-addcat="${GEN}" title="Genel’e şifre ekle" aria-label="Genel’e şifre ekle"><i class="fas fa-plus"></i></button>`:''}</div>`}).join('');
+   return `<div class="vx-cat${on?' on':''}${n===GEN?' gen':''}${c?'':' empty'}"><button type="button" class="vx-cat-b" data-vx-cat="${esc(n)}" aria-pressed="${on}"><span class="vx-cat-i"><i class="fas ${catMeta(n).i}"></i></span><span class="vx-cat-n">${esc(n)}</span><span class="vx-cat-c">${c} kayıt</span></button><button type="button" class="vx-cat-add" data-vx-addcat="${esc(n)}" title="${esc(n)} kategorisine şifre ekle" aria-label="${esc(n)} kategorisine şifre ekle"><i class="fas fa-plus"></i></button></div>`}).join('');
   const k=norm(q),list=items.filter(x=>(!fcat||catOf(x)===fcat)&&(!k||norm([x.sys,x.user,x.url,x.note,catOf(x)].join(' ')).includes(k))).sort((a,b)=>a.sys.localeCompare(b.sys,'tr'));
   const rows=list.map(x=>{const open=showAll||shown.has(x.id),u=safeUrl(x.url),c=catOf(x);
    return `<tr><td><b>${esc(x.sys)}</b>${fcat?'':`<br><span class="vx-tag${c===GEN?' g':''}">${esc(c)}</span>`}</td><td>${x.user?`${esc(x.user)} <button class="vx-ic" data-vx-copy="user:${esc(x.id)}" title="ID'yi kopyala" aria-label="ID'yi kopyala"><i class="far fa-copy"></i></button>`:'—'}</td>
