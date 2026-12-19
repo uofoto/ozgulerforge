@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0ea5e9">
+<meta name="theme-color" content="#17243a">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/premium.css">
 </head>
 <body class="flex min-h-screen bg-slate-50">
 <aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
@@ -33,9 +34,16 @@
     <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
   </header>
   <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
-  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
-    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım · <span id="app-ver"></span></p>
-    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  <footer id="app-footer">
+    <a class="ft-logo" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" title="ozgulerforge.com.tr" aria-label="Oforge — ozgulerforge.com.tr"><img src="assets/oforge-logo.png" alt="Oforge"></a>
+    <p class="ft-line">© 2026 Oforge. Tüm hakları saklıdır. · <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
+    <nav class="ft-links" aria-label="Yasal bilgiler">
+      <button type="button" data-legal="kullanim">Kullanım Koşulları</button>
+      <button type="button" data-legal="gizlilik">Gizlilik ve KVKK</button>
+      <button type="button" data-legal="telif">Telif Hakkı</button>
+      <button type="button" data-legal="sorumluluk">Sorumluluk Reddi</button>
+    </nav>
+    <p class="ft-meta"><span id="app-ver"></span><span class="ft-off"><i></i>ÇEVRİMDIŞI ÇALIŞIR</span></p>
   </footer>
 </main>
 <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
@@ -52,6 +60,7 @@
 <script src="js/modules/hasan.js"></script>
 <script src="js/modules/album.js"></script>
 <script src="js/modules/servis.js"></script>
+<script src="js/modules/kayit.js"></script>
 <script src="js/modules/aidat.js"></script>
 <script src="js/modules/parasal.js"></script>
 <script src="js/modules/genel.js"></script>
@@ -62,10 +71,13 @@
 <script src="js/modules/ziyaret.js"></script>
 <script src="js/modules/planlama.js"></script>
 <script src="js/modules/belgeler.js"></script>
+<script src="js/modules/sifre.js"></script>
+<script src="js/modules/telefon.js"></script>
 <script src="js/modules/kurul.js"></script>
 <script src="js/modules/raporlar.js"></script>
 <script src="js/modules/kurumsal.js"></script>
 <script src="js/modules/oab-board.js"></script>
+<script src="js/modules/arsiv.js"></script>
 <script src="js/modules/rehberlik.js"></script>
 <script src="js/modules/demirbas.js"></script>
 <script src="js/modules/veri.js"></script>
@@ -76,12 +88,19 @@
 <script src="js/smart-import.js"></script>
 <script src="js/page-import.js"></script>
 <script src="js/page-table-archive.js"></script>
-<script src="js/import.js"></script>
 <script src="js/docx-export.js"></script>
 <script src="js/export.js"></script>
+<script src="js/pdf-download.js"></script>
+<script src="js/legal.js"></script>
 <script src="js/title-editor.js"></script>
 <script src="js/search.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/table-paste.js"></script>
+<script src="js/school-id.js"></script>
+<script src="js/school-year.js"></script>
+<script src="js/print-report.js"></script>
+<script src="js/table-tools.js"></script>
+<script src="js/paste-anywhere.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

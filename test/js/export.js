@@ -96,10 +96,10 @@ function pdf(){
 }
 
 /* paylaşılacak düz metin (üst sınırlı; devamı için dosya paylaşılır) */
-function text(max){
-  const d=collect(),L=[`${d.title.toUpperCase()}`,`Mustafa Necati İlkokulu - ${new Date().toLocaleDateString('tr-TR')}`,''];
+function text(max,mask){
+  const pn=makeMasker(),d=collect(),L=[`${d.title.toUpperCase()}`,`Mustafa Necati İlkokulu - ${new Date().toLocaleDateString('tr-TR')}`,''];
   d.stats.forEach(s=>L.push(`${s.l}: ${fmt(s.f,s.v)}`));
-  if(d.info.length){L.push('','Servis kaptanları (plaka | kaptan | telefon):');d.info.forEach(a=>L.push(`${a[0]}: ${a[1]||'-'} | ${a[2]||'-'} | ${a[3]||'-'}`))}
+  if(d.info.length){L.push('','Servis kaptanları (plaka | kaptan | telefon):');d.info.forEach(a=>L.push(`${a[0]}: ${a[1]||'-'} | ${mask?pn.name(a[2]):(a[2]||'-')} | ${mask?(a[3]?'***':'-'):(a[3]||'-')}`))}
   if(d.genel.length){L.push('','Kaynaklar (girdi | çıktı | kalan):');d.genel.forEach(g=>L.push(`${g.on?'':'(toplam dışı) '}${g.name}: ${A.TR(g.i)} | ${A.TR(g.o)} | ${A.TR(g.k)}`))}
   d.tables.forEach(t=>{L.push('','■ '+t.title);
     const tot=t.cols.map(c=>c.s?`${c.l}: ${c.t==='money'?A.TR(A.sum(t.id,c.k)):A.sum(t.id,c.k)}`:null).filter(Boolean);
@@ -107,7 +107,7 @@ function text(max){
   let out=L.join('\n'),cut=false;
   for(const t of d.tables){
     const lines=[];
-    t.rows.forEach((r,i)=>{const cells=t.cols.map((c,j)=>{const x=r[j];return x===''||x==null?'':(c.t==='money'?A.M(x):x)}).filter(Boolean);if(cells.length)lines.push(`${i+1}) ${cells.join(' | ')}`)});
+    t.rows.forEach((r,i)=>{const cells=t.cols.map((c,j)=>{const x=r[j];if(x===''||x==null)return '';if(mask&&c.t==='text'){const m=pn.cell(c.l,x);if(m!==null)return m}return c.t==='money'?A.M(x):x}).filter(Boolean);if(cells.length)lines.push(`${i+1}) ${cells.join(' | ')}`)});
     if(!lines.length)continue;
     const blk=`\n\n— ${t.title} —\n`;
     if(out.length+blk.length>max){cut=true;break}
@@ -118,8 +118,37 @@ function text(max){
   if(cut)out=out.trimEnd()+'\n…(devamı için Excel/PDF paylaşın)';
   return out.trim();
 }
-function wa(){window.open('https://wa.me/?text='+encodeURIComponent(text(3500)),'_blank')}
-function mail(){const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Mustafa Necati İlkokulu - '+title())+'&body='+encodeURIComponent(text(1800));a.click()}
+/* kişisel veri maskeleme: ad-soyad sütunları "Kişi-N", telefon/TC/IBAN sütunları *** olur */
+function makeMasker(){
+  const map=new Map();
+  const name=v=>{v=String(v||'').trim();if(!v)return '-';if(!map.has(v))map.set(v,'Kişi-'+(map.size+1));return map.get(v)};
+  const NAME=/ad[ıi]?\s*soyad|öğrenci|ogrenci|veli|anne|baba|isim|kaptan|personel|öğretmen|ogretmen/,NUM=/tel|gsm|\btc\b|kimlik|iban|hesap\s*no/;
+  const cell=(label,v)=>{label=String(label||'').toLocaleLowerCase('tr');return NUM.test(label)?'***':(NAME.test(label)&&!/say[ıi]|sınıf|sinif|tutar|ücret|ucret/.test(label)?name(v):null)};
+  return{name,cell};
+}
+const b64url=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const OFORGE_URL='https://ozgulerforge.com.tr/ai/';/* Oforge AI'nın yayın adresi farklıysa burayı değiştirin */
+function askOforge(){
+  const old=document.getElementById('oforge-ask');if(old)old.remove();
+  const box=document.createElement('div');box.id='oforge-ask';
+  box.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  box.innerHTML='<div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:18px;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)">'
+    +'<h4 style="font-weight:700;font-size:15px">Oforge AI\'ya gönder</h4>'
+    +'<p style="font-size:12px;color:#475569">Bu sayfanın verisi Oforge AI\'ya (yapay zekâ servisi) aktarılacak. Gönderilen metni aşağıdan kontrol edin; Oforge\'da sorunuzu yazıp siz göndereceksiniz.</p>'
+    +'<label style="font-size:12px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="oa-mask" checked> Kişi adlarını ve telefon/TC/IBAN bilgilerini gizle</label>'
+    +'<textarea id="oa-text" readonly style="flex:1;min-height:200px;font-size:11px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;resize:none"></textarea>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end"><button id="oa-cancel" class="tb tb-s" type="button">Vazgeç</button><button id="oa-go" class="tb tb-m" type="button"><i class="fas fa-paper-plane"></i>Oforge AI\'da aç</button></div></div>';
+  document.body.appendChild(box);
+  const ta=box.querySelector('#oa-text'),ck=box.querySelector('#oa-mask');
+  const fill=()=>{ta.value=text(20000,ck.checked)};fill();ck.onchange=fill;
+  const close=()=>box.remove();
+  box.querySelector('#oa-cancel').onclick=close;box.addEventListener('click',e=>{if(e.target===box)close()});
+  box.querySelector('#oa-go').onclick=()=>{
+    const payload=b64url(JSON.stringify({title:title(),text:ta.value}));
+    close();window.open(OFORGE_URL+'#ask='+payload,'_blank','noopener');
+  };
+}
+function mail(){const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(App.schoolName()+' - '+title())+'&body='+encodeURIComponent(text(1800));a.click()}
 async function fileShare(){
   if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
   try{
@@ -129,12 +158,7 @@ async function fileShare(){
 }
 const canFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.xlsx',{type:XM})]}))}catch(e){return false}};
 
-A.bar=()=>{
-  const uploadAttrs=A.importRecordRoutes?.includes(A.cur)
-    ?kind=>`data-page-import="${A.esc(A.cur)}" data-import-kind="${kind}"`
-    :kind=>`data-pta-import="${A.esc(A.cur)}" data-import-kind="${kind}"`;
-  return `<div class="tbar" data-bar="1" aria-label="Dosya işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF Yazdır</button><button data-exp="word" class="tb tb-word"><i class="fas fa-file-word"></i>Word indir</button><button data-exp="xlsx" class="tb tb-x"><i class="fas fa-file-excel"></i>Excel indir</button><span class="tbar-sep" aria-hidden="true"></span><button ${uploadAttrs('excel')} class="tb tb-p"><i class="fas fa-file-import"></i>Excel yükle</button><button ${uploadAttrs('word')} class="tb tb-p"><i class="fas fa-file-import"></i>Word yükle</button></div>`;
-};
+A.bar=()=>`<div class="tbar" data-bar="1" aria-label="Rapor işlemleri"><button data-exp="pdf" class="tb tb-p"><i class="fas fa-file-pdf"></i>PDF Yazdır</button><button data-exp="pdfdl" class="tb tb-p"><i class="fas fa-file-arrow-down"></i>PDF indir</button><button data-sh="oforge" class="tb tb-m"><i class="fas fa-wand-magic-sparkles"></i>Oforge AI</button></div>`;
 
 // Yazdırırken giriş kutularını düz metne çevir (uzun açıklamalar kesilmesin)
 window.addEventListener('beforeprint',()=>{
@@ -148,20 +172,18 @@ window.addEventListener('afterprint',()=>{
 });
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-exp]');if(b){if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:b.dataset.exp},'*')}else b.dataset.exp==='xlsx'?xlsx():b.dataset.exp==='word'?word():pdf();return}
-  const s=e.target.closest('[data-sh]');if(s){const k=s.dataset.sh;k==='wa'?wa():k==='mail'?mail():fileShare()}
+  const b=e.target.closest('[data-exp]');if(b){
+    const k=b.dataset.exp;
+    if(A.cur==='ziyaret'){document.getElementById('ziyaretFrame')?.contentWindow?.postMessage({type:'mni-ziyaret-export',format:k},'*')}
+    else if(k==='pdfdl'){A.downloadPdf&&A.downloadPdf()}
+    else pdf();
+    return}
+  const s=e.target.closest('[data-sh]');if(s&&s.dataset.sh==='oforge')askOforge();
 });
 window.addEventListener('message',e=>{
   const frame=document.getElementById('ziyaretFrame');if(A.cur!=='ziyaret'||!frame||e.source!==frame.contentWindow||e.data?.type!=='mni-ziyaret-export-data')return;
   const {format,title,headers,rows}=e.data;if(!Array.isArray(headers)||!Array.isArray(rows))return;
-  if(format==='xlsx'){
-    if(!window.XLSX){A.toast('Excel modülü yüklenemedi');return}
-    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...rows]);XLSX.utils.book_append_sheet(wb,ws,'Sınıf Ziyaretleri');
-    XLSX.writeFile(wb,`${slug(title)}-${stamp()}.xlsx`);A.toast('Excel dosyası indirildi');
-  }else if(format==='word'){
-    if(!A.exportDocxTable){A.toast('Word dışa aktarma modülü yüklenemedi');return}
-    try{A.exportDocxTable(`${title} · ${stamp()}`,headers,rows);A.toast('Word dosyası indirildi');}catch(error){console.error('Word dışa aktarma hatası:',error);A.toast('Word dosyası oluşturulamadı. Lütfen yeniden deneyin.');}
-  }
+  if(format==='pdfdl'&&A.downloadPdfTable)A.downloadPdfTable(title,headers,rows);
 });
 A.exportXlsx=xlsx;A.exportPdf=pdf;A.exportWord=word;
 })();

@@ -21,7 +21,7 @@ F.sy_tutar=()=>camps().reduce((a,c)=>a+P(c[4]),0);
 F.sd_n=()=>sel?rec(sel).length:0;F.sd_ok_n=()=>sel?done(sel):0;F.sd_bek_n=()=>F.sd_n()-F.sd_ok_n();
 F.sd_tutar=()=>{const c=byId(sel);return c?P(c[4]):0};
 F.sd_aile=()=>F.sd_n()?F.sd_tutar()/F.sd_n():0;
-const ST='bg-sky-50 border-sky-200 text-sky-800';
+const ST='bg-cyan-50 border-cyan-200 text-cyan-800';
 const grid=(x,c)=>`<div class="grid grid-cols-2 md:grid-cols-${c||4} gap-4 mb-6 max-w-5xl">${x}</div>`;
 
 const card=r=>{const[ad,tur,tarih,kay,tutar,,id]=r,t=TUR[tur]||TUR['Diğer'],n=rec(id).length,d=done(id),pc=n?Math.round(d*100/n):0;
@@ -33,11 +33,11 @@ A.mods.sosyal=()=>A.head('Sosyal Yardımlar','syk')
 
 const mark=()=>setTimeout(()=>document.querySelectorAll('#view select[data-t^="syl_"][data-c="4"]').forEach(s=>s.dataset.st=s.value),0);
 A.mods.sosyaldetay=()=>{const c=byId(sel);
- if(!c)return `<div class="hd mb-6"><a href="#/sosyal" class="text-xs text-sky-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Geri</a><h3 class="text-xl font-bold text-slate-800">Sosyal Yardımlar</h3></div><p class="text-sm text-slate-500">Önce <a class="text-sky-600 underline" href="#/sosyal">yardım listesinden</a> bir yardım seçin.</p>`;
+ if(!c)return `<div class="hd mb-6"><a href="#/sosyal" class="text-xs text-sky-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Geri</a><h3 class="text-xl font-bold text-gray-800">Sosyal Yardımlar</h3></div><p class="text-sm text-gray-500">Önce <a class="text-sky-600 underline" href="#/sosyal">yardım listesinden</a> bir yardım seçin.</p>`;
  const k=ensure(sel),t=TUR[c[1]]||TUR['Diğer'];A.ddFit();mark();
- return `<div class="hd flex items-center justify-between mb-6"><div><a href="#/sosyal" class="text-xs text-sky-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Geri</a><h3 class="text-xl font-bold text-slate-800"><i class="fas fa-${t[0]} mr-2" style="color:${t[1]}"></i>${esc(c[0])}</h3><p class="text-xs text-slate-500 mt-1">${esc(c[1])}${c[2]?' · '+esc(fmt(c[2])):''}${c[3]?' · '+esc(c[3]):''}</p></div>${A.bar?A.bar():''}</div>`
+ return `<div class="hd flex items-center justify-between mb-6"><div><a href="#/sosyal" class="text-xs text-sky-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Geri</a><h3 class="text-xl font-bold text-gray-800"><i class="fas fa-${t[0]} mr-2" style="color:${t[1]}"></i>${esc(c[0])}</h3><p class="text-xs text-gray-500 mt-1">${esc(c[1])}${c[2]?' · '+esc(fmt(c[2])):''}${c[3]?' · '+esc(c[3]):''}</p></div>${A.bar?A.bar():''}</div>`
  +grid(A.stat('Listedeki Aile','sd_n',ST)+A.stat('Teslim Edilen','sd_ok_n','bg-emerald-50 border-emerald-200 text-emerald-800')+A.stat('Bekleyen','sd_bek_n','bg-amber-50 border-amber-200 text-amber-800')+A.stat('Aile Başına Ortalama','sd_aile',ST))
- +A.box('Aile Listesi ve Teslim Takibi',`<div class="flex justify-end mb-2"><button type="button" data-table-import="${k}" class="table-import-btn"><i class="fas fa-file-import"></i> Word / Excel tablosu aktar</button></div>`+A.ddT(k,'bg-slate-200')+A.ddAdd(k)+` <button type="button" data-sy-ih="1" class="mt-2 ml-2 tb tb-m"><i class="fas fa-user-plus mr-1"></i>İhtiyaçlı öğrenci listesinden ekle</button><p class="text-[11px] text-slate-400 mt-2">Durumu "Teslim edildi" yaptığınızda teslim tarihi bugünün tarihiyle otomatik dolar.</p>`)};
+ +A.box('Aile Listesi ve Teslim Takibi',`<div class="flex justify-end mb-2"><button type="button" data-table-import="${k}" class="table-import-btn"><i class="fas fa-file-import"></i> Word / Excel tablosu aktar</button></div>`+A.ddT(k,'bg-gray-200')+A.ddAdd(k)+` <button type="button" data-sy-ih="1" class="mt-2 ml-2 text-xs bg-violet-600 hover:bg-violet-700 text-white px-3 py-1.5 rounded-lg"><i class="fas fa-user-plus mr-1"></i>İhtiyaçlı öğrenci listesinden ekle</button><p class="text-[11px] text-gray-400 mt-2">Durumu "Teslim edildi" yaptığınızda teslim tarihi bugünün tarihiyle otomatik dolar.</p>`)};
 
 /* --- yardım ekle / düzenle penceresi --- */
 function form(id,pre){const c=id?byId(id):null,v=c||[pre?pre[0]:'',pre?pre[1]:'Gıda','','','','',''];

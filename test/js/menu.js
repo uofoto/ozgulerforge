@@ -1,36 +1,39 @@
 const K=(id,t,d,i,c)=>({id,t,d,i,c});
 App.CARDS=[
- K('izin','Öğretmen İzin Takip','İzin ve rapor kayıtları','user-check','bg-sky-100 text-sky-700'),
- K('gorev','Görev ve İş Takibi','Sorumlu, tarih ve öncelik takibi','tasks','bg-indigo-100 text-indigo-700'),
+ K('izin','Öğretmen İzin Takip','İzin ve rapor kayıtları','user-check','bg-blue-100 text-blue-600'),
+ K('gorev','Görev ve İş Takibi','Sorumlu, tarih ve öncelik takibi','tasks','bg-purple-100 text-purple-600'),
  K('projeler','Projeler','Ulusal, il, ilçe ve okul projeleri','project-diagram','bg-indigo-100 text-indigo-600'),
- K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-emerald-100 text-emerald-700'),
- K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-amber-100 text-amber-700'),
-	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-700'),
-	 K('aidat','Aidat-Bağış','Okul Aile Birliği bağış takibi','hand-holding-usd','bg-emerald-100 text-emerald-700'),
- K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-700'),
+ K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-green-100 text-green-600'),
+ K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-orange-100 text-orange-600'),
+	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
+	 K('aidat','Aidat-Bağış','Okul Aile Birliği bağış takibi','hand-holding-usd','bg-lime-100 text-lime-700'),
+ K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
 	 K('temel-veriler','TEMEL VERİLER','Okulun öğrenci, sınıf ve personel sayıları','school','bg-sky-100 text-sky-700'),
-	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-sky-100 text-sky-700'),
+	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
- K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-sky-100 text-sky-700'),
+ K('kayit','Kayıt Bölgeleri','Mahalle, sokak ve bina bazlı kayıt alanı','map-marked-alt','bg-teal-100 text-teal-600'),
+ K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-cyan-100 text-cyan-600'),
  K('kurul','Kurul ve Komisyonlar','Toplantı, gündem ve karar kayıtları','gavel','bg-indigo-100 text-indigo-600'),
- K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-indigo-100 text-indigo-700'),
- K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-indigo-100 text-indigo-700'),
- K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-700'),
- K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-sky-100 text-sky-700'),
+ K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-violet-100 text-violet-600'),
+ K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-pink-100 text-pink-600'),
+ K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-600'),
+ K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600'),
  K('ders-plan','Ders Programı','Haftalık çizelge, öğretmen ve sınıf planlaması','calendar-week','bg-sky-100 text-sky-700'),
- K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-amber-100 text-amber-700'),
- K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600')];
+ K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-orange-100 text-orange-600'),
+ K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600'),
+ K('arsiv','Arşiv','Kapatılan eğitim yılları ve eski kayıtlar','box-archive','bg-slate-100 text-slate-600')];
 App.SPECIAL=[
  {id:'calisma',t:'Yıllık Çalışma Programı',d:'İdarenin yıllık iş ve etkinlik takvimi',i:'calendar-alt',c:'bg-sky-100 text-sky-700'},
- {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-indigo-100 text-indigo-700'},
+ {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-violet-100 text-violet-700'},
+ {id:'telefon',t:'Önemli Telefonlar',d:'Tesisatçı, camcı, tamirci, kurum ve acil numaralar',i:'phone-alt',c:'bg-rose-100 text-rose-700'},
  {id:'bahce',t:'Bahçe Planlaması',d:'Beden eğitimi ve bahçe kullanım planı',i:'seedling',c:'bg-amber-100 text-amber-700'}];
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 const HOME_GROUPS=[
  {id:'personel',title:'Personel',desc:'Öğretmen kadrosu, görevleri ve haftalık planı',icon:'user-tie',accent:'personel',modules:['kadro','izin','nobet','ders-plan']},
- {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis']},
- {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
+ {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis','kayit']},
+ {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','telefon','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
-	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','veri']}
+	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
 ];
 App.homeHTML=()=>{
  const modules=new Map([...App.CARDS,...App.SPECIAL].map(item=>[item.id,item]));
@@ -59,6 +62,6 @@ document.addEventListener('click',event=>{
 App.nav=()=>{
  const items=new Map([...App.CARDS,...App.SPECIAL].map(x=>[x.id,x])),c=App.cur||'';
  const on=id=>c===id||(id==='aidat'&&c.startsWith('aidat_'))||(id==='servis'&&/^servis\d$/.test(c))||(id==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(c));
- const link=(id,t,i,h)=>`<a ${h} class="sidebar-link flex items-center p-3 rounded-lg text-slate-500 ${on(id)?'active':''}"><i class="fas fa-${i} w-6"></i><span>${t}</span></a>`;
+ const link=(id,t,i,h)=>`<a ${h} class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${on(id)?'active':''}"><i class="fas fa-${i} w-6"></i><span>${t}</span></a>`;
  document.getElementById('nav').innerHTML=link('home','Ana Sayfa','th-large','href="#/home"')+HOME_GROUPS.map(g=>`<p class="ui-nav-group">${g.title}</p>`+g.modules.map(id=>items.get(id)).filter(Boolean).map(x=>link(x.id,x.t,x.i,href(x.id))).join('')).join('');
 };
