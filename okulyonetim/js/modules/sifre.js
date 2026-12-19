@@ -8,7 +8,7 @@
  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  const supported=()=>!!(window.crypto&&crypto.subtle)&&window.isSecureContext!==false;
  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
- let ck=null,items=null,idle=null,q='',err='',shown=new Map(),fcat='',showAll=false,allT=null;
+ let ck=null,items=null,idle=null,q='',err='',shown=new Map(),fcat='',showAll=false,allT=null,recMode=false;
  const vault=()=>{const v=Store.get(KEY,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}};
  const has=()=>!!vault().ct;
  const derive=async(pw,salt,iter)=>{const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
@@ -16,7 +16,15 @@
  const seal=async()=>{const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,te.encode(JSON.stringify({v:1,items})));
   const v=vault();v.iv=b64(iv);v.ct=b64(ct);v.updated=new Date().toISOString();Store.cache()[KEY]=v;Store.save(KEY)};
- const lock=(render=true)=>{ck=null;items=null;q='';err='';shown.forEach(t=>clearTimeout(t));shown.clear();showAll=false;clearTimeout(allT);fcat='';clearTimeout(idle);idle=null;if(render&&A.cur==='sifre')A.render()};
+ /* Kurtarma kodu: ana parola, rastgele koddan türetilen anahtarla ayrıca şifrelenip saklanır. */
+ const RSET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const newCode=()=>{const b=crypto.getRandomValues(new Uint8Array(20));let c='';for(const x of b)c+=RSET[x&31];return c.match(/.{4}/g).join('-')};
+ const cleanCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const makeRec=async pw=>{const code=newCode(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const k=await derive(cleanCode(code),salt,ITER),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(pw));
+  const v=vault();v.rec={salt:b64(salt),iv:b64(iv),ct:b64(ct)};Store.cache()[KEY]=v;Store.save(KEY);return code};
+ const verifyPw=async pw=>{const v=vault();try{await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},await derive(pw,unb64(v.salt),v.iter||ITER),unb64(v.ct));return true}catch(_){return false}};
+ const lock=(render=true)=>{ck=null;items=null;q='';err='';shown.forEach(t=>clearTimeout(t));shown.clear();showAll=false;clearTimeout(allT);fcat='';recMode=false;clearTimeout(idle);idle=null;if(render&&A.cur==='sifre')A.render()};
  const touch=()=>{if(!ck)return;clearTimeout(idle);idle=setTimeout(()=>{lock();A.toast('Kasa hareketsizlik nedeniyle kilitlendi.')},IDLE)};
  ['click','keydown','input','touchstart'].forEach(n=>document.addEventListener(n,touch,{passive:true}));
  const r0=A.render;A.render=function(){if(ck&&A.cur!=='sifre')lock(false);return r0.apply(this,arguments)};
@@ -31,11 +39,14 @@
 
  /* Kategoriler: kayıtta cat alanı varsa o, yoksa sistem adından tahmin edilir, o da yoksa “Genel”. */
  const GEN='Genel';
- const CATS=[{n:'e-Okul (VBS)',i:'fa-graduation-cap',k:['eokul','vbs']},{n:'MEBBİS',i:'fa-building-columns',k:['mebbis']},{n:'DYS',i:'fa-folder-open',k:['dys']},
-  {n:'E-posta',i:'fa-envelope',k:['eposta','mail']},{n:'EBYS / e-Yönetim',i:'fa-file-signature',k:['ebys','eyonetim']},{n:'e-Devlet',i:'fa-landmark',k:['edevlet']},
-  {n:'Web Sitesi',i:'fa-globe',k:['internetsitesi','website','websitesi']},{n:'Ağ / Wi-Fi',i:'fa-wifi',k:['modem','wifi']},{n:'Güvenlik / Kamera',i:'fa-video',k:['kamera','alarm','guvenlik']},
+ const CATS=[{n:'MEBBİS',i:'fa-school',k:['mebbis','eokul','vbs','dys','ebys','eyonetim']},
+  {n:'KPHYS',i:'fa-file-invoice-dollar',k:['kphys','kamupersonel','harcama']},{n:'Banka',i:'fa-building-columns',k:['banka','ziraat','halkbank','vakif','iban']},
+  {n:'E-posta',i:'fa-envelope',k:['eposta','mail']},{n:'Web Sitesi',i:'fa-globe',k:['internetsitesi','website','websitesi']},
+  {n:'Ağ / Wi-Fi',i:'fa-wifi',k:['modem','wifi']},{n:'Güvenlik / Kamera',i:'fa-video',k:['kamera','alarm','guvenlik']},
   {n:'Sosyal Medya',i:'fa-share-nodes',k:['sosyal','instagram','facebook','twitter','youtube']},{n:'Bilgisayar / Tahta',i:'fa-desktop',k:['bilgisayar','tahta']}];
- const canon=s=>{s=String(s||'').trim();if(!s)return GEN;const n=norm(s);if(n===norm(GEN))return GEN;const p=CATS.find(c=>norm(c.n)===n);return p?p.n:s.slice(0,40)};
+ /* Kaldırılan eski kategori adları: önceki sürümde kaydedilmiş kayıtlar yeni karta taşınır. */
+ const LEGACY={eokulvbs:'MEBBİS',dys:'MEBBİS',ebyseyonetim:'MEBBİS',edevlet:GEN};
+ const canon=s=>{s=String(s||'').trim();if(!s)return GEN;const n=norm(s);if(n===norm(GEN))return GEN;if(LEGACY[n])return LEGACY[n];const p=CATS.find(c=>norm(c.n)===n);return p?p.n:s.slice(0,40)};
  const catOf=x=>{if(x.cat)return canon(x.cat);const nk=norm(x.sys),c=CATS.find(c=>c.k.some(w=>nk.includes(w)));return c?c.n:GEN};
  const catMeta=n=>CATS.find(c=>c.n===n)||{i:n===GEN?'fa-layer-group':'fa-folder'};
  const allCatNames=()=>{const ex=new Set(CATS.map(c=>c.n));const cu=[...new Set((items||[]).map(catOf))].filter(c=>c!==GEN&&!ex.has(c)).sort((a,b)=>a.localeCompare(b,'tr'));return [GEN,...CATS.map(c=>c.n),...cu]};
@@ -81,7 +92,7 @@
   ${err?`<div class="vx-err">${esc(err)}</div>`:''}<button class="vx-btn vx-pri" type="submit" style="justify-content:center"><i class="fas fa-lock"></i> Kasayı oluştur</button></form></section>`;
  const unlockHTML=()=>`<section class="vx-card vx-lock"><h4><i class="fas fa-lock" style="color:#0284c7"></i> Kasa kilitli</h4><p>Kayıtları görmek için ana parolanızı girin. Sayfadan ayrılınca veya ${IDLE/60000} dakika hareketsiz kalınca kasa yeniden kilitlenir.</p>
   <form id="vx-unlock" class="vx-f"><label>Ana parola<input name="p" type="password" required autofocus autocomplete="current-password"></label>${err?`<div class="vx-err">${esc(err)}</div>`:''}
-  <button class="vx-btn vx-pri" type="submit" style="justify-content:center"><i class="fas fa-unlock"></i> Kilidi aç</button></form></section>`;
+  <button class="vx-btn vx-pri" type="submit" style="justify-content:center"><i class="fas fa-unlock"></i> Kilidi aç</button></form><p style="margin:.8rem 0 0;text-align:center"><button type="button" class="vx-ic" data-vx-forgot style="color:#0369a1;font-weight:600;font-size:.78rem">Ana parolamı unuttum</button></p></section>`;
  const vaultHTML=()=>{
   const cnt=new Map();items.forEach(x=>{const c=catOf(x);cnt.set(c,(cnt.get(c)||0)+1)});
   if(fcat&&fcat!==GEN&&!cnt.get(fcat))fcat='';
@@ -102,20 +113,25 @@
    ${fcat?`<div style="font-size:.78rem;color:#475569;margin-bottom:.6rem"><b>${esc(fcat)}</b> kategorisi gösteriliyor · <button type="button" class="vx-ic" style="color:#0369a1;font-weight:700;font-size:.78rem" data-vx-cat="">Tümünü göster</button></div>`:''}
    <div class="vx-wrap"><table class="vx-t"><thead><tr><th>Sistem / Hizmet</th><th>ID / Kullanıcı adı</th><th>Şifre</th><th>Web adresi</th><th>Açıklama</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.6rem">${items.length?(fcat&&!q?'Bu kategoride kayıt yok. “Yeni kayıt” ile ekleyin.':'Aramaya uyan kayıt yok.'):'Henüz kayıt yok. “Yeni kayıt” ile ekleyin veya Excel / Word tablosunu kopyalayıp bu sayfada Ctrl+V yapın.'}</td></tr>`}</tbody></table></div>
    <p style="font-size:.7rem;color:#94a3b8;margin-top:.6rem">${list.length===items.length?items.length+' kayıt':list.length+' / '+items.length+' kayıt'} · Toplu ekleme: Excel / Word tablosunda sütun sırası <b>Sistem · ID · Şifre · Web adresi · Açıklama</b> (başlık satırına “Kategori” sütunu eklenirse kategori de alınır); kopyalayıp bu sayfada Ctrl+V yapın.</p></section>
-  <details class="vx-card"><summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#334155">Kasa ayarları</summary><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem"><button class="vx-btn" data-vx-chpw><i class="fas fa-key"></i> Ana parolayı değiştir</button><button class="vx-btn vx-dng" data-vx-reset><i class="fas fa-trash"></i> Kasayı sıfırla (tüm kayıtları sil)</button></div></details>`};
+  <details class="vx-card"><summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#334155">Kasa ayarları</summary><p style="font-size:.74rem;color:#64748b;margin-top:.7rem">Kurtarma kodu: <b>${vault().rec?'tanımlı':'yok'}</b>. Ana parolayı unutursanız kasayı bu kodla açabilirsiniz.</p><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem"><button class="vx-btn" data-vx-chpw><i class="fas fa-key"></i> Ana parolayı değiştir</button><button class="vx-btn" data-vx-mkrec><i class="fas fa-life-ring"></i> ${vault().rec?'Kurtarma kodunu yenile':'Kurtarma kodu üret'}</button><button class="vx-btn vx-dng" data-vx-reset><i class="fas fa-trash"></i> Kasayı sıfırla (tüm kayıtları sil)</button></div></details>`};
 
  A.mods.sifre=()=>{const h=A.head('Okul Şifreleri','sifre');
   if(!supported())return h+`<div class="vx-info vx-warn"><i class="fas fa-exclamation-triangle"></i><div>Şifreleme için güvenli bağlantı (HTTPS) gerekir. Uygulamayı https:// adresiyle açın.</div></div>`;
-  return h+(!has()?setupHTML():!ck?unlockHTML():vaultHTML())};
+  return h+(!has()?setupHTML():!ck?(recMode?recoverHTML():unlockHTML()):vaultHTML())};
 
- const modal=(html,onSubmit)=>{document.getElementById('vx-ov')?.remove();const o=document.createElement('div');o.id='vx-ov';o.className='vx-ov';
+ const modal=(html,onSubmit,sticky)=>{document.getElementById('vx-ov')?.remove();const o=document.createElement('div');o.id='vx-ov';o.className='vx-ov';
   o.innerHTML=`<div class="vx-dlg" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-vx-x]'))o.remove()});
+  o.addEventListener('click',e=>{if((e.target===o&&!sticky)||e.target.closest('[data-vx-x]'))o.remove()});
   const f=o.querySelector('form');f&&f.addEventListener('submit',async e=>{e.preventDefault();if(await onSubmit(f,o)!==false)o.remove()});
   const first=o.querySelector('input:not([type=hidden])');first&&first.focus();return o};
+ const showCode=(code,title)=>modal(`<h4><i class="fas fa-life-ring" style="color:#0284c7"></i> ${esc(title)}</h4><p style="font-size:.8rem;color:#475569;line-height:1.5;margin-bottom:.8rem">Bu kodu not alın ya da yazdırıp güvenli bir yere koyun. Ana parolayı unutursanız kasayı bununla açarsınız. Kod bir daha gösterilmez.</p><div class="vx-pw" style="font-size:1.1rem;font-weight:700;text-align:center;background:#f1f5f9;border-radius:.6rem;padding:.8rem;user-select:all">${esc(code)}</div><div class="vx-acts"><button type="button" class="vx-btn" data-vx-copycode="${esc(code)}"><i class="far fa-copy"></i> Kopyala</button><button type="button" class="vx-btn vx-pri" data-vx-x>Not ettim</button></div>`,null,true);
+ const recoverHTML=()=>`<section class="vx-card vx-lock"><h4><i class="fas fa-life-ring" style="color:#0284c7"></i> Kurtarma kodu ile aç</h4>`+(vault().rec
+  ?`<p>Kasa kurulurken verilen kurtarma kodunu ve yeni bir ana parola girin.</p><form id="vx-recover" class="vx-f" autocomplete="off"><label>Kurtarma kodu<input name="c" required autofocus placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label><label>Yeni ana parola (en az 8 karakter)<input name="p1" type="password" required minlength="8" autocomplete="new-password"></label><label>Yeni ana parola (tekrar)<input name="p2" type="password" required minlength="8" autocomplete="new-password"></label>${err?`<div class="vx-err">${esc(err)}</div>`:''}<button class="vx-btn vx-pri" type="submit" style="justify-content:center"><i class="fas fa-unlock"></i> Kasayı aç</button></form>`
+  :`<p>Bu kasa için kurtarma kodu üretilmemiş, bu yüzden unutulan parola geri getirilemez. Tek yol kasayı sıfırlayıp yeniden kurmaktır; mevcut kayıtlar silinir.</p><button type="button" class="vx-btn vx-dng" data-vx-reset0><i class="fas fa-trash"></i> Kasayı sıfırla</button>`)
+  +`<p style="margin:.8rem 0 0;text-align:center"><button type="button" class="vx-ic" data-vx-back style="color:#0369a1;font-weight:600;font-size:.78rem">← Geri dön</button></p></section>`;
  const recForm=(x,dc)=>`<h4>${x?'Kaydı düzenle':'Yeni kayıt'}</h4><form class="vx-f" autocomplete="off"><input type="hidden" name="id" value="${esc(x?.id||'')}">
   <label>Sistem / Hizmet<input name="sys" required maxlength="80" list="vx-sys-list" placeholder="Örn. e-Okul (VBS)" value="${esc(x?.sys||'')}"></label>
-  <datalist id="vx-sys-list">${['e-Okul (VBS)','MEBBİS','DYS','MEB Kurumsal E-posta','EBYS','e-Yönetim','Okul İnternet Sitesi','Modem / Wi-Fi','Güvenlik Kamerası','Alarm Sistemi','e-Devlet','Sosyal Medya Hesabı','Bilgisayar / Etkileşimli Tahta'].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <datalist id="vx-sys-list">${['e-Okul (VBS)','MEBBİS','DYS','EBYS','KPHYS','Banka (Ziraat / Halkbank)','MEB Kurumsal E-posta','e-Yönetim','Okul İnternet Sitesi','Modem / Wi-Fi','Güvenlik Kamerası','Alarm Sistemi','e-Devlet','Sosyal Medya Hesabı','Bilgisayar / Etkileşimli Tahta'].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <label>Kategori<input name="cat" maxlength="40" list="vx-cat-list" placeholder="Genel" value="${esc(x?catOf(x):(dc||GEN))}"></label>
   <datalist id="vx-cat-list">${allCatNames().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <label>ID / Kullanıcı adı<input name="user" maxlength="120" autocomplete="off" value="${esc(x?.user||'')}"></label>
@@ -131,8 +147,15 @@
   const f=e.target;
   if(f.id==='vx-setup'){e.preventDefault();const p1=f.elements.p1.value,p2=f.elements.p2.value;
    if(p1!==p2){err='Ana parolalar aynı değil.';A.render();return}if(p1.length<8){err='Ana parola en az 8 karakter olmalı.';A.render();return}
-   try{const salt=crypto.getRandomValues(new Uint8Array(16));ck=await derive(p1,salt,ITER);items=[];Store.cache()[KEY]={v:1,salt:b64(salt),iter:ITER};await seal();err='';touch();A.render();A.toast('Kasa oluşturuldu.')}
+   try{const salt=crypto.getRandomValues(new Uint8Array(16));ck=await derive(p1,salt,ITER);items=[];Store.cache()[KEY]={v:1,salt:b64(salt),iter:ITER};await seal();err='';touch();A.render();A.toast('Kasa oluşturuldu.');showCode(await makeRec(p1),'Kurtarma kodunuz')}
    catch(x){ck=null;items=null;err='Kasa oluşturulamadı.';A.render()}return}
+  if(f.id==='vx-recover'){e.preventDefault();const code=cleanCode(f.elements.c.value),p1=f.elements.p1.value,p2=f.elements.p2.value,v=vault();
+   if(p1!==p2){err='Yeni ana parolalar aynı değil.';A.render();return}if(p1.length<8){err='Ana parola en az 8 karakter olmalı.';A.render();return}
+   try{const rk=await derive(code,unb64(v.rec.salt),ITER),old=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.rec.iv)},rk,unb64(v.rec.ct)));
+    const ok=await derive(old,unb64(v.salt),v.iter||ITER),o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},ok,unb64(v.ct))));
+    items=Array.isArray(o.items)?o.items:[];const salt=crypto.getRandomValues(new Uint8Array(16));ck=await derive(p1,salt,ITER);v.salt=b64(salt);v.iter=ITER;Store.cache()[KEY]=v;await seal();
+    const nc=await makeRec(p1);recMode=false;err='';touch();A.render();A.toast('Kasa açıldı, yeni ana parola belirlendi.');showCode(nc,'Yeni kurtarma kodunuz')}
+   catch(x){ck=null;items=null;await new Promise(r=>setTimeout(r,800));err='Kurtarma kodu yanlış.';A.render()}return}
   if(f.id==='vx-unlock'){e.preventDefault();const pw=f.elements.p.value,v=vault();
    try{const key=await derive(pw,unb64(v.salt),v.iter||ITER);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},key,unb64(v.ct));
     const o=JSON.parse(td.decode(pt));ck=key;items=Array.isArray(o.items)?o.items:[];err='';touch();A.render()}
@@ -141,11 +164,19 @@
  document.addEventListener('input',e=>{
   if(e.target.id==='vx-q'){q=e.target.value;const pos=e.target.selectionStart;A.render();const n=document.getElementById('vx-q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
   if(e.target.id==='vx-pass')showStr()});
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-vx-forgot],[data-vx-back],[data-vx-copycode],[data-vx-reset0]');if(!t)return;
+  if('vxForgot' in t.dataset){recMode=true;err='';A.render();return}
+  if('vxBack' in t.dataset){recMode=false;err='';A.render();return}
+  if('vxCopycode' in t.dataset){copy(t.dataset.vxCopycode,'Kod');return}
+  if('vxReset0' in t.dataset&&confirm('Tüm şifre kayıtları kalıcı olarak silinecek. Emin misiniz?')&&confirm('Bu işlem geri alınamaz. Devam edilsin mi?')){Store.cache()[KEY]={};Store.save(KEY);recMode=false;lock(false);A.render();A.toast('Kasa sıfırlandı.')}});
  document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-vx-add],[data-vx-edit],[data-vx-del],[data-vx-eye],[data-vx-copy],[data-vx-lock],[data-vx-gen],[data-vx-chpw],[data-vx-reset],[data-vx-cat],[data-vx-all],[data-vx-addcat]');if(!t||!ck)return;
+  const t=e.target.closest('[data-vx-add],[data-vx-edit],[data-vx-del],[data-vx-eye],[data-vx-copy],[data-vx-lock],[data-vx-gen],[data-vx-chpw],[data-vx-reset],[data-vx-cat],[data-vx-all],[data-vx-addcat],[data-vx-mkrec]');if(!t||!ck)return;
   const find=id=>items.find(x=>x.id===id);
   if('vxLock' in t.dataset){lock();return}
   if('vxGen' in t.dataset){const p=document.getElementById('vx-pass');if(p){p.value=gen();showStr()}return}
+ if('vxMkrec' in t.dataset){modal(`<h4>Kurtarma kodu üret</h4><p style="font-size:.78rem;color:#64748b;margin-bottom:.7rem">Varsa eski kod geçersiz olur. Doğrulama için ana parolanızı girin.</p><form class="vx-f" autocomplete="off"><label>Ana parola<input name="p" type="password" required autocomplete="current-password"></label><div class="vx-acts"><button type="button" class="vx-btn" data-vx-x>Vazgeç</button><button class="vx-btn vx-pri" type="submit">Üret</button></div></form>`,async f=>{
+    if(!await verifyPw(f.elements.p.value)){A.toast('Ana parola yanlış');return false}
+    const c=await makeRec(f.elements.p.value);A.render();showCode(c,'Kurtarma kodunuz')});return}
   if('vxCat' in t.dataset){const n=t.dataset.vxCat;fcat=(!n||n===fcat)?'':n;A.render();return}
   if('vxAll' in t.dataset){showAll=!showAll;clearTimeout(allT);if(showAll)allT=setTimeout(()=>{showAll=false;if(A.cur==='sifre'&&ck)A.render()},ALL_MS);A.render();return}
   if('vxAdd' in t.dataset||'vxEdit' in t.dataset||'vxAddcat' in t.dataset){const x='vxEdit' in t.dataset?find(t.dataset.vxEdit):null;
@@ -157,7 +188,7 @@
   if('vxCopy' in t.dataset){const [kind,id]=t.dataset.vxCopy.split(':'),x=find(id);if(!x)return;copy(kind==='pass'?x.pass:x.user,kind==='pass'?'Şifre':'ID');return}
   if('vxChpw' in t.dataset){modal(`<h4>Ana parolayı değiştir</h4><form class="vx-f" autocomplete="off"><label>Yeni ana parola (en az 8 karakter)<input name="p1" type="password" required minlength="8" autocomplete="new-password"></label><label>Yeni ana parola (tekrar)<input name="p2" type="password" required minlength="8" autocomplete="new-password"></label><div class="vx-acts"><button type="button" class="vx-btn" data-vx-x>Vazgeç</button><button class="vx-btn vx-pri" type="submit">Değiştir</button></div></form>`,async f=>{
     if(f.elements.p1.value!==f.elements.p2.value){A.toast('Ana parolalar aynı değil');return false}
-    const salt=crypto.getRandomValues(new Uint8Array(16));ck=await derive(f.elements.p1.value,salt,ITER);const v=vault();v.salt=b64(salt);v.iter=ITER;Store.cache()[KEY]=v;await seal();A.toast('Ana parola değiştirildi. Eski yedeklerde eski parola geçerlidir.')});return}
+    const salt=crypto.getRandomValues(new Uint8Array(16));ck=await derive(f.elements.p1.value,salt,ITER);const v=vault();v.salt=b64(salt);v.iter=ITER;Store.cache()[KEY]=v;await seal();A.toast('Ana parola değiştirildi. Eski yedeklerde eski parola geçerlidir.');if(v.rec){const c=await makeRec(f.elements.p1.value);showCode(c,'Yeni kurtarma kodunuz')}});return}
   if('vxReset' in t.dataset){if(confirm('Tüm şifre kayıtları kalıcı olarak silinecek ve ana parola kaldırılacak. Emin misiniz?')&&confirm('Bu işlem geri alınamaz. Devam edilsin mi?')){Store.cache()[KEY]={};Store.save(KEY);lock(false);A.render();A.toast('Kasa sıfırlandı.')}}
  });
 
