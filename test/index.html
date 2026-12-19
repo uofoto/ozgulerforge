@@ -12,14 +12,15 @@
 <link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/premium.css">
+<link rel="stylesheet" href="css/executive.css">
 </head>
 <body class="flex min-h-screen bg-slate-50">
 <aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
-  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="p-6 border-b border-gray-100 flex flex-col items-center text-decoration-none hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset rounded-b-xl transition-colors cursor-pointer">
-    <img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu" class="w-24 h-24 object-contain mb-3 rounded-2xl">
-    <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
-    <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
+  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="ex-brand">
+    <span class="ex-brand-logo"><img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu"></span>
+    <span class="ex-brand-name">MUSTAFA NECATİ <b>İLKOKULU</b></span>
+    <span class="ex-brand-rule"></span>
+    <span class="ex-brand-sub">YÖNETİM BİLGİ SİSTEMİ</span>
   </a>
   <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
   <div class="p-4 border-t border-gray-100 space-y-2">
@@ -29,9 +30,9 @@
 </aside>
 <div id="scrim" class="scrim"></div>
 <main class="flex-1 flex flex-col min-w-0">
-  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
-    <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
-    <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+  <header class="ex-topbar">
+    <div class="ex-top-left"><button id="menu" class="ex-menu-button" aria-label="Menüyü aç"><i class="fas fa-bars"></i></button><div class="ex-top-heading"><span>OKUL YÖNETİM SİSTEMİ</span><h2>Yönetim Paneli</h2></div></div>
+    <div class="ex-top-right"><span class="ex-live"><i></i> SİSTEM HAZIR</span><span class="ex-top-date" id="current-date"></span><span id="sync" class="ex-sync"></span><button id="title-edit-toggle" class="title-edit-toggle ex-title-edit" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button></div>
   </header>
   <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
   <footer id="app-footer">
