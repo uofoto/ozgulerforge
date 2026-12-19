@@ -67,10 +67,13 @@ table input{font:inherit}
  #side{display:flex!important;position:fixed!important;top:0;left:0;bottom:0;height:100%!important;z-index:50;transform:translateX(-105%);transition:transform .25s ease;box-shadow:none}
  #side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}
  #side.open+.scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:45}
- header{padding:0 12px!important}
- header h2{font-size:13px}
- header>div{min-width:0}
- header>div:last-child{gap:8px!important;flex-shrink:0}
+ header{padding:0 12px!important;gap:8px}
+ header h2{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ header>div:first-child{flex:1 1 auto;min-width:0;overflow:hidden;gap:10px!important}
+ header>div:first-child>*{min-width:0}
+ header>div:first-child>#menu{flex:0 0 auto}
+ header>div:last-child{gap:8px!important;flex:0 0 auto}
+ #sync{display:none}
  #current-date{font-size:11px!important;white-space:nowrap}
  #view{padding:12px!important}
  .p-8{padding:1.25rem}.text-2xl{font-size:1.25rem;line-height:1.75rem}
@@ -409,17 +412,11 @@ section.bg-white textarea::placeholder{color:#64748b;opacity:1}
 }
 
 /* Kullanıcı tarafından düzenlenebilir sayfa/menü/tablo başlıkları */
-.title-edit-toggle{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .75rem;border:1px solid #bae6fd;border-radius:.6rem;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:600;white-space:nowrap;cursor:pointer}
-.title-edit-toggle:hover{background:#e0f2fe}
-.title-edit-toggle[aria-pressed="true"]{background:#0369a1;border-color:#0369a1;color:#fff}
-body.title-editing [data-title-editable="1"]{outline:1px dashed #0284c7;outline-offset:2px;border-radius:3px;cursor:text}
-body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.08)}
 .etk-attendance-card{min-width:0;padding:.9rem 1rem;border:1px solid #dbeafe;border-radius:.8rem;background:linear-gradient(135deg,#f8fbff,#fff)}
 .etk-attendance-name{min-height:2.5rem;margin:0 0 .6rem;color:#334155;font-size:.8rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .etk-attendance-value{margin:0;color:#0369a1;font-size:.9rem}
 .etk-attendance-value b{font-size:1.15rem;font-weight:700}
-@media(max-width:767.98px){.title-edit-toggle{padding:.45rem .55rem;font-size:10px}.etk-attendance-card{padding:.75rem}.etk-attendance-name{min-height:0}}
-
+@media(max-width:767.98px){
 
 /* Açık taslak tablolarda veriyi Kaydet'e basmadan kalıcılaştırma */
 .tbl-save-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.65rem;padding:.65rem .75rem;border:1px solid #fbbf24;border-radius:.75rem;background:#fffbeb;color:#92400e;font-size:.78rem;font-weight:600}
@@ -612,3 +609,13 @@ body.title-editing [data-title-editable="1"]:hover{background:rgba(14,165,233,.0
 #nav .nav-cat .ui-nav-group{font-size:.82rem;padding:.75rem .5rem .4rem}
 #nav .nav-cat .ui-nav-group i{width:24px;height:24px;font-size:11px}
 #nav .nav-cat .sidebar-link{padding-left:.6rem;padding-right:.4rem}
+
+/* Mobil düzeltmeler: ana sayfa kahraman alanı */
+@media(max-width:767.98px){
+  .home-hero-copy{display:flex;flex-direction:column;align-items:flex-start}
+  .home-hero-button{margin-bottom:6px}
+  .home-hero-aside{gap:12px}
+  .home-task-stats article span{font-size:10px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .home-hero-top{flex-wrap:wrap;gap:8px}
+  .home-hero-top .home-eyebrow{padding-left:0}
+}

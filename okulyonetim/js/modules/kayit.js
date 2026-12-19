@@ -67,7 +67,7 @@ fx.kyb_all_n=()=>list().length;
 const mahs=()=>[...new Set(list().map(r=>T(r[0])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
 const mahLabel=m=>m.charAt(0)+m.slice(1).toLocaleLowerCase('tr')+' Mah.';
 const COLORS=['sky','violet','emerald','amber','rose','cyan'];
-const regMah=()=>mahs().forEach((m,i)=>{fx['kyb_m_'+i]=()=>cnt(r=>T(r[0])===m)});
+const regMah=()=>mahs().forEach((m,i)=>{fx['kyb_m_'+i+'_n']=()=>cnt(r=>T(r[0])===m)});
 fx.kyb_tam_n=()=>cnt(r=>kind(r)==='full');
 fx.kyb_kis_n=()=>cnt(r=>kind(r)==='restricted');
 fx.kyb_tut_n=()=>cnt(r=>kind(r)==='new');
@@ -83,11 +83,11 @@ const stat=(l,f,c)=>App.stat(l,f,`bg-${c}-50 border-${c}-200 text-${c}-800`);
 App.mods.kayit=()=>{regMah();const L=items();
  return App.head('Kayıt Bölgeleri','kayit')
  +`<div class="kyb-top"><span class="kyb-upd"><i class="fas fa-calendar-check"></i> Son Güncelleme: ${E(meta().date||'—')}</span><span class="kyb-updn">${meta().file?'Kaynak: '+E(meta().file):'e-Okul listesi ve tutanak adresleri dahil edilmiştir'}</span></div>`
- +`<div class="ui-stats">${stat('Toplam Kayıt','kyb_all_n','cyan')}${mahs().map((m,i)=>stat(E(mahLabel(m)),'kyb_m_'+i,COLORS[i%COLORS.length])).join('')}${stat('Tam Kayıt','kyb_tam_n','emerald')}${stat('Bina Bazlı','kyb_kis_n','amber')}${stat('Tutanakla Eklenen','kyb_tut_n','rose')}</div>`
+ +`<div class="ui-stats">${stat('Toplam Kayıt','kyb_all_n','cyan')}${mahs().map((m,i)=>stat(E(mahLabel(m)),'kyb_m_'+i+'_n',COLORS[i%COLORS.length])).join('')}${stat('Tam Kayıt','kyb_tam_n','emerald')}${stat('Bina Bazlı','kyb_kis_n','amber')}${stat('Tutanakla Eklenen','kyb_tut_n','rose')}</div>`
  +App.box('e-Okul Listesinden Güncelle',`<p class="text-xs text-gray-500 mb-3">Kayıt bölgeleri değiştiğinde e-Okul’dan aldığınız <b>E-Kayıt Okul Kontenjanı, Bölgeleri, Öğrenci Sayıları</b> dosyasını (PDF, Excel veya CSV) seçin. Liste tek adımda güncellenir; önce değişiklik özetini görüp onaylarsınız. Tutanakla veya elle eklediğiniz kayıtlar korunur.</p><label class="ui-btn ui-btn-primary" style="cursor:pointer"><i class="fas fa-file-import"></i> Dosya seç ve güncelle<input id="kyb-file" type="file" accept=".pdf,.xlsx,.xls,.csv" class="hidden"></label><span id="kyb-imp" class="kyb-metatxt" style="margin-left:.75rem"></span>`)
  +`<div class="kyb-grid"><div class="kyb-side">`
  +App.box('Adres Sorgula',`<div class="tq"><label class="tq-b"><i class="fas fa-search"></i><input id="kyb-q" class="tq-i" type="search" value="${E(q)}" placeholder="Sokak, cadde veya bina no…" autocomplete="off"></label></div>`)
- +App.box('Mahalle Filtresi',`<div class="kyb-chips">${chip('ALL','Tümü','kyb_all_n')}${mahs().map((m,i)=>chip(m,E(m.charAt(0)+m.slice(1).toLocaleLowerCase('tr')+' Mahallesi'),'kyb_m_'+i)).join('')}</div>`)
+ +App.box('Mahalle Filtresi',`<div class="kyb-chips">${chip('ALL','Tümü','kyb_all_n')}${mahs().map((m,i)=>chip(m,E(m.charAt(0)+m.slice(1).toLocaleLowerCase('tr')+' Mahallesi'),'kyb_m_'+i+'_n')).join('')}</div>`)
  +`</div><section class="kyb-panel"><div class="kyb-ph"><div><h4 id="kyb-title">${titleTxt()}</h4><p id="kyb-meta" class="kyb-metatxt">${metaTxt(L)}</p></div><span class="kyb-ok"><i class="fas fa-check-circle"></i> VERİ DOĞRULANDI</span></div><div id="kyb-res" class="kyb-res">${resHTML(L)}</div></section></div>`
  +App.box('Kayıt Bölgesi Listesi (düzenlenebilir)',App.tbl('kyb','bg-yellow-200'))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kyb-f]');if(!b)return;flt=b.dataset.kybF;document.querySelectorAll('[data-kyb-f]').forEach(x=>x.classList.toggle('on',x===b));paint()});
