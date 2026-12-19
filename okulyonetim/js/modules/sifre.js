@@ -2,13 +2,13 @@
    Kayıtlar yalnızca şifreli (ct) olarak saklanır ve JSON yedeğine de şifreli girer; ana parola hiçbir yerde tutulmaz.
    Ana parola kaybedilirse kayıtlar geri getirilemez. */
 (()=>{
- const A=App,esc=A.esc,KEY='mni_vault',ITER=250000,IDLE=5*60*1000,SHOW_MS=15000,CLIP_MS=30000;
+ const A=App,esc=A.esc,KEY='mni_vault',ITER=250000,IDLE=5*60*1000,SHOW_MS=15000,ALL_MS=30000,CLIP_MS=30000;
  const te=new TextEncoder(),td=new TextDecoder();
  const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  const supported=()=>!!(window.crypto&&crypto.subtle)&&window.isSecureContext!==false;
  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
- let ck=null,items=null,idle=null,q='',err='',shown=new Map();
+ let ck=null,items=null,idle=null,q='',err='',shown=new Map(),fcat='',showAll=false,allT=null;
  const vault=()=>{const v=Store.get(KEY,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}};
  const has=()=>!!vault().ct;
  const derive=async(pw,salt,iter)=>{const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
@@ -16,7 +16,7 @@
  const seal=async()=>{const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,te.encode(JSON.stringify({v:1,items})));
   const v=vault();v.iv=b64(iv);v.ct=b64(ct);v.updated=new Date().toISOString();Store.cache()[KEY]=v;Store.save(KEY)};
- const lock=(render=true)=>{ck=null;items=null;q='';err='';shown.forEach(t=>clearTimeout(t));shown.clear();clearTimeout(idle);idle=null;if(render&&A.cur==='sifre')A.render()};
+ const lock=(render=true)=>{ck=null;items=null;q='';err='';shown.forEach(t=>clearTimeout(t));shown.clear();showAll=false;clearTimeout(allT);fcat='';clearTimeout(idle);idle=null;if(render&&A.cur==='sifre')A.render()};
  const touch=()=>{if(!ck)return;clearTimeout(idle);idle=setTimeout(()=>{lock();A.toast('Kasa hareketsizlik nedeniyle kilitlendi.')},IDLE)};
  ['click','keydown','input','touchstart'].forEach(n=>document.addEventListener(n,touch,{passive:true}));
  const r0=A.render;A.render=function(){if(ck&&A.cur!=='sifre')lock(false);return r0.apply(this,arguments)};
@@ -28,6 +28,17 @@
  const safeUrl=u=>{u=String(u||'').trim();if(!u)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch(_){return ''}};
  const host=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(_){return u}};
  const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+
+ /* Kategoriler: kayıtta cat alanı varsa o, yoksa sistem adından tahmin edilir, o da yoksa “Genel”. */
+ const GEN='Genel';
+ const CATS=[{n:'e-Okul (VBS)',i:'fa-graduation-cap',k:['eokul','vbs']},{n:'MEBBİS',i:'fa-building-columns',k:['mebbis']},{n:'DYS',i:'fa-folder-open',k:['dys']},
+  {n:'E-posta',i:'fa-envelope',k:['eposta','mail']},{n:'EBYS / e-Yönetim',i:'fa-file-signature',k:['ebys','eyonetim']},{n:'e-Devlet',i:'fa-landmark',k:['edevlet']},
+  {n:'Web Sitesi',i:'fa-globe',k:['internetsitesi','website','websitesi']},{n:'Ağ / Wi-Fi',i:'fa-wifi',k:['modem','wifi']},{n:'Güvenlik / Kamera',i:'fa-video',k:['kamera','alarm','guvenlik']},
+  {n:'Sosyal Medya',i:'fa-share-nodes',k:['sosyal','instagram','facebook','twitter','youtube']},{n:'Bilgisayar / Tahta',i:'fa-desktop',k:['bilgisayar','tahta']}];
+ const canon=s=>{s=String(s||'').trim();if(!s)return GEN;const n=norm(s);if(n===norm(GEN))return GEN;const p=CATS.find(c=>norm(c.n)===n);return p?p.n:s.slice(0,40)};
+ const catOf=x=>{if(x.cat)return canon(x.cat);const nk=norm(x.sys),c=CATS.find(c=>c.k.some(w=>nk.includes(w)));return c?c.n:GEN};
+ const catMeta=n=>CATS.find(c=>c.n===n)||{i:n===GEN?'fa-layer-group':'fa-folder'};
+ const allCatNames=()=>{const ex=new Set(CATS.map(c=>c.n));const cu=[...new Set((items||[]).map(catOf))].filter(c=>c!==GEN&&!ex.has(c)).sort((a,b)=>a.localeCompare(b,'tr'));return [GEN,...CATS.map(c=>c.n),...cu]};
 
  if(!document.getElementById('vx-css')){const s=document.createElement('style');s.id='vx-css';s.textContent=`
  .vx-card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;padding:1.25rem;margin-bottom:1.1rem;box-shadow:0 1px 2px #0f172a0d}
@@ -50,7 +61,17 @@
  .vx-warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
  .vx-ov{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:1rem}
  .vx-dlg{background:#fff;border-radius:1rem;padding:1.25rem;width:100%;max-width:34rem;max-height:92vh;overflow:auto}.vx-dlg h4{font-weight:800;margin-bottom:.8rem;color:#0f172a}
- .vx-row{display:flex;gap:.4rem}.vx-row>input{flex:1}.vx-acts{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+   .vx-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem;margin-bottom:1rem}
+ .vx-cat{position:relative}.vx-cat-b{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;text-align:left;background:#fff;border:1px solid #e5e7eb;border-radius:.9rem;padding:.7rem .8rem;cursor:pointer;box-shadow:0 1px 2px #0f172a0d;transition:border-color .15s,box-shadow .15s,transform .15s}
+ .vx-cat-b:hover{border-color:#7dd3fc;box-shadow:0 4px 12px #0284c71f;transform:translateY(-1px)}
+ .vx-cat-i{width:2rem;height:2rem;border-radius:.6rem;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem}
+ .vx-cat-n{font-weight:700;font-size:.8rem;color:#0f172a;line-height:1.2}.vx-cat-c{font-size:.7rem;color:#64748b;font-weight:600}
+ .vx-cat.on .vx-cat-b{border-color:#0284c7;background:#f0f9ff;box-shadow:0 0 0 2px #0284c733}
+ .vx-cat.gen .vx-cat-i{background:#fef3c7;color:#b45309}.vx-cat.gen .vx-cat-b{border-style:dashed;border-color:#fcd34d}.vx-cat.gen.on .vx-cat-b{border-style:solid;border-color:#d97706;background:#fffbeb;box-shadow:0 0 0 2px #d9770633}
+ .vx-cat-add{position:absolute;top:.5rem;right:.5rem;width:1.7rem;height:1.7rem;border-radius:.5rem;border:1px solid #fcd34d;background:#fffbeb;color:#b45309;cursor:pointer;font-size:.7rem}.vx-cat-add:hover{background:#fef3c7}
+ .vx-tag{display:inline-block;margin-top:.15rem;font-size:.64rem;font-weight:700;color:#0369a1;background:#e0f2fe;border-radius:.4rem;padding:.05rem .4rem}
+ .vx-tag.g{color:#b45309;background:#fef3c7}
+.vx-row{display:flex;gap:.4rem}.vx-row>input{flex:1}.vx-acts{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
  `;document.head.appendChild(s)}
 
  const setupHTML=()=>`<section class="vx-card vx-lock"><h4><i class="fas fa-shield-alt" style="color:#0284c7"></i> Şifre kasasını oluşturun</h4>
@@ -62,18 +83,25 @@
   <form id="vx-unlock" class="vx-f"><label>Ana parola<input name="p" type="password" required autofocus autocomplete="current-password"></label>${err?`<div class="vx-err">${esc(err)}</div>`:''}
   <button class="vx-btn vx-pri" type="submit" style="justify-content:center"><i class="fas fa-unlock"></i> Kilidi aç</button></form></section>`;
  const vaultHTML=()=>{
-  const k=norm(q),list=items.slice().sort((a,b)=>a.sys.localeCompare(b.sys,'tr')).filter(x=>!k||norm([x.sys,x.user,x.url,x.note].join(' ')).includes(k));
-  const rows=list.map(x=>{const open=shown.has(x.id),u=safeUrl(x.url);
-   return `<tr><td><b>${esc(x.sys)}</b></td><td>${x.user?`${esc(x.user)} <button class="vx-ic" data-vx-copy="user:${esc(x.id)}" title="ID'yi kopyala" aria-label="ID'yi kopyala"><i class="far fa-copy"></i></button>`:'—'}</td>
+  const cnt=new Map();items.forEach(x=>{const c=catOf(x);cnt.set(c,(cnt.get(c)||0)+1)});
+  if(fcat&&fcat!==GEN&&!cnt.get(fcat))fcat='';
+  const ex=new Set(CATS.map(c=>c.n)),names=[GEN,...CATS.map(c=>c.n).filter(n=>cnt.get(n)),...[...cnt.keys()].filter(n=>n!==GEN&&!ex.has(n)).sort((a,b)=>a.localeCompare(b,'tr'))];
+  const cards=names.map(n=>{const c=cnt.get(n)||0,on=fcat===n;
+   return `<div class="vx-cat${on?' on':''}${n===GEN?' gen':''}"><button type="button" class="vx-cat-b" data-vx-cat="${esc(n)}" aria-pressed="${on}"><span class="vx-cat-i"><i class="fas ${catMeta(n).i}"></i></span><span class="vx-cat-n">${esc(n)}</span><span class="vx-cat-c">${c} kayıt</span></button>${n===GEN?`<button type="button" class="vx-cat-add" data-vx-addcat="${GEN}" title="Genel’e şifre ekle" aria-label="Genel’e şifre ekle"><i class="fas fa-plus"></i></button>`:''}</div>`}).join('');
+  const k=norm(q),list=items.filter(x=>(!fcat||catOf(x)===fcat)&&(!k||norm([x.sys,x.user,x.url,x.note,catOf(x)].join(' ')).includes(k))).sort((a,b)=>a.sys.localeCompare(b.sys,'tr'));
+  const rows=list.map(x=>{const open=showAll||shown.has(x.id),u=safeUrl(x.url),c=catOf(x);
+   return `<tr><td><b>${esc(x.sys)}</b>${fcat?'':`<br><span class="vx-tag${c===GEN?' g':''}">${esc(c)}</span>`}</td><td>${x.user?`${esc(x.user)} <button class="vx-ic" data-vx-copy="user:${esc(x.id)}" title="ID'yi kopyala" aria-label="ID'yi kopyala"><i class="far fa-copy"></i></button>`:'—'}</td>
    <td><span class="vx-pw">${open?esc(x.pass):'••••••••••'}</span> <button class="vx-ic" data-vx-eye="${esc(x.id)}" title="${open?'Gizle':'Göster'}" aria-label="Şifreyi ${open?'gizle':'göster'}"><i class="far fa-eye${open?'-slash':''}"></i></button><button class="vx-ic" data-vx-copy="pass:${esc(x.id)}" title="Şifreyi kopyala" aria-label="Şifreyi kopyala"><i class="far fa-copy"></i></button></td>
    <td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:#0369a1">${esc(host(u))} <i class="fas fa-external-link-alt" style="font-size:.65rem"></i></a>`:'—'}</td>
    <td class="vx-note">${esc(x.note)||'—'}</td>
    <td style="white-space:nowrap"><button class="vx-ic" data-vx-edit="${esc(x.id)}" title="Düzenle" aria-label="Düzenle"><i class="fas fa-pen"></i></button><button class="vx-ic vx-dng" data-vx-del="${esc(x.id)}" title="Sil" aria-label="Sil"><i class="fas fa-trash"></i></button></td></tr>`}).join('');
-  return `<div class="vx-info"><i class="fas fa-shield-alt" style="margin-top:.15rem"></i><div>Kasa açık. Şifreler ekranda gizli tutulur; “göz” simgesi ${SHOW_MS/1000} sn gösterir, kopyalanan şifre ${CLIP_MS/1000} sn sonra panodan silinir. Bu sayfayı PDF olarak almak şifreleri göstermez.</div></div>
+  return `<div class="vx-info"><i class="fas fa-shield-alt" style="margin-top:.15rem"></i><div>Kasa açık. Şifreler ekranda gizli tutulur; “göz” simgesi ${SHOW_MS/1000} sn, “Toplu gör” listedeki tüm şifreleri ${ALL_MS/1000} sn gösterir. Kopyalanan şifre ${CLIP_MS/1000} sn sonra panodan silinir. Bu sayfayı PDF olarak almak şifreleri göstermez.</div></div>
+  <div class="vx-cats">${cards}</div>
   <section class="vx-card"><div class="vx-bar"><input type="search" id="vx-q" placeholder="Sistem, ID, web adresi veya açıklama ara…" value="${esc(q)}" aria-label="Kasada ara">
-   <div style="display:flex;gap:.4rem;flex-wrap:wrap"><button class="vx-btn vx-pri" data-vx-add><i class="fas fa-plus"></i> Yeni kayıt</button><button class="vx-btn" data-vx-lock><i class="fas fa-lock"></i> Kilitle</button></div></div>
-   <div class="vx-wrap"><table class="vx-t"><thead><tr><th>Sistem / Hizmet</th><th>ID / Kullanıcı adı</th><th>Şifre</th><th>Web adresi</th><th>Açıklama</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.6rem">${items.length?'Aramaya uyan kayıt yok.':'Henüz kayıt yok. “Yeni kayıt” ile ekleyin veya Excel / Word tablosunu kopyalayıp bu sayfada Ctrl+V yapın.'}</td></tr>`}</tbody></table></div>
-   <p style="font-size:.7rem;color:#94a3b8;margin-top:.6rem">${items.length} kayıt · Toplu ekleme: Excel / Word tablosunda sütun sırası <b>Sistem · ID · Şifre · Web adresi · Açıklama</b>; kopyalayıp bu sayfada Ctrl+V yapın.</p></section>
+   <div style="display:flex;gap:.4rem;flex-wrap:wrap"><button class="vx-btn" data-vx-all><i class="far fa-eye${showAll?'-slash':''}"></i> ${showAll?'Toplu gizle':'Toplu gör'}</button><button class="vx-btn vx-pri" data-vx-add><i class="fas fa-plus"></i> Yeni kayıt</button><button class="vx-btn" data-vx-lock><i class="fas fa-lock"></i> Kilitle</button></div></div>
+   ${fcat?`<div style="font-size:.78rem;color:#475569;margin-bottom:.6rem"><b>${esc(fcat)}</b> kategorisi gösteriliyor · <button type="button" class="vx-ic" style="color:#0369a1;font-weight:700;font-size:.78rem" data-vx-cat="">Tümünü göster</button></div>`:''}
+   <div class="vx-wrap"><table class="vx-t"><thead><tr><th>Sistem / Hizmet</th><th>ID / Kullanıcı adı</th><th>Şifre</th><th>Web adresi</th><th>Açıklama</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1.6rem">${items.length?(fcat&&!q?'Bu kategoride kayıt yok. “Yeni kayıt” ile ekleyin.':'Aramaya uyan kayıt yok.'):'Henüz kayıt yok. “Yeni kayıt” ile ekleyin veya Excel / Word tablosunu kopyalayıp bu sayfada Ctrl+V yapın.'}</td></tr>`}</tbody></table></div>
+   <p style="font-size:.7rem;color:#94a3b8;margin-top:.6rem">${list.length===items.length?items.length+' kayıt':list.length+' / '+items.length+' kayıt'} · Toplu ekleme: Excel / Word tablosunda sütun sırası <b>Sistem · ID · Şifre · Web adresi · Açıklama</b> (başlık satırına “Kategori” sütunu eklenirse kategori de alınır); kopyalayıp bu sayfada Ctrl+V yapın.</p></section>
   <details class="vx-card"><summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#334155">Kasa ayarları</summary><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem"><button class="vx-btn" data-vx-chpw><i class="fas fa-key"></i> Ana parolayı değiştir</button><button class="vx-btn vx-dng" data-vx-reset><i class="fas fa-trash"></i> Kasayı sıfırla (tüm kayıtları sil)</button></div></details>`};
 
  A.mods.sifre=()=>{const h=A.head('Okul Şifreleri','sifre');
@@ -85,9 +113,11 @@
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-vx-x]'))o.remove()});
   const f=o.querySelector('form');f&&f.addEventListener('submit',async e=>{e.preventDefault();if(await onSubmit(f,o)!==false)o.remove()});
   const first=o.querySelector('input:not([type=hidden])');first&&first.focus();return o};
- const recForm=x=>`<h4>${x?'Kaydı düzenle':'Yeni kayıt'}</h4><form class="vx-f" autocomplete="off"><input type="hidden" name="id" value="${esc(x?.id||'')}">
+ const recForm=(x,dc)=>`<h4>${x?'Kaydı düzenle':'Yeni kayıt'}</h4><form class="vx-f" autocomplete="off"><input type="hidden" name="id" value="${esc(x?.id||'')}">
   <label>Sistem / Hizmet<input name="sys" required maxlength="80" list="vx-sys-list" placeholder="Örn. e-Okul (VBS)" value="${esc(x?.sys||'')}"></label>
   <datalist id="vx-sys-list">${['e-Okul (VBS)','MEBBİS','DYS','MEB Kurumsal E-posta','EBYS','e-Yönetim','Okul İnternet Sitesi','Modem / Wi-Fi','Güvenlik Kamerası','Alarm Sistemi','e-Devlet','Sosyal Medya Hesabı','Bilgisayar / Etkileşimli Tahta'].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <label>Kategori<input name="cat" maxlength="40" list="vx-cat-list" placeholder="Genel" value="${esc(x?catOf(x):(dc||GEN))}"></label>
+  <datalist id="vx-cat-list">${allCatNames().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <label>ID / Kullanıcı adı<input name="user" maxlength="120" autocomplete="off" value="${esc(x?.user||'')}"></label>
   <label>Şifre<div class="vx-row"><input name="pass" id="vx-pass" type="text" maxlength="200" autocomplete="off" spellcheck="false" value="${esc(x?.pass||'')}"><button type="button" class="vx-btn" data-vx-gen title="Güçlü şifre üret"><i class="fas fa-random"></i> Üret</button></div><span id="vx-str" style="font-size:.7rem;font-weight:700"></span></label>
   <label>Web adresi<input name="url" maxlength="300" placeholder="https://…" value="${esc(x?.url||'')}"></label>
@@ -112,16 +142,18 @@
   if(e.target.id==='vx-q'){q=e.target.value;const pos=e.target.selectionStart;A.render();const n=document.getElementById('vx-q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
   if(e.target.id==='vx-pass')showStr()});
  document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-vx-add],[data-vx-edit],[data-vx-del],[data-vx-eye],[data-vx-copy],[data-vx-lock],[data-vx-gen],[data-vx-chpw],[data-vx-reset]');if(!t||!ck)return;
+  const t=e.target.closest('[data-vx-add],[data-vx-edit],[data-vx-del],[data-vx-eye],[data-vx-copy],[data-vx-lock],[data-vx-gen],[data-vx-chpw],[data-vx-reset],[data-vx-cat],[data-vx-all],[data-vx-addcat]');if(!t||!ck)return;
   const find=id=>items.find(x=>x.id===id);
   if('vxLock' in t.dataset){lock();return}
   if('vxGen' in t.dataset){const p=document.getElementById('vx-pass');if(p){p.value=gen();showStr()}return}
-  if('vxAdd' in t.dataset||'vxEdit' in t.dataset){const x='vxEdit' in t.dataset?find(t.dataset.vxEdit):null;
-   const o=modal(recForm(x),async f=>{const d=Object.fromEntries(new FormData(f));const rec={id:d.id||uid(),sys:d.sys.trim(),user:d.user.trim(),pass:d.pass,url:d.url.trim(),note:d.note.trim()};
+  if('vxCat' in t.dataset){const n=t.dataset.vxCat;fcat=(!n||n===fcat)?'':n;A.render();return}
+  if('vxAll' in t.dataset){showAll=!showAll;clearTimeout(allT);if(showAll)allT=setTimeout(()=>{showAll=false;if(A.cur==='sifre'&&ck)A.render()},ALL_MS);A.render();return}
+  if('vxAdd' in t.dataset||'vxEdit' in t.dataset||'vxAddcat' in t.dataset){const x='vxEdit' in t.dataset?find(t.dataset.vxEdit):null;
+   const o=modal(recForm(x,'vxAddcat' in t.dataset?t.dataset.vxAddcat:(fcat||GEN)),async f=>{const d=Object.fromEntries(new FormData(f));const rec={id:d.id||uid(),sys:d.sys.trim(),cat:canon(d.cat),user:d.user.trim(),pass:d.pass,url:d.url.trim(),note:d.note.trim()};
     if(!rec.sys){A.toast('Sistem / hizmet adı gerekli');return false}
     const i=items.findIndex(y=>y.id===rec.id);if(i>=0)items[i]=rec;else items.push(rec);await seal();A.render();A.toast('Kayıt kaydedildi.')});showStr();return}
   if('vxDel' in t.dataset){const x=find(t.dataset.vxDel);if(x&&confirm(`“${x.sys}” kaydı silinsin mi?`)){items=items.filter(y=>y.id!==x.id);await seal();A.render();A.toast('Kayıt silindi.')}return}
-  if('vxEye' in t.dataset){const id=t.dataset.vxEye;if(shown.has(id)){clearTimeout(shown.get(id));shown.delete(id)}else shown.set(id,setTimeout(()=>{shown.delete(id);if(A.cur==='sifre'&&ck)A.render()},SHOW_MS));A.render();return}
+  if('vxEye' in t.dataset){const id=t.dataset.vxEye;if(showAll){showAll=false;clearTimeout(allT);A.render();return}if(shown.has(id)){clearTimeout(shown.get(id));shown.delete(id)}else shown.set(id,setTimeout(()=>{shown.delete(id);if(A.cur==='sifre'&&ck)A.render()},SHOW_MS));A.render();return}
   if('vxCopy' in t.dataset){const [kind,id]=t.dataset.vxCopy.split(':'),x=find(id);if(!x)return;copy(kind==='pass'?x.pass:x.user,kind==='pass'?'Şifre':'ID');return}
   if('vxChpw' in t.dataset){modal(`<h4>Ana parolayı değiştir</h4><form class="vx-f" autocomplete="off"><label>Yeni ana parola (en az 8 karakter)<input name="p1" type="password" required minlength="8" autocomplete="new-password"></label><label>Yeni ana parola (tekrar)<input name="p2" type="password" required minlength="8" autocomplete="new-password"></label><div class="vx-acts"><button type="button" class="vx-btn" data-vx-x>Vazgeç</button><button class="vx-btn vx-pri" type="submit">Değiştir</button></div></form>`,async f=>{
     if(f.elements.p1.value!==f.elements.p2.value){A.toast('Ana parolalar aynı değil');return false}
@@ -132,10 +164,10 @@
  /* Excel / Word tablosundan toplu ekleme: Sistem · ID · Şifre · Web adresi · Açıklama */
  const pasteRows=rows=>{rows=rows.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(Boolean));if(!rows.length)return [];
   const h=rows[0].map(norm),f=(...k)=>h.findIndex(x=>k.some(y=>x===y||x.includes(y)));
-  let m={pass:f('sifre','parola'),user:f('kullanici','id','eposta','hesap'),url:f('web','adres','url','link'),note:f('aciklama','not')};
+  let m={pass:f('sifre','parola'),user:f('kullanici','id','eposta','hesap'),url:f('web','adres','url','link'),note:f('aciklama','not'),cat:f('kategori','grup')};
   if(m.pass>=0){rows.shift();const used=Object.values(m).filter(i=>i>=0);m.sys=f('sistem','hizmet','uygulama','program','kurum');if(m.sys<0)m.sys=[0,1,2,3,4].find(i=>i<h.length&&!used.includes(i))??0}
   else m={sys:0,user:1,pass:2,url:3,note:4};
-  return rows.map(r=>({id:uid(),sys:r[m.sys]||'',user:m.user>=0?r[m.user]||'':'',pass:m.pass>=0?r[m.pass]||'':'',url:m.url>=0?r[m.url]||'':'',note:m.note>=0?r[m.note]||'':''})).filter(x=>x.sys)};
+  return rows.map(r=>({id:uid(),sys:r[m.sys]||'',user:m.user>=0?r[m.user]||'':'',pass:m.pass>=0?r[m.pass]||'':'',url:m.url>=0?r[m.url]||'':'',note:m.note>=0?r[m.note]||'':'',cat:m.cat>=0&&r[m.cat]?canon(r[m.cat]):''})).filter(x=>x.sys)};
  document.addEventListener('paste',async e=>{
   if(A.cur!=='sifre'||!ck)return;const el=e.target;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;
   const text=(e.clipboardData||window.clipboardData).getData('text').replace(/[\r\n]+$/,'');if(!/[\t\n\r]/.test(text))return;e.preventDefault();
