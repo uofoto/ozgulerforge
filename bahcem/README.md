@@ -1,14 +1,30 @@
-# Bahçem
+# Bahçem — GitHub Pages sürümü
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+Bahçem, GitHub Pages üzerinde sunucusuz çalışacak şekilde düzenlenmiştir. Harcamalar, bahçe günlüğü, bakım takvimi ve fotoğraflar **kullanıcının kendi tarayıcısında** saklanır; sunucuya veya hesaba gönderilmez.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## Özellikler
+- Genel bakış, harcama takibi, bahçe günlüğü, bakım takvimi ve fotoğraf albümü
+- Kayıtları tarayıcı `localStorage` alanında saklama
+- Fotoğrafları tarayıcıda küçültüp yerel saklama
+- PWA manifesti ve servis çalışanı ile yüklenebilir arayüz
+- GitHub Actions ile otomatik GitHub Pages dağıtımı
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+## GitHub Pages yayını
+1. ZIP içeriğini yeni bir GitHub deposuna yükleyin.
+2. Depoda **Settings → Pages → Build and deployment → Source** alanını **GitHub Actions** olarak seçin.
+3. `main` veya `master` dalına gönderdiğinizde workflow otomatik derleyip yayınlar.
+4. İlk dağıtım tamamlandığında **Settings → Pages** bölümündeki site adresini açın.
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+## Yerelde çalıştırma
+```bash
+pnpm install
+pnpm dev:static
+```
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+Üretim derlemesi:
+```bash
+pnpm build:static
+```
+
+## Veri ve gizlilik notu
+Bu sürümde kullanıcı hesabı, bulut eşitleme, çoklu cihaz erişimi ve sunucu taraflı yedekleme bulunmaz. Veriler yalnızca kullanılan tarayıcı/profil ve cihazda kalır. Tarayıcı verilerini temizlemek uygulama kayıtlarını silebilir. Fotoğraf eklerken yerel depolama sınırları nedeniyle dosyalar otomatik olarak JPEG biçiminde küçültülür.

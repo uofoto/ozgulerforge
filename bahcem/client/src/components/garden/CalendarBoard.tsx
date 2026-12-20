@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Circle, CheckCircle2, Plus, Sprout, Trash2 } from "lucide-react";
 import { formatDate, monthTitle, taskLabels, todayIso, type TaskKind } from "@/lib/garden";
-import { getGardenDateParts } from "@shared/garden-date";
+
 
 type Task = { id: number; title: string; kind: TaskKind; dueDate: string; note: string | null; completed: boolean };
 
@@ -10,8 +10,8 @@ export default function CalendarBoard({ tasks, onAdd, onToggle, onDelete, loadin
 }) {
   const today = todayIso();
   const [month, setMonth] = useState(() => {
-    const { year, month: monthNumber } = getGardenDateParts();
-    return new Date(year, monthNumber - 1, 1);
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selected, setSelected] = useState(today);
   const year = month.getFullYear();
