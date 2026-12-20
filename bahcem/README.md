@@ -10,6 +10,8 @@ Bahçem, GitHub Pages üzerinde sunucusuz çalışacak şekilde düzenlenmiştir
 - GitHub Actions ile otomatik GitHub Pages dağıtımı
 
 ## GitHub Pages yayını
+Kök dizindeki `index.html`, `assets/`, `images/`, `sw.js` ve `manifest.webmanifest` derlenmiş uygulamadır; Pages kaynağı **Deploy from a branch (/root)** seçilse bile modüller çalışır. Kaynak kodu değiştirirseniz `pnpm build:static` çalıştırıp `dist/public` içeriğini köke kopyalayın ya da Actions ile yayınlayın. Eski tanıtım sayfası `tanitim.html` olarak duruyor.
+
 1. ZIP içeriğini yeni bir GitHub deposuna yükleyin.
 2. Depoda **Settings → Pages → Build and deployment → Source** alanını **GitHub Actions** olarak seçin.
 3. `main` veya `master` dalına gönderdiğinizde workflow otomatik derleyip yayınlar.
