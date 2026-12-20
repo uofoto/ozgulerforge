@@ -1,3 +1,7 @@
+## v1.5.24
+- **Gizlilik metni** (TR/EN) 20 Aralık 2026 tarihiyle güncellendi: STUN artık varsayılan açık, "Yalnızca yerel ağ" kutusuyla kapanır; saklanan tercih adı düzeltildi.
+- Artık var olmayan "Farklı ağlardayız" kutusuna yapılan tüm göndermeler (nasil-kullanilir.html, hata ve bağlantı yolu iletileri TR/EN, ölçüm rehberi) "Kodla bağlan" / "Yalnızca yerel ağ" ile değiştirildi. Koşullar metni değişmediği için tarihi korundu.
+
 ## v1.5.23
 - Cihaz adı satırındaki ağ etiketi (v1.5.22) varsayılan olarak gizlendi; yalnızca adrese `?tani` eklenince görünür (örn. `/hadiget/?tani`). Cihaz adı eskisi gibi: `Windows bilgisayar · TZZ`.
 
