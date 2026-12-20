@@ -2153,10 +2153,10 @@ async function doInstall() {
     setInstall('steps');
     return;
   }
-  // Chromium ama istem henüz hazır değil: kısa bir süre bekle, olmazsa elle yol.
+  // Chromium ama istem henüz hazır değil: kısa bekle. Gelmezse çoğunlukla zaten yüklüdür.
   setInstall('busy');
   await new Promise((resolve) => {
-    const timer = setTimeout(resolve, 1500);
+    const timer = setTimeout(resolve, 900);
     window.addEventListener('hg-install-ready', () => { clearTimeout(timer); resolve(); }, { once: true });
   });
   if (deferredInstall) return doInstall();

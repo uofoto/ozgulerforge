@@ -1,3 +1,6 @@
+## v1.5.17
+- Chrome tarayıcı yükleme istemi açmazsa (çoğunlukla uygulama zaten yüklüdür) kart artık "Uygulamada aç" simgesine / Başlat menüsüne yönlendirir.
+
 # v1.5.16 – tek tık YÜKLE
 
 - Anasayfanın en üstüne büyük **YÜKLE** kartı eklendi (uygulama olarak açılmadıysa görünür). Chrome/Edge/Brave'de tarayıcının yükleme istemini doğrudan açar; yükleme bitince "Yüklendi ✓" gösterir.
