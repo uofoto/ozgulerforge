@@ -625,3 +625,21 @@ section.bg-white textarea::placeholder{color:#64748b;opacity:1}
   .home-hero-top{flex-wrap:wrap;gap:8px}
   .home-hero-top .home-eyebrow{padding-left:0}
 }
+
+/* Yardım dağıtım sayfası */
+.ih-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:0 0 14px}
+.ih-bar p{margin:0;flex:1 1 300px;color:#64748b;font-size:11px;line-height:1.6}
+.ih-bar kbd{padding:1px 5px;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;background:#f8fafc;font:inherit;font-size:10px}
+.aid-committee-actions{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+@media(max-width:600px){.ih-bar .aid-date-field{min-width:0;width:100%}}
+
+/* Resmî yardım çizelgesi: genel "başlık ve son sütunu gizle" yazdırma kurallarından muaf */
+@media print{
+ .aid-print-report header.print-title{display:block!important}
+ .aid-print-report table th:last-child,.aid-print-report table td:last-child{display:table-cell!important}
+ .aid-print-report .print-committee td.signature-cell{width:30%}
+}
+@media print{
+ html:has(#view>.aid-print-report),body:has(#view>.aid-print-report){height:auto!important;min-height:0!important;overflow:visible!important}
+ body:has(#view>.aid-print-report) main{height:auto!important;min-height:0!important;overflow:visible!important}
+}
