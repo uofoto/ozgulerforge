@@ -2164,7 +2164,7 @@ async function doInstall() {
     window.addEventListener('hg-install-ready', () => { clearTimeout(timer); resolve(); }, { once: true });
   });
   if (deferredInstall) return doInstall();
-  setInstall(forceManual ? 'steps' : 'already');
+  setInstall('steps');
 }
 
 installGo.onclick = doInstall;
@@ -2172,7 +2172,7 @@ $('#install-notyet').onclick = () => { forceManual = true; setInstall('steps'); 
 // Chromium'da yükleme istemi hiç gelmediyse uygulama çoğunlukla zaten yüklüdür: bunu açıkça söyle.
 if (!isStandalone && !noInstallPrompt) {
   setTimeout(() => {
-    if (!deferredInstall && installState === 'ready' && !forceManual) setInstall('already');
+    if (!deferredInstall && installState === 'ready') setInstall('steps');
   }, 2500);
 }
 $('#install-later').onclick = () => {

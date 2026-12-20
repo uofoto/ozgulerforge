@@ -1,3 +1,7 @@
+## v1.5.20
+- **Kurulum akışı:** Chrome yükleme istemi göndermediğinde arayüz artık "yüklü sayıyor" demez; hem "zaten yüklüyse" hem "yüklü değilse" adımlarını gösterir. Yalnızca `getInstalledRelatedApps` doğrularsa "yüklü" denir.
+- Chrome menü adı düzeltildi ("Yayınla, kaydet ve paylaş"); aynı alan adında kökü kapsayan başka bir PWA yüzünden seçenek görünmezse çaresi eklendi (chrome://apps ▸ kaldır ▸ Chrome'u tamamen kapat/aç).
+
 ## v1.5.19
 - "Zaten yüklü" mesajı Chrome'un kaydı tuttuğunu, "Uygulamada aç" ile yeniden kurulabildiğini ve chrome://apps'ten tam kaldırmayı anlatır.
 
