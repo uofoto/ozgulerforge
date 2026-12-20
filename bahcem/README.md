@@ -9,6 +9,11 @@ Bahçem, GitHub Pages üzerinde sunucusuz çalışacak şekilde düzenlenmiştir
 - PWA manifesti ve servis çalışanı ile yüklenebilir arayüz
 - GitHub Actions ile otomatik GitHub Pages dağıtımı
 
+## Tasarım ve Oforge AI
+- Tüm modüller (Genel Bakış, Gelişim Fotoğrafları, Bakım ve İlaçlama, Harcamalar, Bahçe Günlüğü) Stitch tasarımına göre hazırlandı: masaüstünde üst sekmeler, mobilde alt gezinme. Tema değerleri `client/src/index.css` içindeki `@theme` bölümündedir.
+- **Oforge AI**: sağ alttaki düğme veya üstteki "Oforge AI" ile `https://ozgulerforge.com.tr/ai/` yan panelde açılır. Hazır sorular bahçe kayıtlarınızdan özet üretip Oforge AI'nin mesaj kutusuna yazar; **Gönder**'e siz basmadan hiçbir şey paylaşılmaz. Bahçem ile Oforge AI aynı alan adında (ozgulerforge.com.tr) olduğunda kutuya otomatik yazılır; değilse soru panoya kopyalanır.
+- Adres değişirse `client/src/components/ai/OforgeAI.tsx` içindeki `OFORGE_URL` değerini güncelleyin.
+
 ## GitHub Pages yayını
 Kök dizindeki `index.html`, `assets/`, `images/`, `sw.js` ve `manifest.webmanifest` derlenmiş uygulamadır; Pages kaynağı **Deploy from a branch (/root)** seçilse bile modüller çalışır. Kaynak kodu değiştirirseniz `pnpm build:static` çalıştırıp `dist/public` içeriğini köke kopyalayın ya da Actions ile yayınlayın. Eski tanıtım sayfası `tanitim.html` olarak duruyor.
 

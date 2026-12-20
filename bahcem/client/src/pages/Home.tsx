@@ -1,43 +1,102 @@
-import { useEffect, useState } from "react";
-import { Archive, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Camera, Circle, CloudSun, Flower2, Images, Leaf, Plus, Sprout, TrendingUp, Wallet, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { expenseLabels, formatCurrency, formatDate, greetingName, taskLabels, todayIso, type ExpenseCategory, type TaskKind } from "@/lib/garden";
-import GardenDialog, { type GardenDialogKind, type GardenFormValue } from "@/components/garden/GardenDialog";
-import CalendarBoard from "@/components/garden/CalendarBoard";
-import PhotoGallery from "@/components/garden/PhotoGallery";
+import { todayIso, type PhotoStatus } from "@/lib/garden";
+import { promptsFor, type PageId } from "@/lib/aiPrompts";
+import { useGardenStore, type Kind, type Store } from "@/lib/store";
+import { OforgeProvider, useOforge } from "@/components/ai/OforgeAI";
+import { Shell, tabs } from "@/components/bahcem/Shell";
+import { CompareDialog, PhotoUploadDialog, RecordDialog, type PhotoDraft, type RecordKind, type RecordValue } from "@/components/bahcem/Forms";
+import OverviewPage from "./OverviewPage";
+import PhotosPage from "./PhotosPage";
+import CarePage from "./CarePage";
+import ExpensesPage from "./ExpensesPage";
+import JournalPage from "./JournalPage";
 
-const KEY="bahcem-local-data-v1";
-const navItems=[{id:"overview",label:"Genel bakış",icon:Flower2},{id:"journal",label:"Bahçe günlüğü",icon:BookOpen},{id:"expenses",label:"Harcamalar",icon:Wallet},{id:"photos",label:"Fotoğraflar",icon:Images},{id:"calendar",label:"Bakım takvimi",icon:CalendarDays}] as const;
-type PageKey=typeof navItems[number]["id"];
-type Expense={id:number;title:string;category:ExpenseCategory;amount:string;expenseDate:string;note:string|null};
-type Entry={id:number;title:string;plantName:string|null;entryDate:string;note:string;createdAt:Date};
-type Task={id:number;title:string;kind:TaskKind;dueDate:string;note:string|null;completed:boolean};
-type Photo={id:number;caption:string|null;plantName:string|null;photoDate:string;url:string};
-type Store={expenses:Expense[];entries:Entry[];tasks:Task[];photos:Photo[]};
-const empty:Store={expenses:[],entries:[],tasks:[],photos:[]};
-function readStore():Store{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");return v?{...empty,...v}:empty;}catch{return empty;}}
-function Empty({icon:Icon,title,copy,button,onClick}:{icon:any;title:string;copy:string;button?:string;onClick?:()=>void}){return <div className="empty-state"><div className="empty-icon"><Icon size={24}/></div><h3>{title}</h3><p>{copy}</p>{button&&<button className="button button-outline" onClick={onClick}><Plus size={16}/>{button}</button>}</div>;}
-function compressImage(file:File):Promise<string>{return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d")!.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.72));};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotoğraf okunamadı."));};img.src=url;});}
-export default function Home(){
- const [store,setStore]=useState<Store>(readStore);const [page,setPage]=useState<PageKey>("overview");const [dialog,setDialog]=useState<GardenDialogKind|null>(null);const [dialogDate,setDialogDate]=useState(todayIso());const [quickMenu,setQuickMenu]=useState(false);const [uploading,setUploading]=useState(false);const [installPrompt,setInstallPrompt]=useState<any>(null);
- useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch{toast.error("Depolama alanı doldu. Fotoğraf boyutunu küçült veya eski kayıtları sil.");}},[store]);
- useEffect(()=>{const fn=(e:Event)=>{e.preventDefault();setInstallPrompt(e);};window.addEventListener("beforeinstallprompt",fn);return()=>window.removeEventListener("beforeinstallprompt",fn);},[]);
- const title=navItems.find(x=>x.id===page)?.label||"Genel bakış";const dateLabel=new Intl.DateTimeFormat("tr-TR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
- const monthAmount=store.expenses.filter(x=>x.expenseDate.slice(0,7)===todayIso().slice(0,7)).reduce((s,x)=>s+Number(x.amount),0);const openTasks=store.tasks.filter(x=>!x.completed);const overdue=openTasks.filter(x=>x.dueDate<todayIso()).length;
- const openDialog=(kind:GardenDialogKind,date=todayIso())=>{setDialogDate(date);setDialog(kind);setQuickMenu(false);};
- const saveForm=(v:GardenFormValue)=>{const id=Date.now();if(v.type==="expense")setStore(s=>({...s,expenses:[{id,title:v.title,category:v.category,amount:String(v.amount),expenseDate:v.expenseDate,note:v.note||null},...s.expenses]}));if(v.type==="entry")setStore(s=>({...s,entries:[{id,title:v.title,plantName:v.plantName||null,entryDate:v.entryDate,note:v.note,createdAt:new Date()},...s.entries]}));if(v.type==="task")setStore(s=>({...s,tasks:[{id,title:v.title,kind:v.kind,dueDate:v.dueDate,note:v.note||null,completed:false},...s.tasks]}));setDialog(null);toast.success("Bahçe kaydın bu cihazda saklandı.");};
- const remove=(kind:"expense"|"entry"|"task",id:number)=>{if(!confirm("Bu kayıt kalıcı olarak silinsin mi?"))return;setStore(s=>({...s,[kind==="expense"?"expenses":kind==="entry"?"entries":"tasks"]:s[kind==="expense"?"expenses":kind==="entry"?"entries":"tasks"].filter((x:any)=>x.id!==id)}));toast.success("Kayıt silindi.");};
- const uploadPhoto=async(file:File,meta:{caption:string;plantName:string;photoDate:string})=>{if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast.error("JPEG, PNG veya WebP fotoğraf seç.");return;}if(file.size>8*1024*1024){toast.error("Fotoğraf 8 MB sınırını aşamaz.");return;}setUploading(true);try{const url=await compressImage(file);setStore(s=>({...s,photos:[{id:Date.now(),caption:meta.caption||null,plantName:meta.plantName||null,photoDate:meta.photoDate,url},...s.photos]}));toast.success("Fotoğraf bu cihazda saklandı.");}catch(e){toast.error(e instanceof Error?e.message:"Fotoğraf eklenemedi.");}finally{setUploading(false);}};
- const install=async()=>{if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null);};
- const headerHeading=page==="overview"?`Merhaba, ${greetingName()}`:title;const headerSubtitle=page==="overview"?"Bahçen bugün seni bekliyor.":page==="calendar"?"Küçük işler, güzel bir bahçeye dönüşür.":page==="photos"?"Gelişimini kare kare sakla.":page==="journal"?"Her not, bahçenin hikâyesine yeni bir satır.":"Bahçe için yaptığın her emeği takip et.";
- return <div className="app-shell"><aside className="sidebar"><div className="brand-lockup"><img className="brand-logo" src={`${import.meta.env.BASE_URL}images/bahcem-logo-v2.png`} alt="Bahçem"/></div><div className="garden-switch"><div className="garden-switch-icon"><Sprout size={17}/></div><div><strong>Kişisel bahçem</strong><small>Bu cihazdaki bahçe defterim</small></div></div><span className="nav-caption">BAHÇE ALANIN</span><nav className="side-nav" aria-label="Ana gezinme">{navItems.map(item=><button key={item.id} className={`nav-item ${page===item.id?"active":""}`} onClick={()=>setPage(item.id)}><item.icon size={18}/><span>{item.label}</span>{page===item.id&&<i/>}</button>)}</nav><div className="sidebar-grow"><div className="grow-orbit"><Sprout size={22}/></div><span className="eyebrow">HER GÜN BİRAZ DAHA</span><strong>Özenle büyür.</strong><p>Notlarını ve bakım işlerini biriktir, gelişimi zamanla gör.</p></div><div className="sidebar-footer"><div className="account-avatar">B</div><div className="account-copy"><strong>Bahçıvan</strong><small>Kişisel alan · Yerel kayıt</small></div></div></aside>
- <main className="main-content"><header className="topbar"><div className="topbar-date"><span className="date-sun"><CloudSun size={17}/></span><span>{dateLabel}</span></div><div className="topbar-actions">{installPrompt&&<button className="button button-install" onClick={()=>void install()}>Uygulamayı yükle</button>}</div></header><div className="page-content"><div className="page-heading"><div><span className="eyebrow">BAHÇEM · {title.toLocaleUpperCase("tr-TR")}</span><h1>{headerHeading}</h1><p>{headerSubtitle}</p></div><div className="heading-actions"><button className="button button-primary" onClick={()=>setQuickMenu(x=>!x)}><Plus size={17}/> Yeni kayıt</button>{quickMenu&&<div className="quick-menu" role="menu"><button onClick={()=>openDialog("entry")}><BookOpen size={16}/> Günlük notu</button><button onClick={()=>openDialog("expense")}><Wallet size={16}/> Harcama</button><button onClick={()=>openDialog("task")}><CalendarDays size={16}/> Bakım işi</button><button onClick={()=>{setPage("photos");setQuickMenu(false);}}><Camera size={16}/> Fotoğraf</button></div>}</div></div>
- {page==="overview"&&<><section className="hero-card" style={{backgroundImage:"linear-gradient(105deg, rgba(18,48,35,.96), rgba(28,75,53,.72)), radial-gradient(circle at 80% 20%, rgba(145,184,117,.25), transparent 35%)"}}><div className="hero-copy"><span className="hero-kicker"><span/> BAHÇE DEFTERİN AÇIK</span><h2>Biraz emek,<br/><em>bolca güzellik.</em></h2><p>Bahçendeki küçük değişimleri burada biriktir.</p><button className="hero-link" onClick={()=>setPage("journal")}>Günlüğüne uğra <ArrowRight size={16}/></button></div><div className="hero-note"><span className="hero-note-icon"><Sprout size={17}/></span><span>{openTasks.length?`${openTasks.length} bakım işi sırada`:"Bugün için planlı iş yok"}</span></div></section><div className="stats-grid"><article className="stat-card"><div className="stat-top"><span className="stat-icon stat-icon-green"><Wallet size={18}/></span><span className="stat-label">BU AYKİ HARCAMA</span></div><strong>{formatCurrency(monthAmount)}</strong><small>Bahçen için bu ay</small><span className="stat-corner"><TrendingUp size={17}/></span></article><article className="stat-card"><div className="stat-top"><span className="stat-icon stat-icon-sage"><CalendarDays size={18}/></span><span className="stat-label">SIRADAKİ İŞLER</span></div><strong>{openTasks.length}</strong><small>{overdue?`${overdue} gecikmiş iş`:"Planlı bakım görevi"}</small><span className="stat-corner"><ArrowUpRight size={17}/></span></article><article className="stat-card"><div className="stat-top"><span className="stat-icon stat-icon-terracotta"><BookOpen size={18}/></span><span className="stat-label">GÜNLÜK NOTLARI</span></div><strong>{store.entries.length}</strong><small>Biriken bahçe anısı</small><span className="stat-corner"><Leaf size={17}/></span></article><article className="stat-card"><div className="stat-top"><span className="stat-icon stat-icon-blue"><Images size={18}/></span><span className="stat-label">GELİŞİM KARELERİ</span></div><strong>{store.photos.length}</strong><small>Özel albümünde</small><span className="stat-corner"><Camera size={17}/></span></article></div><div className="overview-grid"><section className="panel overview-panel"><div className="panel-heading"><div><span className="eyebrow">BUGÜNLERDE</span><h2>Bahçende sırada</h2></div><button className="text-button" onClick={()=>setPage("calendar")}>Takvime git <ArrowRight size={15}/></button></div>{openTasks.slice(0,4).length?<div className="mini-task-list">{openTasks.slice(0,4).map(t=><article className="mini-task" key={t.id}><span className={`mini-task-icon task-tone-${t.kind}`}><CalendarDays size={17}/></span><div className="mini-task-copy"><strong>{t.title}</strong><span>{taskLabels[t.kind]} · {formatDate(t.dueDate,{day:"numeric",month:"short"})}</span></div><button className="mini-check" onClick={()=>setStore(s=>({...s,tasks:s.tasks.map(x=>x.id===t.id?{...x,completed:true}:x)}))} aria-label="Tamamlandı"><Circle size={19}/></button></article>)}</div>:<Empty icon={Sprout} title="Şimdilik sakin" copy="Takvimine bir bakım işi eklediğinde burada göreceksin." button="İş planla" onClick={()=>openDialog("task")}/>}</section><section className="panel overview-panel expense-overview"><div className="panel-heading"><div><span className="eyebrow">BAHÇE BÜTÇESİ</span><h2>Son harcamalar</h2></div><button className="text-button" onClick={()=>setPage("expenses")}>Tümünü gör <ArrowRight size={15}/></button></div>{store.expenses.slice(0,4).length?<div className="recent-expense-list">{store.expenses.slice(0,4).map(x=><article className="recent-expense" key={x.id}><span className="expense-dot"><Leaf size={15}/></span><div><strong>{x.title}</strong><small>{expenseLabels[x.category]} · {formatDate(x.expenseDate,{day:"numeric",month:"short"})}</small></div><b>{formatCurrency(x.amount)}</b></article>)}</div>:<Empty icon={Wallet} title="Harcamalar burada birikir" copy="Fide, toprak ve bahçe malzemelerini kolayca takip et." button="İlk harcamayı ekle" onClick={()=>openDialog("expense")}/>}</section></div><div className="overview-bottom-grid"><section className="journal-teaser"><div className="journal-teaser-leaf"><Leaf size={17}/></div><div><span className="eyebrow">BİR NOT BIRAK</span><strong>Bugün bahçende ne değişti?</strong><span>Küçük bir gözlem, yarının güzel hatırası.</span></div><button className="teaser-add" onClick={()=>openDialog("entry")}><Plus size={19}/></button></section><section className="photo-teaser"><div className="teaser-photo-icon"><Camera size={19}/></div><div><span className="eyebrow">GELİŞİMİ İZLE</span><strong>Bir kareyle sakla</strong><span>Bahçendeki değişimi fotoğraflarla biriktir.</span></div><button className="text-button" onClick={()=>setPage("photos")}>Albümü aç <ArrowRight size={15}/></button></section></div></>}
- {page==="expenses"&&<ExpensePage expenses={store.expenses} onAdd={()=>openDialog("expense")} onDelete={id=>remove("expense",id)}/>}
- {page==="journal"&&<JournalPage entries={store.entries} onAdd={()=>openDialog("entry")} onDelete={id=>remove("entry",id)}/>}
- {page==="calendar"&&<CalendarBoard tasks={store.tasks} loading={false} onAdd={d=>openDialog("task",d)} onToggle={t=>setStore(s=>({...s,tasks:s.tasks.map(x=>x.id===t.id?{...x,completed:!x.completed}:x)}))} onDelete={id=>remove("task",id)}/>}
- {page==="photos"&&<PhotoGallery photos={store.photos} loading={false} uploading={uploading} onUpload={(f,m)=>void uploadPhoto(f,m)} onArchive={id=>{if(confirm("Fotoğraf arşivlensin mi?"))setStore(s=>({...s,photos:s.photos.filter(x=>x.id!==id)}));}}/>}
- </div></main><nav className="mobile-nav" aria-label="Mobil gezinme">{navItems.map((item,i)=><button key={item.id} className={`mobile-nav-item ${page===item.id?"active":""} ${i===2?"mobile-add-slot":""}`} onClick={()=>i===2?setQuickMenu(x=>!x):setPage(item.id)}>{i===2?<span className="mobile-add"><Plus size={22}/></span>:<><item.icon size={19}/><span>{item.label.split(" ")[0]}</span></>}</button>)}</nav>{quickMenu&&<div className="mobile-quick-menu"><button onClick={()=>openDialog("entry")}><BookOpen size={16}/> Günlük</button><button onClick={()=>openDialog("expense")}><Wallet size={16}/> Harcama</button><button onClick={()=>openDialog("task")}><CalendarDays size={16}/> Bakım işi</button><button onClick={()=>{setPage("photos");setQuickMenu(false);}}><Camera size={16}/> Fotoğraf</button><button className="close-quick" onClick={()=>setQuickMenu(false)}><X size={15}/> Kapat</button></div>}{dialog&&<GardenDialog kind={dialog} defaultDate={dialogDate} pending={false} onClose={()=>setDialog(null)} onSubmit={saveForm}/>}</div>;
+const ids = tabs.map(t => t.id) as string[];
+const readHash = (): PageId => { const h = window.location.hash.replace("#", ""); return (ids.includes(h) ? h : "overview") as PageId; };
+
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1100 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Fotoğraf okunamadı.")); };
+    img.src = url;
+  });
 }
-function ExpensePage({expenses,onAdd,onDelete}:{expenses:Expense[];onAdd:()=>void;onDelete:(id:number)=>void}){const total=expenses.reduce((s,x)=>s+Number(x.amount),0);const groups=expenses.reduce<Record<string,number>>((a,x)=>({...a,[x.category]:(a[x.category]||0)+Number(x.amount)}),{});const max=Math.max(1,...Object.values(groups));return <><section className="expense-summary"><div><span className="eyebrow">BAHÇE BÜTÇESİ</span><h2>Emeklerinin kaydı</h2><p>Bahçene yaptığın harcamalar, tek bir yerde.</p></div><div className="expense-total"><small>KAYITLI TOPLAM</small><strong>{formatCurrency(total)}</strong><span>{expenses.length} harcama kaydı</span></div></section><div className="expense-layout"><section className="panel expense-list-panel"><div className="panel-heading"><div><span className="eyebrow">HARCAMA DEFTERİ</span><h2>Tüm kayıtlar</h2></div><button className="button button-primary button-small" onClick={onAdd}><Plus size={16}/> Harcama ekle</button></div>{expenses.length? <div className="expense-table">{expenses.map(x=><article className="expense-row" key={x.id}><span className="expense-row-icon"><Leaf size={16}/></span><div className="expense-row-main"><strong>{x.title}</strong><span>{expenseLabels[x.category]}{x.note?` · ${x.note}`:""}</span></div><time>{formatDate(x.expenseDate,{day:"numeric",month:"short",year:"numeric"})}</time><b>{formatCurrency(x.amount)}</b><button className="row-delete" onClick={()=>onDelete(x.id)} aria-label="Sil"><Archive size={15}/></button></article>)}</div>:<Empty icon={Wallet} title="Henüz harcama yok" copy="Fidan, tohum, toprak veya alet alışverişini ekleyerek başlayabilirsin." button="İlk harcamayı ekle" onClick={onAdd}/>}</section><aside className="panel category-panel"><span className="eyebrow">HARCAMA DAĞILIMI</span><h2>Kategorilere göre</h2>{Object.entries(groups).length?<div className="category-bars">{Object.entries(groups).map(([k,v],i)=><div className="category-bar-row" key={k}><div className="category-bar-label"><span>{expenseLabels[k as ExpenseCategory]}</span><b>{formatCurrency(v)}</b></div><div className="bar-track"><i className={`bar-fill bar-tone-${i%4}`} style={{width:`${Math.max(7,v/max*100)}%`}}/></div></div>)}</div>:<p>Harcama ekledikçe dağılım burada görünür.</p>}</aside></div></>;}
-function JournalPage({entries,onAdd,onDelete}:{entries:Entry[];onAdd:()=>void;onDelete:(id:number)=>void}){return <><section className="journal-banner"><div className="journal-banner-mark"><BookOpen size={23}/></div><div><span className="eyebrow">BAHÇE GÜNLÜĞÜ</span><h2>Bir not bırak,<br/>büyümeyi hatırla.</h2><p>Hava, bakım, yeni filizler… küçük gözlemler yıllar içinde değerli bir hikâyeye dönüşür.</p></div><button className="button button-primary" onClick={onAdd}><Plus size={16}/> Yeni not</button></section>{entries.length?<div className="journal-timeline">{entries.map((e,i)=><article className="journal-entry" key={e.id}><div className="timeline-rail"><span className="timeline-dot">{i===0?<Leaf size={14}/>:<span/>}</span></div><div className="panel journal-entry-card"><div className="journal-entry-top"><time>{formatDate(e.entryDate,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</time><button className="row-delete" onClick={()=>onDelete(e.id)} aria-label="Sil"><Archive size={15}/></button></div><h3>{e.title}</h3>{e.plantName&&<span className="journal-plant"><Sprout size={14}/> {e.plantName}</span>}<p>{e.note}</p></div></article>)}</div>:<section className="panel journal-empty"><Empty icon={BookOpen} title="Hikâyen burada başlayacak" copy="Fidanını ne zaman ektiğini, nasıl büyüdüğünü ya da bugün fark ettiğin bir şeyi not et." button="İlk notu yaz" onClick={onAdd}/></section>}</>;}
+
+type Dialog = { type: "record"; kind: RecordKind; date: string } | { type: "photo" } | { type: "compare" } | null;
+
+function Garden({ store, add, remove, toggleTask }: { store: Store; add: ReturnType<typeof useGardenStore>["add"]; remove: (k: Kind, id: number) => void; toggleTask: (id: number) => void }) {
+  const ai = useOforge();
+  const [page, setPage] = useState<PageId>(readHash);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [busy, setBusy] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => { const on = () => setPage(readHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
+  useEffect(() => {
+    const on = (e: Event) => { e.preventDefault(); setInstallPrompt(e); };
+    window.addEventListener("beforeinstallprompt", on);
+    return () => window.removeEventListener("beforeinstallprompt", on);
+  }, []);
+
+  const navigate = useCallback((p: PageId) => { window.location.hash = p === "overview" ? "" : p; setPage(p); window.scrollTo({ top: 0 }); }, []);
+  const install = async () => { if (!installPrompt) return; await installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); };
+  const ask = () => ai.open(promptsFor(page, store)[0].text);
+  const confirmRemove = (kind: Kind, label: string) => (id: number) => { if (window.confirm(`${label} kalıcı olarak silinsin mi?`)) { remove(kind, id); toast.success("Kayıt silindi."); } };
+  const openRecord = (kind: RecordKind, date = todayIso()) => setDialog({ type: "record", kind, date });
+  const plants = useMemo(() => Array.from(new Set([...store.photos.map(p => p.plantName), ...store.entries.map(e => e.plantName)].filter(Boolean) as string[])), [store.photos, store.entries]);
+
+  const saveRecord = (v: RecordValue) => {
+    if (v.type === "expense") add("expense", { title: v.title, category: v.category, amount: String(v.amount), expenseDate: v.expenseDate, note: v.note || null });
+    if (v.type === "entry") add("entry", { title: v.title, plantName: v.plantName || null, entryDate: v.entryDate, note: v.note });
+    if (v.type === "task") add("task", { title: v.title, kind: v.kind, dueDate: v.dueDate, note: v.note || null, completed: false });
+    setDialog(null);
+    toast.success("Kaydın bu cihazda saklandı.");
+  };
+  const savePhoto = async (d: PhotoDraft) => {
+    setBusy(true);
+    try {
+      const url = await compressImage(d.file);
+      add("photo", { url, photoDate: d.photoDate, plantName: d.plantName, caption: null, group: d.group, area: d.area || null, heightCm: d.heightCm, status: d.status as PhotoStatus, note: d.note || null });
+      setDialog(null); toast.success("Fotoğraf bu cihazda saklandı.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fotoğraf eklenemedi."); }
+    finally { setBusy(false); }
+  };
+
+  const overdue = store.tasks.filter(t => !t.completed && t.dueDate < todayIso()).length;
+
+  return (
+    <Shell page={page} onNavigate={navigate} overdue={overdue} canInstall={!!installPrompt} onInstall={() => void install()}>
+      {page === "overview" && <OverviewPage store={store} onNavigate={navigate} onAdd={k => (k === "photo" ? setDialog({ type: "photo" }) : openRecord(k))} onToggle={toggleTask} onAsk={ask} />}
+      {page === "photos" && <PhotosPage store={store} onAdd={() => setDialog({ type: "photo" })} onCompare={() => setDialog({ type: "compare" })} onDelete={confirmRemove("photo", "Fotoğraf")} onAsk={ask} />}
+      {page === "care" && <CarePage store={store} onAdd={() => openRecord("task")} onToggle={toggleTask} onDelete={confirmRemove("task", "Bu görev")} onAsk={ask} />}
+      {page === "expenses" && <ExpensesPage store={store} onAdd={() => openRecord("expense")} onDelete={confirmRemove("expense", "Bu harcama")} onAsk={ask} />}
+      {page === "journal" && <JournalPage store={store} onAdd={() => openRecord("entry")} onDelete={confirmRemove("entry", "Bu not")} onAsk={ask} />}
+
+      {dialog?.type === "record" && <RecordDialog kind={dialog.kind} defaultDate={dialog.date} plants={plants} onClose={() => setDialog(null)} onSave={saveRecord} />}
+      {dialog?.type === "photo" && <PhotoUploadDialog photos={store.photos} busy={busy} onClose={() => setDialog(null)} onSave={d => void savePhoto(d)} />}
+      {dialog?.type === "compare" && <CompareDialog photos={store.photos} onClose={() => setDialog(null)} />}
+    </Shell>
+  );
+}
+
+export default function Home() {
+  const { store, add, remove, toggleTask } = useGardenStore();
+  const [page, setPageForAi] = useState<PageId>(readHash);
+  useEffect(() => { const on = () => setPageForAi(readHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
+  const prompts = useMemo(() => promptsFor(page, store), [page, store]);
+  return (
+    <OforgeProvider prompts={prompts}>
+      <Garden store={store} add={add} remove={remove} toggleTask={toggleTask} />
+    </OforgeProvider>
+  );
+}
