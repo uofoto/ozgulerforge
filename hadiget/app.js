@@ -2083,8 +2083,15 @@ let deferredInstall = window.__hgInstall || null;
 let installState = deferredInstall || !noInstallPrompt ? 'ready' : 'steps'; // ready | busy | steps | done | already
 let installNote = '';
 let forceManual = false; // kullanıcı "yüklü değil" dedi: otomatik 'zaten yüklü' tahmini yapma
-let installCompact = false;
-try { installCompact = localStorage.getItem('hadiget-install-compact') === '1'; } catch {}
+// Bilgisayarda kart baştan ince şerit; telefonda ilk ziyarette büyük, sonrakilerde ince.
+let installCompact = !isPhone;
+try {
+  if (isPhone) {
+    installCompact = localStorage.getItem('hadiget-install-compact') === '1' || localStorage.getItem('hadiget-install-seen') === '1';
+    // Hemen işaretleme: ilk yüklemede servis çalışanı sayfayı bir kez yeniler; 8 sn görünürse "görüldü" say.
+    setTimeout(() => { try { localStorage.setItem('hadiget-install-seen', '1'); } catch {} }, 8000);
+  }
+} catch {}
 
 function installStepsHtml() {
   if (isIOS) return t('inst.s.ios');
