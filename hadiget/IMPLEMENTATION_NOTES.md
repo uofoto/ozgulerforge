@@ -1,3 +1,9 @@
+## v1.5.22 – aynı Wi-Fi'da bağlanma güvenilirliği
+- **Neden:** Aynı ağda STUN varsayılan kapalıydı; yalnızca yerel (Chrome'da mDNS `.local`) adaylar gidiyordu. Karşı cihaz `.local` adını çözemezse (güvenlik duvarı, multicast engeli) 20 sn sonra "Bağlanılamadı" çıkıyordu. Kodla bağlanmada STUN açık olduğu için o yol çalışıyordu.
+- **Değişiklik:** STUN artık varsayılan açık (`makePeer`). Ayarlarda "Yalnızca yerel ağ" kutusu (`noStun`) kapatır. Gizlilik metni (TR/EN) ve README güncellendi. Eski `stun` ayarı artık kullanılmaz.
+- **Aday seçimi (`signal.js`):** koda sığan 6 adayın en fazla 2'si genel (srflx) ayrılır, kalanı en yüksek öncelikli yerel adaylar alır. Önceden ilk 6'sı alınırdı; çok ağ kartlı bilgisayarda doğru yol ya da STUN adayı kesilebiliyordu.
+- **Tanı:** Worker `hello` iletisine `net` (oda etiketi, IP'ye geri dönülemez) ve `fam` (IPv4/IPv6) ekler; "Bu cihazın adı" satırında `ağ a3f9 IPv6` gibi görünür. Aynı Wi-Fi'daki iki cihazda etiket aynı olmalı. Farklıysa cihazlar ayrı odada demektir (IPv4/IPv6 ayrımı, VPN, Private Relay). **Bu satırın görünmesi için worker'ı yeniden yayınlamak gerekir** (`cd worker && npx wrangler deploy`); yayınlanmazsa istemci eskisi gibi çalışır.
+
 ## v1.5.21
 - **Yükleme kartı:** bilgisayarda varsayılan olarak ince şerit (kompakt); telefonda ilk ziyarette büyük düğme, sonraki ziyaretlerde kompakt.
 

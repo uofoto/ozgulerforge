@@ -86,7 +86,7 @@ Sürüm numarası tek yerde: `version.js`. Yayında değişiklik yaptığında o
 - Cihazların birbirini bulması için `worker/` klasöründeki küçük bir Cloudflare Worker kullanılır. Yalnızca "kim var" listesini ve kısa bağlantı kodlarını iletir, kalıcı hiçbir şey saklamaz; bağlantı kurulunca devreden çıkar. Aynı ağdaki cihazlar IP adresinin tek yönlü özetiyle aynı odaya konur. Dosyalar ve metinler oradan geçmez. QR yedek yolunda bu sunucuya hiç başvurulmaz.
 - Gelen bağlantı isteği, sen **Kabul et**'e basmadan kurulmaz.
 - Hesap, reklam, analiz ya da izleme aracı yoktur.
-- Eşleştirme sunucusu dışında sayfa yüklendikten sonra **hiçbir dış hizmete** başvurulmaz. Yalnızca "Farklı ağlardayız" kutusunu işaretlersen ya da "Kodla bağlan"ı kullanırsan, genel adresini öğrenmek için Google'ın STUN sunucusuna (`stun.l.google.com`) küçük bir istek gider; dosya içeriği oraya gitmez.
+- Eşleştirme sunucusu dışında sayfa yüklendikten sonra **hiçbir dış hizmete** başvurulmaz; tek istisna bağlanırken kullanılan Google STUN'dur. Bir cihaza bağlanırken genel adresini öğrenmek için Google'ın STUN sunucusuna (`stun.l.google.com`) küçük bir istek gider; dosya içeriği oraya gitmez. Ayarlardaki "Yalnızca yerel ağ" kutusuyla kapatılabilir.
 
 Metinler uygulamanın içinde, Türkçe ve İngilizce: [`gizlilik.html`](gizlilik.html) (Gizlilik Politikası ve KVKK Aydınlatma Metni), [`kosullar.html`](kosullar.html) (Kullanım Koşulları).
 
@@ -95,7 +95,7 @@ Metinler uygulamanın içinde, Türkçe ve İngilizce: [`gizlilik.html`](gizlili
 ## Sınırlar (dürüst liste)
 
 - **Listede görünmek için aynı genel IP gerekir.** Aynı Wi-Fi'daki cihazlar normalde görünür; bir cihaz IPv6, diğeri IPv4 kullanıyorsa ya da ağ cihazları yalıtıyorsa görünmez, o zaman "Kodla bağlan" kullanılır. Operatörlerin ortak IP'si (CGNAT) yüzünden mobil veride yabancı cihazlar da listede çıkabilir; bağlantı yine de ancak karşı taraf "Kabul et"erse kurulur.
-- **Doğrudan bağlantı için ağlar uygun olmalı.** Varsayılan kipte iki cihaz aynı Wi-Fi'da (ya da telefonun hotspot'unda) olmalı. Misafir Wi-Fi'ları cihazları birbirinden yalıtabilir. Farklı ağlar için STUN seçeneği çoğu evde çalışır; bazı kurumsal/operatör ağlarında (simetrik NAT) çalışmaz, çünkü aktarma (TURN) sunucusu bilerek yok.
+- **Doğrudan bağlantı için ağlar uygun olmalı.** Varsayılan kipte iki cihaz aynı Wi-Fi'da (ya da telefonun hotspot'unda) olmalı. Misafir Wi-Fi'ları cihazları birbirinden yalıtabilir. STUN varsayılan açıktır ve farklı ağlarda çoğu evde çalışır; bazı kurumsal/operatör ağlarında (simetrik NAT) çalışmaz, çünkü aktarma (TURN) sunucusu bilerek yok.
 - **Kamerayla QR okuma tarayıcıya bağlıdır.** Tarayıcının yerleşik `BarcodeDetector`'ı varsa kullanılır (Android Chrome, macOS Chrome gibi). Windows/Linux'taki Chrome ve Firefox'ta yoktur; orada iki yol var:
   - Kodu kopyala-yapıştır yap (telefondan kendine mesaj/e-posta ile gönderip bilgisayarda yapıştırmak), ya da
   - [jsQR](https://github.com/cozmo/jsQR)'ın `dist/jsQR.js` dosyasını `vendor/jsQR.js` olarak koy; uygulama onu otomatik bulur (Apache-2.0, depoya eklenmedi).

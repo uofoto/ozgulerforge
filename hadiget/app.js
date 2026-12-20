@@ -57,7 +57,7 @@ function save(key, val) {
 }
 
 const settings = Object.assign(
-  { lang: 'auto', name: '', stun: false, sound: true, notif: false, auto: false, zip: false, askSave: true, bg: true },
+  { lang: 'auto', name: '', noStun: false, sound: true, notif: false, auto: false, zip: false, askSave: true, bg: true },
   load('hg.settings', {})
 );
 const trusted = load('hg.trusted', {}); // { pid: ad }
@@ -163,7 +163,7 @@ function qrPayload(code) {
 
 function makePeer() {
   return new Peer({
-    stun: settings.stun || !!roomCode,
+    stun: !settings.noStun || !!roomCode, // varsayılan açık: .local (mDNS) adresleri çözülemese de genel yoldan bağlanır
     onOpen: goLive,
     onClose: onLost,
     onIncoming: onIncoming,
@@ -202,7 +202,7 @@ function bindCheck(id, key, after) {
   };
 }
 
-bindCheck('#opt-stun', 'stun');
+bindCheck('#opt-stun', 'noStun');
 bindCheck('#opt-sound', 'sound');
 bindCheck('#opt-bg', 'bg', () => syncBg());
 bindCheck('#opt-zip', 'zip');
@@ -273,7 +273,7 @@ function refreshDynamicText() {
   renderHistory();
   updateShareBanner();
   renderInstall();
-  if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name });
+  if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name }) + netTag;
   if (!$('#v-live').hidden) {
     $('#live-status').textContent = peerName ? t('live.connectedTo', { name: peerName }) : t('live.connected');
     updateTrustBtn();
@@ -297,6 +297,8 @@ document.querySelectorAll('.back').forEach((b) => {
 
 // --- yakındaki cihazlar --------------------------------------------------
 
+let netTag = ''; // sunucunun bildirdiği ağ etiketi: aynı Wi-Fi'daki cihazlarda aynı olmalı
+
 function startDisc() {
   if (disc) return;
   // Önceki bağlantıdan kalan listeyi gösterme (cihaz artık orada olmayabilir).
@@ -308,6 +310,10 @@ function startDisc() {
       onPeers: renderPeers,
       onSignal: onSignal,
       onGone: onGone,
+      onHello: (m) => {
+        netTag = m.net ? ` · ${t('nearby.net')} ${m.net}${m.fam ? ' IPv' + m.fam : ''}` : '';
+        if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name }) + netTag;
+      },
     },
     roomCode,
     settings.name || null

@@ -22,6 +22,20 @@ const fromB64u = (t) => {
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 };
 
+// Koda en fazla 6 aday sığar. Eskiden ilk 6'sı alınırdı; birden çok ağ kartı olan
+// bilgisayarda (VPN, WSL, sanal adaptör) doğru yol ve STUN adayı dışarıda kalabiliyordu.
+// Şimdi: en fazla 2 genel (srflx) aday ayrılır, kalan yer en yüksek öncelikli yerel adaylara verilir.
+function pickCandidates(list, max = 6) {
+  const info = list.map((c) => {
+    const f = c.split(' ');
+    return { c, pri: Number(f[3]) || 0, srflx: /\styp srflx\b/.test(c) };
+  });
+  const byPri = (a, b) => b.pri - a.pri;
+  const pub = info.filter((x) => x.srflx).sort(byPri).slice(0, 2);
+  const loc = info.filter((x) => !x.srflx).sort(byPri).slice(0, max - pub.length);
+  return [...loc, ...pub].map((x) => x.c);
+}
+
 export function descToCode(desc) {
   const sdp = desc.sdp;
   const grab = (re, what) => {
@@ -32,10 +46,11 @@ export function descToCode(desc) {
   const ufrag = grab(/^a=ice-ufrag:(.+)$/m, 'ice-ufrag');
   const pwd = grab(/^a=ice-pwd:(.+)$/m, 'ice-pwd');
   const fp = grab(/^a=fingerprint:sha-256 (.+)$/m, 'parmak izi').replace(/:/g, '');
-  const cands = [...sdp.matchAll(/^a=candidate:(.+)$/gm)]
-    .map((m) => m[1].split(' generation')[0].trim())
-    .filter((c) => / udp /i.test(c))
-    .slice(0, 6);
+  const cands = pickCandidates(
+    [...sdp.matchAll(/^a=candidate:(.+)$/gm)]
+      .map((m) => m[1].split(' generation')[0].trim())
+      .filter((c) => / udp /i.test(c))
+  );
   if (!cands.length) {
     throw new Error(t('sig.noAddr'));
   }
