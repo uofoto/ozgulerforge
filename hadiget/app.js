@@ -2082,6 +2082,7 @@ const noInstallPrompt = isIOS || isSafariDesktop || isFirefoxDesktop;
 let deferredInstall = window.__hgInstall || null;
 let installState = deferredInstall || !noInstallPrompt ? 'ready' : 'steps'; // ready | busy | steps | done | already
 let installNote = '';
+let forceManual = false; // kullanıcı "yüklü değil" dedi: otomatik 'zaten yüklü' tahmini yapma
 let installCompact = false;
 try { installCompact = localStorage.getItem('hadiget-install-compact') === '1'; } catch {}
 
@@ -2118,6 +2119,9 @@ function renderInstall() {
   const later = $('#install-later');
   later.textContent = t('inst.later');
   later.hidden = installCompact || finished || isFirefoxDesktop;
+  const notYet = $('#install-notyet');
+  notYet.textContent = t('inst.notyet');
+  notYet.hidden = installState !== 'already';
 }
 
 async function copyInstallLink() {
@@ -2160,10 +2164,17 @@ async function doInstall() {
     window.addEventListener('hg-install-ready', () => { clearTimeout(timer); resolve(); }, { once: true });
   });
   if (deferredInstall) return doInstall();
-  setInstall('steps', t('inst.manual'));
+  setInstall(forceManual ? 'steps' : 'already');
 }
 
 installGo.onclick = doInstall;
+$('#install-notyet').onclick = () => { forceManual = true; setInstall('steps'); };
+// Chromium'da yükleme istemi hiç gelmediyse uygulama çoğunlukla zaten yüklüdür: bunu açıkça söyle.
+if (!isStandalone && !noInstallPrompt) {
+  setTimeout(() => {
+    if (!deferredInstall && installState === 'ready' && !forceManual) setInstall('already');
+  }, 2500);
+}
 $('#install-later').onclick = () => {
   installCompact = true;
   try { localStorage.setItem('hadiget-install-compact', '1'); } catch {}

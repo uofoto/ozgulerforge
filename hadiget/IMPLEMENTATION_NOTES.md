@@ -1,3 +1,9 @@
+## v1.5.19
+- "Zaten yüklü" mesajı Chrome'un kaydı tuttuğunu, "Uygulamada aç" ile yeniden kurulabildiğini ve chrome://apps'ten tam kaldırmayı anlatır.
+
+## v1.5.18
+- Tarayıcı yükleme istemi vermiyorsa kart açıkça "Bu uygulama cihazınızda zaten yüklü ✓" der (2,5 sn sonra kendiliğinden ya da YÜKLE'ye basınca). Yanlışsa "Yüklü değil mi? Elle yükle" adımları açar.
+
 ## v1.5.17
 - Chrome tarayıcı yükleme istemi açmazsa (çoğunlukla uygulama zaten yüklüdür) kart artık "Uygulamada aç" simgesine / Başlat menüsüne yönlendirir.
 
