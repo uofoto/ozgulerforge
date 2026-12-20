@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 const plugins = [react(), tailwindcss(), jsxLocPlugin()];
 
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? (process.env.GITHUB_REPOSITORY?.split("/")[1]?.endsWith(".github.io") ? "/" : `/${process.env.GITHUB_REPOSITORY?.split("/")[1] || ""}/`) : "./",
+  base: "./",
   plugins,
   resolve: {
     alias: {

@@ -19,9 +19,7 @@ export default function NotFound() {
     document.head.appendChild(robots);
 
     // Full-page navigation: a client-side route change sends no request, so no 404 status.
-    if (window.location.pathname.replace(/\/$/, "") !== NOT_FOUND_PATH) {
-      window.location.replace(NOT_FOUND_PATH);
-    }
+    // Redirect removed for static/subpath GitHub Pages hosting
 
     return () => robots.remove();
   }, []);
