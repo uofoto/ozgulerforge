@@ -311,7 +311,7 @@ function startDisc() {
       onSignal: onSignal,
       onGone: onGone,
       onHello: (m) => {
-        netTag = m.net ? ` · ${t('nearby.net')} ${m.net}${m.fam ? ' IPv' + m.fam : ''}` : '';
+        netTag = m.net && /[?&]tani\b/.test(location.search) ? ` · ${t('nearby.net')} ${m.net}${m.fam ? ' IPv' + m.fam : ''}` : '';
         if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name }) + netTag;
       },
     },

@@ -1,3 +1,6 @@
+## v1.5.23
+- Cihaz adı satırındaki ağ etiketi (v1.5.22) varsayılan olarak gizlendi; yalnızca adrese `?tani` eklenince görünür (örn. `/hadiget/?tani`). Cihaz adı eskisi gibi: `Windows bilgisayar · TZZ`.
+
 ## v1.5.22 – aynı Wi-Fi'da bağlanma güvenilirliği
 - **Neden:** Aynı ağda STUN varsayılan kapalıydı; yalnızca yerel (Chrome'da mDNS `.local`) adaylar gidiyordu. Karşı cihaz `.local` adını çözemezse (güvenlik duvarı, multicast engeli) 20 sn sonra "Bağlanılamadı" çıkıyordu. Kodla bağlanmada STUN açık olduğu için o yol çalışıyordu.
 - **Değişiklik:** STUN artık varsayılan açık (`makePeer`). Ayarlarda "Yalnızca yerel ağ" kutusu (`noStun`) kapatır. Gizlilik metni (TR/EN) ve README güncellendi. Eski `stun` ayarı artık kullanılmaz.
