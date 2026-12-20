@@ -1,3 +1,11 @@
+# v1.5.16 – tek tık YÜKLE
+
+- Anasayfanın en üstüne büyük **YÜKLE** kartı eklendi (uygulama olarak açılmadıysa görünür). Chrome/Edge/Brave'de tarayıcının yükleme istemini doğrudan açar; yükleme bitince "Yüklendi ✓" gösterir.
+- Safari (iOS ve macOS) için YÜKLE paylaş menüsünü açar, adımlar kartta görünür. Firefox bilgisayarda yükleme olmadığı için "Bağlantıyı kopyala" sunulur.
+- "Şimdilik web'de kullan" kartı küçük tek satıra indirir; YÜKLE düğmesi yine görünür kalır.
+- Eski sayfa altındaki "Uygulamayı indir" düğmesi kaldırıldı. `beforeinstallprompt` olayı sayfa başında yakalanır, kaçırılmaz.
+- Manifest'e `related_applications` eklendi: zaten yüklüyse bunu söyler.
+
 # v1.5.15 – ölçüm kolaylığı
 
 - Aktarım bitince kartta ortalama hız gösterilir ("ø 24,5 MB/sn"; 1 sn altı aktarımlarda gösterilmez). Hesap ilk ilerleme noktasından sonrasını kapsar, yani başlangıç gecikmesi hariçtir. Canlı hız ve kalan süre zaten vardı.

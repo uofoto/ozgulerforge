@@ -272,7 +272,7 @@ function refreshDynamicText() {
   renderTrusted();
   renderHistory();
   updateShareBanner();
-  if (!$('#install-hint').hidden) $('#install-hint').innerHTML = t(isIOS ? 'ios' : 'install.other');
+  renderInstall();
   if (disc) $('#me-name').textContent = t('nearby.me', { name: disc.name });
   if (!$('#v-live').hidden) {
     $('#live-status').textContent = peerName ? t('live.connectedTo', { name: peerName }) : t('live.connected');
@@ -2055,43 +2055,135 @@ function onText(v) {
 // Ses, kullanıcı etkileşiminden sonra çalabilir: ilk dokunuşta hazırla.
 window.addEventListener('pointerdown', () => { try { audioCtx ??= new AudioContext(); audioCtx.resume?.(); } catch {} }, { once: true });
 
-// --- ana ekrana ekleme ---------------------------------------------------
+// --- uygulamayı yükle (tek tık) -------------------------------------------
+// Chrome/Edge/Brave: tarayıcının yükleme istemi doğrudan açılır. Safari ve iOS:
+// paylaş menüsü açılır, adımlar kartta görünür. Firefox (bilgisayar) yüklemeyi
+// desteklemez: bağlantıyı Chrome/Edge'e taşımak için kopyalama düğmesi sunulur.
 
-let deferredInstall = null;
+const UA = navigator.userAgent;
 const isIOS =
-  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  /iphone|ipad|ipod/i.test(UA) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-const installBtn = $('#btn-install');
-const installHint = $('#install-hint');
-const installHintHtml = () => t(isIOS ? 'ios' : 'install.other');
+const isAndroid = /android/i.test(UA);
+const isPhone = isIOS || isAndroid;
+const isFirefoxDesktop = /firefox/i.test(UA) && !isPhone;
+const isSafariDesktop =
+  !isPhone && /safari/i.test(UA) && !/chrome|chromium|crios|edg|opr|firefox|fxios/i.test(UA);
+const isStandalone =
+  matchMedia('(display-mode: standalone)').matches ||
+  matchMedia('(display-mode: window-controls-overlay)').matches ||
+  navigator.standalone;
+const installCard = $('#install-card');
+const installGo = $('#install-go');
+const installSteps = $('#install-steps');
+const installMsg = $('#install-msg');
+// Tarayıcı istemi yok (iOS, Safari, Firefox): adımlar baştan açık gelir.
+const noInstallPrompt = isIOS || isSafariDesktop || isFirefoxDesktop;
+let deferredInstall = window.__hgInstall || null;
+let installState = deferredInstall || !noInstallPrompt ? 'ready' : 'steps'; // ready | busy | steps | done | already
+let installNote = '';
+let installCompact = false;
+try { installCompact = localStorage.getItem('hadiget-install-compact') === '1'; } catch {}
 
-// "Uygulamayı indir" düğmesi uygulama olarak açılmadıkça hep görünür. Tarayıcı
-// tek dokunuşla yüklemeyi destekliyorsa doğrudan istemi açar; desteklemiyorsa
-// (iOS Safari, Firefox, uygulama içi tarayıcılar) yolu gösterir.
-if (!isStandalone) installBtn.hidden = false;
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstall = e;
-});
-window.addEventListener('appinstalled', () => {
-  deferredInstall = null;
-  installBtn.hidden = true;
-  installHint.hidden = true;
-});
-installBtn.onclick = async () => {
+function installStepsHtml() {
+  if (isIOS) return t('inst.s.ios');
+  if (isSafariDesktop) return t('inst.s.safari');
+  if (isAndroid) return t('inst.s.android');
+  if (isFirefoxDesktop) return '';
+  return t('inst.s.chromium');
+}
+
+function setInstall(state, note = '') {
+  installState = state;
+  installNote = note;
+  renderInstall();
+}
+
+function renderInstall() {
+  if (isStandalone) { installCard.hidden = true; return; }
+  installCard.hidden = false;
+  const finished = installState === 'done' || installState === 'already';
+  installCard.classList.toggle('compact', installCompact && !finished);
+  $('#install-title').textContent = t(isFirefoxDesktop ? 'inst.title.ff' : isPhone ? 'inst.title.phone' : 'inst.title.pc');
+  $('#install-sub').textContent = t(isFirefoxDesktop ? 'inst.sub.ff' : 'inst.sub');
+  $('#install-go-text').textContent = t(installState === 'busy' ? 'inst.busy' : isFirefoxDesktop ? 'inst.copy' : 'inst.btn');
+  installGo.hidden = finished;
+  installGo.disabled = installState === 'busy';
+  const msg = installState === 'done' ? t('inst.done') : installState === 'already' ? t('inst.already') : installNote;
+  installMsg.textContent = msg;
+  installMsg.hidden = !msg;
+  const stepsHtml = installState === 'steps' ? installStepsHtml() : '';
+  installSteps.innerHTML = stepsHtml;
+  installSteps.hidden = !stepsHtml;
+  const later = $('#install-later');
+  later.textContent = t('inst.later');
+  later.hidden = installCompact || finished || isFirefoxDesktop;
+}
+
+async function copyInstallLink() {
+  const url = location.origin + location.pathname;
+  try {
+    await navigator.clipboard.writeText(url);
+    setInstall('steps', t('inst.copied'));
+  } catch {
+    setInstall('steps', url);
+  }
+}
+
+async function doInstall() {
   if (deferredInstall) {
     const ev = deferredInstall;
     deferredInstall = null;
-    ev.prompt();
+    window.__hgInstall = null;
+    setInstall('busy');
     try {
-      await ev.userChoice;
-    } catch {}
+      ev.prompt();
+      const { outcome } = await ev.userChoice;
+      if (outcome === 'accepted') setInstall('done');
+      else setInstall('steps', t('inst.cancelled'));
+    } catch {
+      setInstall('steps');
+    }
     return;
   }
-  installHint.innerHTML = installHintHtml();
-  installHint.hidden = !installHint.hidden;
+  if (isFirefoxDesktop) return copyInstallLink();
+  if (isIOS || isSafariDesktop) {
+    // Paylaş menüsünü doğrudan aç: "Ana Ekrana Ekle" / "Dock'a Ekle" orada.
+    try { await navigator.share?.({ title: 'hadiGET', url: location.origin + location.pathname }); } catch {}
+    setInstall('steps');
+    return;
+  }
+  // Chromium ama istem henüz hazır değil: kısa bir süre bekle, olmazsa elle yol.
+  setInstall('busy');
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 1500);
+    window.addEventListener('hg-install-ready', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+  if (deferredInstall) return doInstall();
+  setInstall('steps', t('inst.manual'));
+}
+
+installGo.onclick = doInstall;
+$('#install-later').onclick = () => {
+  installCompact = true;
+  try { localStorage.setItem('hadiget-install-compact', '1'); } catch {}
+  renderInstall();
 };
+window.addEventListener('hg-install-ready', () => {
+  deferredInstall = window.__hgInstall || deferredInstall;
+  if (installState === 'already' || installState === 'steps') setInstall('ready');
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  setInstall('done');
+});
+// Bu bilgisayarda zaten yüklüyse (destekleyen tarayıcılarda) bunu söyle.
+if (!isStandalone && navigator.getInstalledRelatedApps) {
+  navigator.getInstalledRelatedApps().then((apps) => {
+    if (apps.length && !deferredInstall) setInstall('already');
+  }).catch(() => {});
+}
+renderInstall();
 
 // --- açılış --------------------------------------------------------------
 

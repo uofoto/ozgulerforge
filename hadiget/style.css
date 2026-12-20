@@ -337,7 +337,37 @@ button:disabled { opacity: 0.45; }
   html { scroll-behavior: smooth; }
 }
 
-/* Uygulamayı indir düğmesi */
+
+/* Yükle kartı: anasayfanın en üstünde, tek tık */
+.install-card { display: grid; gap: 12px; padding: 16px; border-radius: 16px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
+.install-top { display: flex; align-items: center; gap: 14px; }
+.install-icon { width: 52px; height: 52px; border-radius: 13px; flex: none; display: block; }
+.install-card h2 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.install-sub { margin: 4px 0 0; color: var(--muted); font-size: 0.93rem; }
+.install-go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 16px 18px; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.08em; background: var(--accent); color: var(--accent-text); border: 0; border-radius: 14px; cursor: pointer; }
+.install-go svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.install-go[disabled] { opacity: 0.7; cursor: progress; }
+.install-msg { margin: 0; font-size: 0.95rem; color: var(--text); }
+.install-steps { font-size: 0.95rem; }
+.install-steps ol { margin: 0; padding-left: 22px; }
+.install-steps li { margin: 6px 0; }
+.install-steps p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+.install-later { justify-self: center; padding: 4px 0; font-size: 0.9rem; }
+.install-card.compact { grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 14px; }
+.install-card.compact .install-top { gap: 10px; }
+.install-card.compact .install-icon { width: 34px; height: 34px; border-radius: 9px; }
+.install-card.compact h2 { font-size: 0.98rem; }
+.install-card.compact .install-sub, .install-card.compact .install-later { display: none; }
+.install-card.compact .install-go { width: auto; padding: 10px 16px; font-size: 1rem; border-radius: 10px; }
+.install-card.compact .install-go svg { width: 18px; height: 18px; }
+.install-card.compact .install-msg, .install-card.compact .install-steps { grid-column: 1 / -1; }
+@media (max-width: 420px) { .install-card.compact { grid-template-columns: 1fr; } .install-card.compact .install-go { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .install-go:not([disabled]) { animation: install-pulse 2.6s ease-in-out 1s 3; }
+  @keyframes install-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 0 9px transparent; } }
+}
+
+/* Eski uygulamayı indir düğmesi (artık kullanılmıyor) */
 .install-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 4px; font-weight: 600; color: var(--accent); border-color: var(--accent); }
 .install-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hint.warn { padding: 10px 12px; border-radius: 12px; border: 1px solid #d97706; background: color-mix(in srgb, #f59e0b 14%, var(--card)); color: var(--text); }
@@ -405,14 +435,14 @@ header h1 { min-width:0; }
 main { width:100%;padding:28px 0 34px; }
 #v-home {
   display:grid;grid-template-columns:minmax(0,1.35fr) minmax(310px,.9fr);
-  grid-template-areas:"banner banner" "nearby controls" "received controls" "install install";
+  grid-template-areas:"install install" "banner banner" "nearby controls" "received controls";
   align-items:start;gap:18px;
 }
 #share-banner { grid-area:banner; }
 #v-home > .nearby { grid-area:nearby; }
 #received-details { grid-area:received; }
 #v-home > .acc-group { grid-area:controls; }
-#v-home > #btn-install, #v-home > #install-hint { grid-area:install; }
+#v-home > #install-card { grid-area:install; }
 .card,.acc-group,.acc-group > .acc,.acc-group .acc-body,.acc-group > .acc + .acc {
   background:var(--card);border-color:var(--line);
 }
@@ -498,7 +528,6 @@ main { width:100%;padding:28px 0 34px; }
 #received-details { background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden; }
 #received-details > summary { padding:16px 18px;font-weight:700; }
 #received-details .acc-body { padding:0 18px 18px; }
-#btn-install { justify-self:start; }
 .view:not(#v-home) {
   max-width:760px;margin:26px auto;padding:24px;gap:14px;
   background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
@@ -536,7 +565,7 @@ textarea,.field input,.field select,#code-input { background:var(--panel);color:
 .error { border-radius:12px; }
 @media (max-width:900px) {
   body { padding:0 20px; }
-  #v-home { grid-template-columns:minmax(0,1fr);grid-template-areas:"banner" "nearby" "controls" "received" "install"; }
+  #v-home { grid-template-columns:minmax(0,1fr);grid-template-areas:"install" "banner" "nearby" "controls" "received"; }
   .nearby { min-height:0; }
   .acc-group { width:100%; }
 }
