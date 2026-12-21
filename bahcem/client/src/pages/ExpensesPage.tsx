@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { formatRate, formatUsd, withUsd } from "@/lib/rates";
 import { Receipt, Trash2, Wallet } from "lucide-react";
 import { expenseGroupLabels, expenseGroupOf, expenseLabels, formatCurrency, formatDate, monthKey, monthName, shiftMonth, todayIso, type ExpenseGroup } from "@/lib/garden";
 import type { Store } from "@/lib/store";
@@ -7,24 +9,35 @@ import { cn } from "@/lib/utils";
 const groupTone: Record<ExpenseGroup, string> = { toprak: "bg-mint-glow", fidan: "bg-sage-card", ekipman: "bg-emerald-mid" };
 
 export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store: Store; onAdd: () => void; onDelete: (id: number) => void; onAsk: () => void }) {
-  const mk = monthKey(todayIso());
-  const sum = (key: string) => store.expenses.filter(e => monthKey(e.expenseDate) === key).reduce((a, e) => a + Number(e.amount), 0);
-  const items = store.expenses.filter(e => monthKey(e.expenseDate) === mk).sort((a, b) => b.expenseDate.localeCompare(a.expenseDate));
-  const total = sum(mk), prev = sum(shiftMonth(mk, -1));
+  const all = withUsd(store.expenses);
+  const months = Array.from(new Set(all.map(e => monthKey(e.expenseDate)))).sort().reverse();
+  const [picked, setPicked] = useState<string | null>(null);
+  const now = monthKey(todayIso());
+  // "all" = tüm kayıtlar
+  const mk = picked ?? (months.includes(now) ? now : months[0] ?? now);
+  const isAll = mk === "all";
+  const inMonth = (key: string) => all.filter(e => key === "all" || monthKey(e.expenseDate) === key);
+  const stats = (list: typeof all) => ({ tl: list.reduce((a, e) => a + e.tl, 0), usd: list.reduce((a, e) => a + e.usd, 0) });
+  const items = inMonth(mk).sort((a, b) => b.expenseDate.localeCompare(a.expenseDate));
+  const { tl: total, usd } = stats(items), grand = stats(all);
+  const prev = isAll ? 0 : stats(inMonth(shiftMonth(mk, -1))).tl;
   const change = prev > 0 ? Math.round(((total - prev) / prev) * 100) : null;
+  const years = Array.from(new Set(months.map(m => m.slice(0, 4))));
+  const estimated = all.filter(e => e.estimated).length;
+  const label = isAll ? "Tüm zamanlar" : monthName(mk);
 
   const groups = (Object.keys(expenseGroupLabels) as ExpenseGroup[]).map(g => ({ g, amount: items.filter(e => expenseGroupOf[e.category] === g).reduce((a, e) => a + Number(e.amount), 0) }));
   const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
-  const trend = [-2, -1, 0].map(d => ({ key: shiftMonth(mk, d), amount: sum(shiftMonth(mk, d)) }));
 
   return (
     <>
       <section className="rounded-card bg-emerald-deep text-mint-text p-gutter-lg lg:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
         <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-          <span className="font-mono text-mono-sm text-mint-glow uppercase tracking-widest tabular-nums">{monthName(mk)} · {items.length} Harcama Kalemi</span>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-mint-text text-balance">{monthName(mk, false)} ayı bahçe <em className="italic text-mint-glow font-medium">bütçesi</em></h1>
+          <span className="font-mono text-mono-sm text-mint-glow uppercase tracking-widest tabular-nums">{label} · {items.length} Harcama Kalemi</span>
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-mint-text text-balance">{isAll ? "Toplam" : `${monthName(mk)}`} bahçe <em className="italic text-mint-glow font-medium">bütçesi</em></h1>
           <div className="flex flex-wrap items-baseline gap-gutter-md">
             <span className="font-headline text-headline-lg text-mint-glow tabular-nums">{formatCurrency(total)}</span>
+            <span className="font-headline text-headline-sm text-mint-text tabular-nums">{formatUsd(usd)}</span>
             {change !== null && <Pill tone="rich">{change > 0 ? "+" : ""}%{change} geçen aya göre</Pill>}
           </div>
         </div>
@@ -45,7 +58,7 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start">
         <Card className="lg:col-span-8">
-          <CardHeader title={`${monthName(mk, false)} Harcama Kalemleri`} aside={<span className="font-mono text-mono-sm text-ink-moss tabular-nums">{items.length} kayıt</span>} />
+          <CardHeader title={`${label} Harcamaları`} aside={<span className="font-mono text-mono-sm text-ink-moss tabular-nums">{items.length} kayıt</span>} />
           {items.length ? (
             <div className="flex flex-col gap-gutter-sm">
               {items.map(e => (
@@ -54,8 +67,11 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
                     <span className="font-title text-title-md text-ink-forest truncate">{e.title}</span>
                     <span className="font-body text-body-md text-ink-moss truncate">{expenseLabels[e.category]} · {formatDate(e.expenseDate, { day: "numeric", month: "long" })}{e.note ? ` · ${e.note}` : ""}</span>
                   </div>
-                  <div className="flex items-center gap-gutter-xs shrink-0">
+                  <div className="flex items-center gap-gutter-sm shrink-0">
+                    <div className="flex flex-col items-end">
                     <span className="font-mono text-mono-md text-emerald-deep tabular-nums">{formatCurrency(e.amount)}</span>
+                    {e.rate && <span className="font-mono text-mono-sm text-ink-moss tabular-nums text-right">{e.estimated ? "≈ " : ""}{formatUsd(e.usd)}<br />kur {formatRate(e.rate)}</span>}
+                    </div>
                     <IconAction label="Harcamayı sil" icon={Trash2} onClick={() => onDelete(e.id)} />
                   </div>
                 </div>
@@ -66,17 +82,38 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
           )}
         </Card>
 
-        <Card className="lg:col-span-4">
-          <CardHeader title="Aylık Trend" />
-          <div className="flex flex-col gap-gutter-sm">
-            {trend.map((t, i) => (
-              <div key={t.key} className={cn("p-gutter-md rounded-tile flex items-center justify-between gap-gutter-sm", i === 2 ? "bg-emerald-deep text-mint-text" : "bg-sage-card")}>
-                <span className={cn("font-title text-title-md capitalize", i === 2 ? "text-mint-text" : "text-ink-forest")}>{monthName(t.key)}</span>
-                <span className={cn("font-mono text-mono-md tabular-nums", i === 2 ? "text-mint-glow" : "text-ink-moss")}>{formatCurrency(t.amount)}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="lg:col-span-4 flex flex-col gap-gutter-md">
+          <Card>
+            <CardHeader title="Toplam İstatistik" />
+            <div className="flex flex-col gap-gutter-sm">
+              {["all", ...years].map(y => {
+                const t = y === "all" ? grand : stats(all.filter(e => e.expenseDate.startsWith(y)));
+                return (
+                  <div key={y} className="p-gutter-sm rounded-tile bg-sage-card flex items-center justify-between gap-gutter-sm">
+                    <span className="font-title text-title-md text-ink-forest">{y === "all" ? "Genel toplam" : y}</span>
+                    <span className="font-mono text-mono-md text-emerald-deep tabular-nums text-right">{formatCurrency(t.tl)}<br />{formatUsd(t.usd)}</span>
+                  </div>
+                );
+              })}
+              {grand.usd > 0 && <p className="font-body text-body-md text-ink-moss">Ortalama kur: {formatRate(grand.tl / grand.usd)} ₺</p>}
+              {estimated > 0 && <p className="font-body text-body-md text-ink-moss">≈ işaretli {estimated} kayıtta kur yazılmamış; en yakın tarihli kurla tahmin edildi.</p>}
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Aylar" />
+            <div className="flex flex-col gap-gutter-sm max-h-96 overflow-y-auto">
+              {["all", ...months].map(key => {
+                const t = stats(inMonth(key)), on = key === mk;
+                return (
+                  <button type="button" key={key} aria-pressed={on} onClick={() => setPicked(key)} className={cn("p-gutter-sm rounded-tile flex items-center justify-between gap-gutter-sm text-left shrink-0", on ? "bg-emerald-deep text-mint-text" : "bg-sage-card text-ink-forest")}>
+                    <span className="font-title text-title-md capitalize">{key === "all" ? "Tümü" : monthName(key)}</span>
+                    <span className="font-mono text-mono-sm tabular-nums text-right">{formatCurrency(t.tl)}<br />{formatUsd(t.usd)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
       </section>
     </>
   );

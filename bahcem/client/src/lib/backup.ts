@@ -42,7 +42,7 @@ export function parseBackup(text: string): Store {
   const id = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : ++seq);
 
   return {
-    expenses: list("expenses").map(e => ({ id: id(e.id), title: str(e.title) || "Harcama", category: (str(e.category) || "diger") as never, amount: String(Number(e.amount) || 0), expenseDate: date(e.expenseDate, today), note: optStr(e.note) })),
+    expenses: list("expenses").map(e => ({ id: id(e.id), title: str(e.title) || "Harcama", category: (str(e.category) || "diger") as never, amount: String(Number(e.amount) || 0), expenseDate: date(e.expenseDate, today), note: optStr(e.note), rate: Number(e.rate) > 0 ? Number(e.rate) : null })),
     entries: list("entries").map(e => ({ id: id(e.id), title: str(e.title) || "Not", plantName: optStr(e.plantName), entryDate: date(e.entryDate, today), note: str(e.note) })),
     tasks: list("tasks").map(t => ({ id: id(t.id), title: str(t.title) || "Görev", kind: (str(t.kind) || "diger") as never, dueDate: date(t.dueDate, today), note: optStr(t.note), completed: t.completed === true })),
     photos: list("photos").filter(p => typeof p.url === "string" && (p.url as string).startsWith("data:image/")).map(p => ({

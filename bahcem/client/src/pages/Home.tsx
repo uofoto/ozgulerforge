@@ -58,7 +58,7 @@ function Garden({ store, add, remove, toggleTask, replaceAll }: { replaceAll: (s
   const plants = useMemo(() => Array.from(new Set([...store.photos.map(p => p.plantName), ...store.entries.map(e => e.plantName)].filter(Boolean) as string[])), [store.photos, store.entries]);
 
   const saveRecord = (v: RecordValue) => {
-    if (v.type === "expense") add("expense", { title: v.title, category: v.category, amount: String(v.amount), expenseDate: v.expenseDate, note: v.note || null });
+    if (v.type === "expense") add("expense", { title: v.title, category: v.category, amount: String(v.amount), expenseDate: v.expenseDate, note: v.note || null, rate: v.rate });
     if (v.type === "entry") add("entry", { title: v.title, plantName: v.plantName || null, entryDate: v.entryDate, note: v.note });
     if (v.type === "task") add("task", { title: v.title, kind: v.kind, dueDate: v.dueDate, note: v.note || null, completed: false });
     setDialog(null);
