@@ -2425,6 +2425,20 @@
         const d = JSON.parse(new TextDecoder().decode(bytes));
         const content = String(d.text || '').slice(0, 60000);
         if (!content.trim()) return;
+        // Seçili metin modu (mode:'quote'): ek eklenmez; alıntı soru kutusuna yazılır, kullanıcı sorusunu ekleyip gönderir.
+        if (d.mode === 'quote') {
+          const src = String(d.title || '').trim().slice(0, 120);
+          const waitQ = document.getElementById('forgeSplash') ? 2400 : 500;
+          setTimeout(() => {
+            document.getElementById('newChatBtn').click();
+            els.userInput.value = 'Aşağıdaki metin bölümünü açıkla, bağlamını değerlendir ve gerekirse doğrula' +
+              (src ? ' (kaynak sayfa: ' + src + ')' : '') + ':\n\n“' + content.trim() + '”\n\n';
+            els.userInput.dispatchEvent(new Event('input', { bubbles: true }));
+            els.userInput.focus();
+            els.userInput.setSelectionRange(els.userInput.value.length, els.userInput.value.length);
+          }, waitQ);
+          return;
+        }
         const base = String(d.title || 'sayfa-verisi').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 60) || 'sayfa-verisi';
         const wait = document.getElementById('forgeSplash') ? 2400 : 500;
         setTimeout(() => {

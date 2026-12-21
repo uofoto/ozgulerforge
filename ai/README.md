@@ -1,4 +1,10 @@
-# Oforge AI (v7.2.1)
+# Oforge AI (v7.3.0)
+
+## 7.3.0 — Seçili metni Oforge AI'ye sor (her sayfadan)
+
+- `oforge-ask.js`: herhangi bir sayfaya `<script src="https://ozgulerforge.com.tr/ai/oforge-ask.js" defer></script>` eklenince, seçilen cümle/paragraf için "Oforge AI'ye sor" balonu çıkar. Basınca Oforge AI yeni sekmede açılır; seçim soru kutusuna alıntı olarak gelir (kaynak sayfa başlığıyla). Kendiliğinden gönderilmez.
+- `#ask=` alıcısı `mode:'quote'` kabul eder (ek eklemez, alıntıyı soru kutusuna yazar). Eski sayfa verisi (ek olarak ekleme) davranışı aynen korunur.
+- Seçim en fazla 6.000 karakter taşınır; veri adresin # kısmında gittiği için sunucuya gönderilmez.
 
 ## 7.2.1 — Donma düzeltmesi ve test onarımı
 
