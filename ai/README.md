@@ -1,4 +1,12 @@
-# Oforge AI (v7.4.2)
+# Oforge AI (v7.4.4)
+
+## 7.4.4 — Uygulama simgesinde okunur "Of"
+
+- Pencere başlığı, görev çubuğu, sekme ve ana ekran simgeleri beyaz zeminde "Of" (siyah "f") olarak yenilendi: `icon-v7-*`, `apple-touch-icon-v7.png`, `favicon-v7-32.png`. Eski `icon-v5-*`, `icon-v6-*` ve `apple-touch-icon-v5/v6.png` dosyaları silinebilir.
+
+## 7.4.3 — Açılış ekranında logo yazısı her zaman açık renk
+
+- Açılış ekranındaki logo, CSS seçicisine bağlı arka plan yerine doğrudan koyu zemin için hazırlanmış görselle (`img/oforge-ai-logo-dark.png`) gösterilir; "forge" yazısı koyu zeminde siyah kalamaz.
 
 ## 7.4.2 — Karşılama simgesinde okunur "f"
 

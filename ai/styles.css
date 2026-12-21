@@ -83,7 +83,8 @@
       height:calc(var(--owm-s) * 1.5); aspect-ratio:2179 / 875;
       background:url('./img/oforge-ai-logo.png') center / contain no-repeat; }
     .owm > * { display:none; }
-    html.dark .owm, html.forge .owm, #forgeSplash .owm { background-image:url('./img/oforge-ai-logo-dark.png'); }
+    #forgeSplash .fs-logo { display:block; height:3.9rem; width:auto; }
+    html.dark .owm, html.forge .owm { background-image:url('./img/oforge-ai-logo-dark.png'); }
     .owm-md { --owm-s:1.05rem; } .owm-lg { --owm-s:1.6rem; } .owm-xl { --owm-s:2.6rem; } .owm-hero { --owm-s:clamp(2.4rem,7vw,3.4rem); }
     html.forge-busy .owm-lg { animation:fmLogoGlow 1.8s ease-in-out infinite; }
     @keyframes fmLogoGlow { 0%,100% { filter:drop-shadow(0 0 0 rgba(251,146,60,0)); } 50% { filter:drop-shadow(0 0 10px rgba(251,146,60,.55)); } }

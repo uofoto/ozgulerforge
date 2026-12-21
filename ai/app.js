@@ -2316,7 +2316,7 @@
       function done(title, ms, content) {
         if (!enabled() || !document.hidden || ms < 8000) return;
         const body = String(content || '').replace(/[#*`>_\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110) || 'Yanıtınız hazır.';
-        const opts = { body, icon: './icon-v6-192.png', badge: './icon-v6-192.png', tag: 'forge-done', renotify: true };
+        const opts = { body, icon: './icon-v7-192.png', badge: './icon-v7-192.png', tag: 'forge-done', renotify: true };
         const t = 'Oforge AI · yanıt hazır' + (title ? ': ' + String(title).slice(0, 40) : '');
         const fallback = () => { try { new Notification(t, opts); } catch (_) {} };
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(t, opts) : fallback())).catch(fallback);
