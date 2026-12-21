@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ExpenseStats } from "@/components/bahcem/ExpenseStats";
 import { formatRate, formatUsd, withUsd } from "@/lib/rates";
 import { Receipt, Trash2, Wallet } from "lucide-react";
 import { expenseGroupLabels, expenseGroupOf, expenseLabels, formatCurrency, formatDate, monthKey, monthName, shiftMonth, todayIso, type ExpenseGroup } from "@/lib/garden";
@@ -9,7 +10,11 @@ import { cn } from "@/lib/utils";
 const groupTone: Record<ExpenseGroup, string> = { toprak: "bg-mint-glow", fidan: "bg-sage-card", ekipman: "bg-emerald-mid" };
 
 export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store: Store; onAdd: () => void; onDelete: (id: number) => void; onAsk: () => void }) {
-  const all = withUsd(store.expenses);
+  const [hideLand, setHideLand] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("");
+  // Kur tahmini tüm kayıtlardan yapılır, filtre sonra uygulanır
+  const all = withUsd(store.expenses).filter(e => !hideLand || !/bahçe alımı/i.test(e.title));
   const months = Array.from(new Set(all.map(e => monthKey(e.expenseDate)))).sort().reverse();
   const [picked, setPicked] = useState<string | null>(null);
   const now = monthKey(todayIso());
@@ -26,6 +31,8 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
   const estimated = all.filter(e => e.estimated).length;
   const label = isAll ? "Tüm zamanlar" : monthName(mk);
 
+  const shown = items.filter(e => (!cat || e.category === cat) && `${e.title} ${e.note ?? ""}`.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")));
+  const field = "min-h-10 px-gutter-md rounded-full bg-sage-surface border border-sage-border text-ink-forest font-body text-body-md";
   const groups = (Object.keys(expenseGroupLabels) as ExpenseGroup[]).map(g => ({ g, amount: items.filter(e => expenseGroupOf[e.category] === g).reduce((a, e) => a + Number(e.amount), 0) }));
   const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
 
@@ -56,12 +63,23 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
         </div>
       </section>
 
+      <ExpenseStats items={items} all={all} end={isAll ? months[0] ?? now : mk} />
+
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start">
         <Card className="lg:col-span-8">
-          <CardHeader title={`${label} Harcamaları`} aside={<span className="font-mono text-mono-sm text-ink-moss tabular-nums">{items.length} kayıt</span>} />
+          <CardHeader title={`${label} Harcamaları`} aside={<span className="font-mono text-mono-sm text-ink-moss tabular-nums">{shown.length} kayıt · {formatCurrency(stats(shown).tl)}</span>} />
+          <div className="flex flex-wrap gap-gutter-sm">
+            <input type="search" aria-label="Harcama ara" placeholder="Ara: su deposu, nakliye…" className={cn(field, "flex-1 min-w-48")} value={query} onChange={e => setQuery(e.target.value)} />
+            <select aria-label="Kategori filtresi" className={field} value={cat} onChange={e => setCat(e.target.value)}>
+              <option value="">Tüm kategoriler</option>
+              {Object.entries(expenseLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+            <label className="inline-flex items-center gap-gutter-xs font-body text-body-md text-ink-moss"><input type="checkbox" checked={hideLand} onChange={e => setHideLand(e.target.checked)} />Bahçe alımını hariç tut</label>
+          </div>
+          {items.length && !shown.length ? <p className="font-body text-body-md text-ink-moss">Aramaya uyan kayıt yok.</p> : null}
           {items.length ? (
             <div className="flex flex-col gap-gutter-sm">
-              {items.map(e => (
+              {shown.map(e => (
                 <div key={e.id} className="flex items-center justify-between gap-gutter-sm lg:gap-gutter-md p-gutter-sm lg:p-gutter-md rounded-tile bg-sage-card">
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-ink-forest truncate">{e.title}</span>

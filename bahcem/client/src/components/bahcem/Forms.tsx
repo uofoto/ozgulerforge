@@ -88,7 +88,9 @@ export function RecordDialog({ kind, defaultDate, plants, onClose, onSave }: { k
         <Field label={kind === "entry" ? "Gözlem notu" : "Not (isteğe bağlı)"} htmlFor="f-note">
           <textarea id="f-note" rows={3} className={fieldCls} value={note} onChange={e => setNote(e.target.value)} />
         </Field>
-        <DeepButton type="submit" icon={CheckCircle2}>{m.button}</DeepButton>
+        <div className="sticky bottom-0 bg-sage-surface py-gutter-sm flex flex-col">
+          <DeepButton type="submit" icon={CheckCircle2}>{m.button}</DeepButton>
+        </div>
       </form>
     </Modal>
   );

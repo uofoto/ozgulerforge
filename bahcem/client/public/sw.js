@@ -1,4 +1,4 @@
-const CACHE_NAME = "bahcem-static-v7";
+const CACHE_NAME = "bahcem-static-v8";
 const CORE = ["./", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

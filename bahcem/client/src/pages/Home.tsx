@@ -1,3 +1,4 @@
+import { downloadBackup } from "@/lib/backup";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { todayIso, type PhotoStatus } from "@/lib/garden";
@@ -53,7 +54,7 @@ function Garden({ store, add, remove, toggleTask, replaceAll }: { replaceAll: (s
   const navigate = useCallback((p: PageId) => { window.location.hash = p === "overview" ? "" : p; setPage(p); window.scrollTo({ top: 0 }); }, []);
   const install = async () => { if (!installPrompt) return; await installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); };
   const ask = () => ai.open(promptsFor(page, store)[0].text);
-  const confirmRemove = (kind: Kind, label: string) => (id: number) => { if (window.confirm(`${label} kalıcı olarak silinsin mi?`)) { remove(kind, id); toast.success("Kayıt silindi."); } };
+  const confirmRemove = (kind: Kind, label: string) => (id: number) => { if (window.confirm(`Emin misin? ${label} kalıcı olarak silinecek.`)) { remove(kind, id); toast.success("Kayıt silindi."); } };
   const openRecord = (kind: RecordKind, date = todayIso()) => setDialog({ type: "record", kind, date });
   const plants = useMemo(() => Array.from(new Set([...store.photos.map(p => p.plantName), ...store.entries.map(e => e.plantName)].filter(Boolean) as string[])), [store.photos, store.entries]);
 
@@ -62,7 +63,7 @@ function Garden({ store, add, remove, toggleTask, replaceAll }: { replaceAll: (s
     if (v.type === "entry") add("entry", { title: v.title, plantName: v.plantName || null, entryDate: v.entryDate, note: v.note });
     if (v.type === "task") add("task", { title: v.title, kind: v.kind, dueDate: v.dueDate, note: v.note || null, completed: false });
     setDialog(null);
-    toast.success("Kaydın bu cihazda saklandı.");
+    toast.success("Kaydın bu cihazda saklandı.", { duration: 8000, action: { label: "Yedeği indir", onClick: () => downloadBackup(JSON.parse(localStorage.getItem("bahcem-local-data-v1") || "null") ?? store) } });
   };
   const savePhoto = async (d: PhotoDraft) => {
     setBusy(true);
