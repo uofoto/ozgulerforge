@@ -526,6 +526,31 @@
       return (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
     }
 
+    // HEIC/HEIF (iPhone fotoğrafları) çoğu masaüstü tarayıcıda açılmaz: ilk kullanımda kütüphane yüklenir, JPEG'e çevrilir.
+    let heicLib = null;
+    function loadHeicLib() {
+      if (window.HeicTo) return Promise.resolve(window.HeicTo);
+      if (!heicLib) {
+        heicLib = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = './vendor/heic-to-1.6.7.js';
+          sc.onload = () => (window.HeicTo ? resolve(window.HeicTo) : reject(new Error('heic-to yüklenemedi')));
+          sc.onerror = () => { heicLib = null; reject(new Error('heic-to yüklenemedi')); };
+          document.head.appendChild(sc);
+        });
+      }
+      return heicLib;
+    }
+    async function convertHeic(file) {
+      const named = /\.(heic|heif)$/i.test(file.name || '') || /^image\/hei[cf]/i.test(file.type || '');
+      const lib = named || !file.type ? await loadHeicLib().catch(() => null) : null;
+      if (!lib) return file;
+      if (!named && !(await lib.isHeic(file).catch(() => false))) return file;
+      const blob = await lib({ blob: file, type: 'image/jpeg', quality: 0.92 });
+      const out = Array.isArray(blob) ? blob[0] : blob;
+      return new File([out], (file.name || 'fotoğraf').replace(/\.(heic|heif)$/i, '') + '.jpg', { type: 'image/jpeg' });
+    }
+
     function handleMultipleImages(files) {
       if (!files || files.length === 0) return;
       const failed = [];
@@ -562,8 +587,17 @@
         };
         img.src = url;
       });
-      Promise.all(Array.from(files).filter(isImageFile).map(loadOne)).then(() => {
-        if (failed.length) alert('Bu fotoğraf okunamadı (HEIC/HEIF gibi desteklenmeyen bir biçim olabilir): ' + failed.join(', ') + '\nLütfen JPG, PNG veya WEBP olarak ekleyin.');
+      const list = Array.from(files).filter(isImageFile);
+      const hasHeic = list.some((f) => /\.(heic|heif)$/i.test(f.name || '') || /^image\/hei[cf]/i.test(f.type || ''));
+      const oldPlaceholder = els.userInput.placeholder;
+      if (hasHeic) els.userInput.placeholder = 'HEIC fotoğraf JPEG\'e dönüştürülüyor…';
+      const prepare = async (file) => {
+        try { return await convertHeic(file); }
+        catch (_) { failed.push(file.name || 'görsel'); return null; }
+      };
+      Promise.all(list.map(async (file) => { const ready = await prepare(file); if (ready) await loadOne(ready); })).then(() => {
+        if (hasHeic) els.userInput.placeholder = oldPlaceholder;
+        if (failed.length) alert('Bu fotoğraf okunamadı: ' + failed.join(', ') + '\nLütfen JPG, PNG veya WEBP olarak ekleyin.');
       });
     }
 
@@ -2282,7 +2316,7 @@
       function done(title, ms, content) {
         if (!enabled() || !document.hidden || ms < 8000) return;
         const body = String(content || '').replace(/[#*`>_\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110) || 'Yanıtınız hazır.';
-        const opts = { body, icon: './icon-v5-192.png', badge: './icon-v5-192.png', tag: 'forge-done', renotify: true };
+        const opts = { body, icon: './icon-v6-192.png', badge: './icon-v6-192.png', tag: 'forge-done', renotify: true };
         const t = 'Oforge AI · yanıt hazır' + (title ? ': ' + String(title).slice(0, 40) : '');
         const fallback = () => { try { new Notification(t, opts); } catch (_) {} };
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(t, opts) : fallback())).catch(fallback);

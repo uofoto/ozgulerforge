@@ -1,4 +1,16 @@
-# Oforge AI (v7.3.0)
+# Oforge AI (v7.4.0)
+
+## 7.4.0 — Yeni Oforge AI logosu
+
+- Yeni logo (O halkası + "forge" + kırmızı "AI") her yerde kullanılır: kenar çubuğu, üst başlık, hakkında penceresi ve açılış ekranı. Açık/koyu/Oforge temalarında uygun sürüm (`img/oforge-ai-logo.png`, `img/oforge-ai-logo-dark.png`) seçilir; görseller saydam arka planlıdır.
+- Sohbet avatarı, karşılama ve tur penceresindeki küçük işaret yeni logonun O halkasıdır (`img/oforge-mark.png`).
+- Uygulama simgeleri (favicon, Apple dokunma simgesi, PWA ve bildirim simgesi) `icon-v6-*` olarak yenilendi; eski `icon-v5-*` ve `apple-touch-icon-v5.png` dosyaları silinebilir.
+- Yazı tabanlı eski wordmark ve "Of" monogramı kaldırıldı. Yanıt üretilirken logo hafifçe parlar.
+
+## 7.3.1 — HEIC/HEIF fotoğraf desteği
+
+- iPhone'un HEIC/HEIF fotoğrafları artık eklenebilir. Dosya seçilince (uzantısı ya da içeriği HEIC ise) `vendor/heic-to-1.6.7.js` ilk kullanımda yüklenir ve fotoğraf tarayıcıda JPEG'e çevrilir; sonrası mevcut küçültme/ekleme akışıdır. Fotoğraf cihazdan çıkmaz.
+- Kütüphane yalnızca HEIC seçildiğinde indirilir; diğer kullanımlarda açılış süresi değişmez.
 
 ## 7.3.0 — Seçili metni Oforge AI'ye sor (her sayfadan)
 
