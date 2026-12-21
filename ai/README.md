@@ -1,4 +1,8 @@
-# Oforge AI (v7.4.0)
+# Oforge AI (v7.4.1)
+
+## 7.4.1 — Açılış animasyonu geri geldi
+
+- Açılışta işaretin çevresinde dönen sıcak ışık huzmeli (fs-orbit) animasyonlu açılış ekranı geri getirildi. İşaret yeni logonun O halkasıdır, altında yeni logo yazısı görünür. Diğer ekranlardaki yeni logo aynen korunur.
 
 ## 7.4.0 — Yeni Oforge AI logosu
 
