@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Bahçem tasarım sistemi (Stitch tasarımlarından) */
+@theme {
+  --color-emerald-deep: #0E3622;
+  --color-emerald-rich: #184D32;
+  --color-emerald-mid: #2A6B47;
+  --color-sage-canvas: #E4EFE6;
+  --color-sage-surface: #F3FAF4;
+  --color-sage-card: #D5E7D9;
+  --color-sage-border: #BDD6C3;
+  --color-mint-glow: #A7EBC0;
+  --color-mint-text: #EBF8EE;
+  --color-ink-forest: #102A1D;
+  --color-ink-moss: #3A5847;
+
+  --radius-chip: 8px;
+  --radius-tile: 16px;
+  --radius-card: 24px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-headline: "Cormorant Garamond", Georgia, serif;
+  --font-title: "Lato", "Segoe UI", sans-serif;
+  --font-body: "Lato", "Segoe UI", sans-serif;
+  --font-label: "Lato", "Segoe UI", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+
+  --text-display-lg: 46px;
+  --text-display-lg--line-height: 52px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 600;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 600;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 38px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 26px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 22px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--letter-spacing: 0px;
+  --text-headline-sm--font-weight: 600;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 700;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--letter-spacing: 0.1px;
+  --text-title-md--font-weight: 700;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--letter-spacing: 0.15px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0.15px;
+  --text-body-md--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 700;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.4px;
+  --text-label-md--font-weight: 700;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.4px;
+  --text-label-sm--font-weight: 700;
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0px;
+  --text-mono-sm--font-weight: 400;
+}
+
+:root {
+  --popover: #F3FAF4;
+  --popover-foreground: #102A1D;
+  --border: #BDD6C3;
+}
+
+img { max-width: 100%; }
+main > * , main > * > * { min-width: 0; }
+html { min-width: 320px; overflow-x: clip; background: var(--color-sage-canvas); scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-sage-canvas);
+  color: var(--color-ink-forest);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button { cursor: pointer; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
