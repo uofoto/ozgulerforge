@@ -40,5 +40,6 @@ export function useGardenStore() {
   const toggleTask = useCallback((id: number) => {
     setStore(s => ({ ...s, tasks: s.tasks.map(t => (t.id === id ? { ...t, completed: !t.completed } : t)) }));
   }, []);
-  return { store, add, remove, toggleTask };
+  const replaceAll = useCallback((next: Store) => setStore(next), []);
+  return { store, add, remove, toggleTask, replaceAll };
 }

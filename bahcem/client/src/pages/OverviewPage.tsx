@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Camera, CalendarDays, Circle, ImagePlus, Leaf, Sparkles, Sprout, Wallet } from "lucide-react";
+import { ArrowRight, BookOpen, Camera, CalendarDays, Circle, ImagePlus, Sparkles, Sprout, Wallet } from "lucide-react";
 import { expenseLabels, formatCurrency, formatDate, greetingName, monthKey, taskLabels, todayIso } from "@/lib/garden";
 import type { Store } from "@/lib/store";
 import type { PageId } from "@/lib/aiPrompts";
@@ -86,7 +86,7 @@ export default function OverviewPage({ store, onNavigate, onAdd, onToggle, onAsk
         </Card>
         <DeepCard className="justify-between">
           <div className="flex flex-col gap-gutter-sm">
-            <span className="w-12 h-12 rounded-full bg-emerald-rich text-mint-glow flex items-center justify-center"><Leaf size={22} aria-hidden /></span>
+            <img src={`${import.meta.env.BASE_URL}images/oforge-white.png`} alt="Oforge" className="h-10 w-auto self-start" />
             <h2 className="font-headline text-headline-sm lg:text-headline-md text-mint-text">Oforge AI ile bahçeni konuş</h2>
             <p className="font-body text-body-md text-sage-card text-pretty">Takvimini, harcamalarını ve gelişim notlarını kendi kayıtlarınla Oforge AI'ye sor. Soru önce mesaj kutusuna yazılır, sen göndermeden hiçbir şey paylaşılmaz.</p>
           </div>

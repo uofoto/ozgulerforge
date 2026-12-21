@@ -6,6 +6,8 @@ import { useGardenStore, type Kind, type Store } from "@/lib/store";
 import { OforgeProvider, useOforge } from "@/components/ai/OforgeAI";
 import { Shell, tabs } from "@/components/bahcem/Shell";
 import { CompareDialog, PhotoUploadDialog, RecordDialog, type PhotoDraft, type RecordKind, type RecordValue } from "@/components/bahcem/Forms";
+import { DataDialog } from "@/components/bahcem/DataDialog";
+import { LegalDialog, type LegalTab } from "@/components/bahcem/LegalDialog";
 import OverviewPage from "./OverviewPage";
 import PhotosPage from "./PhotosPage";
 import CarePage from "./CarePage";
@@ -32,9 +34,9 @@ function compressImage(file: File): Promise<string> {
   });
 }
 
-type Dialog = { type: "record"; kind: RecordKind; date: string } | { type: "photo" } | { type: "compare" } | null;
+type Dialog = { type: "record"; kind: RecordKind; date: string } | { type: "photo" } | { type: "compare" } | { type: "data" } | { type: "legal"; tab: LegalTab } | null;
 
-function Garden({ store, add, remove, toggleTask }: { store: Store; add: ReturnType<typeof useGardenStore>["add"]; remove: (k: Kind, id: number) => void; toggleTask: (id: number) => void }) {
+function Garden({ store, add, remove, toggleTask, replaceAll }: { replaceAll: (s: Store) => void; store: Store; add: ReturnType<typeof useGardenStore>["add"]; remove: (k: Kind, id: number) => void; toggleTask: (id: number) => void }) {
   const ai = useOforge();
   const [page, setPage] = useState<PageId>(readHash);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -75,7 +77,7 @@ function Garden({ store, add, remove, toggleTask }: { store: Store; add: ReturnT
   const overdue = store.tasks.filter(t => !t.completed && t.dueDate < todayIso()).length;
 
   return (
-    <Shell page={page} onNavigate={navigate} overdue={overdue} canInstall={!!installPrompt} onInstall={() => void install()}>
+    <Shell page={page} onNavigate={navigate} overdue={overdue} canInstall={!!installPrompt} onInstall={() => void install()} onOpenData={() => setDialog({ type: "data" })} onOpenLegal={tab => setDialog({ type: "legal", tab })}>
       {page === "overview" && <OverviewPage store={store} onNavigate={navigate} onAdd={k => (k === "photo" ? setDialog({ type: "photo" }) : openRecord(k))} onToggle={toggleTask} onAsk={ask} />}
       {page === "photos" && <PhotosPage store={store} onAdd={() => setDialog({ type: "photo" })} onCompare={() => setDialog({ type: "compare" })} onDelete={confirmRemove("photo", "Fotoğraf")} onAsk={ask} />}
       {page === "care" && <CarePage store={store} onAdd={() => openRecord("task")} onToggle={toggleTask} onDelete={confirmRemove("task", "Bu görev")} onAsk={ask} />}
@@ -84,19 +86,21 @@ function Garden({ store, add, remove, toggleTask }: { store: Store; add: ReturnT
 
       {dialog?.type === "record" && <RecordDialog kind={dialog.kind} defaultDate={dialog.date} plants={plants} onClose={() => setDialog(null)} onSave={saveRecord} />}
       {dialog?.type === "photo" && <PhotoUploadDialog photos={store.photos} busy={busy} onClose={() => setDialog(null)} onSave={d => void savePhoto(d)} />}
+      {dialog?.type === "data" && <DataDialog store={store} onReplace={replaceAll} onClose={() => setDialog(null)} />}
+      {dialog?.type === "legal" && <LegalDialog initial={dialog.tab} onClose={() => setDialog(null)} />}
       {dialog?.type === "compare" && <CompareDialog photos={store.photos} onClose={() => setDialog(null)} />}
     </Shell>
   );
 }
 
 export default function Home() {
-  const { store, add, remove, toggleTask } = useGardenStore();
+  const { store, add, remove, toggleTask, replaceAll } = useGardenStore();
   const [page, setPageForAi] = useState<PageId>(readHash);
   useEffect(() => { const on = () => setPageForAi(readHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
   const prompts = useMemo(() => promptsFor(page, store), [page, store]);
   return (
     <OforgeProvider prompts={prompts}>
-      <Garden store={store} add={add} remove={remove} toggleTask={toggleTask} />
+      <Garden store={store} add={add} remove={remove} toggleTask={toggleTask} replaceAll={replaceAll} />
     </OforgeProvider>
   );
 }

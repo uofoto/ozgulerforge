@@ -89,7 +89,7 @@ export function OforgeProvider({ prompts, children }: { prompts: AiPrompt[]; chi
         <aside role="dialog" aria-label="Oforge AI" className={cn("absolute right-0 top-0 bottom-0 w-full sm:w-[460px] bg-sage-canvas flex flex-col shadow-2xl transition-transform duration-300", isOpen ? "translate-x-0" : "translate-x-full")}>
           <header className="bg-emerald-deep text-mint-text px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm min-w-0">
-              <span className="w-10 h-10 rounded-full bg-emerald-rich flex items-center justify-center text-mint-glow shrink-0"><Sparkles size={20} aria-hidden /></span>
+              <img src={`${import.meta.env.BASE_URL}images/oforge-white.png`} alt="" className="h-9 w-auto shrink-0" />
               <div className="flex flex-col min-w-0">
                 <span className="font-headline text-headline-sm leading-none">Oforge AI</span>
                 <span className="font-mono text-mono-sm text-sage-card truncate">ozgulerforge.com.tr/ai</span>

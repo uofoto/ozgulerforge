@@ -12,6 +12,8 @@ Bahçem, GitHub Pages üzerinde sunucusuz çalışacak şekilde düzenlenmiştir
 ## Tasarım ve Oforge AI
 - Tüm modüller (Genel Bakış, Gelişim Fotoğrafları, Bakım ve İlaçlama, Harcamalar, Bahçe Günlüğü) Stitch tasarımına göre hazırlandı: masaüstünde üst sekmeler, mobilde alt gezinme. Tema değerleri `client/src/index.css` içindeki `@theme` bölümündedir.
 - **Oforge AI**: sağ alttaki düğme veya üstteki "Oforge AI" ile `https://ozgulerforge.com.tr/ai/` yan panelde açılır. Hazır sorular bahçe kayıtlarınızdan özet üretip Oforge AI'nin mesaj kutusuna yazar; **Gönder**'e siz basmadan hiçbir şey paylaşılmaz. Bahçem ile Oforge AI aynı alan adında (ozgulerforge.com.tr) olduğunda kutuya otomatik yazılır; değilse soru panoya kopyalanır.
+- **Veri ve Yedek**: üst çubuktaki yedek düğmesi veya alt bağlantıdan JSON yedeği indirilir, yedekten birleştirerek ya da yerine koyarak geri yüklenir. Yedek dosyası `bahcem-yedek-YYYY-AA-GG.json` adıyla iner.
+- **Yasal metinler**: Gizlilik ve KVKK, Kullanım Şartları ve Lisanslar `client/src/components/bahcem/LegalDialog.tsx` içindedir; yayın öncesi hukuk danışmanınızla gözden geçirin.
 - Adres değişirse `client/src/components/ai/OforgeAI.tsx` içindeki `OFORGE_URL` değerini güncelleyin.
 
 ## GitHub Pages yayını
