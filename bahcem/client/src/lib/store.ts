@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { ExpenseCategory, PhotoStatus, PlantGroup, TaskKind } from "./garden";
 
-export type Expense = { id: number; title: string; category: ExpenseCategory; amount: string; expenseDate: string; note: string | null; rate?: number | null };
+export type Expense = { id: number; title: string; category: ExpenseCategory; amount: string; expenseDate: string; note: string | null };
 export type Entry = { id: number; title: string; plantName: string | null; entryDate: string; note: string };
 export type Task = { id: number; title: string; kind: TaskKind; dueDate: string; note: string | null; completed: boolean };
 export type Photo = {

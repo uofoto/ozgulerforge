@@ -1,4 +1,3 @@
-import { APP_VERSION, openMail } from "@/lib/contact";
 import type { ReactNode } from "react";
 import { Bell, BookOpen, CalendarDays, DatabaseBackup, Download, Home, Images, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -56,8 +55,7 @@ export function Shell({ page, onNavigate, overdue, canInstall, onInstall, onOpen
             <button type="button" onClick={onOpenData} className="hover:text-emerald-deep underline-offset-2 hover:underline">Veri ve Yedek</button>
           </nav>
           <p className="font-body text-body-md text-ink-moss">© {new Date().getFullYear()} oforge. Tüm hakları saklıdır.</p>
-          <button type="button" onClick={openMail} className="font-body text-body-md text-emerald-mid underline underline-offset-2">E-posta gönder</button>
-          <p className="font-mono text-mono-sm text-ink-moss tabular-nums">Sürüm {APP_VERSION}</p>
+          <a href="mailto:iletisim@ozgulerforge.com.tr" className="font-body text-body-md text-emerald-mid underline underline-offset-2 break-all">iletisim@ozgulerforge.com.tr</a>
         </div>
       </footer>
 

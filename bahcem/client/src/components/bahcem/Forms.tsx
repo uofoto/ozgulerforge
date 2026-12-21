@@ -11,7 +11,7 @@ import { DeepButton, Field, Modal, Pill, RichButton, fieldCls } from "./ui";
 /* ------------------------------------------------------------------ */
 export type RecordKind = "expense" | "entry" | "task";
 export type RecordValue =
-  | { type: "expense"; title: string; category: ExpenseCategory; amount: number; expenseDate: string; note: string; rate: number | null }
+  | { type: "expense"; title: string; category: ExpenseCategory; amount: number; expenseDate: string; note: string }
   | { type: "entry"; title: string; plantName: string; entryDate: string; note: string }
   | { type: "task"; title: string; kind: TaskKind; dueDate: string; note: string };
 
@@ -26,7 +26,6 @@ export function RecordDialog({ kind, defaultDate, plants, onClose, onSave }: { k
   const [date, setDate] = useState(defaultDate);
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
-  const [rate, setRate] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("toprak");
   const [taskKind, setTaskKind] = useState<TaskKind>("ilaclama");
   const [plant, setPlant] = useState("");
@@ -38,7 +37,7 @@ export function RecordDialog({ kind, defaultDate, plants, onClose, onSave }: { k
     if (kind === "expense") {
       const n = Number(amount.replace(",", "."));
       if (!Number.isFinite(n) || n <= 0) { toast.error("Geçerli bir tutar gir."); return; }
-      onSave({ type: "expense", title: title.trim(), category, amount: n, expenseDate: date, note: note.trim(), rate: Number(rate.replace(",", ".")) || null });
+      onSave({ type: "expense", title: title.trim(), category, amount: n, expenseDate: date, note: note.trim() });
     } else if (kind === "entry") {
       if (!note.trim()) { toast.error("Not alanı boş kalmasın."); return; }
       onSave({ type: "entry", title: title.trim(), plantName: plant.trim(), entryDate: date, note: note.trim() });
@@ -66,11 +65,6 @@ export function RecordDialog({ kind, defaultDate, plants, onClose, onSave }: { k
             </Field>
           </div>
         )}
-        {kind === "expense" && (
-          <Field label="Dolar kuru (₺, isteğe bağlı)" htmlFor="f-rate">
-            <input id="f-rate" inputMode="decimal" className={cn(fieldCls, "font-mono tabular-nums")} value={rate} onChange={e => setRate(e.target.value)} placeholder="Örn. 46,30" />
-          </Field>
-        )}
         {kind === "task" && (
           <Field label="Bakım türü" htmlFor="f-kind">
             <select id="f-kind" className={fieldCls} value={taskKind} onChange={e => setTaskKind(e.target.value as TaskKind)}>
@@ -88,9 +82,7 @@ export function RecordDialog({ kind, defaultDate, plants, onClose, onSave }: { k
         <Field label={kind === "entry" ? "Gözlem notu" : "Not (isteğe bağlı)"} htmlFor="f-note">
           <textarea id="f-note" rows={3} className={fieldCls} value={note} onChange={e => setNote(e.target.value)} />
         </Field>
-        <div className="sticky bottom-0 bg-sage-surface py-gutter-sm flex flex-col">
-          <DeepButton type="submit" icon={CheckCircle2}>{m.button}</DeepButton>
-        </div>
+        <DeepButton type="submit" icon={CheckCircle2}>{m.button}</DeepButton>
       </form>
     </Modal>
   );

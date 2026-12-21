@@ -30,7 +30,6 @@ export function DataDialog({ store, onReplace, onClose }: { store: Store; onRepl
   };
   const wipe = () => {
     if (!window.confirm("Bu cihazdaki TÜM bahçe kayıtları kalıcı olarak silinsin mi? Önce yedek almanız önerilir.")) return;
-    if (!window.confirm("SON UYARI: Emin misin? Silinen kayıtlar geri getirilemez.")) return;
     onReplace({ expenses: [], entries: [], tasks: [], photos: [] });
     toast.success("Tüm kayıtlar silindi."); onClose();
   };
