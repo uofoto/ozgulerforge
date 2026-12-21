@@ -1,5 +1,5 @@
-const CACHE_NAME = "bahcem-static-v9";
-const CORE = ["./", "./manifest.webmanifest"];
+const CACHE_NAME = "bahcem-static-v11";
+const CORE = ["./", "./manifest.webmanifest", "./assets/vendor/exifr-7.1.3.js", "./assets/vendor/heic-to-1.6.7.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
