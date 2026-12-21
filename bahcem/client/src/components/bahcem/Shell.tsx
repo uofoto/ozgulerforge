@@ -21,26 +21,23 @@ export function Shell({ page, onNavigate, overdue, canInstall, onInstall, onOpen
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-30 bg-sage-canvas border-b border-sage-border">
-        <div className="max-w-[1240px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-sm lg:py-gutter-md flex items-center justify-between gap-gutter-md lg:gap-gutter-lg">
-          <button type="button" onClick={() => onNavigate("overview")} className="flex items-center gap-gutter-sm shrink-0 text-left" aria-label="bahçem — Genel bakış">
-            <img src={asset("bahcem-logo-v3.png")} alt="" width={44} height={44} className="w-10 h-10 lg:w-11 lg:h-11 rounded-full" />
-            <span className="flex flex-col">
-              <span className="font-headline text-headline-sm text-ink-forest leading-none">bahçem</span>
-              <span className="font-label text-label-sm text-ink-moss tracking-wider uppercase mt-0.5">Bahçe Günlüğün</span>
-            </span>
+        <div className="max-w-[1240px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-gutter-sm">
+          <button type="button" onClick={() => onNavigate("overview")} className="flex items-center gap-gutter-sm min-w-0 text-left" aria-label="bahçem — Genel bakış">
+            <img src={asset("bahcem-logo-v3.png")} alt="" width={76} height={76} className="w-14 h-14 lg:w-[76px] lg:h-[76px] shrink-0 drop-shadow-md" />
+            <span className="hidden min-[430px]:block font-headline text-headline-sm lg:text-headline-md text-ink-forest truncate">Bahçe Günlüğün</span>
           </button>
 
-          <div role="tablist" aria-label="Bahçem çalışma alanları" className="hidden lg:inline-flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-sage-card border border-sage-border">
+          <div role="tablist" aria-label="Bahçem çalışma alanları" className="order-last hidden lg:flex w-full justify-center items-center gap-gutter-xs p-gutter-xs rounded-full bg-sage-card border border-sage-border">
             {tabs.map(t => (
-              <button key={t.id} role="tab" type="button" aria-selected={page === t.id} onClick={() => onNavigate(t.id)} className={cn("px-gutter-md xl:px-gutter-lg py-gutter-sm rounded-full font-label text-label-lg transition-colors duration-150 whitespace-nowrap", page === t.id ? "bg-emerald-deep text-mint-text" : "text-ink-moss hover:bg-sage-surface")}>{t.label}</button>
+              <button key={t.id} role="tab" type="button" aria-selected={page === t.id} onClick={() => onNavigate(t.id)} className={cn("flex-1 px-gutter-md py-gutter-sm rounded-full font-label text-label-lg transition-colors duration-150 whitespace-nowrap", page === t.id ? "bg-emerald-deep text-mint-text" : "text-ink-moss hover:bg-sage-surface")}>{t.label}</button>
             ))}
           </div>
 
           <div className="flex items-center gap-gutter-xs lg:gap-gutter-sm shrink-0">
-            <span className="hidden xl:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-sage-surface border border-sage-border text-ink-forest font-label text-label-md capitalize">{dateLabel}</span>
+            <span className="hidden md:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-sage-surface border border-sage-border text-ink-forest font-label text-label-md capitalize">{dateLabel}</span>
             {canInstall && <button type="button" onClick={onInstall} className="hidden sm:inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md rounded-full bg-sage-surface border border-sage-border text-ink-forest font-label text-label-md hover:bg-sage-card"><Download size={16} aria-hidden />Yükle</button>}
             <button type="button" onClick={() => ai.open()} aria-label="Oforge AI'ye sor" className="inline-flex items-center gap-gutter-xs min-h-10 lg:min-h-11 px-gutter-sm lg:px-gutter-md rounded-full bg-emerald-deep text-mint-glow hover:bg-emerald-rich transition-colors"><Sparkles size={18} aria-hidden /><span className="hidden sm:inline font-label text-label-md text-mint-text">Oforge AI</span></button>
-            <button type="button" onClick={onOpenData} aria-label="Veri ve yedek" title="Veri ve yedek" className="inline-flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-sage-surface border border-sage-border text-ink-forest hover:bg-sage-card transition-colors"><DatabaseBackup size={20} aria-hidden /></button>
+            <button type="button" onClick={onOpenData} aria-label="Veri ve yedek" title="Veri ve yedek" className="inline-flex items-center justify-center gap-gutter-xs min-w-10 h-10 lg:h-11 sm:px-gutter-md rounded-full bg-sage-surface border border-sage-border text-ink-forest hover:bg-sage-card transition-colors"><DatabaseBackup size={20} aria-hidden /><span className="hidden sm:inline font-label text-label-md">Yedek</span></button>
             <button type="button" onClick={() => onNavigate("care")} aria-label={overdue ? `Hatırlatıcılar, ${overdue} gecikmiş iş` : "Hatırlatıcılar"} className="relative inline-flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-sage-surface border border-sage-border text-ink-forest hover:bg-sage-card transition-colors">
               <Bell size={20} aria-hidden />
               {overdue > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-emerald-deep text-mint-glow font-label text-[11px] flex items-center justify-center tabular-nums">{overdue}</span>}
@@ -60,7 +57,8 @@ export function Shell({ page, onNavigate, overdue, canInstall, onInstall, onOpen
             <button type="button" onClick={() => onOpenLegal("licenses")} className="hover:text-emerald-deep underline-offset-2 hover:underline">Lisanslar</button>
             <button type="button" onClick={onOpenData} className="hover:text-emerald-deep underline-offset-2 hover:underline">Veri ve Yedek</button>
           </nav>
-          <p className="font-body text-body-md text-ink-moss">© {new Date().getFullYear()} Özgüler Forge. Tüm hakları saklıdır.</p>
+          <p className="font-body text-body-md text-ink-moss">© {new Date().getFullYear()} oforge. Tüm hakları saklıdır.</p>
+          <a href="mailto:iletisim@ozgulerforge.com.tr" className="font-body text-body-md text-emerald-mid underline underline-offset-2 break-all">iletisim@ozgulerforge.com.tr</a>
         </div>
       </footer>
 

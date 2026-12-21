@@ -96,7 +96,9 @@
   --border: #BDD6C3;
 }
 
-html { min-width: 320px; background: var(--color-sage-canvas); scroll-behavior: smooth; }
+img { max-width: 100%; }
+main > * , main > * > * { min-width: 0; }
+html { min-width: 320px; overflow-x: clip; background: var(--color-sage-canvas); scroll-behavior: smooth; }
 body {
   margin: 0;
   min-height: 100vh;
