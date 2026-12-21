@@ -1,4 +1,8 @@
-# Oforge AI (v7.4.1)
+# Oforge AI (v7.4.2)
+
+## 7.4.2 — Karşılama simgesinde okunur "f"
+
+- Ana ekran ortasındaki "Of" işaretinde "f" harfi açık zeminde beyaz kalıp okunmuyordu; artık siyah (koyu temada açık renk). Görseller: `img/oforge-of.png`, `img/oforge-of-dark.png`.
 
 ## 7.4.1 — Açılış animasyonu geri geldi
 
