@@ -12,10 +12,11 @@
    catch{return null}
  };
  const LOCAL_KEY='__mni_local_storage__';
+ const OWNED_LOCAL=k=>k.startsWith('mni:')||k==='dersplan-data-v1'||k==='mni_committee_table_2024_25';
  const snapshot=()=>{
    const data=JSON.parse(JSON.stringify(Store.cache())),local={};
    /* IndexedDB dışında kalan modül verileri de tek yedeğe girer. */
-   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)local[k]=localStorage.getItem(k)}
+   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null&&OWNED_LOCAL(k))local[k]=localStorage.getItem(k)}
    data[LOCAL_KEY]=local;
    return data;
  };
@@ -48,6 +49,8 @@
    if(file.size>50*1024*1024)throw Error('Yedek dosyası 50 MB sınırını aşıyor');
    const parsed=JSON.parse(await file.text()),wrapped=parsed&&parsed.format==='mni-backup',data=wrapped?parsed.data:parsed;
    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Yedek veri yapısı geçersiz');
+   /* Başka uygulamanın JSON'u geri yüklenirse tüm okul verisi silinir; burada reddet. */
+   if(!wrapped&&(parsed.app||parsed.format))throw Error('Bu dosya okul uygulamasının yedeği değil');
    const keys=Object.keys(data);if(!keys.length)throw Error('Yedek dosyasında veri bulunamadı');
    if(keys.length>500)throw Error('Beklenmeyen sayıda veri alanı');
    for(const k of keys){
@@ -59,7 +62,10 @@
      for(const [k,v] of Object.entries(local)){if(['__proto__','prototype','constructor'].includes(k)||typeof v!=='string')throw Error('Yerel modül yedeğinde geçersiz kayıt bulundu')}
    }
    if(wrapped&&parsed.checksum?.value){const actual=await digest(JSON.stringify(data));if(actual&&actual!==parsed.checksum.value)throw Error('Yedek doğrulama kodu uyuşmuyor; dosya değişmiş veya bozulmuş olabilir')}
-   return {data,wrapped,keys:keys.length,createdAt:wrapped?parsed.createdAt:null,school:wrapped?parsed.school:null};
+   if(!wrapped&&!keys.some(k=>k!==LOCAL_KEY&&(k.startsWith('mni_')||k in A.cfg||k in Store.cache())))throw Error('Bu dosya okul uygulamasının yedeği değil');
+   /* Eski yedeklere karışmış yabancı yerel kayıtları ayıkla (doğrulama kodu kontrolünden sonra). */
+   if(data[LOCAL_KEY])data[LOCAL_KEY]=Object.fromEntries(Object.entries(data[LOCAL_KEY]).filter(([k])=>OWNED_LOCAL(k)));
+   return {data,wrapped,keys:Object.keys(data).length,createdAt:wrapped?parsed.createdAt:null,school:wrapped?parsed.school:null};
  };
  A.restoreBackup=async file=>{
    const info=await A.inspectBackup(file);
@@ -71,7 +77,6 @@
  };
  /* Eksik verileri tamamla: yedekteki veriyi, uygulamada henüz dolu olmayan alanlara ekler; dolu kayıtların üzerine yazmaz. */
  A.mergeDefaults=A.mergeDefaults||{};
- const OWNED_LOCAL=k=>k.startsWith('mni:')||k==='dersplan-data-v1'||k==='mni_committee_table_2024_25';
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const isBlank=v=>v==null||v===''||(Array.isArray(v)?v.every(isBlank):typeof v==='object'?Object.values(v).every(isBlank):false);
  const isDefault=(k,v)=>{
