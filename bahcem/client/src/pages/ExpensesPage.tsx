@@ -1,4 +1,4 @@
-import { Receipt, Sparkles, Trash2, Wallet } from "lucide-react";
+import { Receipt, Trash2, Wallet } from "lucide-react";
 import { expenseGroupLabels, expenseGroupOf, expenseLabels, formatCurrency, formatDate, monthKey, monthName, shiftMonth, todayIso, type ExpenseGroup } from "@/lib/garden";
 import type { Store } from "@/lib/store";
 import { Card, CardHeader, EmptyState, Hero, IconAction, MintButton, Pill, RichButton } from "@/components/bahcem/ui";
@@ -39,7 +39,6 @@ export default function ExpensesPage({ store, onAdd, onDelete, onAsk }: { store:
           </div>
           <div className="flex flex-wrap gap-gutter-sm">
             <MintButton icon={Receipt} onClick={onAdd}>Yeni Harcama Ekle</MintButton>
-            <RichButton icon={Sparkles} onClick={onAsk}>Oforge AI'ye sor</RichButton>
           </div>
         </div>
       </section>

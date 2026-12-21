@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { Bell, BookOpen, CalendarDays, DatabaseBackup, Download, Home, Images, Sparkles, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, DatabaseBackup, Download, Home, Images, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PageId } from "@/lib/aiPrompts";
-import { useOforge } from "@/components/ai/OforgeAI";
 import type { LegalTab } from "./LegalDialog";
 
 const asset = (f: string) => `${import.meta.env.BASE_URL}images/${f}`;
@@ -16,7 +15,6 @@ export const tabs: { id: PageId; label: string; short: string; icon: LucideIcon 
 ];
 
 export function Shell({ page, onNavigate, overdue, canInstall, onInstall, onOpenData, onOpenLegal, children }: { page: PageId; onNavigate: (p: PageId) => void; overdue: number; canInstall: boolean; onInstall: () => void; onOpenData: () => void; onOpenLegal: (t: LegalTab) => void; children: ReactNode }) {
-  const ai = useOforge();
   const dateLabel = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "short" }).format(new Date());
   return (
     <div className="min-h-screen flex flex-col">
@@ -36,7 +34,6 @@ export function Shell({ page, onNavigate, overdue, canInstall, onInstall, onOpen
           <div className="flex items-center gap-gutter-xs lg:gap-gutter-sm shrink-0">
             <span className="hidden md:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-sage-surface border border-sage-border text-ink-forest font-label text-label-md capitalize">{dateLabel}</span>
             {canInstall && <button type="button" onClick={onInstall} className="hidden sm:inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md rounded-full bg-sage-surface border border-sage-border text-ink-forest font-label text-label-md hover:bg-sage-card"><Download size={16} aria-hidden />Yükle</button>}
-            <button type="button" onClick={() => ai.open()} aria-label="Oforge AI'ye sor" className="inline-flex items-center gap-gutter-xs min-h-10 lg:min-h-11 px-gutter-sm lg:px-gutter-md rounded-full bg-emerald-deep text-mint-glow hover:bg-emerald-rich transition-colors"><Sparkles size={18} aria-hidden /><span className="hidden sm:inline font-label text-label-md text-mint-text">Oforge AI</span></button>
             <button type="button" onClick={onOpenData} aria-label="Veri ve yedek" title="Veri ve yedek" className="inline-flex items-center justify-center gap-gutter-xs min-w-10 h-10 lg:h-11 sm:px-gutter-md rounded-full bg-sage-surface border border-sage-border text-ink-forest hover:bg-sage-card transition-colors"><DatabaseBackup size={20} aria-hidden /><span className="hidden sm:inline font-label text-label-md">Yedek</span></button>
             <button type="button" onClick={() => onNavigate("care")} aria-label={overdue ? `Hatırlatıcılar, ${overdue} gecikmiş iş` : "Hatırlatıcılar"} className="relative inline-flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-sage-surface border border-sage-border text-ink-forest hover:bg-sage-card transition-colors">
               <Bell size={20} aria-hidden />

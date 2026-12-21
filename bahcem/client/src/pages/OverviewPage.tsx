@@ -28,7 +28,7 @@ export default function OverviewPage({ store, onNavigate, onAdd, onToggle, onAsk
         eyebrow={dateLabel}
         title={<>Merhaba, {greetingName()}. Bahçen bugün seni <em>bekliyor</em></>}
         body={open.length ? `${open.length} bakım işi sırada${overdue ? `, ${overdue} tanesi gecikmiş` : ""}.` : "Bugün için planlı iş yok. Küçük bir gözlem notu bırakabilirsin."}
-        actions={<><MintButton icon={ImagePlus} onClick={() => onAdd("photo")}>Yeni Fotoğraf</MintButton><RichButton icon={Sparkles} onClick={onAsk}>Oforge AI'ye sor</RichButton></>}
+        actions={<><MintButton icon={ImagePlus} onClick={() => onAdd("photo")}>Yeni Fotoğraf</MintButton></>}
       >
         <div className="flex flex-wrap gap-gutter-sm pt-gutter-xs">
           <RichButton small icon={BookOpen} onClick={() => onAdd("entry")}>Günlük notu</RichButton>

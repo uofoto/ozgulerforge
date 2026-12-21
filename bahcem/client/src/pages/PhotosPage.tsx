@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Camera, Columns2, ImagePlus, Images, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Camera, Columns2, ImagePlus, Images, Plus, Trash2 } from "lucide-react";
 import { formatDate, photoStatusLabels, plantGroupLabels, weekNumber, type PlantGroup } from "@/lib/garden";
 import type { Photo, Store } from "@/lib/store";
 import { Card, EmptyState, FilterChip, Hero, IconAction, MintButton, Pill, RichButton } from "@/components/bahcem/ui";
@@ -54,7 +54,7 @@ export default function PhotosPage({ store, onAdd, onCompare, onDelete, onAsk }:
         eyebrow={`${allPlants.size} Aktif Bitki · ${photos.length} Fotoğraf Kaydı`}
         title={<>Büyüme arşivi ve <em>gözlemler</em></>}
         body="Fidanlarının haftalık boy değişimini, yaprak sağlığını ve mevsimsel dönüşümünü tek galeride takip et."
-        actions={<><MintButton icon={ImagePlus} onClick={onAdd}>Yeni Fotoğraf Yükle</MintButton><RichButton icon={Columns2} onClick={onCompare}>Öncesi &amp; Sonrası</RichButton><RichButton icon={Sparkles} onClick={onAsk}>Oforge AI'ye sor</RichButton></>}
+        actions={<><MintButton icon={ImagePlus} onClick={onAdd}>Yeni Fotoğraf Yükle</MintButton><RichButton icon={Columns2} onClick={onCompare}>Öncesi &amp; Sonrası</RichButton></>}
       />
 
       {photos.length === 0 ? (

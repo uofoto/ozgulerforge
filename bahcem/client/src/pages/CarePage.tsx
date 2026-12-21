@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarCheck, CalendarDays, CheckCircle2, Sparkles, Trash2 } from "lucide-react";
+import { CalendarCheck, CalendarDays, CheckCircle2, Trash2 } from "lucide-react";
 import { formatDate, taskLabels, todayIso, type TaskKind } from "@/lib/garden";
 import type { Store, Task } from "@/lib/store";
 import { Card, CardHeader, DeepCard, EmptyState, FilterChip, Hero, HeroStat, IconAction, MintButton, Pill, RichButton } from "@/components/bahcem/ui";
@@ -33,7 +33,7 @@ export default function CarePage({ store, onAdd, onToggle, onDelete, onAsk }: { 
         eyebrow={`Bakım Dönemi · ${month}`}
         title={<>Mevsimsel bakım ve <em>ilaçlama</em> takvimi</>}
         body="Bordo bulamacı, gübreleme ve don koruma işlerini hava durumuna göre zamanla."
-        actions={<><MintButton icon={CalendarCheck} onClick={onAdd}>Yeni Görev Planla</MintButton><RichButton icon={Sparkles} onClick={onAsk}>Oforge AI'ye sor</RichButton></>}
+        actions={<><MintButton icon={CalendarCheck} onClick={onAdd}>Yeni Görev Planla</MintButton></>}
         stats={<><HeroStat accent value={`${thisWeek} Görev`} label="Bu Hafta" /><HeroStat value={`${allDone} Kayıt`} label="Tamamlanan" /></>}
       />
 

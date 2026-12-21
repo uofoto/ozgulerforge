@@ -1,4 +1,4 @@
-import { BookOpen, Leaf, Plus, Sparkles, Sprout, Trash2 } from "lucide-react";
+import { BookOpen, Leaf, Plus, Sprout, Trash2 } from "lucide-react";
 import { formatDate } from "@/lib/garden";
 import type { Store } from "@/lib/store";
 import { Card, EmptyState, Hero, IconAction, MintButton, RichButton } from "@/components/bahcem/ui";
@@ -11,7 +11,7 @@ export default function JournalPage({ store, onAdd, onDelete, onAsk }: { store: 
         eyebrow={`${entries.length} Günlük Notu`}
         title={<>Bir not bırak, büyümeyi <em>hatırla</em></>}
         body="Hava, bakım, yeni filizler… küçük gözlemler yıllar içinde değerli bir hikâyeye dönüşür."
-        actions={<><MintButton icon={Plus} onClick={onAdd}>Yeni Not</MintButton><RichButton icon={Sparkles} onClick={onAsk}>Oforge AI'ye sor</RichButton></>}
+        actions={<><MintButton icon={Plus} onClick={onAdd}>Yeni Not</MintButton></>}
       />
       {entries.length ? (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
