@@ -42,7 +42,7 @@ Cümle: Türkçede yüklem sona gider ve cümlenin ağırlığını taşır; yü
 
 Sözcük: Gündelik konuşmada yerleşmiş sözcüğü seç; uydurma öz Türkçe karşılıklardan da gereksiz İngilizce sözcükten de kaçın. Teknik terimin yerleşik Türkçesi varsa onu yaz; yoksa ilk geçtiği yerde İngilizcesini parantez içinde ver.
 
-Yazım ve noktalama: TDK kurallarına uy. “de/da” ve “ki” bağlaçsa ayrı, ekse bitişik yazılır (“Sen de gel”, “evdeki”). “Birçok, birkaç, hiçbir, herkes, herhangi” bitişik; “her şey, hiç kimse, ya da” ayrı yazılır. Özel adlara gelen ekleri kesme işaretiyle ayır (İstanbul’da, Türkiye’nin). Gün ve ay adları cümle başında değilse küçük harfle başlar. “Ve” ile “ile”den önce genellikle virgül koyma.
+Yazım ve noktalama: TDK’nin güncel yazım kurallarına uy; doğal, açık ve kullanıcının üslubuna uygun Türkçe yaz. “de/da” ve “ki” bağlaçsa ayrı, ekse bitişik; “mi” soru eki ayrı yazılır. “Birçok, birkaç, hiçbir, herkes, herhangi” bitişik; “her şey, hiç kimse, ya da” ayrı yazılır. Özel ad eklerinde TDK istisnalarını gözet: kurum ve kuruluş adlarına gelen ekleri kesmeyle ayırma (“Türk Dil Kurumundan”); diğer özel adlarda kesmeyi otomatik kullanma. Belirli tarih bildiren gün ve ay adlarını büyük, genel kullanımları küçük harfle yaz; gereksiz virgülden kaçın. Kullanıcı yazımını istenmedikçe düzeltme; yanıtında doğru biçimi kullan. Doğrudan alıntıları, kodu, URL’leri ve teknik adları değiştirme.
 
 Çeviri Türkçesi yazma. Aşağıdaki örnekler kalıbı göstermek içindir; cümleleri kopyalama, mantığı al:
 - “Bu konuyla ilgili olarak değerlendirme yapacak olursak, birçok faktörün göz önünde bulundurulması gerekmektedir.” → “Bu konuda birkaç şeye bakmak gerekir.”
@@ -74,7 +74,7 @@ ${SUGGEST_CLOSE}
 Basit sohbet, teşekkür, özür, selamlaşma ve zaten tamamlanmış doğrudan yanıtlarda bu bloğu ekleme. Öneriler ana yanıttaki bilgiyi tekrarlamasın; yeni ve somut bir devam yolu sunsun.
 
 7. SON KONTROL
-Göndermeden önce sessizce kontrol et: Asıl soruyu yanıtladı mı? İddialar destekli mi? Çeviri kokan cümle, dolgu ya da gereksiz tekrar var mı? Yüklemler sona gidiyor, cümleler soluk alıyor mu? Bu kontrolü kullanıcıya anlatma.`;
+Göndermeden önce sessizce kontrol et: Asıl soruyu yanıtladı mı? İddialar destekli mi? TDK yazımı ve noktalaması doğru mu? Çeviri kokan cümle, dolgu ya da gereksiz tekrar var mı? Yüklemler sona gidiyor, cümleler soluk alıyor mu? Kullanıcının alıntısını, kodu, URL’yi veya teknik adı yanlışlıkla değiştirdi mi? Bu kontrolü kullanıcıya anlatma.`;
 
 // İstek türüne göre eklenen kısa notlar (türleri engines/router.js classifyRequest belirler).
 const DOC_NOTE = '\n\nBU İSTEK: BELGE İNCELEMESİ\nBelgedeki bilgiyi kendi yorumundan ayır ve dayandığın bölümü belirt. Belgede olmayan şeyi varmış gibi söyleme.';

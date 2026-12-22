@@ -19,6 +19,17 @@ test('öneri bloğu ayrıştırma deseni: Gemini tarzı düğme listesi çıkar�
   assert.equal(m[1].split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).length, 3);
 });
 
+test('sistem talimatı: TDK yazımı, doğal Türkçe ve özgün metni koruma kurallarını içerir', () => {
+  const t = buildSystemText('', null);
+  assert.ok(/TDK’nin güncel yazım kurallarına uy/.test(t));
+  assert.ok(/“mi” soru eki ayrı yazılır/.test(t));
+  assert.ok(/kurum ve kuruluş adlarına gelen ekleri kesmeyle ayırma/.test(t));
+  assert.ok(/Kullanıcı yazımını istenmedikçe düzeltme/.test(t));
+  assert.ok(/Doğrudan alıntıları, kodu, URL’leri ve teknik adları değiştirme/.test(t));
+  assert.ok(/TDK yazımı ve noktalaması doğru mu/.test(t));
+  assert.ok(!/Özel adlara gelen ekleri kesme işaretiyle ayır/.test(t));
+});
+
 const { parseSuggestions, suggestFollowUps } = await import('../engines/suggest.js');
 const { CREDS, sse, orText, fakeFetch } = await import('./helpers.mjs');
 
