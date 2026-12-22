@@ -118,7 +118,6 @@
     #forgeSplash { position:fixed; inset:0; z-index:300; background:#0F172A; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.9rem; animation:fsOut .5s ease 1.55s forwards; }
     #forgeSplash .fs-tile { width:96px; height:96px; padding:16px; border-radius:26px; display:flex; align-items:center; justify-content:center; color:#fff; background:#0F1629; border:1px solid rgba(251,146,60,.25); --fm-dur:.9s; }
     #forgeSplash .fs-word { color:#F8FAFC; font:700 1.7rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; letter-spacing:-.02em; opacity:0; animation:fsIn .5s ease .35s forwards; }
-    #forgeSplash .fs-sub { color:#64748B; font:500 .85rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; opacity:0; animation:fsIn .5s ease .55s forwards; }
     .fm-of-mark { transform-origin:center; object-fit:contain; }
     .fm-loop .fm-of-mark { animation:fmOfPulse var(--fm-dur,1.4s) ease-in-out infinite; }
     .fm-once .fm-of-mark { animation:fmOfOnce .85s cubic-bezier(.22,1,.36,1) .25s 1 both; }
@@ -140,7 +139,7 @@
     @media (prefers-reduced-motion: reduce) {
       .fm *, .fm-brand, .fm-hot, #forgeSplash .fs-tile { animation:none !important; }
       #forgeSplash .fm-loop .fm-heat { animation:none !important; }
-      #forgeSplash .fs-word, #forgeSplash .fs-sub { animation:none !important; opacity:1; }
+      #forgeSplash .fs-word { animation:none !important; opacity:1; }
       #forgeSplash { animation-delay:.5s; }
     }
 
