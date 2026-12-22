@@ -98,17 +98,21 @@ test('rankModels: tür önceliğine göre sıralar, eşitte katalog sırasını 
   assert.deepEqual(ids(rankModels(MODELS, 'analysis')), ['ultraGroq20', 'ultraGroq120', 'liteGroq20', 'ultraGemini', 'liteGemini', 'ultraOR', 'liteOR']);
 });
 
-test('classifyRequest: akademik istekler ayrılır (kaynak için web araması açılır)', () => {
+test('classifyRequest: akademik istekler ayrılır; Tavily araması ayrıca açıkça istenmelidir', () => {
   const none = { vision: false, pdf: false };
   assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
   assert.equal(classifyRequest('literatür taraması için kaynakça ver', none), 'academic');
   assert.equal(classifyRequest('merhaba', none), 'simple');
 });
 
-test('needsWebSearch: açık ve protokolsüz alan adlarını algılar', () => {
-  assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), true);
-  assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), true);
+test('needsWebSearch: yalnızca açık web/kaynak/görsel isteğinde otomatik arar', () => {
+  assert.equal(needsWebSearch('Webde ara: Oforge AI nedir?'), true);
+  assert.equal(needsWebSearch('İnternette araştır ve kaynak göster'), true);
+  assert.equal(needsWebSearch('Bu konuda kaynakları bul ve listele'), true);
   assert.equal(needsWebSearch('Bana kedilerin fotoğrafını göster'), true);
+  assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), false);
+  assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), false);
+  assert.equal(needsWebSearch('akademik bir makale özeti yaz'), false);
   assert.equal(needsWebSearch('bugün nasılsın?'), false);
 });
 

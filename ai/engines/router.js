@@ -23,12 +23,16 @@ export function classifyRequest(text, need) {
   return 'simple';
 }
 
-// Kullanıcı bir adres verdiğinde web aramasını etkinleştir.
+// Tavily yalnızca açık web/kaynak veya görsel arama isteğinde otomatik çalışır.
 export function needsWebSearch(text) {
-  const t = String(text || '');
+  const t = String(text || '').toLocaleLowerCase('tr-TR');
   const asksForImages = /\b(?:fotoğraf(?:lar|ı|ları)?|resim(?:ler|i|leri)?|görsel(?:ler|i|leri)?|images?|photos?|pictures?)\b/i.test(t) &&
     /\b(?:göster|bul|ara|getir|görebilir(?:misin)?|bulabilir(?:misin)?|show|find|search)\b/i.test(t);
-  return asksForImages || /(?:https?:\/\/|www\.)[^\s<]+/i.test(t) || /\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<]*)?/i.test(t);
+  const mentionsWeb = /\b(?:web(?:['’]?(?:de|den|te))?|internet(?:['’]?(?:te|ten))?|google(?:['’]?(?:da|dan))?)\b/i.test(t);
+  const asksToSearch = mentionsWeb && /\b(?:ara|araştır|bul|tara|getir|arama|araştırma|search|find)\b/i.test(t);
+  const asksForSources = /\b(?:kaynak(?:lar[ıi]?|ça)?|referans(?:lar[ıi]?)?|atıf(?:lar[ıi]?)?|link(?:ler[ıi]?)?|bağlantı(?:lar[ıi]?)?|sources?|references?|citations?)\b/i.test(t) &&
+    /\b(?:göster|ver|bul|listele|ekle|paylaş|provide|show|list|find|cite)\b/i.test(t);
+  return asksForImages || asksToSearch || asksForSources;
 }
 
 export function thinkingLevelFor(model, reqType) {

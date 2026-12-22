@@ -3,7 +3,7 @@
     import { ENGINES, curModel, keyOk as engineKeyOk, engineName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
     import { Health } from './engines/health.js';
-    import { REQ_LABELS, planRequest, classifyRequest, needsWebSearch } from './engines/router.js';
+    import { REQ_LABELS, planRequest, needsWebSearch } from './engines/router.js';
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
@@ -1521,6 +1521,7 @@
         });
       };
 
+      let webSearchForRequest = storage.get(KEYS.WEB) === '1';
       try {
         updateProgress(0, 'Oforge AI isteğinizi hazırlıyor…');
         await attachSave;
@@ -1538,10 +1539,8 @@
         const sel = curModel();
         if (navigator.onLine === false) throw mkErr('network', 'İnternet bağlantısı yok.');
         const lastText = String((hist[hist.length - 1] || {}).msgText || '');
-        const hasVision = hist.some(h => h.images && h.images.length);
-        const hasPdf = hist.some(h => h.pdfs && h.pdfs.length);
-        const webInConversation = hist.some(h => needsWebSearch(h.msgText));
-        const webOn = storage.get(KEYS.WEB) === '1' || webInConversation || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
+        const webOn = webSearchForRequest || needsWebSearch(lastText);
+        webSearchForRequest = webOn;
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
@@ -1650,7 +1649,7 @@
       } catch (err) {
         updateElapsedTime();
         aiMsg.elapsedMs = elapsedMs;
-        aiMsg.webSearch = storage.get(KEYS.WEB) === '1';
+        aiMsg.webSearch = webSearchForRequest;
         if (err.name === 'AbortError') {
           aiMsg.content += '\n\n*(İşlem kullanıcı tarafından durduruldu.)*';
         } else if (err.quota) {
@@ -2851,6 +2850,10 @@
 
     (function initWebToggle() {
       const b = document.getElementById('webSearchBtn');
+      if (storage.get(KEYS.WEB_POLICY) !== 'explicit-v1') {
+        storage.set(KEYS.WEB, '0');
+        storage.set(KEYS.WEB_POLICY, 'explicit-v1');
+      }
       const paint = () => {
         const on = storage.get(KEYS.WEB) === '1';
         b.setAttribute('aria-pressed', String(on));
