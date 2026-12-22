@@ -35,17 +35,38 @@ async function fetchTavilyContext(query, proxyUrl) {
   const results = Array.isArray(data?.results) ? data.results : [];
   if (!results.length) return { error: 'Tavily sonuç döndürmedi.' };
 
-  const sources = [];
-  const lines = results.map((r, idx) => {
-    const title = r?.title || `Kaynak ${idx + 1}`;
-    const url = r?.url || '';
+  // If the user names a domain, keep only results from that exact domain.
+  const requestedDomain = (query.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\.[a-z]{2,})?)/i) || [])[1]?.toLowerCase();
+  let candidates = results.map((r, idx) => {
+    const title = String(r?.title || `Kaynak ${idx + 1}`);
+    const url = String(r?.url || '');
     const content = String(r?.content || '').trim().slice(0, 400);
-    if (/^https?:\/\//.test(url) && !sources.some(s => s.uri === url)) {
-      sources.push({ uri: url, title });
-    }
-    return `[${idx + 1}] ${title}${url ? ` (${url})` : ''}\n${content}`;
-  });
+    let host = '';
+    try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch {}
+    return { title, url, content, host };
+  }).filter(r => /^https?:\/\//.test(r.url));
 
+  if (requestedDomain) {
+    candidates = candidates.filter(r => r.host === requestedDomain || r.host.endsWith('.' + requestedDomain));
+  } else {
+    const stop = new Set(['incele','ara','araştır','hakkında','nedir','nasıl','bilgi','ver','lütfen','için','ile','ve','the','for','about','what','how']);
+    const terms = [...new Set((query.toLocaleLowerCase('tr-TR').match(/[\p{L}\p{N}]{3,}/gu) || []).filter(t => !stop.has(t)))];
+    if (terms.length) {
+      candidates = candidates.map(r => {
+        const title = r.title.toLocaleLowerCase('tr-TR');
+        const body = (r.content + ' ' + r.host).toLocaleLowerCase('tr-TR');
+        const score = terms.reduce((n, term) => n + (title.includes(term) ? 3 : 0) + (r.host.includes(term) ? 4 : 0) + (body.includes(term) ? 1 : 0), 0);
+        return { ...r, score };
+      }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
+    }
+  }
+
+  const sources = [];
+  const lines = candidates.slice(0, 5).map((r, idx) => {
+    if (!sources.some(s => s.uri === r.url)) sources.push({ uri: r.url, title: r.title });
+    return `[${idx + 1}] ${r.title} (${r.url})\n${r.content}`;
+  });
+  if (!lines.length) return { error: 'Sorguyla yeterince ilişkili web sonucu bulunamadı.' };
   return {
     contextText: `Güncel Web Arama Sonuçları ("${query}"):\n\n${lines.join('\n\n')}`,
     sources
