@@ -37,7 +37,7 @@ export function detectQuotaInfo(errData, headers, isOR, modelLabel, providerId) 
   if (retrySec == null && ra) retrySec = parseRetrySeconds(ra);
   const groqReset = providerId === 'groq' ? hget('x-ratelimit-reset-requests') : null;
   let groqResetAt = null;
-  if (groqReset) { const seconds = parseRetrySeconds(groqReset); if (seconds != null) { retrySec = seconds; daily = true; groqResetAt = Date.now() + seconds * 1000; } }
+  if (groqReset) { const seconds = parseRetrySeconds(groqReset); if (seconds != null) { retrySec = seconds; groqResetAt = Date.now() + seconds * 1000; } }
   const md = err.metadata && err.metadata.headers;
   const orReset = (md && (md['X-RateLimit-Reset'] || md['x-ratelimit-reset'])) || hget('x-ratelimit-reset');
   let resetAt = null, approx = false;

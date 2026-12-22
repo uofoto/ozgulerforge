@@ -73,11 +73,13 @@ export function planRequest({ selected, hist, creds, webOn = false }) {
   }
   else {
     const cooled = capable.map(isCooled);
-    if (cooled.every(c => c.kind === 'quota' && c.quota)) {
+    const dailyQuota = cooled.every(c => c.kind === 'quota' && c.quota && c.quota.daily === true);
+    if (dailyQuota) {
       const first = cooled.reduce((x, y) => (x.until <= y.until ? x : y));
       throw mkErr('quota', sel.label + ' kotası dolu.', { quota: Object.assign({}, first.quota, { model: sel.label }) });
     }
-    candidates = geminiFirst([...rankModels(capable.filter(m => m.engine === sel.id), reqType), ...rankModels(capable.filter(m => m.engine !== sel.id), reqType)]);
+    const first = cooled.reduce((x, y) => (x.until <= y.until ? x : y));
+    throw mkErr('ratelimit', sel.label + ' için geçici istek sınırı oluştu.', { quota: Object.assign({}, first.quota || {}, { model: sel.label }) });
   }
   const temp = temperatureFor(reqType);
   candidates = candidates.map(m => m.provider === 'gemini' ? { ...m, thinking: thinkingLevelFor(m, reqType) } : (temp === undefined ? m : { ...m, temperature: temp }));

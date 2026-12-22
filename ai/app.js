@@ -1392,7 +1392,7 @@
 
     // ===== Motor mantığı engines/ klasörüne taşındı; burada yalnızca ekranda gösterilen not metni kalır =====
     function engineNoteText(m) {
-      const KS = { quota: 'kota dolu', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
+      const KS = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
       const used = m.engineUsed ? ' · Motor: ' + m.engineUsed : '';
       const failed = Array.isArray(m.engineFailed) && m.engineFailed.length ? ' (atlandı: ' + m.engineFailed.map(f => f.name + ' – ' + (KS[f.kind] || 'hata')).join(', ') + ')' : '';
       return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + used + failed;

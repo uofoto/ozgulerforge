@@ -44,7 +44,10 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
     const allErr = new Error(attempts.map(a => a.message).join(' | '));
     allErr.attempts = attempts;
     allErr.kind = !attempts.length ? 'other' : attempts.every(a => a.kind === attempts[0].kind) ? attempts[0].kind : 'mixed';
-    if (attempts.length && attempts.every(a => a.kind === 'quota' && a.quota)) allErr.quota = attempts.map(a => a.quota).reduce((x, y) => (x.resetAt <= y.resetAt ? x : y));
+    if (attempts.length && attempts.every(a => a.kind === 'quota' && a.quota)) {
+      allErr.quota = attempts.map(a => a.quota).reduce((x, y) => (x.resetAt <= y.resetAt ? x : y));
+      if (!attempts.every(a => a.quota.daily === true)) allErr.kind = 'ratelimit';
+    }
     throw allErr;
   }
   return { model: usedModel, attempts, sources: r.sources, finishReason: r.finishReason };

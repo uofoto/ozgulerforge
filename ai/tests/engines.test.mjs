@@ -156,8 +156,8 @@ test('planRequest: PDF için yalnızca PDF okuyan model; yoksa unsupported', () 
 
 test('planRequest: kotası dolu modeller atlanır; hepsi doluysa quota hatası (en erken sıfırlanma, motor adıyla)', () => {
   const soon = Date.now() + 60000;
-  Health.set(poolOf(M('ultra38')), 'quota', soon, { quota: { resetAt: soon } });
-  Health.set(poolOf(M('lite35')), 'quota', soon, { quota: { resetAt: soon } });
+  Health.set(poolOf(M('ultra38')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
+  Health.set(poolOf(M('lite35')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
   assert.throws(() => planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }), (e) => e.kind === 'quota' && e.quota.resetAt === soon && e.quota.model === 'AI Ultra 3.8');
 });
 
@@ -186,7 +186,7 @@ test('detectQuotaInfo: RetryInfo, günlük kota, OpenRouter sıfırlanma başlı
   const def = detectQuotaInfo({ error: { message: 'bilinmiyor' } }, null, false, '');
   assert.equal(def.approx, true);
   const gr = detectQuotaInfo({ error: { message: 'rate limit' } }, new Headers({ 'x-ratelimit-reset-requests': '2m59.56s' }), false, 'Groq', 'groq');
-  assert.equal(gr.provider, 'groq'); assert.equal(gr.daily, true); assert.ok(gr.resetAt > Date.now() + 170000 && gr.resetAt < Date.now() + 190000);
+  assert.equal(gr.provider, 'groq'); assert.equal(gr.daily, false); assert.ok(gr.resetAt > Date.now() + 170000 && gr.resetAt < Date.now() + 190000);
 });
 
 test('formatFailure: tür başlığı, tavsiye ve ayrıntı; karışık hatada motor listesi', () => {
@@ -405,7 +405,7 @@ test('karışık başarısızlık: kind=mixed; hepsi kota ise en erken sıfırla
   await assert.rejects(run(['g25', 'f2'], { gem: [e503], or: [{ status: 401, json: { error: { message: 'x' } } }] }).p, (e) => e.kind === 'mixed');
   const t1 = Date.now() + 100000;
   await assert.rejects(run(['f2', 'g25'], { or: [q(t1)], gem: [{ status: 429, json: { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota', details: [{ '@type': 'x/RetryInfo', retryDelay: '50s' }] } } }] }).p,
-    (e) => e.kind === 'quota' && e.quota.resetAt < t1 && e.quota.resetAt > Date.now());
+    (e) => e.kind === 'ratelimit' && e.quota.resetAt < t1 && e.quota.resetAt > Date.now());
 });
 
 test('çok büyük istek ve güvenlik engeli başka motora denenmez', async () => {
@@ -421,7 +421,7 @@ test('çok büyük istek ve güvenlik engeli başka motora denenmez', async () =
 
 test('boş yanıt, akış içi hata ve HTTP kodu eşlemesi', async () => {
   await assert.rejects(run(['g25'], { gem: [{ sse: sse({ candidates: [{ content: { parts: [] }, finishReason: 'OTHER' }] }) }] }).p, (e) => e.kind === 'empty' && e.message.includes('OTHER'));
-  await assert.rejects(run(['g25'], { gem: [{ sse: sse({ error: { message: 'Rate limit exceeded' } }) }] }).p, (e) => e.kind === 'quota' && !!e.quota);
+  await assert.rejects(run(['g25'], { gem: [{ sse: sse({ error: { message: 'Rate limit exceeded' } }) }] }).p, (e) => e.kind === 'ratelimit' && !!e.quota);
   await assert.rejects(run(['g25'], { gem: [{ sse: sse({ error: { message: 'başka' } }) }] }).p, (e) => e.kind === 'other');
   for (const [status, kind] of [[400, 'badrequest'], [401, 'auth'], [402, 'billing'], [404, 'notfound'], [500, 'overloaded'], [418, 'other']]) {
     await assert.rejects(run(['g25'], { gem: [{ status, json: { error: { message: 'm' } } }] }).p, (e) => e.kind === kind, 'HTTP ' + status);
