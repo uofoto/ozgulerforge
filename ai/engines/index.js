@@ -7,7 +7,7 @@
 import { mkErr } from './errors.js';
 import { poolOf } from './models.js';
 import { Health, healthKeys, recordHealth } from './health.js';
-import { runAttempt, FIRST_TOKEN_MS } from './attempt.js';
+import { runAttempt, FIRST_TOKEN_MS, WEB_FIRST_TOKEN_MS } from './attempt.js';
 import { PROXY_URL } from '../config.js';
 
 export const MAX_ATTEMPTS = 6;                 // aynı istek en fazla 6 uygun modelde denenir (seçili profil + diğer profil yedeği)
@@ -16,7 +16,7 @@ export const MAX_ATTEMPTS = 6;                 // aynı istek en fazla 6 uygun m
 // Döndürür: { model, attempts, sources, finishReason }. Hepsi başarısız olursa kind/attempts/quota taşıyan hata fırlatır.
 export async function runWithFallback({ candidates, hist, systemText, webOn, creds, signal, hooks, proxyUrl = PROXY_URL, fetchImpl, firstTokenMs = FIRST_TOKEN_MS }) {
   const H = Object.assign({ onAttemptStart() {}, onStage() {}, onText() {} }, hooks);
-  const ctx = { hist, systemText, webOn, creds, proxyUrl, signal, hooks: H, fetchImpl, firstTokenMs };
+  const ctx = { hist, systemText, webOn, creds, proxyUrl, signal, hooks: H, fetchImpl, firstTokenMs: webOn ? Math.max(firstTokenMs, WEB_FIRST_TOKEN_MS) : firstTokenMs };
   const attempts = [];
   const skipProviders = new Set(), skipPools = new Set();
   const usable = (m) => !skipProviders.has(m.provider) && !skipPools.has(poolOf(m));
@@ -35,7 +35,7 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
       if (e.kind === 'toolarge' || e.kind === 'blocked') break;               // aynı isteği başka motora göndermek işe yaramaz
       if (e.kind === 'network' && typeof navigator !== 'undefined' && navigator.onLine === false) break;           // çevrimdışıyken denemeye gerek yok
       if (e.kind === 'auth' || e.kind === 'billing' || e.kind === 'network') skipProviders.add(cm.provider);
-      if (e.kind === 'quota' || e.kind === 'overloaded' || e.kind === 'badrequest' || e.kind === 'notfound') skipPools.add(poolOf(cm));
+      if (e.kind === 'quota' || e.kind === 'overloaded' || e.kind === 'badrequest' || e.kind === 'notfound' || e.kind === 'webunavailable') skipPools.add(poolOf(cm));
       const nextM = candidates.slice(ci + 1).find(usable);
       if (nextM && attempts.length < MAX_ATTEMPTS) H.onStage('switch', { from: cm, to: nextM, kind: e.kind });
     }

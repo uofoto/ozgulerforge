@@ -2,13 +2,13 @@
 
 export const KIND_SHORT = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', network: 'bağlantı hatası', auth: 'anahtar sorunu', billing: 'bakiye yetersiz', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'isteği reddetti', other: 'hata' };
 export const FAIL_TITLES = {
-  network: 'Bağlantı kurulamadı', auth: 'API anahtarı sorunu', billing: 'Bakiye veya kredi yetersiz', ratelimit: 'Geçici istek sınırı', notfound: 'Model bulunamadı',
+  network: 'Bağlantı kurulamadı', auth: 'API anahtarı sorunu', billing: 'Bakiye veya kredi yetersiz', ratelimit: 'Geçici istek sınırı', webunavailable: 'Web sayfası incelenemedi', notfound: 'Model bulunamadı',
   overloaded: 'Model şu an yoğun', timeout: 'Yanıt zaman aşımına uğradı', unsupported: 'Bu motor eklenen dosyayı okuyamıyor',
   toolarge: 'Ekler çok büyük', blocked: 'İstek engellendi', empty: 'Model boş yanıt verdi', badrequest: 'İstek kabul edilmedi',
   mixed: 'Hiçbir motor yanıt veremedi', other: 'Motor hatası'
 };
 export const FAIL_ADVICE = {
-  network: 'İnternet bağlantınızı kontrol edip tekrar deneyin. Bu bir kota sorunu değil.', ratelimit: 'Sağlayıcı kısa süreli istek sınırı uyguluyor. Birkaç saniye bekleyip tekrar deneyin; bu günlük kotanızın dolduğu anlamına gelmez.',
+  network: 'İnternet bağlantınızı kontrol edip tekrar deneyin. Bu bir kota sorunu değil.', ratelimit: 'Sağlayıcı kısa süreli istek sınırı uyguluyor. Birkaç saniye bekleyip tekrar deneyin; bu günlük kotanızın dolduğu anlamına gelmez.', webunavailable: 'Web araması kaynak döndürmedi. Uygulama siteyi görmüş gibi tahmin yürütmedi; Gemini Google Search veya OpenRouter web erişimini kontrol edin.',
   auth: 'Motor ayarlarından API anahtarınızı kontrol edin; anahtar geçersiz veya kısıtlı olabilir.',
   billing: 'Sağlayıcı hesabınızdaki bakiyeyi kontrol edin.',
   notfound: 'Bu model artık kullanılamıyor olabilir. Yedek modele geçilecektir; sorun sürerse biraz sonra tekrar deneyin.',

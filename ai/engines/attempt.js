@@ -7,6 +7,7 @@ import { providerOf } from './providers/index.js';
 import { hasMedia } from './media.js';
 
 export const FIRST_TOKEN_MS = 45000;           // ilk metin bu sürede gelmezse (ve yedek motor varsa) deneme iptal edilir
+export const WEB_FIRST_TOKEN_MS = 120000;      // web araması sağlayıcıda ek süre gerektirebilir
 const MAX_BODY_CHARS = 19 * 1024 * 1024;       // ~20 MB sağlayıcı sınırının altında kal
 
 // ctx: { hist, systemText, webOn, creds, proxyUrl, signal, hooks, fetchImpl, firstTokenMs }
@@ -77,6 +78,9 @@ export async function runAttempt(model, canFallback, ctx) {
       }
       if (acc.blockReason) throw mkErr('blocked', `İstek güvenlik filtresi tarafından engellendi (${acc.blockReason}).`);
       throw mkErr('empty', `[${label}] Model boş yanıt döndürdü${acc.finishReason ? ' (' + acc.finishReason + ')' : ''}.`);
+    }
+    if (webOn && acc.sources.length === 0) {
+      throw mkErr('webunavailable', `[${label}] Web araması kaynak döndürmedi; site incelenmiş kabul edilmedi.`);
     }
     return { sources: acc.sources, finishReason: acc.finishReason };
   } catch (e) {
