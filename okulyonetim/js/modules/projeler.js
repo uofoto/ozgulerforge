@@ -2,25 +2,53 @@
 (()=>{
   const KEY='mni_projects', rows=()=>Store.get(KEY,[]), esc=App.esc;
   const TYPES=['Ulusal','İl','İlçe','Okul'];
-  const CLASSES=Array.from({length:4},(_,i)=>['A','B','C','D'].map(s=>`${i+1}-${s}`)).flat();
+  /* Şubeler: her sınıf seviyesinde aynı şubeler kullanılır; varsayılan A–F, kullanıcı ekleyip silebilir. */
+  const BKEY='mni_project_branches',DEF_BR=['A','B','C','D','E','F'],GRADES=[1,2,3,4];
+  const branches=()=>{const b=Store.get(BKEY,null);return Array.isArray(b)&&b.length?b:DEF_BR.slice()};
+  const saveBranches=b=>{Store.cache()[BKEY]=b;Store.save(BKEY)};
+  const chip=(c,label,on)=>`<label class="pj-chip"><input type="checkbox" name="classes" value="${esc(c)}"${on?' checked':''}><span>${esc(label)}</span></label>`;
+  const classGrid=sel=>{const br=branches(),set=new Set(sel),known=new Set();
+    const rowsH=GRADES.map(g=>{const cs=br.map(b=>`${g}-${b}`);cs.forEach(c=>known.add(c));
+      return `<div class="pj-grade"><button type="button" class="pj-gall" data-pj-grade="${g}" title="${g}. sınıfın tüm şubelerini seç / bırak">${g}. sınıf</button><div class="pj-chips">${cs.map(c=>chip(c,c.split('-')[1],set.has(c))).join('')}</div></div>`}).join('');
+    const extra=[...set].filter(c=>!known.has(c));
+    return rowsH+(extra.length?`<div class="pj-grade"><span class="pj-gall" style="cursor:default">Diğer</span><div class="pj-chips">${extra.map(c=>chip(c,c,true)).join('')}</div></div>`:'')};
+  const branchList=()=>branches().map(b=>`<span class="pj-bch">${esc(b)}<button type="button" data-pj-brdel="${esc(b)}" title="${esc(b)} şubesini sil" aria-label="${esc(b)} şubesini sil">×</button></span>`).join('');
+  if(!document.getElementById('pj-css')){const st=document.createElement('style');st.id='pj-css';st.textContent=`
+    .pj-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}@media(max-width:768px){.pj-form{grid-template-columns:1fr}}
+    .pj-wide{grid-column:1/-1}.pj-acts{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+    .pj-btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:.6rem;padding:.55rem 1rem;font-size:.82rem;font-weight:600;line-height:1.2;cursor:pointer}
+    .pj-btn:hover{background:#f1f5f9;border-color:#94a3b8}.pj-pri{background:#0284c7;border-color:#0284c7;color:#fff}.pj-pri:hover{background:#0369a1;border-color:#0369a1}
+    .pj-box{display:block;border:1px solid #e5e7eb;border-radius:.8rem;padding:.7rem .8rem;margin-top:.25rem;background:#fafafa}
+    .pj-boxh{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.4rem}
+    .pj-link{border:0;background:transparent;color:#0369a1;font-size:.72rem;font-weight:700;cursor:pointer;padding:.15rem .3rem;border-radius:.4rem}.pj-link:hover{background:#e0f2fe}
+    .pj-grade{display:flex;align-items:center;gap:.6rem;padding:.25rem 0}.pj-gall{width:4.2rem;flex:none;text-align:left;border:0;background:transparent;font-size:.74rem;font-weight:700;color:#475569;cursor:pointer;padding:.2rem 0}.pj-gall:hover{color:#0284c7}
+    .pj-chips{display:flex;flex-wrap:wrap;gap:.35rem}.pj-chip{position:relative;display:inline-flex;cursor:pointer}
+    .pj-chip input{position:absolute;opacity:0;pointer-events:none}
+    .pj-chip span{min-width:2.1rem;text-align:center;padding:.3rem .55rem;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;color:#334155;font-size:.8rem;font-weight:700;user-select:none}
+    .pj-chip:hover span{border-color:#38bdf8}.pj-chip input:checked+span{background:#0284c7;border-color:#0284c7;color:#fff}.pj-chip input:focus-visible+span{outline:2px solid #0ea5e9;outline-offset:2px}
+    .pj-br{border-top:1px dashed #cbd5e1;margin:.2rem 0 .5rem;padding-top:.6rem}.pj-brs{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.5rem}
+    .pj-bch{display:inline-flex;align-items:center;gap:.25rem;background:#e0f2fe;color:#075985;border-radius:.5rem;padding:.2rem .3rem .2rem .6rem;font-size:.78rem;font-weight:700}
+    .pj-bch button{border:0;background:transparent;color:#be123c;font-size:1rem;line-height:1;cursor:pointer;padding:0 .3rem;border-radius:.3rem}.pj-bch button:hover{background:#fee2e2}
+    .pj-bradd{display:flex;gap:.4rem;margin-bottom:.35rem}.pj-bradd input{border:1px solid #cbd5e1;border-radius:.5rem;padding:.4rem .6rem;font-size:.8rem;width:9.5rem;font-weight:400}
+    `;document.head.appendChild(st)}
   const staff=()=>App.rows('staff').map(r=>String(r[0]||'').trim()).filter(Boolean);
   const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('tr-TR'):'—';
   const save=()=>Store.save(KEY);
   const selected=(values)=>Array.isArray(values)?values:[];
   const form=(x={})=>{
     const teachers=staff();
-    return `<form id="project-form" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    return `<form id="project-form" class="pj-form">
       <input type="hidden" name="id" value="${esc(x.id||'')}">
       <label class="text-xs font-semibold text-gray-600">Proje adı *<input required name="name" maxlength="150" value="${esc(x.name||'')}" placeholder="Proje adını yazın" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal"></label>
       <label class="text-xs font-semibold text-gray-600">Proje türü *<select required name="type" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal">${TYPES.map(t=>`<option ${x.type===t?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="text-xs font-semibold text-gray-600">Proje koordinatörü<input name="coordinator" list="project-staff-list" maxlength="100" value="${esc(x.coordinator||'')}" placeholder="Koordinatör seçin veya yazın" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal"><datalist id="project-staff-list">${teachers.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
       <label class="text-xs font-semibold text-gray-600">Durum<select name="status" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal"><option ${!x.status||x.status==='Devam Ediyor'?'selected':''}>Devam Ediyor</option><option ${x.status==='Tamamlandı'?'selected':''}>Tamamlandı</option><option ${x.status==='Tamamlanmadı'?'selected':''}>Tamamlanmadı</option></select></label>
-      <label class="text-xs font-semibold text-gray-600">Görevlendirilen sınıflar <select name="classes" multiple size="5" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal">${CLASSES.map(c=>`<option value="${c}" ${selected(x.classes).includes(c)?'selected':''}>${c}</option>`).join('')}</select><small class="block text-gray-400 font-normal mt-1">Birden fazla sınıf seçmek için Ctrl (Mac'te ⌘) tuşunu kullanın.</small></label>
+      <div class="text-xs font-semibold text-gray-600">Görevlendirilen sınıflar<div class="pj-box"><div class="pj-boxh"><small class="text-gray-400 font-normal">Şubelere tıklayarak seçin; sınıf adına tıklayınca o sınıfın tüm şubeleri seçilir.</small><button type="button" class="pj-link" data-pj-brtoggle><i class="fas fa-pen"></i> Şubeleri düzenle</button></div><div id="pj-brwrap" class="pj-br" hidden><div class="pj-brs" id="pj-brlist">${branchList()}</div><div class="pj-bradd"><input id="pj-brnew" maxlength="3" placeholder="Yeni şube (örn. G)" autocomplete="off"><button type="button" class="pj-btn" data-pj-bradd><i class="fas fa-plus"></i> Şube ekle</button></div><small class="text-gray-400 font-normal">Şubeler tüm sınıf seviyeleri için geçerlidir. Bir şubeyi silmek eski projelerdeki kayıtları bozmaz.</small></div><div id="pj-classes">${classGrid(x.classes||[])}</div></div></div>
       <label class="text-xs font-semibold text-gray-600">Görevlendirilen öğretmenler <select name="teachers" multiple size="5" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal">${teachers.map(t=>`<option value="${esc(t)}" ${selected(x.teachers).includes(t)?'selected':''}>${esc(t)}</option>`).join('')}</select>${teachers.length?'':'<small class="block text-gray-400 font-normal mt-1">Öğretmen seçebilmek için önce Personel bölümüne öğretmen ekleyin.</small>'}</label>
       <label class="text-xs font-semibold text-gray-600">Proje başlangıç tarihi<input type="date" name="start" value="${esc(x.start||'')}" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal"></label>
       <label class="text-xs font-semibold text-gray-600">Proje bitiş tarihi<input type="date" name="end" value="${esc(x.end||'')}" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal"></label>
-      <label class="md:col-span-2 text-xs font-semibold text-gray-600">Tamamlanmama / ilerleme açıklaması<textarea name="note" rows="3" maxlength="1500" placeholder="Tamamlanmadıysa gerekçesi; devam ediyorsa mevcut durum ve sonraki adımlar…" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal">${esc(x.note||'')}</textarea></label>
-      <div class="md:col-span-2 flex flex-wrap gap-2"><button class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg" type="submit"><i class="fas fa-save mr-1"></i>${x.id?'Değişiklikleri Kaydet':'Projeyi Kaydet'}</button><button class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-4 py-2 rounded-lg" type="button" id="project-cancel">Temizle / Vazgeç</button></div>
+      <label class="pj-wide text-xs font-semibold text-gray-600">Tamamlanmama / ilerleme açıklaması<textarea name="note" rows="3" maxlength="1500" placeholder="Tamamlanmadıysa gerekçesi; devam ediyorsa mevcut durum ve sonraki adımlar…" class="mt-1 w-full border rounded-lg p-2 text-sm font-normal">${esc(x.note||'')}</textarea></label>
+      <div class="pj-wide pj-acts"><button class="pj-btn pj-pri" type="submit"><i class="fas fa-save"></i>${x.id?'Değişiklikleri Kaydet':'Projeyi Kaydet'}</button><button class="pj-btn" type="button" id="project-cancel"><i class="fas ${x.id?'fa-times':'fa-eraser'}"></i>${x.id?'Vazgeç':'Formu temizle'}</button></div>
     </form>`;
   };
   const statusStyle=s=>s==='Tamamlandı'?'bg-emerald-100 text-emerald-700':s==='Tamamlanmadı'?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700';
@@ -37,11 +65,32 @@
   App.fx.project_done_n=()=>rows().filter(x=>x.status==='Tamamlandı').length;
   App.fx.project_incomplete_n=()=>rows().filter(x=>x.status==='Tamamlanmadı').length;
   document.addEventListener('submit',e=>{
-    if(e.target.id!=='project-form')return;e.preventDefault();const f=e.target,fd=new FormData(f),id=String(fd.get('id')||'');
+    if(e.target.getAttribute('id')!=='project-form')return;e.preventDefault();const f=e.target,fd=new FormData(f),id=String(fd.get('id')||'');
     const getMulti=n=>Array.from(f.elements[n].selectedOptions).map(o=>o.value);
-    const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now())),name:String(fd.get('name')||'').trim(),type:String(fd.get('type')||'Okul'),coordinator:String(fd.get('coordinator')||'').trim(),classes:getMulti('classes'),teachers:getMulti('teachers'),start:String(fd.get('start')||''),end:String(fd.get('end')||''),status:String(fd.get('status')||'Devam Ediyor'),note:String(fd.get('note')||'').trim(),updated:new Date().toISOString()};
+    const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now())),name:String(fd.get('name')||'').trim(),type:String(fd.get('type')||'Okul'),coordinator:String(fd.get('coordinator')||'').trim(),classes:fd.getAll('classes').map(String),teachers:getMulti('teachers'),start:String(fd.get('start')||''),end:String(fd.get('end')||''),status:String(fd.get('status')||'Devam Ediyor'),note:String(fd.get('note')||'').trim(),updated:new Date().toISOString()};
     if(item.start&&item.end&&item.end<item.start){App.toast('Bitiş tarihi başlangıç tarihinden önce olamaz.');return;}
     const a=rows(),i=a.findIndex(x=>x.id===id);if(i>=0)a[i]=item;else a.push(item);save();App.render();App.toast(i>=0?'Proje güncellendi':'Proje kaydedildi');
+  });
+  /* Şube ekleme / silme ve sınıf seçimi (form yeniden çizilmeden, işaretli sınıflar korunarak) */
+  const curSel=()=>Array.from(document.querySelectorAll('#project-form input[name=classes]:checked')).map(i=>i.value);
+  const refreshClasses=()=>{const g=document.getElementById('pj-classes');if(g)g.innerHTML=classGrid(curSel());const l=document.getElementById('pj-brlist');if(l)l.innerHTML=branchList()};
+  const addBranch=()=>{const inp=document.getElementById('pj-brnew');if(!inp)return;
+    const v=inp.value.trim().toLocaleUpperCase('tr-TR').replace(/[^A-ZÇĞİÖŞÜ0-9]/g,'');
+    if(!v){App.toast('Şube adı yazın (örn. G)');return}
+    const b=branches();if(b.includes(v)){App.toast(v+' şubesi zaten var');return}
+    b.push(v);saveBranches(b);inp.value='';refreshClasses();inp.focus();App.toast(v+' şubesi eklendi')};
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pj-brnew'){e.preventDefault();addBranch()}});
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-pj-brtoggle],[data-pj-bradd],[data-pj-brdel],[data-pj-grade]');if(!t)return;const d=t.dataset;
+    if('pjBrtoggle' in d){const w=document.getElementById('pj-brwrap');if(w){w.hidden=!w.hidden;if(!w.hidden)document.getElementById('pj-brnew')?.focus()}return}
+    if('pjBradd' in d){addBranch();return}
+    if('pjBrdel' in d){const b=d.pjBrdel,list=branches();
+      if(list.length<=1){App.toast('En az bir şube kalmalı');return}
+      const used=rows().filter(p=>(p.classes||[]).some(c=>String(c).split('-')[1]===b)).length;
+      if(!confirm(`“${b}” şubesi tüm sınıf seviyelerinden kaldırılsın mı?`+(used?`\n\n${used} projede bu şubeye ait görevlendirme var. Bu kayıtlar silinmez; proje düzenlenirken “Diğer” satırında görünür.`:'')))return;
+      saveBranches(list.filter(x=>x!==b));refreshClasses();App.toast(b+' şubesi silindi');return}
+    if('pjGrade' in d){const boxes=Array.from(document.querySelectorAll('#project-form input[name=classes]')).filter(i=>i.value.startsWith(d.pjGrade+'-'));
+      const all=boxes.length&&boxes.every(i=>i.checked);boxes.forEach(i=>i.checked=!all)}
   });
   document.addEventListener('click',e=>{
     if(e.target.closest('#project-cancel')){const w=document.getElementById('project-form-wrap');if(w)w.innerHTML=form();return;}

@@ -80,3 +80,15 @@
 .kyb-ph h4{font-weight:800;color:#1f2937}.kyb-ph .kyb-metatxt{margin:0}
 .kyb-ok{font-size:10px;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #dcfce7;border-radius:.5rem;padding:4px 10px;white-space:nowrap}
 .kyb-panel .kyb-res{max-height:46rem;padding:1rem}
+
+/* Alt bilgi: ortalı, okunaklı */
+#app-footer{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 16px 16px;background:#fff;border-top:1px solid #e2e8f0;text-align:center;flex-shrink:0;color:#475569;font-size:13px;line-height:1.5}
+#app-footer .ft-logo img{height:44px;width:auto;display:block}
+#app-footer a{color:#0369a1;text-decoration:underline}
+#app-footer .ft-line{margin:0;color:#334155}
+#app-footer .ft-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
+#app-footer .ft-links button{font-size:13px;color:#0369a1;font-weight:600;background:none;border:0;cursor:pointer;padding:2px 0}
+#app-footer .ft-links button:hover{text-decoration:underline}
+#app-footer .ft-meta{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;font-size:12px;color:#64748b}
+#app-footer .ft-off{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+#app-footer .ft-off i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block}

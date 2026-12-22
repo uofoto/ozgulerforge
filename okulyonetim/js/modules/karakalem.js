@@ -7,8 +7,8 @@
   const monthSeed=()=>MONTHS.map(m=>[m,'','','','']);
   const classId=cls=>'kkm_'+String(cls).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').replace(/[\s-]/g,'');
-  App.defTable('kk',legacyCols,[['3A','Ekim','26','6.900,00','900,00','Ekim ayında başladı'],['3D','Ekim','24','7.200,00','1.200,00','Ekim ayında başladı'],['3A','Kasım','26','6.900,00','900,00',''],['4A','Kasım','22','6.600,00','600,00','Kasım ayında başlıyor'],['4E','Kasım','25','6.000,00','200,00','Kasım ayında başlıyor']]);
-  App.defTable('kko',[C('tarih','TARİH'),C('tutar','MİKTAR','money',1),C('acik','AÇIKLAMA')],[['11.11.2026','12.000,00',"Eğitmen Akif Bey'e Ekim ayı ücreti ödendi"]]);
+  App.defTable('kk',legacyCols,[]);
+  App.defTable('kko',[C('tarih','TARİH'),C('tutar','MİKTAR','money',1),C('acik','AÇIKLAMA')],[]);
   DEFAULT_CLASSES.forEach(cls=>App.defTable(classId(cls),monthCols,monthSeed()));
 
   function classes(){return Store.get('kk_classes',DEFAULT_CLASSES).slice();}

@@ -31,10 +31,12 @@
   return `Kız ve erkek öğrenci toplamı ${sum.toLocaleString('tr-TR')}; ${ (total-sum).toLocaleString('tr-TR') } öğrenci cinsiyet bilgisi henüz girilmemiş.`;
  };
  App.mods['temel-veriler']=()=>{
-  const d=App.baseData(),updated=d.updatedAt?new Date(d.updatedAt).toLocaleString('tr-TR'):'Henüz kaydedilmedi';
+  const d=App.baseData(),SID=App.schoolId,sid=SID.get();const updated=d.updatedAt?new Date(d.updatedAt).toLocaleString('tr-TR'):'Henüz kaydedilmedi';
   return App.head('TEMEL VERİLER','temel-veriler')+
    `<section class="base-intro"><span class="base-intro-icon"><i class="fas fa-school"></i></span><div><h3>Okulun ortak bilgi kaynağı</h3><p>Buraya girilen öğrenci, sınıf ve personel sayıları diğer modüller tarafından okunabilir. Değerler Kaydet düğmesine basılana kadar taslak olarak kalır.</p></div></section>`+
    `<div class="base-metrics">${metrics(d)}</div>`+
+   `<section class="base-section" id="school-id-box"><div class="base-section-heading"><div><span class="base-eyebrow">OKUL KİMLİĞİ</span><h4>Okulun adı</h4></div><span class="base-icon"><i class="fas fa-school"></i></span></div><div class="base-field-grid"><label class="base-field"><span>Okulun adı</span><input type="text" id="sid-name" maxlength="120" value="${esc(sid.name)}" placeholder="${esc(SID.DEF)}"><small>Ana sayfadaki mavi kartta, PDF ve çıktılarda bu ad kullanılır. Boş bırakırsanız varsayılan ad görünür.</small></label></div><div class="base-save-row"><span id="sid-status">Değişiklikler Kaydet’e basınca uygulanır.</span><div><button type="button" class="base-save" data-sid-save><i class="fas fa-save"></i> Okul adını kaydet</button></div></div></section>`+
+   
    `<form id="school-base-form" class="base-form" novalidate>
     <section class="base-section"><div class="base-section-heading"><div><span class="base-eyebrow">OKUL PROFİLİ</span><h4>Eğitim-öğretim yılı</h4></div><span class="base-icon"><i class="fas fa-calendar-alt"></i></span></div><label class="base-field base-year-field"><span>Verilerin ait olduğu eğitim-öğretim yılı</span><input type="text" maxlength="24" data-base-year value="${esc(d.schoolYear||'2026-2027')}" required><small>Okulun sayısal profili kayıtlarla karışmasın diye güncel yılı belirtin.</small></label></section>
     <section class="base-section"><div class="base-section-heading"><div><span class="base-eyebrow">ÖĞRENCİLER VE SINIFLAR</span><h4>Öğrenci sayıları</h4></div><span class="base-icon"><i class="fas fa-user-graduate"></i></span></div><div class="base-field-grid">${FIELDS.slice(0,4).map(([k,t,desc])=>label(k,t,desc,d[k])).join('')}</div><p class="base-check" id="base-gender-hint">${genderHint(d)}</p></section>
@@ -66,7 +68,11 @@
   if(data.studentsTotal!==null&&data.studentsGirls!==null&&data.studentsBoys!==null&&data.studentsGirls+data.studentsBoys>data.studentsTotal){App.toast('Kız ve erkek öğrenci toplamı, genel öğrenci sayısını aşamaz.');return}
   Store.cache()[KEY]=data;Store.save(KEY);App.render();App.toast('Okulun temel verileri kaydedildi.');
  });
+ document.addEventListener('input',e=>{if(e.target.id==='sid-name'){const st=document.getElementById('sid-status');if(st)st.textContent='Kaydedilmemiş değişiklik var — kaydedin.'}});
  document.addEventListener('click',e=>{
+  if(e.target.closest('[data-sid-save]')){
+   const name=document.getElementById('sid-name').value.trim();
+   App.schoolId.save(name);App.toast('Okul adı kaydedildi.');return}
   if(!e.target.closest('[data-base-cancel]'))return;
   App.render();App.toast('Kaydedilmemiş temel veri değişiklikleri iptal edildi.');
  });
