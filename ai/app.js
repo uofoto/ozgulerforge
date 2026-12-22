@@ -1448,7 +1448,7 @@
       const src = String(text || '');
       const m = SUGGEST_RE.exec(src);
       if (!m) return { text: src, list: [] };
-      const list = m[1].split('\n').map(l => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/^["\u201c\u201d]|["\u201c\u201d]$/g, '').trim()).filter(l => l.length > 2 && l.length <= 100).slice(0, 3);
+      const list = m[1].split('\n').map(l => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/^["\u201c\u201d]|["\u201c\u201d]$/g, '').trim()).filter(l => l.length > 2 && l.length <= 100).slice(0, 2);
       return { text: src.slice(0, m.index).trimEnd(), list };
     }
     // Akış sırasında henüz tamamlanmamış öneri bloğunu da gizler.
@@ -1568,7 +1568,7 @@
           systemText: buildSystemText(state.systemPrompt, currentUser, reqType, hist) +
             '\n\nKULLANICI TERCİHLERİ:' +
             '\nYanıt uzunluğu: ' + ({ short: 'Kısa ve doğrudan', balanced: 'Dengeli ve yeterince açıklayıcı', detailed: 'Ayrıntılı, gerekçeli ve örnekli' }[storage.get(KEYS.ANSWER_LENGTH, 'balanced')] || 'Dengeli ve yeterince açıklayıcı') +
-            '\nTAKİP ÖNERİLERİ: Yalnızca kullanıcının işine gerçekten yarayacaksa en fazla 2 kısa öneriyi ' + SUGGEST_OPEN + ' ve ' + SUGGEST_CLOSE + ' işaretleri arasında ver. Basit sohbet, teşekkür, özür ve doğrudan yanıt gerektiren durumlarda öneri ekleme.' +
+            '\nTAKİP ÖNERİLERİ: Selamlaşma, teşekkür, özür, çok kısa sohbet ve tamamlanmış tek adımlı yanıtlar dışında, yanıtın sonunda konuya bağlı iki kısa ve farklı devam önerisini ' + SUGGEST_OPEN + ' ve ' + SUGGEST_CLOSE + ' işaretleri arasında ver. Öneriler tıklanınca kullanıcı mesajı olarak gönderilebilir olsun.' +
             '\nGüvenilir kaynak ilkesi: İnternet araştırması veya güncel bilgi istendiğinde kullandığın kaynakları açık bağlantılarla belirt; kaynakta doğrulanabilen bilgiyi kendi çıkarımından ve tahmininden açıkça ayır. Kaynak bulamadığın iddiayı doğrulanmış gibi sunma.' +
             (storage.get(KEYS.MEMORY_V2, '').trim() ? '\nKullanıcının açıkça kaydettiği hafıza notları (yalnızca ilgili olduğunda dikkate al):\n' + storage.get(KEYS.MEMORY_V2, '').trim() : ''),
           webOn,
