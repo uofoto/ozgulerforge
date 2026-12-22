@@ -61,7 +61,7 @@ document.addEventListener('click',event=>{
 });
 App.nav=()=>{
  const items=new Map([...App.CARDS,...App.SPECIAL].map(x=>[x.id,x])),c=App.cur||'';
- const on=id=>c===id||(id==='aidat'&&c.startsWith('aidat_'))||(id==='servis'&&/^servis\d$/.test(c))||(id==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(c));
+ const on=id=>c===id||(id==='aidat'&&c.startsWith('aidat_'))||(id==='servis'&&/^servis\d$/.test(c))||(id==='parasal'&&(['halk','acik5','karakalem','hasan','album'].includes(c)||c.startsWith('kalem_')));
  const link=(id,t,i,h)=>`<a ${h} class="sidebar-link flex items-center p-3 rounded-lg text-gray-500 ${on(id)?'active':''}"><i class="fas fa-${i} w-6"></i><span>${t}</span></a>`;
  document.getElementById('nav').innerHTML=link('home','Ana Sayfa','th-large','href="#/home"')+HOME_GROUPS.map(g=>`<div class="nav-cat" data-accent="${g.accent}"><p class="ui-nav-group"><i class="fas fa-${g.icon}" aria-hidden="true"></i><span>${g.title}</span></p>`+g.modules.map(id=>items.get(id)).filter(Boolean).map(x=>link(x.id,x.t,x.i,href(x.id))).join('')+'</div>').join('');
 };
