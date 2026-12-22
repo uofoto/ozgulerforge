@@ -35,6 +35,7 @@ const HOME_GROUPS=[
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
 	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
 ];
+App.HOME_GROUPS=HOME_GROUPS;
 App.homeHTML=()=>{
  const modules=new Map([...App.CARDS,...App.SPECIAL].map(item=>[item.id,item]));
  const groups=HOME_GROUPS.map(group=>({...group,items:group.modules.map(id=>modules.get(id)).filter(Boolean)}));
