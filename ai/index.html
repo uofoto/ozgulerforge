@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.5"></script>
+  <script src="./forge-mark.js?v=7.4.6"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,37 +66,37 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.5",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.5",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.5",
-        "./engines/health.js": "./engines/health.js?v=7.4.5",
-        "./engines/index.js": "./engines/index.js?v=7.4.5",
-        "./engines/media.js": "./engines/media.js?v=7.4.5",
-        "./engines/models.js": "./engines/models.js?v=7.4.5",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.5",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.5",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.5",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.5",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.5",
-        "./engines/router.js": "./engines/router.js?v=7.4.5",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.5",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.5",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.5",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.5",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.5",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.5",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.5",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.5",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.5",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.5",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.5",
-        "./prompts.js": "./prompts.js?v=7.4.5",
-        "./storage.js": "./storage.js?v=7.4.5"
+        "./config.js": "./config.js?v=7.4.6",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.6",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.6",
+        "./engines/health.js": "./engines/health.js?v=7.4.6",
+        "./engines/index.js": "./engines/index.js?v=7.4.6",
+        "./engines/media.js": "./engines/media.js?v=7.4.6",
+        "./engines/models.js": "./engines/models.js?v=7.4.6",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.6",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.6",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.6",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.6",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.6",
+        "./engines/router.js": "./engines/router.js?v=7.4.6",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.6",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.6",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.6",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.6",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.6",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.6",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.6",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.6",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.6",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.6",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.6",
+        "./prompts.js": "./prompts.js?v=7.4.6",
+        "./storage.js": "./storage.js?v=7.4.6"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.5" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.6" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
@@ -278,7 +278,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.5</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.6</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -381,10 +381,9 @@
             <button type="button" id="limitBannerClose" class="shrink-0 p-1 rounded-lg text-amber-700 hover:bg-amber-100 cursor-pointer" aria-label="Kapat" title="Kapat">✕</button>
           </div>
 
-          <!-- ÇOKLU DOSYA ÖNİZLEME ÇUBUĞU -->
-          <div id="attachmentsPreviewBar" class="hidden mb-2.5 flex flex-wrap items-center gap-2 max-h-36 overflow-y-auto p-1"></div>
-
           <form id="chatForm" class="bg-white border border-slate-200/90 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 rounded-2xl p-3 sm:p-2.5 shadow-float transition-all">
+            <!-- Fotoğraf ve belge önizlemeleri, Gemini benzeri şekilde yazma alanının içinde gösterilir. -->
+            <div id="attachmentsPreviewBar" class="hidden mb-2 flex flex-wrap items-start gap-2 max-h-44 overflow-y-auto p-1"></div>
             <textarea
               id="userInput"
               rows="1"
@@ -609,7 +608,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.5</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.6</span>
         </div>
       </div>
 
@@ -715,8 +714,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.5"></script>
+  <script type="module" src="./app.js?v=7.4.6"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.5"></script>
+  <script type="module" src="./cloud.js?v=7.4.6"></script>
 </body>
 </html>

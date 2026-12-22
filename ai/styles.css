@@ -637,3 +637,17 @@ html.dark .fm-st-v { color:#E4E4E7; }
 html.forge .fm-st-badge { background:rgba(251,146,60,.16); color:#FDBA74; }
 html.forge .fm-st-l, html.forge .fm-st-note { color:#BDB0A2; }
 html.forge .fm-st-v { color:#EFE8E0; }
+
+
+/* v7.4.6 — Gemini tarzı gerçek fotoğraf önizlemeleri */
+#attachmentsPreviewBar { max-height: 11rem; }
+.attachment-image-card { width: 5.8rem; flex: 0 0 5.8rem; padding: .3rem; border: 1px solid #DCE5F1; border-radius: .9rem; background: #F8FAFC; overflow: hidden; }
+.attachment-image-thumb { display:block; width:100%; height:4.15rem; object-fit:cover; border-radius:.62rem; background:#E2E8F0; }
+.attachment-image-name { display:block; padding:.25rem .15rem 0; font-size:.64rem; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.attachment-image-remove { position:absolute; top:.12rem; right:.12rem; width:1.35rem; height:1.35rem; display:flex; align-items:center; justify-content:center; border-radius:999px; color:#fff; background:rgba(15,23,42,.72); opacity:.92; }
+.msg-image-gallery { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.65rem; }
+.msg-image-item { display:block; padding:0; border:0; background:transparent; cursor:zoom-in; border-radius:.8rem; overflow:hidden; }
+.msg-image-item img { display:block; width:auto; max-width:min(19rem, 100%); max-height:16rem; object-fit:contain; border-radius:.8rem; border:1px solid rgba(100,116,139,.2); }
+html.dark .attachment-image-card { background:#1E293B; border-color:#475569; }
+html.dark .attachment-image-name { color:#CBD5E1; }
+@media (max-width:639px) { .attachment-image-card { width:5.2rem; flex-basis:5.2rem; } .attachment-image-thumb { height:3.7rem; } .msg-image-item img { max-width:min(15rem, 100%); max-height:13rem; } }

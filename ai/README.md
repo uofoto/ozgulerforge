@@ -1,4 +1,9 @@
-# Oforge AI (v7.4.5)
+# Oforge AI (v7.4.6)
+
+## 7.4.6 — Görsel Önizleme İyileştirmesi
+- Fotoğraflar mesaj yazma alanında gerçek küçük görseller olarak gösterilir; kaldırma kontrolü korunur.
+- Gönderilen kullanıcı mesajlarında fotoğrafın kendisi gösterilir ve tıklanınca büyütülür.
+- Çoklu fotoğraf ekleme, IndexedDB saklama ve mevcut görsel analiz akışı korunur.
 
 ## 7.4.5 — OForge Ecosystem Intelligence
 

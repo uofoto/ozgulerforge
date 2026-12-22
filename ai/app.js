@@ -653,14 +653,11 @@
 
       state.attachedImages.forEach(img => {
         const card = document.createElement('div');
-        card.className = 'relative group bg-white p-1.5 rounded-2xl border border-blue-200 shadow-xs flex items-center gap-2 pr-3';
+        card.className = 'attachment-image-card relative group';
         card.innerHTML = `
-          <img src="${img.dataUrl}" class="w-10 h-10 object-cover rounded-xl border border-slate-100" />
-          <div class="text-xs">
-            <p class="font-semibold text-slate-800 max-w-[120px] truncate">${escapeHtml(img.name)}</p>
-            <span class="text-[10px] text-blue-600 font-medium">Fotoğraf</span>
-          </div>
-          <button type="button" onclick="removeAttachedImage('${img.id}')" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ml-1" title="Kaldır">
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="attachment-image-thumb" />
+          <span class="attachment-image-name">${escapeHtml(img.name)}</span>
+          <button type="button" onclick="removeAttachedImage('${img.id}')" class="attachment-image-remove" title="Fotoğrafı kaldır" aria-label="Fotoğrafı kaldır">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         `;
@@ -1233,6 +1230,7 @@
 
       chat.messages.forEach((m, i) => {
         const r = createMessageBubble(m.role, m.content, m.filesSummary, m.imagesCount, i);
+        if (m.role === 'user' && m.imagesCount > 0) renderMessageImages(r, m.id);
         if (m.sources) renderSources(r, m.sources);
         if (m.role === 'assistant' && m.suggestions && i === chat.messages.length - 1) renderSuggestions(r, m.suggestions);
         if (m.role === 'assistant' && Number.isFinite(m.elapsedMs)) {
@@ -1244,6 +1242,33 @@
       });
       els.messagesContainer.scrollTop = els.messagesContainer.scrollHeight;
       refreshIcons();
+    }
+
+    async function renderMessageImages(row, messageId) {
+      const bubble = row.querySelector('.msg-user-bubble');
+      if (!bubble || !messageId) return;
+      const record = await AttachDB.get(messageId);
+      const images = Array.isArray(record?.images) ? record.images : [];
+      if (!images.length || !bubble.isConnected) return;
+      const gallery = document.createElement('div');
+      gallery.className = 'msg-image-gallery';
+      images.forEach((item, index) => {
+        if (!item?.dataUrl) return;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'msg-image-item';
+        link.setAttribute('aria-label', `Fotoğrafı büyüt ${index + 1}`);
+        const image = document.createElement('img');
+        image.src = item.dataUrl;
+        image.alt = item.name || `Eklenen fotoğraf ${index + 1}`;
+        image.loading = 'lazy';
+        link.appendChild(image);
+        link.addEventListener('click', () => window.openLightbox(item.dataUrl));
+        gallery.appendChild(link);
+      });
+      if (gallery.childElementCount) bubble.prepend(gallery);
+      const countBadge = bubble.querySelector('.msg-image-count');
+      if (countBadge) countBadge.remove();
     }
 
     const msgTextStore = new WeakMap();
@@ -1260,7 +1285,7 @@
       if (msgIndex >= 0) row.dataset.idx = String(msgIndex);
 
       if (role === 'user') {
-        const badgeImg = imagesCount > 0 ? `<div class="mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-700/40 text-blue-50 text-[11px] font-mono"><i data-lucide="image" class="w-3 h-3"></i>${imagesCount} Adet Fotoğraf Eklendi</div><br>` : '';
+        const badgeImg = imagesCount > 0 ? `<div class="msg-image-count mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-700/40 text-blue-50 text-[11px] font-mono"><i data-lucide="image" class="w-3 h-3"></i>${imagesCount} fotoğraf</div>` : '';
         const badgeFiles = filesSummary ? `<div class="mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-700/40 text-indigo-50 text-[11px] font-mono"><i data-lucide="files" class="w-3 h-3"></i>${escapeHtml(filesSummary)}</div><br>` : '';
         row.innerHTML = `
           <button type="button" data-action="edit" class="mt-2 p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer shrink-0" title="Soruyu düzenle">
