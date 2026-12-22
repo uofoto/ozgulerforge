@@ -1,51 +1,72 @@
 const K=(id,t,d,i,c)=>({id,t,d,i,c});
 App.CARDS=[
- K('izin','Öğretmen İzin Takip','İzin ve rapor kayıtları','user-check','bg-sky-100 text-sky-700'),
- K('gorev','Görev ve İş Takibi','Sorumlu, tarih ve öncelik takibi','tasks','bg-indigo-100 text-indigo-700'),
+ K('izin','Öğretmen İzin Takip','İzin ve rapor kayıtları','user-check','bg-blue-100 text-blue-600'),
+ K('gorev','Görev ve İş Takibi','Sorumlu, tarih ve öncelik takibi','tasks','bg-purple-100 text-purple-600'),
  K('projeler','Projeler','Ulusal, il, ilçe ve okul projeleri','project-diagram','bg-indigo-100 text-indigo-600'),
- K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-emerald-100 text-emerald-700'),
- K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-amber-100 text-amber-700'),
-	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-700'),
-	 K('aidat','Aidat-Bağış','Okul Aile Birliği bağış takibi','hand-holding-usd','bg-emerald-100 text-emerald-700'),
- K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-700'),
+ K('etkinlik','Etkinlik Takvimi','Okul içi/dışı aktiviteler','calendar-check','bg-green-100 text-green-600'),
+ K('ziyaret','Sınıf Ziyaretleri','Denetim ve rehberlik','door-open','bg-orange-100 text-orange-600'),
+	 K('parasal','Parasal İşler','Bütçe ve harcamalar','lira-sign','bg-emerald-100 text-emerald-600'),
+	 K('aidat','Aidat-Bağış','Okul Aile Birliği bağış takibi','hand-holding-usd','bg-lime-100 text-lime-700'),
+ K('kadro','Öğretmen ve Personel','Temel personel listesi','user-tie','bg-rose-100 text-rose-600'),
 	 K('temel-veriler','TEMEL VERİLER','Okulun öğrenci, sınıf ve personel sayıları','school','bg-sky-100 text-sky-700'),
-	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-sky-100 text-sky-700'),
+	 K('belgeler','Dijital Belge Arşivi','Resmî yazı, tutanak ve dosyalar','folder-open','bg-cyan-100 text-cyan-700'),
  K('sifre','Okul Şifreleri','E-okul, MEBBİS, DYS','unlock-alt','bg-slate-100 text-slate-600'),
- K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-sky-100 text-sky-700'),
+ K('kayit','Kayıt Bölgeleri','Mahalle, sokak ve bina bazlı kayıt alanı','map-marked-alt','bg-teal-100 text-teal-600'),
+ K('servis','Okul Servisi','Taşıma ve güzergahlar','bus','bg-cyan-100 text-cyan-600'),
  K('kurul','Kurul ve Komisyonlar','Toplantı, gündem ve karar kayıtları','gavel','bg-indigo-100 text-indigo-600'),
- K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-indigo-100 text-indigo-700'),
- K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-indigo-100 text-indigo-700'),
- K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-700'),
- K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-sky-100 text-sky-700'),
+ K('raporlar','Raporlama','Yönetim ve faaliyet özeti','chart-bar','bg-violet-100 text-violet-600'),
+ K('rehberlik','Okul Rehberlik','Rehberlik servis kayıtları','hand-holding-heart','bg-pink-100 text-pink-600'),
+ K('oab','Okul Aile Birliği','Veli işbirliği','handshake','bg-amber-100 text-amber-600'),
+ K('ihtiyac','İhtiyaçlı Öğrenciler','Sosyal yardım takip','graduation-cap','bg-teal-100 text-teal-600'),
  K('ders-plan','Ders Programı','Haftalık çizelge, öğretmen ve sınıf planlaması','calendar-week','bg-sky-100 text-sky-700'),
- K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-amber-100 text-amber-700'),
- K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600')];
+ K('demirbas','Demirbaş ve Bakım','Envanter, bakım ve onarım takibi','toolbox','bg-orange-100 text-orange-600'),
+ K('veri','Veri Yönetimi','Yedekleme, geri yükleme ve işlem geçmişi','database','bg-slate-100 text-slate-600'),
+ K('arsiv','Arşiv','Kapatılan eğitim yılları ve eski kayıtlar','box-archive','bg-slate-100 text-slate-600')];
 App.SPECIAL=[
  {id:'calisma',t:'Yıllık Çalışma Programı',d:'İdarenin yıllık iş ve etkinlik takvimi',i:'calendar-alt',c:'bg-sky-100 text-sky-700'},
- {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-indigo-100 text-indigo-700'},
+ {id:'nobet',t:'Nöbet Çizelgesi',d:'Öğretmen görev ve nöbet planı',i:'clipboard-check',c:'bg-violet-100 text-violet-700'},
+ {id:'telefon',t:'Önemli Telefonlar',d:'Tesisatçı, camcı, tamirci, kurum ve acil numaralar',i:'phone-alt',c:'bg-rose-100 text-rose-700'},
  {id:'bahce',t:'Bahçe Planlaması',d:'Beden eğitimi ve bahçe kullanım planı',i:'seedling',c:'bg-amber-100 text-amber-700'}];
 const href=id=>App.mods[id]?`href="#/${id}"`:`href="#" data-soon="1"`;
 const HOME_GROUPS=[
  {id:'personel',title:'Personel',desc:'Öğretmen kadrosu, görevleri ve haftalık planı',icon:'user-tie',accent:'personel',modules:['kadro','izin','nobet','ders-plan']},
- {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis']},
- {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','bahce']},
+ {id:'ogrenci',title:'Öğrenci',desc:'Öğrenci yaşamı, rehberlik ve günlük destek süreçleri',icon:'graduation-cap',accent:'ogrenci',modules:['ziyaret','rehberlik','ihtiyac','servis','kayit']},
+ {id:'idari',title:'İdari İşler',desc:'Okulun işleyişi, planlaması, belgeleri ve koordinasyonu',icon:'landmark',accent:'idari',modules:['gorev','projeler','etkinlik','belgeler','sifre','kurul','raporlar','calisma','oab','telefon','bahce']},
  {id:'mali',title:'Mali ve Kaynaklar',desc:'Bütçe, harcamalar, envanter ve bakım',icon:'wallet',accent:'mali',modules:['parasal','aidat','demirbas']},
-	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','veri']}
+	 {id:'sistem',title:'Sistem Araçları',desc:'Okul profili, uygulama verileri, yedekleme ve kayıt yönetimi',icon:'sliders-h',accent:'sistem',modules:['temel-veriler','arsiv','veri']}
 ];
 App.homeHTML=()=>{
  const modules=new Map([...App.CARDS,...App.SPECIAL].map(item=>[item.id,item]));
  const groups=HOME_GROUPS.map(group=>({...group,items:group.modules.map(id=>modules.get(id)).filter(Boolean)}));
- const jumpButtons=groups.map(group=>`<button type="button" class="home-jump" data-home-jump="home-group-${group.id}"><span class="home-jump-icon"><i class="fas fa-${group.icon}"></i></span><span>${group.title}</span><small>${group.items.length}</small></button>`).join('');
- const groupSections=groups.map(group=>`<section id="home-group-${group.id}" class="home-category" data-accent="${group.accent}">
-   <div class="home-category-heading"><span class="home-category-icon"><i class="fas fa-${group.icon}"></i></span><div class="home-category-copy"><h4>${group.title}</h4><p>${group.desc}</p></div><span class="home-category-count">${group.items.length} modül</span></div>
-   <div class="home-module-grid">${group.items.map(item=>`<a ${href(item.id)} class="home-module-card${App.mods[item.id]?'':' is-soon'}"><span class="home-module-icon ${item.c}"><i class="fas fa-${item.i}"></i></span><span class="home-module-copy"><strong>${item.t}</strong><small>${item.d}</small></span><span class="home-module-arrow"><i class="fas fa-arrow-right"></i></span></a>`).join('')}</div>
-  </section>`).join('');
- return `<section class="home-hero"><div class="home-hero-copy"><span class="home-eyebrow"><i class="fas fa-sparkles"></i> OKUL YÖNETİM MERKEZİ</span><h3>Okulunuz için<br><span>her şey bir arada.</span></h3><p>Günlük işleri düzenleyin, süreçleri takip edin ve ihtiyaç duyduğunuz modüle kolayca ulaşın.</p><button type="button" class="home-hero-button" data-home-jump="home-group-personel">Modülleri keşfet <i class="fas fa-arrow-down"></i></button></div><div class="home-hero-aside"><div class="home-date-card"><span class="home-date-icon"><i class="far fa-calendar-alt"></i></span><span><small>BUGÜN</small><strong>${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</strong></span></div><div class="home-task-stats"><article><span>Açık görev</span><strong data-f="task_open_n">0</strong><i class="fas fa-list-check"></i></article><article><span>Bugün teslim</span><strong data-f="task_today_n">0</strong><i class="fas fa-flag-checkered"></i></article><article><span>Süresi geçmiş</span><strong data-f="task_late_n">0</strong><i class="fas fa-clock"></i></article></div></div><span class="home-hero-orb" aria-hidden="true"></span></section>
- <section class="home-backup-reminder" role="note" aria-labelledby="home-backup-title"><div class="home-backup-icon" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></div><div class="home-backup-copy"><span class="home-backup-eyebrow">ÖNEMLİ HATIRLATMA</span><h3 id="home-backup-title">Uygulamayı kapatmadan önce verilerinizi yedekleyin</h3><p>Kayıtlarınız bu cihazın tarayıcısında saklanır. Cihaz veya tarayıcı verileri değişirse kayıp yaşamamak için düzenli yedek alın.</p></div><button type="button" class="home-backup-button" data-backup-reminder><i class="fas fa-download" aria-hidden="true"></i> VERİLERİ YEDEKLE</button></section>
- <section class="home-discovery"><div><span class="home-section-eyebrow">HIZLI ERİŞİM</span><h3>Hangi alanda çalışacaksınız?</h3></div><div class="home-jump-list">${jumpButtons}</div></section>
- <!--home-dashboard-slot-->
- <div class="home-groups">${groupSections}</div>
- <p class="home-footnote"><i class="fas fa-shield-alt"></i> Verileriniz bu cihazda saklanır; uygulama çevrimdışı da çalışır.</p>`;
+ const total=groups.reduce((n,g)=>n+g.items.filter(x=>App.mods[x.id]).length,0);
+ const jumps=groups.map(g=>`<a class="ex-jump" href="#home-area-${g.id}"><span class="ex-jump-ic"><i class="fas fa-${g.icon}"></i></span><span>${g.title}</span><b>${g.items.length}</b></a>`).join('');
+ const sections=groups.map((g,gi)=>`<section class="ex-module-section" id="home-area-${g.id}">
+  <div class="ex-section-head"><div class="ex-section-symbol"><i class="fas fa-${g.icon}"></i></div><div><span class="ex-kicker">YÖNETİM ALANI 0${gi+1}</span><h3>${g.title}</h3><p>${g.desc}</p></div><span class="ex-count">${g.items.length} modül</span></div>
+  <div class="ex-module-grid">${g.items.map((x,i)=>`<a ${href(x.id)} class="ex-module${App.mods[x.id]?'':' ex-disabled'}"><span class="ex-module-no">${String(i+1).padStart(2,'0')}</span><span class="ex-module-icon"><i class="fas fa-${x.i}"></i></span><span class="ex-module-body"><strong>${x.t}</strong><small>${x.d}</small></span><span class="ex-module-arrow"><i class="fas fa-arrow-up-right-from-square"></i></span></a>`).join('')}</div>
+ </section>`).join('');
+ const date=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ return `<div class="ex-dashboard">
+  <section class="ex-welcome">
+   <div class="ex-welcome-copy"><span class="ex-overline"><i class="fas fa-grip"></i> MUSTAFA NECATİ İLKOKULU · YÖNETİM MERKEZİ</span><h1>İyi çalışmalar.</h1><p>Okulun günlük yönetim süreçleri, kurumsal kayıtları ve planlaması tek merkezde.</p><div class="ex-welcome-meta"><span><i class="far fa-calendar"></i> ${date}</span><span><i class="fas fa-circle"></i> Çevrimdışı kullanıma hazır</span></div></div>
+   <div class="ex-welcome-art" aria-hidden="true"><div class="ex-art-ring"></div><div class="ex-art-monogram">MN</div><span class="ex-art-caption">MUSTAFA<br>NECATİ</span></div>
+  </section>
+  <section class="ex-overview">
+   <div class="ex-overview-intro"><span class="ex-kicker">KONTROL MERKEZİ</span><h2>Yönetim özeti</h2><p>Günlük iş akışınız için hızlı erişim.</p></div>
+   <div class="ex-overview-metrics">
+    <a class="ex-metric" href="#/kadro"><span class="ex-metric-icon"><i class="fas fa-users"></i></span><span class="ex-metric-label">Personel yönetimi</span><strong>01</strong><small>Personel kayıtları</small></a>
+    <a class="ex-metric" href="#/gorev"><span class="ex-metric-icon"><i class="fas fa-list-check"></i></span><span class="ex-metric-label">Görev ve takip</span><strong>02</strong><small>İş planlama merkezi</small></a>
+    <a class="ex-metric" href="#/etkinlik"><span class="ex-metric-icon"><i class="fas fa-calendar-days"></i></span><span class="ex-metric-label">Etkinlik takvimi</span><strong>03</strong><small>Okul faaliyetleri</small></a>
+    <a class="ex-metric" href="#/raporlar"><span class="ex-metric-icon"><i class="fas fa-chart-line"></i></span><span class="ex-metric-label">Raporlama</span><strong>04</strong><small>Kurumsal görünüm</small></a>
+   </div>
+  </section>
+  <section class="ex-workspace">
+   <div class="ex-workspace-heading"><div><span class="ex-kicker">MODÜL KATALOĞU</span><h2>Çalışma alanları</h2><p>İhtiyacınız olan yönetim alanına doğrudan geçin.</p></div><div class="ex-module-total"><strong>${total}</strong><span>aktif modül</span></div></div>
+   <div class="ex-jump-grid">${jumps}</div>
+   <div class="ex-sections">${sections}</div>
+  </section>
+  <section class="ex-backup"><div class="ex-backup-symbol"><i class="fas fa-shield-halved"></i></div><div class="ex-backup-copy"><span class="ex-kicker">VERİ GÜVENLİĞİ</span><h3>Kayıtlarınızı güvence altında tutun.</h3><p>Veriler bu cihazda saklanır. Düzenli yedek alarak kayıtlarınızı güvenle koruyun.</p></div><button type="button" data-backup-reminder><i class="fas fa-download"></i> Şimdi yedek al</button></section>
+  <div class="ex-bottomline"><span>Mustafa Necati İlkokulu · Yönetim Bilgi Sistemi</span><span>Özenle tasarlandı · OForge</span></div>
+ </div>`;
 };
 document.addEventListener('click',event=>{
  const backupButton=event.target.closest('[data-backup-reminder]');
@@ -59,6 +80,6 @@ document.addEventListener('click',event=>{
 App.nav=()=>{
  const items=new Map([...App.CARDS,...App.SPECIAL].map(x=>[x.id,x])),c=App.cur||'';
  const on=id=>c===id||(id==='aidat'&&c.startsWith('aidat_'))||(id==='servis'&&/^servis\d$/.test(c))||(id==='parasal'&&['halk','acik5','karakalem','hasan','album'].includes(c));
- const link=(id,t,i,h)=>`<a ${h} class="sidebar-link flex items-center p-3 rounded-lg text-slate-500 ${on(id)?'active':''}"><i class="fas fa-${i} w-6"></i><span>${t}</span></a>`;
- document.getElementById('nav').innerHTML=link('home','Ana Sayfa','th-large','href="#/home"')+HOME_GROUPS.map(g=>`<p class="ui-nav-group">${g.title}</p>`+g.modules.map(id=>items.get(id)).filter(Boolean).map(x=>link(x.id,x.t,x.i,href(x.id))).join('')).join('');
+ const link=(id,t,i,h)=>`<a ${h} class="sidebar-link ex-nav-link ${on(id)?'active':''}" ${on(id)?'aria-current="page"':''}><span class="ex-nav-icon"><i class="fas fa-${i}"></i></span><span>${t}</span><i class="fas fa-chevron-right ex-nav-arrow"></i></a>`;
+ document.getElementById('nav').innerHTML=`<div class="ex-nav-caption">ÇALIŞMA ALANLARI</div>`+link('home','Genel Bakış','grid-2','href="#/home"')+HOME_GROUPS.map((g,idx)=>`<div class="ex-nav-group"><span>${g.title}</span><small>${String(idx+1).padStart(2,'0')}</small></div>`+g.modules.map(id=>items.get(id)).filter(Boolean).map(x=>link(x.id,x.t,x.i,href(x.id))).join('')).join('');
 };

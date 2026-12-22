@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0ea5e9">
+<meta name="theme-color" content="#17243a">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/fa.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/executive.css">
 </head>
 <body class="flex min-h-screen bg-slate-50">
 <aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
-  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="p-6 border-b border-gray-100 flex flex-col items-center text-decoration-none hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset rounded-b-xl transition-colors cursor-pointer">
-    <img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu" class="w-24 h-24 object-contain mb-3 rounded-2xl">
-    <h1 class="text-xs font-bold text-center text-gray-800 uppercase tracking-widest leading-tight">Mustafa Necati<br>İlkokulu</h1>
-    <p class="text-[10px] text-gray-400 mt-2 font-medium">Yönetim Bilgi Sistemi</p>
+  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="ex-brand">
+    <span class="ex-brand-logo"><img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu"></span>
+    <span class="ex-brand-name">MUSTAFA NECATİ <b>İLKOKULU</b></span>
+    <span class="ex-brand-rule"></span>
+    <span class="ex-brand-sub">YÖNETİM BİLGİ SİSTEMİ</span>
   </a>
   <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
   <div class="p-4 border-t border-gray-100 space-y-2">
@@ -28,14 +30,21 @@
 </aside>
 <div id="scrim" class="scrim"></div>
 <main class="flex-1 flex flex-col min-w-0">
-  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
-    <div class="flex items-center space-x-3"><button id="menu" class="md:hidden text-gray-600"><i class="fas fa-bars"></i></button><h2 class="text-sm font-semibold text-gray-700">Yönetim Paneli</h2></div>
-    <div class="flex items-center space-x-4"><button id="title-edit-toggle" class="title-edit-toggle" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button><span id="sync" class="text-[10px] text-gray-400"></span><span class="text-xs font-medium text-gray-500" id="current-date"></span></div>
+  <header class="ex-topbar">
+    <div class="ex-top-left"><button id="menu" class="ex-menu-button" aria-label="Menüyü aç"><i class="fas fa-bars"></i></button><div class="ex-top-heading"><span>OKUL YÖNETİM SİSTEMİ</span><h2>Yönetim Paneli</h2></div></div>
+    <div class="ex-top-right"><span class="ex-live"><i></i> SİSTEM HAZIR</span><span class="ex-top-date" id="current-date"></span><span id="sync" class="ex-sync"></span><button id="title-edit-toggle" class="title-edit-toggle ex-title-edit" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button></div>
   </header>
   <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
-  <footer class="h-10 bg-white border-t border-gray-100 px-6 flex items-center justify-between shrink-0">
-    <p class="text-[10px] text-gray-400">© 2026 Mustafa Necati İlkokulu - Bursa / Yıldırım · <span id="app-ver"></span></p>
-    <span class="text-[10px] text-gray-400 font-bold flex items-center"><span class="w-2 h-2 bg-green-500 rounded-full mr-1"></span>ÇEVRİMDIŞI ÇALIŞIR</span>
+  <footer id="app-footer">
+    <a class="ft-logo" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" title="ozgulerforge.com.tr" aria-label="Oforge — ozgulerforge.com.tr"><img src="assets/oforge-logo.png" alt="Oforge"></a>
+    <p class="ft-line">© 2026 Oforge. Tüm hakları saklıdır. · <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
+    <nav class="ft-links" aria-label="Yasal bilgiler">
+      <button type="button" data-legal="kullanim">Kullanım Koşulları</button>
+      <button type="button" data-legal="gizlilik">Gizlilik ve KVKK</button>
+      <button type="button" data-legal="telif">Telif Hakkı</button>
+      <button type="button" data-legal="sorumluluk">Sorumluluk Reddi</button>
+    </nav>
+    <p class="ft-meta"><span id="app-ver"></span><span class="ft-off"><i></i>ÇEVRİMDIŞI ÇALIŞIR</span></p>
   </footer>
 </main>
 <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
@@ -52,6 +61,7 @@
 <script src="js/modules/hasan.js"></script>
 <script src="js/modules/album.js"></script>
 <script src="js/modules/servis.js"></script>
+<script src="js/modules/kayit.js"></script>
 <script src="js/modules/aidat.js"></script>
 <script src="js/modules/parasal.js"></script>
 <script src="js/modules/genel.js"></script>
@@ -62,10 +72,13 @@
 <script src="js/modules/ziyaret.js"></script>
 <script src="js/modules/planlama.js"></script>
 <script src="js/modules/belgeler.js"></script>
+<script src="js/modules/sifre.js"></script>
+<script src="js/modules/telefon.js"></script>
 <script src="js/modules/kurul.js"></script>
 <script src="js/modules/raporlar.js"></script>
 <script src="js/modules/kurumsal.js"></script>
 <script src="js/modules/oab-board.js"></script>
+<script src="js/modules/arsiv.js"></script>
 <script src="js/modules/rehberlik.js"></script>
 <script src="js/modules/demirbas.js"></script>
 <script src="js/modules/veri.js"></script>
@@ -76,12 +89,19 @@
 <script src="js/smart-import.js"></script>
 <script src="js/page-import.js"></script>
 <script src="js/page-table-archive.js"></script>
-<script src="js/import.js"></script>
 <script src="js/docx-export.js"></script>
 <script src="js/export.js"></script>
+<script src="js/pdf-download.js"></script>
+<script src="js/legal.js"></script>
 <script src="js/title-editor.js"></script>
 <script src="js/search.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/table-paste.js"></script>
+<script src="js/school-id.js"></script>
+<script src="js/school-year.js"></script>
+<script src="js/print-report.js"></script>
+<script src="js/table-tools.js"></script>
+<script src="js/paste-anywhere.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

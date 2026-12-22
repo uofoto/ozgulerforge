@@ -1,3 +1,5 @@
+// Üretimdeki proxy adresi testleri etkilemesin (config.js bu bayrağı okur).
+globalThis.__FORGE_NO_PROXY__ = true;
 // Testler için ortak yardımcılar: sahte localStorage, sahte fetch, sahte akış yanıtı.
 export function installLocalStorage(initial = {}) {
   const m = new Map(Object.entries(initial));

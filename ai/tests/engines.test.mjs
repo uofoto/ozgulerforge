@@ -24,6 +24,9 @@ const FIXTURES = {
   f3: { id: 'f3', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/lite:free', tier: 'light', vision: false, pdf: false },
   f4: { id: 'f4', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/vision', tier: 'light', vision: true, pdf: false }
 };
+FIXTURES.p5 = { id: 'p5', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/paid5', tier: 'light', vision: false, pdf: false };
+FIXTURES.p6 = { id: 'p6', engine: 'ultra', label: 'AI Ultra 3.8', provider: 'openrouter', model: 'test/paid6', tier: 'mid', vision: false, pdf: false };
+FIXTURES.p7 = { id: 'p7', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/paid7', tier: 'light', vision: false, pdf: false };
 const M = (id) => MODELS.find(m => m.id === id) || FIXTURES[id];
 const E = (id) => ENGINES.find(e => e.id === id);
 const ids = (list) => list.map(m => m.id);
@@ -240,9 +243,10 @@ test('openrouter.buildMessages: görsel desteklenmiyorsa not eklenir, destekleni
   assert.equal(openrouter.buildMessages([{ role: 'assistant', msgText: 'x', images: [], pdfs: [] }], M('f2'))[0].content, 'x');
 });
 
-test('groq sağlayıcısı: OpenAI uyumlu gövde, görsel içeriği ve başlıklar', () => {
+test('groq sağlayıcısı: OpenAI uyumlu gövde, görsel içeriği ve başlıklar', async () => {
   const hist = [{ role: 'user', msgText: 'bu ne', images: [IMG], pdfs: [] }];
-  const body = JSON.parse(groq.buildBody({ model: M('ultraGroqQwen'), hist, systemText: 'S', webOn: false }));
+  const built = await groq.buildBody({ model: M('ultraGroqQwen'), hist, systemText: 'S', webOn: false });   // { body, sources }
+  const body = JSON.parse(built.body);
   assert.equal(body.model, 'qwen/qwen3.8-27b');
   assert.equal(body.stream, true);
   assert.ok(Array.isArray(body.messages[1].content));
@@ -262,10 +266,13 @@ test('hasMedia: yalnızca motorun gerçekten göndereceği ekleri sayar', () => 
 
 test('uç nokta ve başlıklar: doğrudan Gemini, proxy, OpenRouter', () => {
   assert.equal(gemini.endpoint(M('g25'), ''), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse');
-  assert.equal(gemini.endpoint(M('g25'), 'https://p.example/'), 'https://p.example/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse');
+  assert.equal(gemini.endpoint(M('g25'), 'https://p.example/'), 'https://p.example');   // proxy: yol yok, model gövdede gider
+  const pb = JSON.parse(gemini.buildBody({ model: M('g25'), hist: textHist('a'), systemText: 'S', webOn: false, proxyUrl: 'https://p.example' }));
+  assert.equal(pb.provider, 'gemini'); assert.equal(pb.model, 'gemini-2.5-flash');
   assert.equal(gemini.headers(GEM, '')['x-goog-api-key'], GEM.apiKey);
-  assert.equal(gemini.headers({ getIdToken: () => 'tok' }, 'https://p')['Authorization'], 'Bearer tok');
-  assert.throws(() => gemini.checkAuth({ getIdToken: () => null }, 'https://p'), (e) => e.kind === 'auth');
+  assert.deepEqual(gemini.headers({}, 'https://p'), { 'Content-Type': 'application/json' });   // proxy: anahtar tarayıcıdan gitmez
+  assert.doesNotThrow(() => gemini.checkAuth({}, 'https://p'));
+  assert.throws(() => gemini.checkAuth({}, ''), /anahtar/i);
   assert.doesNotThrow(() => gemini.checkAuth(GEM, ''));
   assert.equal(openrouter.headers(ORK).Authorization, 'Bearer sk-or');
   assert.ok(openrouter.endpoint().startsWith('https://openrouter.ai/'));
@@ -385,7 +392,8 @@ test('ağ hatası: sağlayıcı atlanır; TypeError ağ hatası sayılır', asyn
 
 test('en fazla 6 deneme; hepsi aynı türde başarısızsa hata o türü taşır', async () => {
   const e503 = { status: 503, json: { error: { message: 'busy' } } };
-  const { p, f } = run(['g25', 'g20', 'f2', 'f3', 'f4', 'f2', 'f3'], { gem: [e503], or: [e503] });
+  // Ücretsiz OpenRouter modelleri (f2, f3) tek günlük havuzu paylaşır; bu yüzden birbirinden bağımsız 7 havuz kullanılır.
+  const { p, f } = run(['g25', 'g20', 'f2', 'f4', 'p5', 'p6', 'p7'], { gem: [e503], or: [e503] });
   await assert.rejects(p, (e) => e.kind === 'overloaded' && e.attempts.length === 6);
   assert.equal(f.calls.length, 6);
 });

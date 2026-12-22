@@ -1,3 +1,40 @@
+## v1.5.24
+- **Gizlilik metni** (TR/EN) 20 Aralık 2026 tarihiyle güncellendi: STUN artık varsayılan açık, "Yalnızca yerel ağ" kutusuyla kapanır; saklanan tercih adı düzeltildi.
+- Artık var olmayan "Farklı ağlardayız" kutusuna yapılan tüm göndermeler (nasil-kullanilir.html, hata ve bağlantı yolu iletileri TR/EN, ölçüm rehberi) "Kodla bağlan" / "Yalnızca yerel ağ" ile değiştirildi. Koşullar metni değişmediği için tarihi korundu.
+
+## v1.5.23
+- Cihaz adı satırındaki ağ etiketi (v1.5.22) varsayılan olarak gizlendi; yalnızca adrese `?tani` eklenince görünür (örn. `/hadiget/?tani`). Cihaz adı eskisi gibi: `Windows bilgisayar · TZZ`.
+
+## v1.5.22 – aynı Wi-Fi'da bağlanma güvenilirliği
+- **Neden:** Aynı ağda STUN varsayılan kapalıydı; yalnızca yerel (Chrome'da mDNS `.local`) adaylar gidiyordu. Karşı cihaz `.local` adını çözemezse (güvenlik duvarı, multicast engeli) 20 sn sonra "Bağlanılamadı" çıkıyordu. Kodla bağlanmada STUN açık olduğu için o yol çalışıyordu.
+- **Değişiklik:** STUN artık varsayılan açık (`makePeer`). Ayarlarda "Yalnızca yerel ağ" kutusu (`noStun`) kapatır. Gizlilik metni (TR/EN) ve README güncellendi. Eski `stun` ayarı artık kullanılmaz.
+- **Aday seçimi (`signal.js`):** koda sığan 6 adayın en fazla 2'si genel (srflx) ayrılır, kalanı en yüksek öncelikli yerel adaylar alır. Önceden ilk 6'sı alınırdı; çok ağ kartlı bilgisayarda doğru yol ya da STUN adayı kesilebiliyordu.
+- **Tanı:** Worker `hello` iletisine `net` (oda etiketi, IP'ye geri dönülemez) ve `fam` (IPv4/IPv6) ekler; "Bu cihazın adı" satırında `ağ a3f9 IPv6` gibi görünür. Aynı Wi-Fi'daki iki cihazda etiket aynı olmalı. Farklıysa cihazlar ayrı odada demektir (IPv4/IPv6 ayrımı, VPN, Private Relay). **Bu satırın görünmesi için worker'ı yeniden yayınlamak gerekir** (`cd worker && npx wrangler deploy`); yayınlanmazsa istemci eskisi gibi çalışır.
+
+## v1.5.21
+- **Yükleme kartı:** bilgisayarda varsayılan olarak ince şerit (kompakt); telefonda ilk ziyarette büyük düğme, sonraki ziyaretlerde kompakt.
+
+## v1.5.20
+- **Kurulum akışı:** Chrome yükleme istemi göndermediğinde arayüz artık "yüklü sayıyor" demez; hem "zaten yüklüyse" hem "yüklü değilse" adımlarını gösterir. Yalnızca `getInstalledRelatedApps` doğrularsa "yüklü" denir.
+- Chrome menü adı düzeltildi ("Yayınla, kaydet ve paylaş"); aynı alan adında kökü kapsayan başka bir PWA yüzünden seçenek görünmezse çaresi eklendi (chrome://apps ▸ kaldır ▸ Chrome'u tamamen kapat/aç).
+
+## v1.5.19
+- "Zaten yüklü" mesajı Chrome'un kaydı tuttuğunu, "Uygulamada aç" ile yeniden kurulabildiğini ve chrome://apps'ten tam kaldırmayı anlatır.
+
+## v1.5.18
+- Tarayıcı yükleme istemi vermiyorsa kart açıkça "Bu uygulama cihazınızda zaten yüklü ✓" der (2,5 sn sonra kendiliğinden ya da YÜKLE'ye basınca). Yanlışsa "Yüklü değil mi? Elle yükle" adımları açar.
+
+## v1.5.17
+- Chrome tarayıcı yükleme istemi açmazsa (çoğunlukla uygulama zaten yüklüdür) kart artık "Uygulamada aç" simgesine / Başlat menüsüne yönlendirir.
+
+# v1.5.16 – tek tık YÜKLE
+
+- Anasayfanın en üstüne büyük **YÜKLE** kartı eklendi (uygulama olarak açılmadıysa görünür). Chrome/Edge/Brave'de tarayıcının yükleme istemini doğrudan açar; yükleme bitince "Yüklendi ✓" gösterir.
+- Safari (iOS ve macOS) için YÜKLE paylaş menüsünü açar, adımlar kartta görünür. Firefox bilgisayarda yükleme olmadığı için "Bağlantıyı kopyala" sunulur.
+- "Şimdilik web'de kullan" kartı küçük tek satıra indirir; YÜKLE düğmesi yine görünür kalır.
+- Eski sayfa altındaki "Uygulamayı indir" düğmesi kaldırıldı. `beforeinstallprompt` olayı sayfa başında yakalanır, kaçırılmaz.
+- Manifest'e `related_applications` eklendi: zaten yüklüyse bunu söyler.
+
 # v1.5.15 – ölçüm kolaylığı
 
 - Aktarım bitince kartta ortalama hız gösterilir ("ø 24,5 MB/sn"; 1 sn altı aktarımlarda gösterilmez). Hesap ilk ilerleme noktasından sonrasını kapsar, yani başlangıç gecikmesi hariçtir. Canlı hız ve kalan süre zaten vardı.

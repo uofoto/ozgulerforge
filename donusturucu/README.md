@@ -2,10 +2,20 @@
 
 Geliştirici: **Ozguler Forge** (`https://ozgulerforge.com.tr`)
 İletişim: `iletisim@ozgulerforge.com.tr`
-Sürüm: `v2.19.0`
+Sürüm: `v2.19.2`
 
 Dönüştürme işlemleri tarayıcıda ve yerel olarak yapılır (`ffmpeg.wasm 0.12` / `FFmpeg 5.1.4`); kullanıcı dosyaları sunucuya yüklenmez. Bu ZIP paketinde yaklaşık 32 MB boyutundaki FFmpeg WASM dosyası bulunmaz; motor ilk kullanımda (internet gerekir) önce yerel `vendor/core/ffmpeg-core.wasm`, yoksa jsDelivr CDN kopyasından alınır ve **her iki durumda da** Service Worker tarafından cihazda önbelleğe alınır. Alt bilgideki motor satırında “çevrimdışı hazır ✓” görünüyorsa dosyanın Cache Storage'da gerçekten bulunduğu doğrulanmıştır; görünmüyorsa çevrimdışı kullanım garanti edilmez. HEIC/HEIF için tarayıcı yerleşik desteği yoksa `heic2any` de CDN üzerinden yüklenir.
 Dönüşüm sonrası desteklenen görüntü ve ses akışları yeniden çözülerek özetleri karşılaştırılır. Bu kontrol, kapsayıcı metadata, altyazı veya bütün dosyanın bit düzeyinde aynı kaldığını tek başına kanıtlamaz.
+
+## v2.19.2 — PDF çıktılarında indirme öncesi önizleme
+
+- PDF birleştirme, bölme, sayfa düzenleme ve küçültme sonuçları indirme düğmesi açılmadan önce sayfa önizlemesinde gösterilir.
+- PDF → JPG sonuçları görsel önizlemesiyle, JPG → PDF sonuçları oluşturulan PDF sayfalarıyla kontrol edilebilir. Çoklu çıktılarda ZIP indirme, önizleme hazır olana kadar kilitli kalır.
+- OCR metni zaten görülebilir; Word içeriği metin/tablo olarak, Excel içeriği sayfa/satır tablosu olarak indirmeden önce gösterilir. İlgili DOCX/XLSX indirme düğmeleri önizleme hazır olunca açılır.
+- PDF önizlemeleri ve görsel object URL'leri temizleme/yeni sonuçta serbest bırakılır; Word önizlemesi sayfa düzenini birebir temsil etmediğini, Excel önizlemesi ise gösterilen satır/sayfa sınırlarını açıklar.
+- Duman testleri önizleme alanını ve indirme düğmesinin önizleme tamamlanınca etkinleşmesini kontrol eder.
+
+Değişen dosyalar: `js/pdf-tools.js`, `js/pdf-advanced.js`, `index.html`, `styles.css`, `sw.js`, `tests/smoke.js`, `README.md`.
 
 ## v2.19.0 — PDF Stüdyosu sadeleştirildi
 

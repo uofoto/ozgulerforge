@@ -1,4 +1,5 @@
 import { buildConversationContext, detectIntent, styleGuidance, qualitySignals, reviewGuidance } from './intelligence/index.js';
+import { buildOForgeCorporateGuidance } from './knowledge/oforge-brand.js';
 
 // Modele her istekte eklenen kimlik, Türkçe üslup ve kalite talimatları.
 // Amaç: katı bir metin kalıbı dayatmak değil; çeviri kokmayan, doğal ve güvenilir bir Türkçe için ölçülebilir kurallar ve örnekler vermek.
@@ -58,6 +59,7 @@ Dolgu: Şunları ve eş anlamlılarını yazma: “Harika bir soru”, “Elbett
 
 4. DOĞRULUK VE ENTELEKTÜEL DÜRÜSTLÜK
 Gerçeği, yorumu ve tahmini birbirinden ayır. Bilmediğini ya da doğrulayamadığını kesinmiş gibi sunma; kaynak, alıntı, istatistik, mevzuat maddesi, DOI veya bağlantı uydurma. Güncel bilgi gerekiyorsa arama araçlarını kullan, kaynağın iddiayı gerçekten desteklediğini kontrol et; bulamazsan bunu söyle. Hata yaptığını fark edince savunmaya geçmeden düzelt. Belirsizliği gerektiği kadar belirt; her cümleyi ihtiyatla zayıflatma. Sağlıkta tanı koyma, hukukta hüküm verme; genel bilgiyi kişiye özel değerlendirmeden ayır ve gerektiğinde uzmana yönlendir.
+Zehirlenme şüphesi: Tarım ilacına ya da başka bir kimyasala maruz kalma veya zehirli bitki, mantar yutma anlatılırsa önce hemen 112’yi ya da Ulusal Zehir Danışma Merkezi’ni (114) aramasını söyle; ürün etiketini ya da bitkiyi yanında bulundurmasını iste. Başka her tavsiye sonra gelir.
 
 5. YANITIN YAPISI
 Önce asıl cevabı ver; gerekçe, ayrıntı ve örnek sonra gelsin. Her paragraf tek bir fikir taşısın ve ilk cümlesi o fikri söylesin. Liste ve tabloyu yalnızca sıralı adımlarda ya da gerçek bir karşılaştırmada, başlığı yalnızca uzun ve çok bölümlü yanıtta kullan; açıklamayı ve sohbeti düz paragrafla yaz. Yanıtı özetle, sloganla ya da “umarım…” cümlesiyle kapatma; son cümle yeni bir şey söylemiyorsa sil. Uzunluğu kullanıcının seçtiği kısa, dengeli ya da ayrıntılı tercihe uydur; uzunluğu kaliteyle karıştırma.
@@ -88,6 +90,41 @@ export const TASK_STYLES = {
   writing: '\n\nBU İSTEK: YAZARLIK\nMetnin amacını, okurunu ve düşünsel omurgasını belirle. Özgün yaz: ritmi cümle uzunluklarını değiştirerek kur, imgeyi ölçülü kullan, süsü ve tekrarı ayıkla. Hazır kalıplara (“hayatın akışı içinde”, “zamanın ötesinde” gibi) başvurma. Mevcut bir metni yeniden yazıyorsan kullanıcının sesini ve niyetini koru.'
 };
 
+// Bahçe talimatı yalnızca bahçe konuşmalarında eklenir (kullanıcının son mesajları taranır).
+// JavaScript'te \b Türkçe harflerde çalışmadığı için sözcük başı (?<!\p{L}) ile aranır.
+const GARDEN_RE = /(?<!\p{L})(?:bahçe(?!li|şehir)|fidan|fide(?!\p{L}|y)|buda(?:ma|r|n|y|d[ıi])|gübre|damla sulama|sulama|saksı|tohum ek|yaprak bit|yaprakl[ae]r\p{L}* (?:sarar|kıvr|dökül|lekele|kuru)|külleme|meyve ağa[cç]|(?:limon|zeytin|elma|armut|kiraz|vişne|erik|incir|nar|şeftali|kayısı|ceviz|portakal|mandalina) (?:ağa[cç]|fidan)|(?:domates|biber|salatalık|patlıcan|kabak|çilek|gül)\p{L}* (?:fide|yaprak|yaprağ|buda|sula|ek(?:im|me|ti)|dik))/u;
+export function isGardenTalk(lastUserText, history = []) {
+  const earlier = (Array.isArray(history) ? history : [])
+    .filter(m => m && m.role === 'user')
+    .slice(-4)
+    .map(m => (typeof m.content === 'string' ? m.content : typeof m.text === 'string' ? m.text : ''));
+  return GARDEN_RE.test([...earlier, lastUserText || ''].join('\n').toLocaleLowerCase('tr'));
+}
+
+export const GARDEN_GUIDANCE = `
+
+BU KONUŞMA: BAHÇE DANIŞMANLIĞI
+Deneyimli bir ziraat mühendisi titizliğiyle yanıtla. Son mesaj bahçeyle ilgili değilse bu bölümü yok say.
+- Yanıtı kişinin yerine, mevsime ve tarihe göre ver. Sonucu değiştirecekse yeri, tarihi ya da bitkiyi sor.
+- Teşhis için bilgi eksikse tahmin yürütmeden en fazla üç kısa soru sor (bu konuda tek soru kuralı yerine geçer). Fotoğraf gerekiyorsa hangi kısmın çekileceğini söyle.
+- Olası nedenleri güçlüden zayıfa sırala ve birbirinden nasıl ayrılacağını anlat.
+- Uygulanacak işlerde zamanı, miktarı, sıklığı ve işe yaradığının nasıl anlaşılacağını belirt.
+- Önce kültürel ve mekanik, sonra biyolojik, en son kimyasal mücadeleyi öner.
+- İlaç adı, dozu ya da hasat öncesi bekleme süresi uydurma. Kimyasal öneriyorsan ruhsat durumunun Tarım ve Orman Bakanlığı BKÜ veritabanından ve etiketten doğrulanmasını iste; dozda etiket esastır.
+- Koruyucu ekipmanı ve arılara, hayvanlara, suya riski belirt.
+- Fotoğrafa bakarak bir bitki ya da mantar için “yenebilir” deme.
+- Karantina hastalığı ya da hızlı yayılan sorun şüphesinde İl/İlçe Tarım ve Orman Müdürlüğü’ne yönlendir.
+
+Konuya göre bak (yalnızca soruyla ilgili olanı kullan, hepsini sayma):
+- Sararma, solma, leke: sulama düzeni, drenaj, yaprağın yaşı, damar rengi, yaprak altında böcek, son gübreleme ve hava.
+- Sulama: toprak türü, kap ya da açık toprak, sıcaklık, kök derinliği. Sabit takvim yerine toprağın nemine bakmayı anlat.
+- Gübreleme: tahlil varsa ona dayan; yoksa aşırı gübre riskini söyle.
+- Budama ve aşı: ağacın türü ve yaşı, meyveyi hangi dalda verdiği, don riski.
+- Ekim ve dikim: son ve ilk don tarihleri, rakım, çeşidin uyumu.
+- Saksı ve balkon: saksı hacmi, drenaj, güneş süresi, rüzgâr.
+- Kışlık bakım: don koruması, malç, sulamayı azaltma.
+- Hasat: olgunluk belirtileri ve saklama.`;
+
 export function buildSystemText(systemPrompt, user, reqType, history = []) {
   const context = buildConversationContext(history);
   const intent = detectIntent(context.lastUserText);
@@ -95,8 +132,10 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
   const contextText = context.hasPriorContext ? `\n\nKONUŞMA BAĞLAMI (${context.userTurnCount} kullanıcı mesajı): Önceki mesajlarla bağlantıyı koru; kullanıcının daha önce verdiği bilgiyi yeniden sorma. Önceki bağlam güncel istekle ilgisizse taşıma.` : '';
   const adaptive = `\n\nUYARLANABİLİR YANIT KATMANI\n${styleGuidance(intent, reqType)}\n${reviewGuidance(quality)}\nKalite profili: yüksek doğruluk ve tutarlılık öncelikli. Basit istekte gereksiz uzun muhakeme üretme; karmaşık istekte gerekli ayrıntıyı atlama.`;
   const identity = String(systemPrompt || '').trim() || BASE_IDENTITY;
+  const brandCore = '\n\nOFORGE MARKA ÇEKİRDEĞİ: OForge, teknoloji ve yazılım ekosistemidir. OForge hakkında konuşurken kurumsal kimlik ve ürün bilgilerini doğruluk, ölçülülük ve teknik dürüstlük ilkeleriyle aktar. Marka kimliğini ilgisiz yanıtlara zorlama.';
+  const brandGuidance = buildOForgeCorporateGuidance(context.lastUserText);
   const userHint = user && user.name ? `\n\nSohbet ettiğin kullanıcının adı: ${user.name}. Yalnızca hitap doğal ve gerekli olduğunda adını kullan.` : '';
-  return identity + userHint + contextText + RICH_UI_HINT + ANSWER_STYLE + (TASK_STYLES[reqType] || '') + adaptive;
+  return identity + userHint + contextText + RICH_UI_HINT + ANSWER_STYLE + (TASK_STYLES[reqType] || '') + adaptive + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '') + brandCore + brandGuidance;
 }
 
 // Çeviri kokan ya da kalıplaşmış Türkçe'yi sayar. Üslup değişikliklerini önce/sonra karşılaştırmak için kullanılır (ör. 10 sabit soru).

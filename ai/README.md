@@ -1,4 +1,62 @@
-# Oforge AI (v7.0.0)
+# Oforge AI (v7.4.4)
+
+## 7.4.4 — Uygulama simgesinde okunur "Of"
+
+- Pencere başlığı, görev çubuğu, sekme ve ana ekran simgeleri beyaz zeminde "Of" (siyah "f") olarak yenilendi: `icon-v7-*`, `apple-touch-icon-v7.png`, `favicon-v7-32.png`. Eski `icon-v5-*`, `icon-v6-*` ve `apple-touch-icon-v5/v6.png` dosyaları silinebilir.
+
+## 7.4.3 — Açılış ekranında logo yazısı her zaman açık renk
+
+- Açılış ekranındaki logo, CSS seçicisine bağlı arka plan yerine doğrudan koyu zemin için hazırlanmış görselle (`img/oforge-ai-logo-dark.png`) gösterilir; "forge" yazısı koyu zeminde siyah kalamaz.
+
+## 7.4.2 — Karşılama simgesinde okunur "f"
+
+- Ana ekran ortasındaki "Of" işaretinde "f" harfi açık zeminde beyaz kalıp okunmuyordu; artık siyah (koyu temada açık renk). Görseller: `img/oforge-of.png`, `img/oforge-of-dark.png`.
+
+## 7.4.1 — Açılış animasyonu geri geldi
+
+- Açılışta işaretin çevresinde dönen sıcak ışık huzmeli (fs-orbit) animasyonlu açılış ekranı geri getirildi. İşaret yeni logonun O halkasıdır, altında yeni logo yazısı görünür. Diğer ekranlardaki yeni logo aynen korunur.
+
+## 7.4.0 — Yeni Oforge AI logosu
+
+- Yeni logo (O halkası + "forge" + kırmızı "AI") her yerde kullanılır: kenar çubuğu, üst başlık, hakkında penceresi ve açılış ekranı. Açık/koyu/Oforge temalarında uygun sürüm (`img/oforge-ai-logo.png`, `img/oforge-ai-logo-dark.png`) seçilir; görseller saydam arka planlıdır.
+- Sohbet avatarı, karşılama ve tur penceresindeki küçük işaret yeni logonun O halkasıdır (`img/oforge-mark.png`).
+- Uygulama simgeleri (favicon, Apple dokunma simgesi, PWA ve bildirim simgesi) `icon-v6-*` olarak yenilendi; eski `icon-v5-*` ve `apple-touch-icon-v5.png` dosyaları silinebilir.
+- Yazı tabanlı eski wordmark ve "Of" monogramı kaldırıldı. Yanıt üretilirken logo hafifçe parlar.
+
+## 7.3.1 — HEIC/HEIF fotoğraf desteği
+
+- iPhone'un HEIC/HEIF fotoğrafları artık eklenebilir. Dosya seçilince (uzantısı ya da içeriği HEIC ise) `vendor/heic-to-1.6.7.js` ilk kullanımda yüklenir ve fotoğraf tarayıcıda JPEG'e çevrilir; sonrası mevcut küçültme/ekleme akışıdır. Fotoğraf cihazdan çıkmaz.
+- Kütüphane yalnızca HEIC seçildiğinde indirilir; diğer kullanımlarda açılış süresi değişmez.
+
+## 7.3.0 — Seçili metni Oforge AI'ye sor (her sayfadan)
+
+- `oforge-ask.js`: herhangi bir sayfaya `<script src="https://ozgulerforge.com.tr/ai/oforge-ask.js" defer></script>` eklenince, seçilen cümle/paragraf için "Oforge AI'ye sor" balonu çıkar. Basınca Oforge AI yeni sekmede açılır; seçim soru kutusuna alıntı olarak gelir (kaynak sayfa başlığıyla). Kendiliğinden gönderilmez.
+- `#ask=` alıcısı `mode:'quote'` kabul eder (ek eklemez, alıntıyı soru kutusuna yazar). Eski sayfa verisi (ek olarak ekleme) davranışı aynen korunur.
+- Seçim en fazla 6.000 karakter taşınır; veri adresin # kısmında gittiği için sunucuya gönderilmez.
+
+## 7.2.1 — Donma düzeltmesi ve test onarımı
+
+- Yanıt akarken her karede tüm metin yeniden işleniyordu (marked + DOMPurify); uzun yanıtlarda arayüz donuyordu. Çizim artık yanıt uzadıkça seyrekleşir (60 ms → en fazla 450 ms).
+- Kaynak etiketi (`decorateSources`) gözlemcisi her DOM değişikliğinde tüm sohbeti tarıyordu; artık değişiklikler durunca bir kez çalışır.
+- "Yanıtın başına dön" hesabı ve kaydırma oklarının ölçümü yanıt üretilirken seyreltildi/atlandı (zorunlu yerleşim hesaplarını azaltır).
+- Testler üretimdeki proxy adresinden bağımsız hale getirildi (`globalThis.__FORGE_NO_PROXY__`); eski davranışa göre yazılmış 3 test güncel koda uyduruldu. 62/62 başarılı.
+
+## 7.2.0 — Başka uygulamalardan sayfa verisi alma
+
+- Adrese `#ask=<base64url JSON {title,text}>` eklenerek açıldığında veri yeni çalışmada metin belgesi eki olarak eklenir (ilk giriş: okul yönetimi uygulaması).
+- Veri kendiliğinden gönderilmez; kullanıcı sorusunu yazıp gönderir. Veri adresin # kısmında taşındığı için sunucuya gitmez; en fazla 60.000 karakter alınır.
+
+## 7.1.0 — OForge Corporate Intelligence
+
+- OForge kurumsal marka çekirdeği tüm API sağlayıcılarına giden sistem talimatına eklendi.
+- Marka kimliği, konumlandırma, marka vaadi, kişilik, iletişim tonu ve görsel standartlar merkezi `knowledge/oforge-brand.js` modülünde toplandı.
+- Kullanıcının OForge veya resmî ürün adları hakkında soru sorduğu durumlarda ürün kataloğu, teknik sınırlar, örnek iş akışları ve doğruluk kuralları bağlama göre sistem talimatına eklenir.
+- Güncel teknik envanter, kullanıcı tarafından sağlanan altı paket açıklamasına göre tanımlandı: hadiGET, Pdfad, PosterForge, SesCebi, Dönüştürücü ve FotoRitim.
+- Kurumsal PDF'deki önceki ürün tablosuyla yeni teknik envanter arasındaki isim farkları açıkça işaretlendi; Pdfad/TopluPDF, Dönüştürücü/Kontak Studio veya FotoRitim/Filigran eşleştirmeleri varsayılmadı.
+- Yerel işleme, Worker/sinyalizasyon, bulut eşitleme ve cihaz belleği sınırları için abartısız açıklama kuralları eklendi.
+- Çoklu API sağlayıcı mimarisi, sohbet arayüzü, kullanıcı ayarları ve mevcut özellikler korundu; backend veya Function Calling zorunluluğu eklenmedi.
+- `knowledge/` klasörü sürüm/import haritası güncellemesine dahil edildi.
+- Yeni marka/ürün testleri eklendi.
 
 ## 7.0.0 — Oforge Natural: bağlam ve kalite zekâsı
 
@@ -262,3 +320,7 @@ Yeni sürümü yayınlamadan önce `node tools/bump-version.mjs <yeni-sürüm>` 
 ## Bilinen sınırlar
 - API anahtarı tarayıcıda (localStorage) tutulur: yalnızca kişisel kullanım içindir. Herkese açık dağıtım için bir sunucu tarafı proxy gerekir.
 - `index.html` içindeki model adlarını (`gemini-3.6-flash`, `gemini-3.5-flash-lite`) Google'ın güncel model listesiyle doğrulayın.
+
+
+## Kuruluş amacı ve marka hikâyesi
+OForge, ozgulerforge.com.tr adresinde Ekim 2026’da; ağır kurumsal yazılımlara, reklam/izleme şişkinliğine ve sunucu bağımlılığına alternatif olarak yalın, hızlı, mahremiyet odaklı ve amaca yönelik tarayıcı araçları geliştirmek amacıyla hayata geçirilen bir uygulama ekosistemi olarak konumlandırılır. Bu anlatı, kurumsal kimlik kılavuzundaki marka konumlandırmasından ayrı bir kurumsal hafıza katmanıdır.

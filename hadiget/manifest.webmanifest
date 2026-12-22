@@ -52,5 +52,11 @@
         }
       ]
     }
-  }
+  },
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://ozgulerforge.com.tr/hadiget/manifest.webmanifest"
+    }
+  ]
 }

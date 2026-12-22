@@ -75,8 +75,13 @@ export default {
       room = 'n:' + (await digest(ipKey(request.headers.get('CF-Connecting-IP'))));
     }
 
+    // Tanı için: iki cihazın aynı odada olup olmadığı "ağ etiketi"nden görülür (IP'ye geri dönülemez).
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const hdr = new Headers(request.headers);
+    hdr.set('x-hg-net', room.slice(2, 6));
+    hdr.set('x-hg-fam', ip.includes(':') ? '6' : '4');
     const stub = env.ROOMS.get(env.ROOMS.idFromName(room));
-    return stub.fetch(request);
+    return stub.fetch(new Request(request, { headers: hdr }));
   },
 };
 
@@ -109,7 +114,7 @@ export class Room {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id, name });
-    server.send(JSON.stringify({ t: 'hello', id }));
+    server.send(JSON.stringify({ t: 'hello', id, net: request.headers?.get?.('x-hg-net') || '', fam: request.headers?.get?.('x-hg-fam') || '' }));
     this._broadcastPeers();
     return new Response(null, { status: 101, webSocket: client });
   }

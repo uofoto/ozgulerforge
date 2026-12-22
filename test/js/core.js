@@ -14,48 +14,6 @@ const App=(()=>{
   A.upd=()=>document.querySelectorAll('[data-f]').forEach(e=>{const f=e.dataset.f;let v;
     if(f.startsWith('t:')){const[,id,k]=f.split(':');v=A.sum(id,k);e.textContent=A.cfg[id][A.idx(id,k)].t==='num'?v:TR(v)}
     else{v=A.fx[f]();e.textContent=f.endsWith('_n')?v:TR(v);if(/fark|kalan/.test(f))e.style.color=v<0?'#dc2626':'#059669'}});
-
-  A.filterTable=(block,q)=>{
-    if(!block)return;
-    const term=String(q||'').toLocaleLowerCase('tr-TR').trim();
-    let shown=0,total=0;
-    block.querySelectorAll('tbody tr').forEach(tr=>{
-      if(tr.hasAttribute('data-draft-row')){tr.style.display='';return}
-      total++;
-      const text=[...tr.querySelectorAll('input,select,textarea')].map(el=>el.value||'').join(' ').toLocaleLowerCase('tr-TR');
-      const match=!term||text.includes(term);
-      tr.style.display=match?'':'none';
-      if(match)shown++;
-    });
-    const badge=block.querySelector('[data-tbl-count]');
-    if(badge)badge.textContent=term?`${shown} / ${total} kayıt`:`${total} kayıt`;
-  };
-  A.sortTable=(block,colIdx,dir)=>{
-    if(!block)return;
-    const id=block.dataset.tableBlock;
-    const rows=A.rows(id);
-    if(!Array.isArray(rows)||!rows.length)return;
-    const colCfg=(A.cfg[id]||[])[colIdx]||{};
-    const isNum=colCfg.t==='num'||colCfg.t==='money';
-    const d=dir==='desc'?-1:1;
-    rows.sort((a,b)=>{
-      const va=String(a[colIdx]??'').trim();
-      const vb=String(b[colIdx]??'').trim();
-      if(!va&&!vb)return 0;
-      if(!va)return 1;
-      if(!vb)return -1;
-      if(isNum){
-        const na=parseFloat(va.replace(/\./g,'').replace(',','.'))||0;
-        const nb=parseFloat(vb.replace(/\./g,'').replace(',','.'))||0;
-        return (na-nb)*d;
-      }
-      return va.localeCompare(vb,'tr-TR',{numeric:true})*d;
-    });
-    Store.save(id);
-    redraw();
-    App.toast('Tablo sıralandı');
-  };
-
   A.saveBar=id=>`<div class="tbl-save-bar" data-save-bar="${esc(id)}" hidden role="region" aria-live="polite"><span data-save-status="${esc(id)}">Kaydedilmemiş değişiklikler var.</span><button type="button" data-cancel-table="${esc(id)}" class="tbl-cancel-btn">Vazgeç</button><button type="button" data-save-table="${esc(id)}" class="tbl-save-btn"><i class="fas fa-save"></i> Kaydet</button></div>`;
   A.syncTableSave=(block,notify=false)=>{
     if(!block)return false;
@@ -97,11 +55,11 @@ const App=(()=>{
     const first=tr.querySelector('[data-t]');first?.focus();return tr;
   };
   A.tbl=(id,th='bg-sky-100')=>{
-    const h=A.cfg[id];let o=`<div class="tbl-block" data-table-block="${esc(id)}"><div class="overflow-x-auto"><table class="rt w-full text-xs border-collapse"><thead><tr class="ui-thead"><th class="border p-2 w-10">S.NO</th>${h.map((x,ci)=>`<th class="border p-2 tbl-th-sort" data-sort-col="${ci}" title="Sıralamak için tıklayın"><span>${esc(x.l)}</span> <i class="fas fa-sort tbl-sort-ico"></i></th>`).join('')}<th class="border p-2 w-8"></th></tr></thead><tbody>`;
+    const h=A.cfg[id];let o=`<div class="tbl-block" data-table-block="${esc(id)}"><div class="overflow-x-auto"><table class="rt w-full text-xs border-collapse"><thead><tr class="ui-thead"><th class="border p-2 w-10">S.NO</th>${h.map(x=>`<th class="border p-2">${esc(x.l)}</th>`).join('')}<th class="border p-2 w-8"></th></tr></thead><tbody>`;
     A.rows(id).forEach((r,ri)=>{h.forEach((x,ci)=>{if(x.calc)r[ci]=x.calc(r)});o+=`<tr data-row-index="${ri}"><td class="sn border p-1 text-center font-semibold" data-label="S.NO">${ri+1}</td>${h.map((x,ci)=>{const typ=x.t==='date'?'date':x.t==='num'?'number':'text';const val=x.t==='money'?M(r[ci]):(r[ci]??'');return `<td class="border p-0" data-label="${esc(x.l)}"><input type="${typ}" ${x.t==='num'?'step="1"':''} data-t="${esc(id)}" data-r="${ri}" data-c="${ci}" data-m="${esc(x.t)}" data-original="${esc(val)}"${x.calc?' readonly':''} value="${esc(val)}" class="w-full min-w-[70px] px-2 py-1.5 bg-transparent focus:bg-sky-50 outline-none ${x.t!=='text'?'text-right':''}"></td>`}).join('')}<td class="dl border text-center"><button type="button" data-del="${esc(id)}:${ri}" aria-label="Satırı sil" class="text-rose-400 hover:text-rose-600"><i class="fas fa-times"></i></button></td></tr>`});
-    const rowCount=A.rows(id).length;return o+`</tbody><tfoot><tr class="bg-amber-100 font-bold"><td class="border p-2 text-right">TOPLAM</td>${h.map(x=>`<td class="border p-2 text-right" data-label="${esc(x.l)}" ${x.s?`data-f="t:${esc(id)}:${esc(x.k)}"`:''}></td>`).join('')}<td class="border"></td></tr></tfoot></table></div><div class="tbl-actions"><button type="button" data-add="${esc(id)}" class="tb-m"><i class="fas fa-plus"></i> Satır Ekle</button><button type="button" data-table-import="${esc(id)}" class="table-import-btn"><i class="fas fa-file-import"></i> Dosyadan aktar (Word / Excel)</button></div>${A.saveBar(id)}</div>`;
+    return o+`</tbody><tfoot><tr class="bg-amber-100 font-bold"><td class="border p-2 text-right">TOPLAM</td>${h.map(x=>`<td class="border p-2 text-right" data-label="${esc(x.l)}" ${x.s?`data-f="t:${esc(id)}:${esc(x.k)}"`:''}></td>`).join('')}<td class="border"></td></tr></tfoot></table></div><div class="tbl-actions"><button type="button" data-add="${esc(id)}" class="text-xs bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-lg"><i class="fas fa-plus mr-1"></i>Satır Ekle</button><button type="button" data-table-import="${esc(id)}" class="table-import-btn"><i class="fas fa-file-import"></i> Dosyadan aktar (Word / Excel)</button></div>${A.saveBar(id)}</div>`;
   };
-  A.box=(t,b)=>`<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 mb-6"><h4 class="font-bold text-slate-800 mb-3 text-sm">${t}</h4>${b}</section>`;
+  A.box=(t,b)=>`<section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6"><h4 class="font-bold text-gray-800 mb-3 text-sm">${t}</h4>${b}</section>`;
   A.stat=(l,f,c)=>`<div class="ui-stat ${c}"><p class="text-[11px] font-semibold opacity-70">${l}</p><p class="text-xl font-bold mt-1" data-f="${f}"></p></div>`;
   A.head=(t,ref,back)=>UI.pageHeader(t,back||'home',A.bar?A.bar():'');
   A.render=()=>{const requested=location.hash.replace('#/','')||'home';const v=requested==='ders'?'ders-plan':requested;if(v!==A.cur&&A.hasUnsavedTables()&&!confirm('Kaydedilmemiş tablo değişiklikleri var. Kaydetmeden başka sayfaya geçilsin mi?')){location.hash=`#/${A.cur}`;return}if(requested==='ders')history.replaceState(null,'',`#/${v}`);A.cur=v;const el=document.getElementById('view');
@@ -127,17 +85,6 @@ const App=(()=>{
   };
   document.addEventListener('click',e=>{
     const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]'),s=e.target.closest('[data-soon]'),save=e.target.closest('[data-save-table]'),cancel=e.target.closest('[data-cancel-table]'),remove=e.target.closest('[data-remove-draft]');
-    
-    const sortTh=e.target.closest('[data-sort-col]');
-    if(sortTh){
-      const block=sortTh.closest('[data-table-block]');
-      const colIdx=Number(sortTh.dataset.sortCol);
-      const curDir=sortTh.dataset.sortDir==='asc'?'desc':'asc';
-      sortTh.dataset.sortDir=curDir;
-      A.sortTable(block,colIdx,curDir);
-      return;
-    }
-
     if(save){A.saveTable(save.dataset.saveTable,save.closest('[data-table-block]'));return}
     if(cancel){redraw();A.toast('Kaydedilmemiş değişiklikler iptal edildi.');return}
     if(remove){const block=remove.closest('[data-table-block]');remove.closest('tr')?.remove();A.syncTableSave(block);return}
@@ -153,11 +100,6 @@ const App=(()=>{
     const t=e.target.dataset||{};if(!t.t)return;
     A.syncTableSave(e.target.closest('[data-table-block]'),true);
   });
-
-  document.addEventListener('input',e=>{
-    const f=e.target.closest('[data-tbl-filter]');
-    if(f){A.filterTable(f.closest('[data-table-block]'),f.value)}
-  });
-
   document.addEventListener('focusout',e=>{const t=e.target.dataset||{};if(t.m==='money'){e.target.value=M(e.target.value);A.syncTableSave(e.target.closest('[data-table-block]'))}});
   return A})();
+window.App=App;/* smart-import vb. modüller window.App bekler */

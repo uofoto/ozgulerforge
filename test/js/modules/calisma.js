@@ -40,7 +40,7 @@ A.mods.calisma=()=>{
  +`<div class="cl-title">İDARİ ÇALIŞMA PROGRAMI</div>`
  +`<div class="cl-tools"><label class="cl-btn"><i class="fas fa-file-import mr-1"></i>Excel'den içe aktar<input id="calimp" type="file" accept=".xlsx,.xls,.csv,.docx,.pdf,.png,.jpg,.jpeg,.webp" class="hidden"></label>`
  +(free.length?`<span class="cl-nm"><select id="cal-newm">${free.map(m=>`<option>${m}</option>`).join('')}</select><button type="button" class="cl-btn" data-cmadd="1"><i class="fas fa-plus mr-1"></i>Ay ekle</button></span>`:'')+`</div>`
- +A.box('Aylık Çalışma Planı',(used.length?used.map(card).join(''):'<p class="text-xs text-slate-500">Henüz kayıt yok. "Ay ekle" veya "Excel\'den içe aktar" ile başlayın.</p>')+`<button data-add="${ID}" hidden></button>`);
+ +A.box('Aylık Çalışma Planı',(used.length?used.map(card).join(''):'<p class="text-xs text-gray-500">Henüz kayıt yok. "Ay ekle" veya "Excel\'den içe aktar" ile başlayın.</p>')+`<button data-add="${ID}" hidden></button>`);
 };
 
 /* --- Excel'den içe aktarma: İDARE YILLIK ÇALIŞMA PLANI sayfası düzeni (AY | İŞ GÜNÜ | KUTLANACAK / YÖNETİM | EĞİTİM-ÖĞRETİM) --- */

@@ -100,7 +100,8 @@ export class Discovery {
       if (e.data === 'pong') return;
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'peers') this.o.onPeers?.(m.peers.filter((p) => p.id !== this.id));
+      if (m.t === 'hello') this.o.onHello?.(m);
+      else if (m.t === 'peers') this.o.onPeers?.(m.peers.filter((p) => p.id !== this.id));
       else if (m.t === 'sig') this.o.onSignal?.(m.from, m.name, m.data);
       else if (m.t === 'gone') this.o.onGone?.(m.id);
     };

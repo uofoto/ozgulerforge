@@ -77,23 +77,17 @@
 
 
 
-    /* ===== Oforge AI logo yazısı ===== */
-    .owm { display:inline-flex; align-items:baseline; white-space:nowrap; line-height:1; font-size:var(--owm-s,1.5rem); }
-    .owm-o { font-family:Manrope,Outfit,Inter,system-ui,sans-serif; font-weight:800; letter-spacing:-.03em; margin-right:.01em;
-      background:linear-gradient(140deg,#FBBF24 0%,#F97316 48%,#E11D48 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
-      font-size:1.14em; display:inline-block; transform:translateY(.02em); }
-    .owm-f { font-family:Outfit,Inter,system-ui,-apple-system,'Segoe UI',sans-serif; font-weight:600; letter-spacing:-.035em; color:inherit; }
-    .owm-ai { font-family:Outfit,Inter,system-ui,sans-serif; font-weight:500; font-size:.5em; letter-spacing:.2em; padding:.28em .5em .22em .7em; border-radius:999px; display:block;
-      color:#4F46E5; background:rgba(79,70,229,.1); }
-    html.dark .owm-ai { color:#A5B4FC; background:rgba(129,140,248,.16); }
-    html.forge .owm-ai { color:#FDBA74; background:rgba(251,146,60,.16); }
-    #forgeSplash .owm-ai { color:#A5B4FC; background:rgba(129,140,248,.16); }
-
-    .owm-aiwrap { display:inline-flex; flex-direction:column; align-items:center; gap:.08em; margin-left:.55em; align-self:center; }
-    .owm-sub { font-family:Sora,Outfit,Inter,system-ui,sans-serif; font-weight:400; font-size:max(.2em,.5rem); letter-spacing:.2em; text-indent:.2em; line-height:1; color:#64748B; }
-    html.dark .owm-sub { color:#94A3B8; } html.forge .owm-sub { color:#BDB0A2; } #forgeSplash .owm-sub { color:#94A3B8; }
-    .owm-md .owm-sub { display:none; }
+    /* ===== Oforge AI logosu (görsel) ===== */
+    /* Eski yazı tabanlı işaret yerine img/oforge-ai-logo*.png kullanılır; boyut --owm-s ile ölçeklenir. */
+    .owm { display:inline-block; flex:none; vertical-align:middle; font-size:0; line-height:0; --owm-s:1.5rem;
+      height:calc(var(--owm-s) * 1.5); aspect-ratio:2179 / 875;
+      background:url('./img/oforge-ai-logo.png') center / contain no-repeat; }
+    .owm > * { display:none; }
+    #forgeSplash .fs-logo { display:block; height:3.9rem; width:auto; }
+    html.dark .owm, html.forge .owm { background-image:url('./img/oforge-ai-logo-dark.png'); }
     .owm-md { --owm-s:1.05rem; } .owm-lg { --owm-s:1.6rem; } .owm-xl { --owm-s:2.6rem; } .owm-hero { --owm-s:clamp(2.4rem,7vw,3.4rem); }
+    html.forge-busy .owm-lg { animation:fmLogoGlow 1.8s ease-in-out infinite; }
+    @keyframes fmLogoGlow { 0%,100% { filter:drop-shadow(0 0 0 rgba(251,146,60,0)); } 50% { filter:drop-shadow(0 0 10px rgba(251,146,60,.55)); } }
 
     /* ===== Oforge işareti ===== */
     .fm { display:block; width:100%; height:100%; overflow:visible; }
@@ -125,7 +119,7 @@
     #forgeSplash .fs-tile { width:96px; height:96px; padding:16px; border-radius:26px; display:flex; align-items:center; justify-content:center; color:#fff; background:#0F1629; border:1px solid rgba(251,146,60,.25); --fm-dur:.9s; }
     #forgeSplash .fs-word { color:#F8FAFC; font:700 1.7rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; letter-spacing:-.02em; opacity:0; animation:fsIn .5s ease .35s forwards; }
     #forgeSplash .fs-sub { color:#64748B; font:500 .85rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; opacity:0; animation:fsIn .5s ease .55s forwards; }
-    .fm-of-mark { transform-origin:16px 16.8px; }
+    .fm-of-mark { transform-origin:center; object-fit:contain; }
     .fm-loop .fm-of-mark { animation:fmOfPulse var(--fm-dur,1.4s) ease-in-out infinite; }
     .fm-once .fm-of-mark { animation:fmOfOnce .85s cubic-bezier(.22,1,.36,1) .25s 1 both; }
     @keyframes fmOfPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
@@ -462,9 +456,11 @@ html.hc.dark .code-wrapper, html.hc.dark .code-wrapper pre, html.hc.dark .fm-car
   width:3.25rem; height:3.25rem; display:grid; place-items:center; margin-bottom:1.15rem;
   border-radius:1.15rem; background:#F1F5F9;
 }
-.welcome-logo .fm { width:2.15rem; height:2.15rem; display:block; }
+.welcome-logo { width:fit-content; min-width:3.25rem; padding:0 .8rem; }
+.welcome-logo img { height:1.75rem; width:auto; display:block; }
+.welcome-logo .wl-dark, html.dark .welcome-logo .wl-light { display:none; }
+html.dark .welcome-logo .wl-dark { display:block; }
 /* Açık zeminde beyaz kalan monogram harfini okunaklı, koyu ve nötr yap. */
-.welcome-logo .fm-of-mark path:last-child { fill:#334155; }
 .welcome-title { margin:0; color:#111827; font-size:clamp(1.8rem,4vw,2.65rem); line-height:1.15; font-weight:500; letter-spacing:-.045em; }
 .welcome-subtitle { margin:.85rem 0 0; color:#64748B; font-size:1rem; line-height:1.6; }
 
@@ -472,8 +468,9 @@ html.hc.dark .code-wrapper, html.hc.dark .code-wrapper pre, html.hc.dark .fm-car
   body { background:#F8FAFC; }
   #messagesContainer { padding:1rem .85rem 1.25rem !important; }
   #welcomeScreen { min-height:100%; justify-content:center; padding:1.5rem .75rem 2rem; }
-  .welcome-logo { width:3rem; height:3rem; margin-bottom:1rem; border-radius:1.1rem; }
-  .welcome-logo .fm { width:2rem; height:2rem; }
+  .welcome-logo { width:fit-content; height:3rem; margin-bottom:1rem; border-radius:1.1rem; }
+  .welcome-logo { min-width:3rem; padding:0 .7rem; }
+  .welcome-logo img { height:1.6rem; }
   .welcome-title { font-size:2rem; }
   .welcome-subtitle { max-width:19rem; margin-top:.65rem; font-size:.95rem; }
   #noKeyWarning { max-width:100%; margin-top:1.5rem; margin-bottom:0; padding:.75rem .85rem; border-radius:1rem; }
@@ -499,7 +496,6 @@ html.hc.dark .code-wrapper, html.hc.dark .code-wrapper pre, html.hc.dark .fm-car
 
 html.dark .welcome-title { color:#F8FAFC; }
 html.dark .welcome-logo { background:#1E293B; }
-html.dark .welcome-logo .fm-of-mark path:last-child { fill:#E2E8F0; }
 html.dark .welcome-subtitle { color:#94A3B8; }
 @media (max-width:639px) {
   html.dark #chatForm { background:#111827 !important; border-color:#334155 !important; }
@@ -590,9 +586,6 @@ html.dark body .forge-avatar { border-color:rgba(255,255,255,.12) !important; }
 html.forge body .forge-avatar { border-color:rgba(251,146,60,.22) !important; }
 
 /* Avatardaki "f" harfi zemine uygun renkte: açık temada koyu arduvaz, koyu ve forge temalarında açık ton. */
-html body .forge-avatar .fm-of-mark path:last-child { fill:#334155 !important; }
-html.dark body .forge-avatar .fm-of-mark path:last-child { fill:#E2E8F0 !important; }
-html.forge body .forge-avatar .fm-of-mark path:last-child { fill:#EFE8E0 !important; }
 
 /* Kaynaklar: yanıt altında açılır şerit (Grok tarzı). Kaynak yoksa hiç çizilmez. */
 .msg-sources { --fms-bg:rgba(255,255,255,.94); --fms-bd:rgba(148,163,184,.30); --fms-tx:#0F172A; --fms-sub:#64748B; --fms-hv:rgba(148,163,184,.12); margin-top:.75rem; width:min(100%,560px); background:var(--fms-bg); border:1px solid var(--fms-bd); border-radius:14px; overflow:hidden; }

@@ -4,7 +4,7 @@ Amaç: telefon ↔ bilgisayar arasında gerçek hızı ölçmek ve eski/yeni sü
 
 ## Hazırlık
 - İki cihaz aynı Wi-Fi'de (mümkünse bilgisayar kablolu ya da 5 GHz). Üçüncü bir cihaz ağı yormasın.
-- "Farklı ağlardayız" kutusu kapalı olsun. Bağlanınca ekranda **"Doğrudan yerel ağ bağlantısı"** rozetini gör; çıkmazsa ölçüm yerel yolu ölçmüyor demektir.
+- Ayarlarda "Yalnızca yerel ağ" kutusu işaretli olsun (STUN'suz saf yerel yolu ölçmek için). Bağlanınca ekranda **"Doğrudan yerel ağ bağlantısı"** rozetini gör; çıkmazsa ölçüm yerel yolu ölçmüyor demektir.
 - Test dosyası: yaklaşık 500 MB tek dosya (video işe yarar). Küçük dosyalar hız değil başlangıç gecikmesini ölçer.
 - Ekran açık, uygulama ön planda kalsın (arka plan hızı değiştirir).
 

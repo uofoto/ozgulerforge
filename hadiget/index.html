@@ -20,6 +20,14 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Tarayıcının "yüklenebilir" olayını erkenden yakala; app.js hazır olunca YÜKLE düğmesi kullanır.
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__hgInstall = e;
+      window.dispatchEvent(new Event('hg-install-ready'));
+    });
+  </script>
   <script src="version.js"></script>
 </head>
 <body>
@@ -42,6 +50,25 @@
   <main>
     <!-- 1. Ana ekran -->
     <section id="v-home" class="view">
+      <!-- Yükle kartı: uygulama olarak açılmadıysa en üstte görünür -->
+      <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
+        <div class="install-top">
+          <img class="install-icon" src="icons/icon.svg" alt="" width="52" height="52">
+          <div class="install-text">
+            <h2 id="install-title"></h2>
+            <p id="install-sub" class="install-sub"></p>
+          </div>
+        </div>
+        <button id="install-go" class="install-go" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"></path></svg>
+          <span id="install-go-text"></span>
+        </button>
+        <p id="install-msg" class="install-msg" role="status" aria-live="polite" hidden></p>
+        <div id="install-steps" class="install-steps" hidden></div>
+        <button id="install-notyet" class="link install-later" type="button" hidden></button>
+        <button id="install-later" class="link install-later" type="button"></button>
+      </section>
+
       <div id="share-banner" class="banner" hidden>
         <span id="share-text"></span>
         <button id="share-drop" class="link" data-i18n="share.drop">Vazgeç</button>
@@ -161,11 +188,6 @@
         </details>
       </div>
 
-      <button id="btn-install" class="btn install-btn" type="button" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"></path></svg>
-        <span data-i18n="install"></span>
-      </button>
-      <p id="install-hint" class="hint" hidden></p>
     </section>
 
     <!-- 1b. Gelen istek -->

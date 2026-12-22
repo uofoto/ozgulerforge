@@ -526,6 +526,31 @@
       return (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
     }
 
+    // HEIC/HEIF (iPhone fotoğrafları) çoğu masaüstü tarayıcıda açılmaz: ilk kullanımda kütüphane yüklenir, JPEG'e çevrilir.
+    let heicLib = null;
+    function loadHeicLib() {
+      if (window.HeicTo) return Promise.resolve(window.HeicTo);
+      if (!heicLib) {
+        heicLib = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = './vendor/heic-to-1.6.7.js';
+          sc.onload = () => (window.HeicTo ? resolve(window.HeicTo) : reject(new Error('heic-to yüklenemedi')));
+          sc.onerror = () => { heicLib = null; reject(new Error('heic-to yüklenemedi')); };
+          document.head.appendChild(sc);
+        });
+      }
+      return heicLib;
+    }
+    async function convertHeic(file) {
+      const named = /\.(heic|heif)$/i.test(file.name || '') || /^image\/hei[cf]/i.test(file.type || '');
+      const lib = named || !file.type ? await loadHeicLib().catch(() => null) : null;
+      if (!lib) return file;
+      if (!named && !(await lib.isHeic(file).catch(() => false))) return file;
+      const blob = await lib({ blob: file, type: 'image/jpeg', quality: 0.92 });
+      const out = Array.isArray(blob) ? blob[0] : blob;
+      return new File([out], (file.name || 'fotoğraf').replace(/\.(heic|heif)$/i, '') + '.jpg', { type: 'image/jpeg' });
+    }
+
     function handleMultipleImages(files) {
       if (!files || files.length === 0) return;
       const failed = [];
@@ -562,8 +587,17 @@
         };
         img.src = url;
       });
-      Promise.all(Array.from(files).filter(isImageFile).map(loadOne)).then(() => {
-        if (failed.length) alert('Bu fotoğraf okunamadı (HEIC/HEIF gibi desteklenmeyen bir biçim olabilir): ' + failed.join(', ') + '\nLütfen JPG, PNG veya WEBP olarak ekleyin.');
+      const list = Array.from(files).filter(isImageFile);
+      const hasHeic = list.some((f) => /\.(heic|heif)$/i.test(f.name || '') || /^image\/hei[cf]/i.test(f.type || ''));
+      const oldPlaceholder = els.userInput.placeholder;
+      if (hasHeic) els.userInput.placeholder = 'HEIC fotoğraf JPEG\'e dönüştürülüyor…';
+      const prepare = async (file) => {
+        try { return await convertHeic(file); }
+        catch (_) { failed.push(file.name || 'görsel'); return null; }
+      };
+      Promise.all(list.map(async (file) => { const ready = await prepare(file); if (ready) await loadOne(ready); })).then(() => {
+        if (hasHeic) els.userInput.placeholder = oldPlaceholder;
+        if (failed.length) alert('Bu fotoğraf okunamadı: ' + failed.join(', ') + '\nLütfen JPG, PNG veya WEBP olarak ekleyin.');
       });
     }
 
@@ -828,7 +862,7 @@
       const hasValidKey = keyOk();
       return `
         <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-3xl mx-auto text-center py-8">
-          <div class="welcome-logo" data-forge-logo aria-hidden="true"></div>
+          <div class="welcome-logo" aria-hidden="true"><img class="wl-light" src="./img/oforge-of.png" alt="" draggable="false"><img class="wl-dark" src="./img/oforge-of-dark.png" alt="" draggable="false"></div>
           <h1 class="welcome-title">Nereden başlayalım?</h1>
           <p class="welcome-subtitle">
             ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Size nasıl yardımcı olabilirim?
@@ -1173,7 +1207,7 @@
         btn.classList.toggle('is-hidden', !show);
         btn.tabIndex = show ? 0 : -1;
       };
-      const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+      const schedule = () => { if (!queued) { queued = true; if (state.isGenerating) setTimeout(() => requestAnimationFrame(update), 300); else requestAnimationFrame(update); } };
       c.addEventListener('scroll', schedule, { passive: true });
       window.addEventListener('resize', schedule);
       new MutationObserver(schedule).observe(c, { childList: true, subtree: true, characterData: true });
@@ -1443,15 +1477,21 @@
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
-        let renderQueued = false, streamDone = false;
+        let renderQueued = false, streamDone = false, lastRenderAt = 0;
         const flushRender = (force) => {
           renderQueued = false;
           if (streamDone && force !== true) return;   // bekleyen kare, son (zenginleştirilmiş) görünümün üzerine yazmasın
+          lastRenderAt = performance.now();
           proseEl.innerHTML = parseMarkdownSafe(hideSuggestions(aiMsg.content));
           if (state.autoStick !== false) els.messagesContainer.scrollTop = els.messagesContainer.scrollHeight;
         };
+        // Her çizim tüm yanıtı yeniden işler (marked + DOMPurify); yanıt uzadıkça çizimler seyrekleşir (60 ms → en fazla 450 ms), arayüz donmaz.
         const scheduleRender = () => {
-          if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => flushRender()); }
+          if (renderQueued) return;
+          renderQueued = true;
+          const gap = Math.min(450, 60 + Math.floor(aiMsg.content.length / 40));
+          const wait = Math.max(0, lastRenderAt + gap - performance.now());
+          setTimeout(() => requestAnimationFrame(() => flushRender()), wait);
         };
 
         const r = await runWithFallback({
@@ -2276,7 +2316,7 @@
       function done(title, ms, content) {
         if (!enabled() || !document.hidden || ms < 8000) return;
         const body = String(content || '').replace(/[#*`>_\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110) || 'Yanıtınız hazır.';
-        const opts = { body, icon: './icon-v5-192.png', badge: './icon-v5-192.png', tag: 'forge-done', renotify: true };
+        const opts = { body, icon: './icon-v7-192.png', badge: './icon-v7-192.png', tag: 'forge-done', renotify: true };
         const t = 'Oforge AI · yanıt hazır' + (title ? ': ' + String(title).slice(0, 40) : '');
         const fallback = () => { try { new Notification(t, opts); } catch (_) {} };
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(t, opts) : fallback())).catch(fallback);
@@ -2402,6 +2442,46 @@
         if (a === 'tour') setTimeout(() => window.startForgeTour(), wait);
         else if (a === 'palette') setTimeout(() => ForgeCmdk.open(), wait);
         else if (a === 'new') setTimeout(() => document.getElementById('newChatBtn').click(), 200);
+      } catch (_) {}
+    })();
+
+    // --- OKUL YÖNETİMİ VB. UYGULAMALARDAN GELEN SAYFA VERİSİ (#ask=<base64url JSON>) ---
+    // Veri adres çubuğunun # kısmında gelir (sunucuya gitmez). Yeni çalışmada ek (metin belgesi) olarak eklenir;
+    // KENDİLİĞİNDEN GÖNDERİLMEZ: kullanıcı sorusunu yazıp gönderir.
+    (function initIncomingShare() {
+      try {
+        const m = /^#ask=([A-Za-z0-9_-]+)$/.exec(location.hash);
+        if (!m) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const d = JSON.parse(new TextDecoder().decode(bytes));
+        const content = String(d.text || '').slice(0, 60000);
+        if (!content.trim()) return;
+        // Seçili metin modu (mode:'quote'): ek eklenmez; alıntı soru kutusuna yazılır, kullanıcı sorusunu ekleyip gönderir.
+        if (d.mode === 'quote') {
+          const src = String(d.title || '').trim().slice(0, 120);
+          const waitQ = document.getElementById('forgeSplash') ? 2400 : 500;
+          setTimeout(() => {
+            document.getElementById('newChatBtn').click();
+            els.userInput.value = 'Aşağıdaki metin bölümünü açıkla, bağlamını değerlendir ve gerekirse doğrula' +
+              (src ? ' (kaynak sayfa: ' + src + ')' : '') + ':\n\n“' + content.trim() + '”\n\n';
+            els.userInput.dispatchEvent(new Event('input', { bubbles: true }));
+            els.userInput.focus();
+            els.userInput.setSelectionRange(els.userInput.value.length, els.userInput.value.length);
+          }, waitQ);
+          return;
+        }
+        const base = String(d.title || 'sayfa-verisi').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 60) || 'sayfa-verisi';
+        const wait = document.getElementById('forgeSplash') ? 2400 : 500;
+        setTimeout(() => {
+          document.getElementById('newChatBtn').click();
+          state.attachedFiles.push({ id: 'doc_' + Math.random().toString(36).slice(2, 9), name: base + '.txt', type: 'text', content });
+          renderAttachmentsBar();
+          els.userInput.placeholder = 'Sayfa verisi eklendi. Sorunuzu yazın (ör. özetle, rapor yaz)…';
+          els.userInput.focus();
+        }, wait);
       } catch (_) {}
     })();
 
@@ -3041,6 +3121,7 @@
       }, { passive: true });
 
       new MutationObserver(() => {
+        if (state.isGenerating) return;
         if (messages.scrollHeight <= messages.clientHeight + 120) {
           hideNav();
         }
@@ -3103,6 +3184,7 @@
         });
       };
       decorateSources(messages);
-      new MutationObserver(()=>decorateSources(messages)).observe(messages,{childList:true,subtree:true});
+      let decTimer=null;   // akış sürerken her karede tüm sohbeti taramasın; değişiklikler durunca bir kez çalışır
+      new MutationObserver(()=>{clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)}).observe(messages,{childList:true,subtree:true});
     })();
 

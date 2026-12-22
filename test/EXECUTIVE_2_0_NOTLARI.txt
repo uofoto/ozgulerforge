@@ -1,0 +1,23 @@
+MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ
+EXECUTIVE 2.0 — GÖRSEL YENİLEME
+
+Bu sürüm, mevcut uygulamanın işlevsel JavaScript modüllerini ve veri akışını koruyarak
+arayüzün görsel dilini yeniler.
+
+Görsel yenilikler:
+- Gece laciverti, kırık beyaz ve şampanya altını renk sistemi
+- Yenilenmiş sol navigasyon ve aktif menü durumu
+- Daha rafine üst çubuk, sayfa başlıkları ve alt bilgi
+- Ana sayfa karşılama alanı, kategori ve modül kartlarında görsel iyileştirme
+- Form, tablo ve işlem düğmelerinde tutarlı stil
+- Mobil ekranlar için uyarlamalar
+- Azaltılmış hareket tercihine saygılı animasyon davranışı
+
+Teknik:
+- Yeni görsel katman: css/premium.css
+- PWA önbellek sürümü: mni-v76
+- Uygulama sürümü: 76
+
+Not:
+Bu çalışma görsel arayüz katmanına odaklanır. İş mantığı ve modül kaynakları
+yeniden yazılmamıştır. Gerçek kullanıcı verileriyle kurum içi kabul testi yapılması önerilir.
