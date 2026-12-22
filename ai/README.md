@@ -1,4 +1,14 @@
-# Oforge AI (v7.4.4)
+# Oforge AI (v7.4.5)
+
+## 7.4.5 — OForge Ecosystem Intelligence
+
+- `knowledge/oforge-ecosystem.js` eklendi; OForge ile ilgili isteklerde teknik danışmanlık, ürün geliştirme, güvenlik, mahremiyet, ürün deneyimi ve doğrulama standartlarını bağlama göre sisteme ekler.
+- Mevcut `knowledge/oforge-brand.js` kurumsal hafızası ve ürün kataloğu korunur; yeni katman bunların yerine geçmez.
+- `prompts.js` yeni modülü yalnızca OForge ile ilgili konuşmalarda etkinleştirir; genel sohbet ve bağımsız bahçe danışmanlığı akışına ek uzmanlık talimatı yüklemez.
+- Sağlayıcılar, kullanıcı ayarları, sohbet arayüzü ve mevcut görev talimatları değiştirilmedi.
+- OForge uzmanlık yönlendirmesi için regresyon testleri eklendi.
+
+
 
 ## 7.4.4 — Uygulama simgesinde okunur "Of"
 
