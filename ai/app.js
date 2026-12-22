@@ -3194,14 +3194,17 @@
       document.addEventListener('pointerdown',e=>{if(!e.target.closest('#forgeSelectionAsk')) ask.hidden=true;});
 
       // Bağlantıları metin içinde küçük, açılabilir kaynak etiketleri olarak sun.
+      const sourceNoteSelector='.fm-source-note';
       const decorateSources=(root)=>{
-        root.querySelectorAll('.prose a[href]:not([data-fm-source])').forEach(a=>{
+        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated])').forEach(a=>{
+          if(a.closest(sourceNoteSelector))return;
           const href=a.getAttribute('href')||'';
           if(!/^https?:\/\//i.test(href))return;
           a.dataset.fmSource='1';
           const note=document.createElement('details'); note.className='fm-source-note';
           const summary=document.createElement('summary'); summary.textContent='Kaynak bilgisi'; summary.style.cursor='pointer';
           const link=document.createElement('a'); link.href=href; link.target='_blank'; link.rel='noopener noreferrer';
+          link.dataset.fmSourceGenerated='1';
           try{link.textContent=new URL(href).hostname.replace(/^www\./,'');}catch(_){link.textContent=href;}
           note.append(summary,link);
           const parent=a.closest('p,li,blockquote')||a.parentElement;
@@ -3210,6 +3213,15 @@
       };
       decorateSources(messages);
       let decTimer=null;   // akış sürerken her karede tüm sohbeti taramasın; değişiklikler durunca bir kez çalışır
-      new MutationObserver(()=>{clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)}).observe(messages,{childList:true,subtree:true});
+      new MutationObserver(records=>{
+        // Kaynak kutusunun içine eklenen özet/bağlantı, bu gözlemcinin yeniden
+        // dekorasyon başlatmasına izin verilmez; aksi halde kutular sonsuza dek
+        // birbirinin altına eklenir.
+        const hasRelevantChange=records.some(record=>Array.from(record.addedNodes).some(node=>{
+          const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
+          return element && !element.closest(sourceNoteSelector);
+        }));
+        if(!hasRelevantChange)return;
+        clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)
+      }).observe(messages,{childList:true,subtree:true});
     })();
-
