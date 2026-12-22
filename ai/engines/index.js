@@ -31,7 +31,7 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
       if (e.name === 'AbortError') throw e;
       e.kind = e.kind || 'other';
       recordHealth(cm, e);
-      attempts.push({ model: cm, label: cm.label, kind: e.kind, message: e.message, quota: e.quota || null });
+      attempts.push({ model: cm, label: cm.label, kind: e.kind, message: e.message, quota: e.quota || null, tavilyMs: Number.isFinite(e.tavilyMs) ? e.tavilyMs : null, modelMs: Number.isFinite(e.modelMs) ? e.modelMs : null });
       if (e.kind === 'toolarge' || e.kind === 'blocked') break;               // aynı isteği başka motora göndermek işe yaramaz
       if (e.kind === 'network' && typeof navigator !== 'undefined' && navigator.onLine === false) break;           // çevrimdışıyken denemeye gerek yok
       if (e.kind === 'auth' || e.kind === 'billing' || e.kind === 'network') skipProviders.add(cm.provider);
@@ -50,5 +50,9 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
     }
     throw allErr;
   }
-  return { model: usedModel, attempts, sources: r.sources, images: r.images || [], finishReason: r.finishReason };
+  const totalTiming = (key) => {
+    const values = [...attempts.map(a => a[key]), r[key]].filter(Number.isFinite);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
+  };
+  return { model: usedModel, attempts, sources: r.sources, images: r.images || [], finishReason: r.finishReason, tavilyMs: totalTiming('tavilyMs'), tavilyCache: r.tavilyCache || null, modelMs: totalTiming('modelMs') };
 }

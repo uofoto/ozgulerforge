@@ -1437,7 +1437,9 @@
       const KS = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
       const used = m.engineUsed ? ' · Motor: ' + m.engineUsed : '';
       const failed = Array.isArray(m.engineFailed) && m.engineFailed.length ? ' (atlandı: ' + m.engineFailed.map(f => f.name + ' – ' + (KS[f.kind] || 'hata')).join(', ') + ')' : '';
-      return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + used + failed;
+      const phase = (label, ms) => Number.isFinite(ms) ? `${label}: ${ms < 1000 ? Math.round(ms) + ' ms' : formatElapsedTime(ms)}` : '';
+      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
+      return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + (detail ? ' · ' + detail : '') + used + failed;
     }
 
     // ===== Alternatif yönlendirme: yanıtın sonundaki [[ONERI]] bloğu düğmelere çevrilir, metinden çıkarılır =====
@@ -1595,6 +1597,9 @@
         clearInterval(elapsedTimer);
         aiMsg.elapsedMs = elapsedMs;
         aiMsg.webSearch = webOn;
+        aiMsg.tavilyMs = r.tavilyMs;
+        aiMsg.modelMs = r.modelMs;
+        aiMsg.tavilyCache = r.tavilyCache;
         if (progressEl) progressEl.remove();
         { const sp = splitSuggestions(aiMsg.content); aiMsg.content = sp.text; aiMsg.suggestions = sp.list; }
         streamDone = true;
