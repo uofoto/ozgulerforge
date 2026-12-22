@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installLocalStorage, CREDS, sse, gText, orText, fakeFetch, abortError } from './helpers.mjs';
 
 const { MODELS, ENGINES, hasKeyFor, keyOk, curModel, poolOf, poolFor } = await import('../engines/models.js');
-const { classifyRequest, rankModels, planRequest, thinkingLevelFor } = await import('../engines/router.js');
+const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor } = await import('../engines/router.js');
 const { detectQuotaInfo, parseRetrySeconds, nextUtcMidnight } = await import('../engines/quota.js');
 const { formatFailure, mkErr } = await import('../engines/errors.js');
 const { Health, isCooled, recordHealth, healthKeys } = await import('../engines/health.js');
@@ -102,6 +102,12 @@ test('classifyRequest: akademik istekler ayrılır (kaynak için web araması a�
   assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
   assert.equal(classifyRequest('literatür taraması için kaynakça ver', none), 'academic');
   assert.equal(classifyRequest('merhaba', none), 'simple');
+});
+
+test('needsWebSearch: açık ve protokolsüz alan adlarını algılar', () => {
+  assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), true);
+  assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), true);
+  assert.equal(needsWebSearch('bugün nasılsın?'), false);
 });
 
 test('planRequest: önce seçili profilin modelleri, ardından diğer profilin yedekleri (anahtarı olanlar)', () => {

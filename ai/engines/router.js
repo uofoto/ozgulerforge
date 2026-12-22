@@ -23,6 +23,13 @@ export function classifyRequest(text, need) {
   return 'simple';
 }
 
+// Kullanıcı bir site/alan adı verip inceleme istediğinde web düğmesini ayrıca
+// açmasını bekleme. Protokolsüz Türkçe alan adlarını da destekler.
+export function needsWebSearch(text) {
+  const t = String(text || '');
+  return /(?:https?:\/\/|www\.)[^\s<]+/i.test(t) || /\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<]*)?/i.test(t);
+}
+
 export function thinkingLevelFor(model, reqType) {
   // Lite hız odaklı kalır. Ultra ise karmaşık muhakeme gerektiren görevlerde daha fazla düşünme bütçesi kullanır.
   if (model.engine === 'lite' || model.tier === 'light') return 'low';

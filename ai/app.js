@@ -3,7 +3,7 @@
     import { ENGINES, curModel, keyOk as engineKeyOk, engineName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
     import { Health } from './engines/health.js';
-    import { REQ_LABELS, planRequest, classifyRequest } from './engines/router.js';
+    import { REQ_LABELS, planRequest, classifyRequest, needsWebSearch } from './engines/router.js';
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
@@ -1498,7 +1498,7 @@
         const lastText = String((hist[hist.length - 1] || {}).msgText || '');
         const hasVision = hist.some(h => h.images && h.images.length);
         const hasPdf = hist.some(h => h.pdfs && h.pdfs.length);
-        const webOn = storage.get(KEYS.WEB) === '1' || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
+        const webOn = storage.get(KEYS.WEB) === '1' || needsWebSearch(lastText) || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
