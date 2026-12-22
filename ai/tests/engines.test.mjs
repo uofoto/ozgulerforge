@@ -17,16 +17,17 @@ const { buildSystemText, BASE_IDENTITY, RICH_UI_HINT, ANSWER_STYLE, SUGGEST_OPEN
 // Eski sağlayıcı/akış senaryoları, uygulamanın canlı kataloğundan bağımsız test fikstürleri kullanır.
 // Üretimde Ultra/Lite yanıt profilleri birden fazla sağlayıcıya otomatik yönlenir.
 const FIXTURES = {
-  g25: { id: 'g25', engine: 'ultra', label: 'AI Ultra 3.8', provider: 'gemini', model: 'gemini-2.5-flash', thinking: 'medium', tier: 'strong', vision: true, pdf: true },
+  g25: { id: 'g25', engine: 'ultra', label: 'AI Ultra', provider: 'gemini', model: 'gemini-3.5-flash-lite', thinking: 'medium', tier: 'strong', vision: true, pdf: true },
   g20: { id: 'g20', engine: 'lite', label: 'AI Lite', provider: 'gemini', model: 'gemini-test-lite', thinking: 'low', tier: 'light', vision: true, pdf: true },
-  f1: { id: 'f1', engine: 'ultra', label: 'AI Ultra 3.8', provider: 'openrouter', model: 'test/strong:free', tier: 'strong', vision: false, pdf: false },
-  f2: { id: 'f2', engine: 'ultra', label: 'AI Ultra 3.8', provider: 'openrouter', model: 'test/text:free', tier: 'mid', vision: false, pdf: false },
+  f1: { id: 'f1', engine: 'ultra', label: 'AI Ultra', provider: 'openrouter', model: 'test/strong:free', tier: 'strong', vision: false, pdf: false },
+  f2: { id: 'f2', engine: 'ultra', label: 'AI Ultra', provider: 'openrouter', model: 'test/text:free', tier: 'mid', vision: false, pdf: false },
   f3: { id: 'f3', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/lite:free', tier: 'light', vision: false, pdf: false },
   f4: { id: 'f4', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/vision', tier: 'light', vision: true, pdf: false }
 };
 FIXTURES.p5 = { id: 'p5', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/paid5', tier: 'light', vision: false, pdf: false };
-FIXTURES.p6 = { id: 'p6', engine: 'ultra', label: 'AI Ultra 3.8', provider: 'openrouter', model: 'test/paid6', tier: 'mid', vision: false, pdf: false };
+FIXTURES.p6 = { id: 'p6', engine: 'ultra', label: 'AI Ultra', provider: 'openrouter', model: 'test/paid6', tier: 'mid', vision: false, pdf: false };
 FIXTURES.p7 = { id: 'p7', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'test/paid7', tier: 'light', vision: false, pdf: false };
+FIXTURES.gqVision = { id: 'gqVision', engine: 'ultra', label: 'AI Ultra', provider: 'groq', model: 'qwen/test-vision', tier: 'strong', vision: true, pdf: false };
 const M = (id) => MODELS.find(m => m.id === id) || FIXTURES[id];
 const E = (id) => ENGINES.find(e => e.id === id);
 const ids = (list) => list.map(m => m.id);
@@ -44,18 +45,18 @@ test('hasKeyFor: sağlayıcıya göre doğru API anahtarı aranır', () => {
   assert.equal(hasKeyFor(M('g25'), { apiKey: 'AIza' + 'X'.repeat(24), orKey: '' }), true);
   assert.equal(hasKeyFor(M('g25'), { apiKey: 'yanlis', orKey: '' }), false);
   assert.equal(hasKeyFor(M('f2'), { apiKey: '', orKey: 'k' }), true);
-  assert.equal(hasKeyFor(M('ultraGroqQwen'), { groqKey: 'gsk-test' }), true);
-  assert.equal(hasKeyFor(M('ultraGroqQwen'), { apiKey: 'AIza' + 'X'.repeat(24) }), false);
+  assert.equal(hasKeyFor(M('ultraGroq70'), { groqKey: 'gsk-test' }), true);
+  assert.equal(hasKeyFor(M('ultraGroq70'), { apiKey: 'AIza' + 'X'.repeat(24) }), false);
   assert.equal(hasKeyFor(M('f2'), { apiKey: 'AIzaX', orKey: '' }), false);
 });
 
-test('yalnızca iki motor var: AI Ultra 3.8 ve AI Lite; kullanıcıya eski model adı sızmaz', () => {
-  assert.deepEqual(ENGINES.map(e => e.label), ['AI Ultra 3.8', 'AI Lite']);
+test('yalnızca iki motor var: AI Ultra ve AI Lite; kullanıcıya model adı sızmaz', () => {
+  assert.deepEqual(ENGINES.map(e => e.label), ['AI Ultra', 'AI Lite']);
   assert.ok(MODELS.every(m => ENGINES.some(e => e.id === m.engine && e.label === m.label)));
   assert.ok(MODELS.every(m => !/Oforge \d|Flash|Nemotron|Gemma/.test(m.label)));
 });
 
-test('keyOk / curModel: kayıtlı motor seçilir, geçersizse AI Ultra 3.8', () => {
+test('keyOk / curModel: kayıtlı motor seçilir, geçersizse AI Ultra', () => {
   assert.equal(curModel().id, 'ultra');
   assert.equal(keyOk({ apiKey: '', orKey: '' }), false);
   assert.equal(keyOk(GEM), true);
@@ -92,9 +93,9 @@ test('classifyRequest', () => {
 });
 
 test('rankModels: tür önceliğine göre sıralar, eşitte katalog sırasını korur', () => {
-  assert.deepEqual(ids(rankModels(poolFor(E('lite')), 'simple')), ['liteGroq', 'lite35', 'liteOR']);
-  assert.deepEqual(ids(rankModels(poolFor(E('ultra')), 'analysis')), ['ultraGroqOSS', 'ultraGroqQwen', 'ultra38', 'ultraOR', 'ultraGroqOSS20']);
-  assert.deepEqual(ids(rankModels(MODELS, 'analysis')), ['ultraGroqOSS', 'ultraGroqQwen', 'ultra38', 'ultraOR', 'ultraGroqOSS20', 'liteGroq', 'lite35', 'liteOR']);
+  assert.deepEqual(ids(rankModels(poolFor(E('lite')), 'simple')), ['liteGroq', 'liteGemini', 'liteOR']);
+  assert.deepEqual(ids(rankModels(poolFor(E('ultra')), 'analysis')), ['ultraGroq70', 'ultraGroq8', 'ultraGemini', 'ultraOR']);
+  assert.deepEqual(ids(rankModels(MODELS, 'analysis')), ['ultraGroq70', 'ultraGroq8', 'liteGroq', 'ultraGemini', 'liteGemini', 'ultraOR', 'liteOR']);
 });
 
 test('classifyRequest: akademik istekler ayrılır (kaynak için web araması açılır)', () => {
@@ -112,7 +113,7 @@ test('needsWebSearch: açık ve protokolsüz alan adlarını algılar', () => {
 
 test('planRequest: önce seçili profilin modelleri, ardından diğer profilin yedekleri (anahtarı olanlar)', () => {
   const u = planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: CREDS });
-  assert.deepEqual(ids(u.candidates), ['ultra38', 'lite35', 'ultraGroqOSS', 'ultraGroqQwen', 'ultraGroqOSS20', 'ultraOR']);
+  assert.deepEqual(ids(u.candidates), ['ultraGroq70', 'ultraGroq8', 'ultraGemini', 'ultraOR']);
   assert.equal(u.reqType, 'simple');
   assert.equal(u.candidates.find(m => m.provider === 'gemini').thinking, 'medium');
   const deep = planRequest({ selected: E('ultra'), hist: textHist('Hakikat nedir? İnsan neden kendi inançlarına tutunur?'), creds: GEM });
@@ -124,20 +125,20 @@ test('planRequest: önce seçili profilin modelleri, ardından diğer profilin y
   const liteDeep = planRequest({ selected: E('lite'), hist: textHist('Hakikat nedir?'), creds: GEM });
   assert.equal(liteDeep.candidates[0].thinking, 'low');
   const l = planRequest({ selected: E('lite'), hist: textHist('merhaba'), creds: CREDS });
-  assert.deepEqual(ids(l.candidates), ['lite35', 'ultra38', 'liteGroq', 'ultraGroqOSS', 'ultraGroqQwen', 'liteOR']);
-  assert.deepEqual(ids(planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }).candidates), ['ultra38', 'lite35']);
+  assert.deepEqual(ids(l.candidates), ['liteGroq', 'liteGemini', 'liteOR', 'ultraGroq70']);
+  assert.deepEqual(ids(planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }).candidates), ['ultraGemini']);
   assert.deepEqual(ids(planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: ORK }).candidates), ['ultraOR']);
 });
 
-test('otomatik yönlendirme: tüm isteklerde Gemini birincil, Groq ve OpenRouter yedektir', () => {
+test('otomatik yönlendirme: Groq metinlerde ilk, Gemini görsel/PDF ve yedeklerde çalışır', () => {
   const text = planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: CREDS });
-  assert.equal(text.candidates[0].provider, 'gemini');
-  assert.equal(text.candidates[0].model, 'gemini-3.8-flash');
+  assert.equal(text.candidates[0].provider, 'groq');
+  assert.equal(text.candidates[0].model, 'llama-3.3-70b-versatile');
   const visual = planRequest({ selected: E('ultra'), hist: [{ role: 'user', msgText: 'Fotoğrafı yorumla', images: [IMG], pdfs: [] }], creds: CREDS });
   assert.equal(visual.candidates[0].provider, 'gemini');
-  assert.equal(visual.candidates[0].id, 'ultra38');
+  assert.equal(visual.candidates[0].id, 'ultraGemini');
   const pdf = planRequest({ selected: E('ultra'), hist: [{ role: 'user', msgText: 'PDF yi incele', images: [], pdfs: [PDF] }], creds: CREDS });
-  assert.deepEqual(ids(pdf.candidates), ['ultra38', 'lite35']);
+  assert.deepEqual(ids(pdf.candidates), ['ultraGemini']);
 });
 
 test('planRequest: anahtar yoksa auth hatası', () => {
@@ -149,22 +150,22 @@ test('planRequest: fotoğraf varsa yalnızca görsel okuyabilen modeller', () =>
   const p = planRequest({ selected: E('ultra'), hist, creds: CREDS });
   assert.ok(p.candidates.every(m => m.vision));
   assert.equal(p.reqType, 'vision');
-  assert.deepEqual(ids(planRequest({ selected: E('lite'), hist, creds: GEM }).candidates), ['lite35', 'ultra38']);
+  assert.deepEqual(ids(planRequest({ selected: E('lite'), hist, creds: GEM }).candidates), ['liteGemini']);
   assert.throws(() => planRequest({ selected: E('ultra'), hist, creds: ORK }), (e) => e.kind === 'unsupported');
 });
 
 test('planRequest: PDF için yalnızca PDF okuyan model; yoksa unsupported', () => {
   const hist = [{ role: 'user', msgText: 'oku', images: [], pdfs: [PDF] }];
   assert.ok(planRequest({ selected: E('ultra'), hist, creds: GEM }).candidates.every(m => m.pdf));
-  assert.deepEqual(ids(planRequest({ selected: E('lite'), hist, creds: GEM }).candidates), ['lite35', 'ultra38']);
+  assert.deepEqual(ids(planRequest({ selected: E('lite'), hist, creds: GEM }).candidates), ['liteGemini']);
   assert.throws(() => planRequest({ selected: E('lite'), hist, creds: ORK }), (e) => e.kind === 'unsupported');
 });
 
 test('planRequest: kotası dolu modeller atlanır; hepsi doluysa quota hatası (en erken sıfırlanma, motor adıyla)', () => {
   const soon = Date.now() + 60000;
-  Health.set(poolOf(M('ultra38')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
-  Health.set(poolOf(M('lite35')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
-  assert.throws(() => planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }), (e) => e.kind === 'quota' && e.quota.resetAt === soon && e.quota.model === 'AI Ultra 3.8');
+  Health.set(poolOf(M('ultraGemini')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
+  Health.set(poolOf(M('liteGemini')), 'quota', soon, { quota: { resetAt: soon, daily: true } });
+  assert.throws(() => planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }), (e) => e.kind === 'quota' && e.quota.resetAt === soon && e.quota.model === 'AI Ultra');
 });
 
 // ---------------- kota / hata metinleri ----------------
@@ -200,7 +201,7 @@ test('formatFailure: tür başlığı, tavsiye ve ayrıntı; karışık hatada m
   assert.ok(a.includes('API anahtarı sorunu') && a.includes('Ayrıntı: HTTP 401'));
   const mixed = Object.assign(new Error('x'), { kind: 'mixed', attempts: [{ model: M('g25'), kind: 'quota' }, { model: M('f2'), kind: 'network' }] });
   const t = formatFailure(mixed);
-  assert.ok(t.includes('Hiçbir motor yanıt veremedi') && t.includes('- AI Ultra 3.8: kota dolu') && t.includes('- AI Ultra 3.8: bağlantı hatası'));
+  assert.ok(t.includes('Hiçbir motor yanıt veremedi') && t.includes('- AI Ultra: kota dolu') && t.includes('- AI Ultra: bağlantı hatası'));
   assert.ok(formatFailure(new Error('?')).includes('Motor hatası'));
 });
 
@@ -252,9 +253,9 @@ test('openrouter.buildMessages: görsel desteklenmiyorsa not eklenir, destekleni
 
 test('groq sağlayıcısı: OpenAI uyumlu gövde, görsel içeriği ve başlıklar', async () => {
   const hist = [{ role: 'user', msgText: 'bu ne', images: [IMG], pdfs: [] }];
-  const built = await groq.buildBody({ model: M('ultraGroqQwen'), hist, systemText: 'S', webOn: false });   // { body, sources }
+  const built = await groq.buildBody({ model: M('gqVision'), hist, systemText: 'S', webOn: false });   // { body, sources }
   const body = JSON.parse(built.body);
-  assert.equal(body.model, 'qwen/qwen3.8-27b');
+  assert.equal(body.model, 'qwen/test-vision');
   assert.equal(body.stream, true);
   assert.ok(Array.isArray(body.messages[1].content));
   assert.equal(groq.endpoint(), 'https://api.groq.com/openai/v1/chat/completions');
@@ -272,10 +273,12 @@ test('hasMedia: yalnızca motorun gerçekten göndereceği ekleri sayar', () => 
 });
 
 test('uç nokta ve başlıklar: doğrudan Gemini, proxy, OpenRouter', () => {
-  assert.equal(gemini.endpoint(M('g25'), ''), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse');
+  assert.equal(gemini.endpoint(M('g25'), ''), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse');
   assert.equal(gemini.endpoint(M('g25'), 'https://p.example/'), 'https://p.example');   // proxy: yol yok, model gövdede gider
   const pb = JSON.parse(gemini.buildBody({ model: M('g25'), hist: textHist('a'), systemText: 'S', webOn: false, proxyUrl: 'https://p.example' }));
-  assert.equal(pb.provider, 'gemini'); assert.equal(pb.model, 'gemini-2.5-flash');
+  assert.equal(pb.provider, 'gemini'); assert.equal(pb.model, 'gemini-3.5-flash-lite');
+  const directBody = JSON.parse(gemini.buildBody({ model: M('g25'), hist: textHist('a'), systemText: 'S', webOn: false, proxyUrl: '' }));
+  assert.deepEqual(directBody.generationConfig.thinkingConfig, { thinkingLevel: 'MEDIUM' });
   assert.equal(gemini.headers(GEM, '')['x-goog-api-key'], GEM.apiKey);
   assert.deepEqual(gemini.headers({}, 'https://p'), { 'Content-Type': 'application/json' });   // proxy: anahtar tarayıcıdan gitmez
   assert.doesNotThrow(() => gemini.checkAuth({}, 'https://p'));
@@ -337,8 +340,8 @@ test('otomatik sağlayıcı geçişi: Gemini kotası dolunca Groq yanıt verir',
   const quota = { status: 429, json: { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota', details: [{ '@type': 'x/RetryInfo', retryDelay: '30s' }] } } };
   const stream = sse({ choices: [{ delta: { content: 'yedek yanıt' }, finish_reason: null }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }, '[DONE]');
   const f = fakeFetch({ gem: [quota], groq: [{ sse: stream }] });
-  const r = await runWithFallback({ candidates: [M('ultra38'), M('ultraGroqQwen')], hist: textHist('merhaba'), systemText: 'S', webOn: false, creds: { ...CREDS, groqKey: 'gsk-test' }, signal: new AbortController().signal, fetchImpl: f, proxyUrl: '' });
-  assert.equal(r.model.id, 'ultraGroqQwen');
+  const r = await runWithFallback({ candidates: [M('ultraGemini'), M('ultraGroq70')], hist: textHist('merhaba'), systemText: 'S', webOn: false, creds: { ...CREDS, groqKey: 'gsk-test' }, signal: new AbortController().signal, fetchImpl: f, proxyUrl: '' });
+  assert.equal(r.model.id, 'ultraGroq70');
   assert.equal(r.attempts[0].kind, 'quota');
   assert.equal(f.calls.length, 2);
 });
@@ -346,8 +349,8 @@ test('otomatik sağlayıcı geçişi: Gemini kotası dolunca Groq yanıt verir',
 test('Groq başarılı akışı: sağlayıcı anahtarıyla yanıtı işler', async () => {
   const stream = sse({ choices: [{ delta: { content: 'Groq yanıtı' }, finish_reason: null }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }, '[DONE]');
   const f = fakeFetch({ groq: [{ sse: stream }] });
-  const r = await runWithFallback({ candidates: [M('ultraGroqQwen')], hist: textHist('merhaba'), systemText: 'S', webOn: false, creds: { ...CREDS, groqKey: 'gsk-test' }, signal: new AbortController().signal, fetchImpl: f, proxyUrl: '' });
-  assert.equal(r.model.id, 'ultraGroqQwen');
+  const r = await runWithFallback({ candidates: [M('ultraGroq70')], hist: textHist('merhaba'), systemText: 'S', webOn: false, creds: { ...CREDS, groqKey: 'gsk-test' }, signal: new AbortController().signal, fetchImpl: f, proxyUrl: '' });
+  assert.equal(r.model.id, 'ultraGroq70');
   assert.equal(f.calls[0].init.headers.Authorization, 'Bearer gsk-test');
 });
 

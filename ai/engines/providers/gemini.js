@@ -26,7 +26,7 @@ export const gemini = {
       systemInstruction: { parts: [{ text: systemText }] },
       contents: this.buildContents(hist, model),
       tools: webOn ? [{ googleSearch: {} }] : undefined,
-      generationConfig: model.thinking ? { thinkingConfig: { thinkingLevel: model.thinking } } : undefined
+      generationConfig: model.thinking ? { thinkingConfig: { thinkingLevel: String(model.thinking).toUpperCase() } } : undefined
     };
     if (!proxyUrl) return JSON.stringify(payload);
     return JSON.stringify({

@@ -11,15 +11,15 @@ export const ENGINES = [
 // Sıralama aynı zamanda sağlayıcılar arası otomatik yedekleme sırasıdır:
 // 1. Groq (en hızlı) -> 2. Gemini (güncel/görsel/PDF yedek) -> 3. OpenRouter (son yedek)
 export const MODELS = [
-  // Ultra profili: Önce hızlı ve güçlü Groq, sonra Gemini 2.5 Flash
+  // Ultra profili: Önce hızlı ve güçlü Groq, sonra güncel Gemini 3.5 Flash-Lite
   { id: 'ultraGroq70', engine: 'ultra', label: 'AI Ultra', provider: 'groq', model: 'llama-3.3-70b-versatile', tier: 'strong', vision: false, pdf: false, web: true },
   { id: 'ultraGroq8', engine: 'ultra', label: 'AI Ultra', provider: 'groq', model: 'llama-3.1-8b-instant', tier: 'light', vision: false, pdf: false, web: true },
-  { id: 'ultraGemini', engine: 'ultra', label: 'AI Ultra', provider: 'gemini', model: 'gemini-2.5-flash', thinking: 'medium', tier: 'strong', vision: true, pdf: true, web: true },
+  { id: 'ultraGemini', engine: 'ultra', label: 'AI Ultra', provider: 'gemini', model: 'gemini-3.5-flash-lite', thinking: 'medium', tier: 'strong', vision: true, pdf: true, web: true },
   { id: 'ultraOR', engine: 'ultra', label: 'AI Ultra', provider: 'openrouter', model: 'openrouter/free', tier: 'light', vision: false, pdf: false, web: true },
 
-  // Lite profili: Önce en hızlı Groq 8B, sonra Gemini 2.5 Flash
+  // Lite profili: Önce en hızlı Groq 8B, sonra güncel Gemini 3.5 Flash-Lite
   { id: 'liteGroq', engine: 'lite', label: 'AI Lite', provider: 'groq', model: 'llama-3.1-8b-instant', tier: 'light', vision: false, pdf: false, web: true },
-  { id: 'liteGemini', engine: 'lite', label: 'AI Lite', provider: 'gemini', model: 'gemini-2.5-flash', thinking: 'low', tier: 'light', vision: true, pdf: true, web: true },
+  { id: 'liteGemini', engine: 'lite', label: 'AI Lite', provider: 'gemini', model: 'gemini-3.5-flash-lite', thinking: 'low', tier: 'light', vision: true, pdf: true, web: true },
   { id: 'liteOR', engine: 'lite', label: 'AI Lite', provider: 'openrouter', model: 'openrouter/free', tier: 'light', vision: false, pdf: false, web: true }
 ];
 

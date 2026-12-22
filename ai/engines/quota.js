@@ -45,7 +45,6 @@ export function detectQuotaInfo(errData, headers, isOR, modelLabel, providerId) 
     const seconds = parseRetrySeconds(groqReset);
     if (seconds != null) {
       retrySec = seconds;
-      daily = true;
       groqResetAt = Date.now() + seconds * 1000;
     }
   }

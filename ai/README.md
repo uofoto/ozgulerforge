@@ -1,4 +1,9 @@
-# Oforge AI (v7.4.6)
+# Oforge AI (v7.4.11)
+
+## 7.4.11 — Gemini ve uygulama yükleme onarımı
+- Router'da eksik kalan `needsWebSearch` dışa aktarımı geri eklendi; uygulamanın modül içe aktarma hatası giderildi.
+- Gemini modeli `gemini-3.5-flash-lite` olarak güncellendi; `thinkingLevel` REST enum değeri API'nin beklediği büyük harf biçiminde gönderilir.
+- Güncel model/yönlendirme beklentileri için testler yenilendi; 66 otomatik test başarılı.
 
 ## 7.4.6 — Görsel Önizleme İyileştirmesi
 - Fotoğraflar mesaj yazma alanında gerçek küçük görseller olarak gösterilir; kaldırma kontrolü korunur.
