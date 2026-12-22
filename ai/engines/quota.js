@@ -14,10 +14,14 @@ export function nextUtcMidnight(now) {
 }
 export function parseRetrySeconds(v) {
   const value = String(v || '').trim();
-  if (/^\d+(?:\.\d+)?$/.test(value)) return Math.ceil(Number(value));
+  if (/^\d+(?:\.\d+)?$/.test(value)) {
+    const n = Math.ceil(Number(value));
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
   const m = /^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(value);
-  if (!m || !m[1] && !m[2] && !m[3]) return null;
-  return Math.ceil(Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0));
+  if (!m || (!m[1] && !m[2] && !m[3])) return null;
+  const n = Math.ceil(Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0));
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 export function detectQuotaInfo(errData, headers, isOR, modelLabel, providerId) {
   const err = (errData && errData.error) || {};
@@ -37,17 +41,28 @@ export function detectQuotaInfo(errData, headers, isOR, modelLabel, providerId) 
   if (retrySec == null && ra) retrySec = parseRetrySeconds(ra);
   const groqReset = providerId === 'groq' ? hget('x-ratelimit-reset-requests') : null;
   let groqResetAt = null;
-  if (groqReset) { const seconds = parseRetrySeconds(groqReset); if (seconds != null) { retrySec = seconds; groqResetAt = Date.now() + seconds * 1000; } }
+  if (groqReset) {
+    const seconds = parseRetrySeconds(groqReset);
+    if (seconds != null) {
+      retrySec = seconds;
+      daily = true;
+      groqResetAt = Date.now() + seconds * 1000;
+    }
+  }
   const md = err.metadata && err.metadata.headers;
   const orReset = (md && (md['X-RateLimit-Reset'] || md['x-ratelimit-reset'])) || hget('x-ratelimit-reset');
   let resetAt = null, approx = false;
   if (orReset && /^\d{10,}$/.test(String(orReset))) {
-    let ts = Number(orReset); if (ts < 1e12) ts *= 1000;
-    if (ts > Date.now()) resetAt = ts;
+    let ts = Number(orReset);
+    if (ts < 1e12) ts *= 1000;
+    if (Number.isFinite(ts) && ts > Date.now()) resetAt = ts;
   }
-  if (!resetAt && groqResetAt) resetAt = groqResetAt;
+  if (!resetAt && Number.isFinite(groqResetAt)) resetAt = groqResetAt;
   if (!resetAt && daily) resetAt = isOR ? nextUtcMidnight() : nextPacificMidnight();
-  if (!resetAt && retrySec != null) resetAt = Date.now() + retrySec * 1000;
-  if (!resetAt) { resetAt = Date.now() + 60000; approx = true; }
+  if (!resetAt && retrySec != null && Number.isFinite(retrySec)) resetAt = Date.now() + retrySec * 1000;
+  if (!resetAt || !Number.isFinite(resetAt) || resetAt <= Date.now()) {
+    resetAt = Date.now() + 60000;
+    approx = true;
+  }
   return { resetAt, daily, approx, model: modelLabel || '', provider: providerId || (isOR ? 'openrouter' : 'gemini') };
 }
