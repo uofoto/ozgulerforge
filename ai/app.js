@@ -1498,7 +1498,8 @@
         const lastText = String((hist[hist.length - 1] || {}).msgText || '');
         const hasVision = hist.some(h => h.images && h.images.length);
         const hasPdf = hist.some(h => h.pdfs && h.pdfs.length);
-        const webOn = storage.get(KEYS.WEB) === '1' || needsWebSearch(lastText) || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
+        const webInConversation = hist.some(h => needsWebSearch(h.msgText));
+        const webOn = storage.get(KEYS.WEB) === '1' || webInConversation || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
