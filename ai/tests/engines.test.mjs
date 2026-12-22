@@ -106,7 +106,7 @@ test('classifyRequest: akademik istekler ayrılır (kaynak için web araması a�
 
 test('planRequest: önce seçili profilin modelleri, ardından diğer profilin yedekleri (anahtarı olanlar)', () => {
   const u = planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: CREDS });
-  assert.deepEqual(ids(u.candidates), ['ultraGroqOSS', 'ultraGroqQwen', 'ultra38', 'ultraOR', 'ultraGroqOSS20', 'lite35']);
+  assert.deepEqual(ids(u.candidates), ['ultra38', 'lite35', 'ultraGroqOSS', 'ultraGroqQwen', 'ultraGroqOSS20', 'ultraOR']);
   assert.equal(u.reqType, 'simple');
   assert.equal(u.candidates.find(m => m.provider === 'gemini').thinking, 'medium');
   const deep = planRequest({ selected: E('ultra'), hist: textHist('Hakikat nedir? İnsan neden kendi inançlarına tutunur?'), creds: GEM });
@@ -118,17 +118,18 @@ test('planRequest: önce seçili profilin modelleri, ardından diğer profilin y
   const liteDeep = planRequest({ selected: E('lite'), hist: textHist('Hakikat nedir?'), creds: GEM });
   assert.equal(liteDeep.candidates[0].thinking, 'low');
   const l = planRequest({ selected: E('lite'), hist: textHist('merhaba'), creds: CREDS });
-  assert.deepEqual(ids(l.candidates), ['liteGroq', 'lite35', 'liteOR', 'ultraGroqOSS', 'ultraGroqQwen', 'ultra38']);
+  assert.deepEqual(ids(l.candidates), ['lite35', 'ultra38', 'liteGroq', 'ultraGroqOSS', 'ultraGroqQwen', 'liteOR']);
   assert.deepEqual(ids(planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: GEM }).candidates), ['ultra38', 'lite35']);
   assert.deepEqual(ids(planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: ORK }).candidates), ['ultraOR']);
 });
 
-test('otomatik yönlendirme: metin Groq ile başlar, görsel Groq Qwen ile; PDF Gemini kullanır', () => {
+test('otomatik yönlendirme: tüm isteklerde Gemini birincil, Groq ve OpenRouter yedektir', () => {
   const text = planRequest({ selected: E('ultra'), hist: textHist('merhaba'), creds: CREDS });
-  assert.equal(text.candidates[0].provider, 'groq');
-  assert.equal(text.candidates[0].model, 'openai/gpt-oss-120b');
+  assert.equal(text.candidates[0].provider, 'gemini');
+  assert.equal(text.candidates[0].model, 'gemini-3.8-flash');
   const visual = planRequest({ selected: E('ultra'), hist: [{ role: 'user', msgText: 'Fotoğrafı yorumla', images: [IMG], pdfs: [] }], creds: CREDS });
-  assert.equal(visual.candidates[0].id, 'ultraGroqQwen');
+  assert.equal(visual.candidates[0].provider, 'gemini');
+  assert.equal(visual.candidates[0].id, 'ultra38');
   const pdf = planRequest({ selected: E('ultra'), hist: [{ role: 'user', msgText: 'PDF yi incele', images: [], pdfs: [PDF] }], creds: CREDS });
   assert.deepEqual(ids(pdf.candidates), ['ultra38', 'lite35']);
 });
