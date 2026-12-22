@@ -1,6 +1,8 @@
 // Google Gemini: istek gövdesi, adres, başlıklar ve akış olaylarının çözülmesi. DOM'a dokunmaz.
 import { DATA_URL } from '../media.js';
 
+const URL_REGEX = /(?:https?:\/\/)?(?:www\.)?[a-zA-Z0-9-]+\.(?:com|net|org|tr|io|dev|ai|edu|gov)(?:\.[a-z]{2})?(?:\/[^\s]*)?/i;
+
 export const gemini = {
   id: 'gemini',
 
@@ -22,10 +24,14 @@ export const gemini = {
   },
 
   buildBody({ model, hist, systemText, webOn, proxyUrl }) {
+    const lastUserMsg = [...hist].reverse().find(h => h.role !== 'assistant')?.msgText || '';
+    const hasUrl = URL_REGEX.test(lastUserMsg);
+    const useWeb = Boolean(webOn || hasUrl);
+
     const payload = {
       systemInstruction: { parts: [{ text: systemText }] },
       contents: this.buildContents(hist, model),
-      tools: webOn ? [{ googleSearch: {} }] : undefined,
+      tools: useWeb ? [{ googleSearch: {} }, { urlContext: {} }] : undefined,
       generationConfig: model.thinking ? { thinkingConfig: { thinkingLevel: model.thinking } } : undefined
     };
     if (!proxyUrl) return JSON.stringify(payload);
