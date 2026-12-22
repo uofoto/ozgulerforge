@@ -50,5 +50,5 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
     }
     throw allErr;
   }
-  return { model: usedModel, attempts, sources: r.sources, finishReason: r.finishReason };
+  return { model: usedModel, attempts, sources: r.sources, images: r.images || [], finishReason: r.finishReason };
 }

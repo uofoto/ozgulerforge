@@ -29,6 +29,7 @@ export async function runAttempt(model, canFallback, ctx) {
     const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl });
     const requestBody = (built && typeof built === 'object' && 'body' in built) ? built.body : built;
     const extraSources = (built && typeof built === 'object' && Array.isArray(built.sources)) ? built.sources : [];
+    const extraImages = (built && typeof built === 'object' && Array.isArray(built.images)) ? built.images : [];
     if (typeof requestBody !== 'string') throw mkErr('other', `[${label}] İstek gövdesi oluşturulamadı.`);
     if (requestBody.length > MAX_BODY_CHARS) throw mkErr('toolarge', 'Gönderilecek belge/fotoğraf boyutu yaklaşık 20 MB sınırını aşıyor.');
 
@@ -63,7 +64,7 @@ export async function runAttempt(model, canFallback, ctx) {
     }
     hooks.onStage('stream');
 
-    const acc = { text: '', sources: [...extraSources], finishReason: '', blockReason: '', streamError: '' };
+    const acc = { text: '', sources: [...extraSources], images: [...extraImages], finishReason: '', blockReason: '', streamError: '' };
     const emit = (piece) => { gotText = true; acc.text += piece; hooks.onText(piece); };
     await readEventStream(response, (parsed) => {
       if (parsed.error) { acc.streamError = parsed.error.message || 'Akış sırasında hata oluştu.'; return; }
@@ -82,7 +83,7 @@ export async function runAttempt(model, canFallback, ctx) {
     if (webOn && acc.sources.length === 0) {
       throw mkErr('webunavailable', `[${label}] Web araması kaynak döndürmedi; site incelenmiş kabul edilmedi.`);
     }
-    return { sources: acc.sources, finishReason: acc.finishReason };
+    return { sources: acc.sources, images: acc.images, finishReason: acc.finishReason };
   } catch (e) {
     if (timedOut && e.name === 'AbortError') throw mkErr('timeout', `[${label}] ${firstTokenMs / 1000} sn içinde yanıt gelmedi.`);
     if (e.name !== 'AbortError' && !e.kind) e.kind = (e instanceof TypeError) ? 'network' : 'other';

@@ -15,7 +15,14 @@ function extractSearchQuery(hist) {
   return last.slice(0, 300);
 }
 
-async function fetchTavilyContext(query, proxyUrl) {
+export function isImageSearchQuery(query = '') {
+  const text = String(query || '').toLocaleLowerCase('tr-TR');
+  const asksForImage = /\b(?:fotoğraf(?:lar|ı|ları)?|resim(?:ler|i|leri)?|görsel(?:ler|i|leri)?|image(?:s)?|photo(?:s)?|picture(?:s)?)\b/i.test(text);
+  const asksToFindOrShow = /\b(?:göster|bul|ara|getir|görebilir(?:misin)?|bulabilir(?:misin)?|show|find|search)\b/i.test(text);
+  return asksForImage && asksToFindOrShow;
+}
+
+async function fetchTavilyContext(query, proxyUrl, includeImages = false) {
   if (!query || !proxyUrl) return { error: 'Sorgu veya proxy adresi eksik.' };
   const endpoint = proxyUrl.replace(/\/$/, '');
   const res = await fetch(endpoint, {
@@ -24,7 +31,8 @@ async function fetchTavilyContext(query, proxyUrl) {
     body: JSON.stringify({
       provider: 'tavily',
       query,
-      maxResults: 5
+      maxResults: 5,
+      includeImages: includeImages === true
     })
   });
   if (!res.ok) {
@@ -33,7 +41,17 @@ async function fetchTavilyContext(query, proxyUrl) {
   }
   const data = await res.json();
   const results = Array.isArray(data?.results) ? data.results : [];
-  if (!results.length) return { error: 'Tavily sonuç döndürmedi.' };
+  const images = includeImages && Array.isArray(data?.images)
+    ? data.images.map((image) => {
+        const url = String(image?.url || '').trim();
+        try {
+          const parsed = new URL(url);
+          if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+          return { url: parsed.href, description: String(image?.description || '').trim().slice(0, 180) };
+        } catch { return null; }
+      }).filter(Boolean).slice(0, 6)
+    : [];
+  if (!results.length && !images.length) return { error: 'Tavily sonuç döndürmedi.' };
 
   // If the user names a domain, keep only results from that exact domain.
   const requestedDomain = (query.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\.[a-z]{2,})?)/i) || [])[1]?.toLowerCase();
@@ -66,10 +84,15 @@ async function fetchTavilyContext(query, proxyUrl) {
     if (!sources.some(s => s.uri === r.url)) sources.push({ uri: r.url, title: r.title });
     return `[${idx + 1}] ${r.title} (${r.url})\n${r.content}`;
   });
-  if (!lines.length) return { error: 'Sorguyla yeterince ilişkili web sonucu bulunamadı.' };
+  if (!lines.length && !images.length) return { error: 'Sorguyla yeterince ilişkili web sonucu bulunamadı.' };
+  // Görsel servisi bağımsız sonuç döndürürse de görsel URL'leri kaynak olarak kalır.
+  if (!sources.length) images.forEach(image => sources.push({ uri: image.url, title: image.description || 'Tavily görsel sonucu' }));
   return {
-    contextText: `Güncel Web Arama Sonuçları ("${query}"):\n\n${lines.join('\n\n')}`,
-    sources
+    contextText: lines.length
+      ? `Güncel Web Arama Sonuçları ("${query}"):\n\n${lines.join('\n\n')}`
+      : `Tavily görsel araması "${query}" için fotoğraf sonuçları döndürdü. Görsel sonuçlarını yanıtın yanında göster; metin kaynağı yoksa bunu belirt.`,
+    sources,
+    images
   };
 }
 
@@ -95,13 +118,15 @@ export const groq = {
       ...this.buildMessages(hist, model)
     ];
     let tavilySources = [];
+    let tavilyImages = [];
 
     if (webOn && proxyUrl) {
       const query = extractSearchQuery(hist);
       try {
-        const tavilyData = await fetchTavilyContext(query, proxyUrl);
+        const tavilyData = await fetchTavilyContext(query, proxyUrl, isImageSearchQuery(query));
         if (tavilyData && tavilyData.contextText) {
           tavilySources = tavilyData.sources || [];
+          tavilyImages = tavilyData.images || [];
           messages.push({
             role: 'system',
             content:
@@ -137,7 +162,7 @@ export const groq = {
           body: payload
         });
 
-    return { body: jsonBody, sources: tavilySources };
+    return { body: jsonBody, sources: tavilySources, images: tavilyImages };
   },
   endpoint(model, proxyUrl) {
     if (proxyUrl) return proxyUrl.replace(/\/$/, '');

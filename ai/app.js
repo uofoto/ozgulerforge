@@ -1232,6 +1232,7 @@
         const r = createMessageBubble(m.role, m.content, m.filesSummary, m.imagesCount, i);
         if (m.role === 'user' && m.imagesCount > 0) renderMessageImages(r, m.id);
         if (m.sources) renderSources(r, m.sources);
+        if (m.role === 'assistant' && Array.isArray(m.images) && m.images.length) renderWebImages(r, m.images);
         if (m.role === 'assistant' && m.suggestions && i === chat.messages.length - 1) renderSuggestions(r, m.suggestions);
         if (m.role === 'assistant' && Number.isFinite(m.elapsedMs)) {
           const note = r.querySelector('.msg-fallback-note');
@@ -1269,6 +1270,47 @@
       if (gallery.childElementCount) bubble.prepend(gallery);
       const countBadge = bubble.querySelector('.msg-image-count');
       if (countBadge) countBadge.remove();
+    }
+
+    function renderWebImages(row, images) {
+      if (!row) return;
+      const old = row.querySelector('.msg-web-image-gallery');
+      if (old) old.remove();
+      const prose = row.querySelector('.prose');
+      if (!prose || !Array.isArray(images) || !images.length) return;
+      const gallery = document.createElement('div');
+      gallery.className = 'msg-web-image-gallery not-prose';
+      gallery.setAttribute('role', 'group');
+      gallery.setAttribute('aria-label', 'Web aramasından bulunan fotoğraflar');
+      images.slice(0, 6).forEach((item) => {
+        let url;
+        try {
+          url = new URL(String(item?.url || ''));
+          if (!['http:', 'https:'].includes(url.protocol)) return;
+        } catch { return; }
+        const card = document.createElement('a');
+        card.className = 'msg-web-image-card';
+        card.href = url.href;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.setAttribute('aria-label', String(item?.description || 'Web arama fotoğrafını aç').slice(0, 180));
+        const img = document.createElement('img');
+        img.src = url.href;
+        img.alt = String(item?.description || 'Web aramasından bulunan fotoğraf').slice(0, 180);
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => card.remove(), { once: true });
+        card.appendChild(img);
+        if (item?.description) {
+          const caption = document.createElement('span');
+          caption.className = 'msg-web-image-caption';
+          caption.textContent = String(item.description).slice(0, 120);
+          card.appendChild(caption);
+        }
+        gallery.appendChild(card);
+      });
+      if (gallery.childElementCount) prose.before(gallery);
     }
 
     const msgTextStore = new WeakMap();
@@ -1559,6 +1601,8 @@
         streamDone = true;
         flushRender(true);
         if (r.sources.length) aiMsg.sources = r.sources;
+        aiMsg.images = Array.isArray(r.images) ? r.images : [];
+        if (aiMsg.images.length) renderWebImages(bubble, aiMsg.images);
         if (r.finishReason === 'MAX_TOKENS') {
           aiMsg.content += '\n\n*(Yanıt uzunluk sınırında kesildi. "Devam et" yazarak sürdürebilirsiniz.)*';
           flushRender(true);

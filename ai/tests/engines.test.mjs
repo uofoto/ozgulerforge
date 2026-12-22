@@ -9,7 +9,7 @@ const { formatFailure, mkErr } = await import('../engines/errors.js');
 const { Health, isCooled, recordHealth, healthKeys } = await import('../engines/health.js');
 const { gemini } = await import('../engines/providers/gemini.js');
 const { openrouter } = await import('../engines/providers/openrouter.js');
-const { groq } = await import('../engines/providers/groq.js');
+const { groq, isImageSearchQuery } = await import('../engines/providers/groq.js');
 const { hasMedia } = await import('../engines/media.js');
 const { runWithFallback } = await import('../engines/index.js');
 const { buildSystemText, BASE_IDENTITY, RICH_UI_HINT, ANSWER_STYLE, SUGGEST_OPEN, SUGGEST_CLOSE } = await import('../prompts.js');
@@ -108,7 +108,32 @@ test('classifyRequest: akademik istekler ayrılır (kaynak için web araması a�
 test('needsWebSearch: açık ve protokolsüz alan adlarını algılar', () => {
   assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), true);
   assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), true);
+  assert.equal(needsWebSearch('Bana kedilerin fotoğrafını göster'), true);
   assert.equal(needsWebSearch('bugün nasılsın?'), false);
+});
+
+test('Tavily görsel araması: yalnız açık fotoğraf bulma isteklerinde etkinleşir ve güvenli URL döndürür', async () => {
+  assert.equal(isImageSearchQuery('Bana kedi fotoğrafı göster'), true);
+  assert.equal(isImageSearchQuery('Find pictures of cats'), true);
+  assert.equal(isImageSearchQuery('Bu fotoğraf neden karanlık?'), false);
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      results: [{ title: 'Kediler', url: 'https://example.com/cats', content: 'Kedi fotoğrafları' }],
+      images: [
+        { url: 'https://images.example/cat.jpg', description: 'Tekir kedi' },
+        { url: 'javascript:alert(1)', description: 'Geçersiz' }
+      ]
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const built = await groq.buildBody({ model: M('ultraGroq20'), hist: textHist('Bana kedi fotoğrafı göster'), systemText: 'S', webOn: true, proxyUrl: 'https://worker.example/' });
+    assert.equal(requestBody.includeImages, true);
+    assert.deepEqual(built.images, [{ url: 'https://images.example/cat.jpg', description: 'Tekir kedi' }]);
+    assert.equal(built.sources[0].uri, 'https://example.com/cats');
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('planRequest: önce seçili profilin modelleri, ardından diğer profilin yedekleri (anahtarı olanlar)', () => {
@@ -263,6 +288,22 @@ test('groq sağlayıcısı: OpenAI uyumlu gövde, görsel içeriği ve başlıkl
   const acc = { sources: [] }, parts = [];
   groq.handleEvent({ choices: [{ delta: { content: 'selam' }, finish_reason: 'stop' }] }, acc, p => parts.push(p));
   assert.deepEqual(parts, ['selam']);
+});
+
+test('Tavily görselleri: Groq yedek akışının uygulama sonucuna kadar taşınır', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    results: [{ title: 'Kediler', url: 'https://example.com/cats', content: 'Kedi fotoğrafları' }],
+    images: [{ url: 'https://images.example/cat.jpg', description: 'Tekir kedi' }]
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const chatFetch = fakeFetch({ gem: [{ sse: sse({ choices: [{ delta: { content: 'İşte kedi fotoğrafları.' } }] }, '[DONE]') }] });
+    const result = await runWithFallback({
+      candidates: [M('ultraGroq20')], hist: textHist('Bana kedi fotoğrafı göster'), systemText: 'S', webOn: true,
+      creds: GROQ, signal: new AbortController().signal, fetchImpl: chatFetch, proxyUrl: 'https://worker.example'
+    });
+    assert.deepEqual(result.images, [{ url: 'https://images.example/cat.jpg', description: 'Tekir kedi' }]);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('hasMedia: yalnızca motorun gerçekten göndereceği ekleri sayar', () => {
