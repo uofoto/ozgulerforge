@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.18"></script>
+  <script src="./forge-mark.js?v=7.4.19"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,37 +66,37 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.18",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.18",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.18",
-        "./engines/health.js": "./engines/health.js?v=7.4.18",
-        "./engines/index.js": "./engines/index.js?v=7.4.18",
-        "./engines/media.js": "./engines/media.js?v=7.4.18",
-        "./engines/models.js": "./engines/models.js?v=7.4.18",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.18",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.18",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.18",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.18",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.18",
-        "./engines/router.js": "./engines/router.js?v=7.4.18",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.18",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.18",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.18",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.18",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.18",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.18",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.18",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.18",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.18",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.18",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.18",
-        "./prompts.js": "./prompts.js?v=7.4.18",
-        "./storage.js": "./storage.js?v=7.4.18"
+        "./config.js": "./config.js?v=7.4.19",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.19",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.19",
+        "./engines/health.js": "./engines/health.js?v=7.4.19",
+        "./engines/index.js": "./engines/index.js?v=7.4.19",
+        "./engines/media.js": "./engines/media.js?v=7.4.19",
+        "./engines/models.js": "./engines/models.js?v=7.4.19",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.19",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.19",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.19",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.19",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.19",
+        "./engines/router.js": "./engines/router.js?v=7.4.19",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.19",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.19",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.19",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.19",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.19",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.19",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.19",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.19",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.19",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.19",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.19",
+        "./prompts.js": "./prompts.js?v=7.4.19",
+        "./storage.js": "./storage.js?v=7.4.19"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.18" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.19" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
@@ -195,7 +195,12 @@
 
         <button id="openMemoryBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="brain" class="w-[18px] h-[18px] text-slate-600"></i>
-          <span class="flex-1">Akıllı hafızam</span>
+          <span class="flex-1">Hafıza</span>
+        </button>
+
+        <button id="workspaceNotesBtn" type="button" role="menuitem" class="sb-mi" title="Bu çalışmanın notları">
+          <i data-lucide="notebook-pen" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Çalışma notları</span>
         </button>
 
 <!-- Motor yapılandırması kullanıcı menüsünden kaldırıldı; sağlayıcı seçimi sunucu tarafında otomatik yapılır. -->
@@ -270,7 +275,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.18</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.19</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -321,18 +326,11 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="workspaceNotesBtn" type="button" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition cursor-pointer" title="Bu çalışmanın notları" aria-label="Çalışma notları">
-            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
-          </button>
           <button id="togglePreviewPaneBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-600 bg-slate-100/90 hover:bg-blue-50 border border-slate-200/80 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="Üretilen Çalışma Önizlemesi">
             <i data-lucide="panel-right" class="w-3.5 h-3.5 text-blue-600"></i>
             <span class="hidden sm:inline">Önizleme</span>
           </button>
 
-          <button id="headerInstallBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 border border-blue-200/80 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="Uygulamayı Cihaza İndir">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">İndir</span>
-          </button>
 
           <button id="exportChatBtn" type="button" class="hidden sm:inline-flex p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Sohbeti Markdown Olarak Kaydet">
             <i data-lucide="file-down" class="w-4 h-4"></i>
@@ -394,15 +392,16 @@
                   <button type="button" id="attachImageMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="image" class="w-4 h-4 text-slate-500"></i>Fotoğraf ekle</button>
                   <button type="button" id="attachFileMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>PDF / belge ekle</button>
                   <button type="button" id="attachWebMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-slate-500"></i><span id="attachWebLabel">Web araması: kapalı</span></button>
+                  <div class="my-1 border-t border-slate-100"></div>
+                  <label class="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-600" title="Yanıt uzunluğu">
+                    <span class="flex items-center gap-2"><i data-lucide="text" class="w-4 h-4 text-slate-400"></i>Yanıt uzunluğu</span>
+                    <select id="answerLengthSelect" aria-label="Yanıt uzunluğu" class="max-w-24 bg-transparent text-xs font-medium text-slate-700 focus:outline-none">
+                      <option value="short">Kısa</option><option value="balanced" selected>Dengeli</option><option value="detailed">Ayrıntılı</option>
+                    </select>
+                  </label>
                 </div>
                 <button type="button" id="attachImageBtn" class="hidden" tabindex="-1" aria-hidden="true"></button>
                 <button type="button" id="attachFileBtn" class="hidden" tabindex="-1" aria-hidden="true"></button>
-                <label class="answer-length-wrap" title="Yanıt uzunluğu">
-                  <i data-lucide="text" class="w-3.5 h-3.5 text-slate-400"></i>
-                  <select id="answerLengthSelect" aria-label="Yanıt uzunluğu">
-                    <option value="short">Kısa</option><option value="balanced" selected>Dengeli</option><option value="detailed">Ayrıntılı</option>
-                  </select>
-                </label>
                 <button type="button" id="micBtn" class="w-9 h-9 rounded-full border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition flex items-center justify-center" title="Sesle yazdır" aria-label="Sesle yazdır">
                   <i data-lucide="mic" class="w-4 h-4"></i><span id="micLabel" class="sr-only">Sesli</span>
                 </button>
@@ -600,7 +599,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.18</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.19</span>
         </div>
       </div>
 
@@ -706,8 +705,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.18"></script>
+  <script type="module" src="./app.js?v=7.4.19"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.18"></script>
+  <script type="module" src="./cloud.js?v=7.4.19"></script>
 </body>
 </html>

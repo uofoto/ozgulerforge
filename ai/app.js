@@ -2700,7 +2700,6 @@
     }
 
     document.getElementById('installPwaBtn').onclick = triggerAppInstall;
-    document.getElementById('headerInstallBtn').onclick = triggerAppInstall;
 
     // --- SÜRÜM DENETİMİ & GÜNCELLEME ---
     // Tarayıcı sw.js dosyasını kendisi bayt bazında karşılaştırır; yeni sürüm "waiting" durumuna düşer.

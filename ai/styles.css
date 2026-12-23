@@ -487,8 +487,8 @@ html.dark .welcome-logo .wl-dark { display:block; }
   #chatForm .border-t { border-top:0 !important; }
   main > header { height:3.65rem !important; padding-left:.75rem !important; padding-right:.75rem !important; background:rgba(255,255,255,.92) !important; }
   #openSidebarBtn { margin-left:0 !important; }
-  #togglePreviewPaneBtn, #headerInstallBtn { width:2.45rem; height:2.45rem; justify-content:center; padding:.55rem !important; border-radius:999px !important; }
-  #togglePreviewPaneBtn svg, #headerInstallBtn svg { width:1.05rem; height:1.05rem; }
+  #togglePreviewPaneBtn { width:2.45rem; height:2.45rem; justify-content:center; padding:.55rem !important; border-radius:999px !important; }
+  #togglePreviewPaneBtn svg { width:1.05rem; height:1.05rem; }
   #limitBanner { font-size:.78rem; }
   #attachmentsPreviewBar { max-height:6rem; }
 }
