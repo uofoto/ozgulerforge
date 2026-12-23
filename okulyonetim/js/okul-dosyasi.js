@@ -86,17 +86,20 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-okul-indir]'))download(current(),'okul-verisi.json');
   if(e.target.closest('[data-okul-sablon]'))download(SABLON,'okul-verisi-ornek.json');
 });
-document.addEventListener('change',async e=>{
-  if(!e.target.matches('[data-okul-yukle]'))return;const f=e.target.files[0];e.target.value='';if(!f)return;
+const parse=async f=>JSON.parse((await f.text()).replace(/^\uFEFF/,''));
+const yukle=async f=>{
   try{
     if(f.size>2*1024*1024)fail('Dosya çok büyük.');
-    let j;try{j=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch(x){fail('Dosya geçerli bir JSON değil (virgül veya tırnak hatası olabilir).')}
+    let j;try{j=await parse(f)}catch(x){fail('Dosya geçerli bir JSON değil (virgül veya tırnak hatası olabilir).')}
     validate(j);
     const n=[...AYAR,...DIGER].filter(k=>j[k]!==undefined);
     if(!confirm(`Şu bölümler yüklenecek:\n${n.join(', ')}\n\nAynı bölümlerdeki mevcut bilgiler değişir. Devam edilsin mi?`))return;
     if(await apply(j))alert('Okul verisi yüklendi. Ders programında kayıtlı dersler olduğu için program yeniden kurulmadı; gerekirse Ders Programı ayarlarından sınıfları güncelleyin.');
     reload();
   }catch(x){A.toast(x.message||'Dosya okunamadı')}
+};
+document.addEventListener('change',e=>{
+  if(!e.target.matches('[data-okul-yukle]'))return;const f=e.target.files[0];e.target.value='';if(f)yukle(f);
 });
 
 /* Yedek geri yükleme/tamamlama sonrası ayarlar açılışta okunduğu için sayfa yenilenir.
@@ -107,6 +110,10 @@ Store.restore=async function(obj){
   if(before&&!obj?.__mni_local_storage__?.[OKUL.KEY])localStorage.setItem(OKUL.KEY,before);
   return r;
 };
+/* Okul verisi dosyası yanlışlıkla yedek düğmelerinden seçilirse de doğru yere gitsin. */
+['restoreBackup','mergeBackup'].forEach(name=>{const fn=A[name];if(!fn)return;
+  A[name]=async function(file){let j;if(file&&file.size<=2*1024*1024){try{j=await parse(file)}catch(e){}}
+    return j?.tur===TUR?yukle(file):fn.apply(this,arguments)}});
 ['restoreBackup','mergeBackup'].forEach(name=>{const fn=A[name];if(!fn)return;
   A[name]=async function(){const before=localStorage.getItem(OKUL.KEY),r=await fn.apply(this,arguments);
     if(localStorage.getItem(OKUL.KEY)!==before){await Store.flush();reload()}return r}});
