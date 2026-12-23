@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.18"></script>
+  <script src="./forge-mark.js?v=7.4.19"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,43 +66,43 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.18",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.18",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.18",
-        "./engines/health.js": "./engines/health.js?v=7.4.18",
-        "./engines/index.js": "./engines/index.js?v=7.4.18",
-        "./engines/media.js": "./engines/media.js?v=7.4.18",
-        "./engines/models.js": "./engines/models.js?v=7.4.18",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.18",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.18",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.18",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.18",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.18",
-        "./engines/router.js": "./engines/router.js?v=7.4.18",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.18",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.18",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.18",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.18",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.18",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.18",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.18",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.18",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.18",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.18",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.18",
-        "./prompts.js": "./prompts.js?v=7.4.18",
-        "./storage.js": "./storage.js?v=7.4.18"
+        "./config.js": "./config.js?v=7.4.19",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.19",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.19",
+        "./engines/health.js": "./engines/health.js?v=7.4.19",
+        "./engines/index.js": "./engines/index.js?v=7.4.19",
+        "./engines/media.js": "./engines/media.js?v=7.4.19",
+        "./engines/models.js": "./engines/models.js?v=7.4.19",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.19",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.19",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.19",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.19",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.19",
+        "./engines/router.js": "./engines/router.js?v=7.4.19",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.19",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.19",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.19",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.19",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.19",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.19",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.19",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.19",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.19",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.19",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.19",
+        "./prompts.js": "./prompts.js?v=7.4.19",
+        "./storage.js": "./storage.js?v=7.4.19"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.18" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.19" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
   <!-- AÇILIŞ: doğrudan Oforge AI logosu animasyonu -->
   <div id="forgeSplash" aria-hidden="true">
-    <div class="fs-word"><img class="fs-logo" src="./img/oforge-ai-logo-dark.png" alt="Oforge AI" draggable="false"></div>
+    <div class="fs-word"><img class="fs-logo" src="./img/oforge-ai-logo-dark.png" alt="Oforge AI" draggable="false"><span class="fs-orbit" aria-hidden="true"></span></div>
   </div>
   <script>
     (function () {
@@ -276,7 +276,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.18</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.19</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -606,7 +606,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.18</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.19</span>
         </div>
       </div>
 
@@ -712,8 +712,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.18"></script>
+  <script type="module" src="./app.js?v=7.4.19"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.18"></script>
+  <script type="module" src="./cloud.js?v=7.4.19"></script>
 </body>
 </html>
