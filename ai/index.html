@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="description" content="Oforge AI - Ozguler Forge Çoklu Belge ve Fotoğraf Asistanı" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Oforge AI</title>
+  <script>
+    (function () {
+      try {
+        var q = function (x) { return window.matchMedia && window.matchMedia(x).matches; };
+        var t = localStorage.getItem('forge_ai_theme') || 'system';
+        var d = t === 'dark' || t === 'forge' || (t === 'system' && q('(prefers-color-scheme: dark)'));
+        var h = localStorage.getItem('forge_ai_contrast');
+        var hc = h === null ? q('(prefers-contrast: more)') : h === '1';
+        var c = document.documentElement.classList;
+        if (d) c.add('dark'); if (t === 'forge') c.add('forge'); if (hc) c.add('hc');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json?v=5" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-v7-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-v7-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
+  
+
+  <script src="./forge-mark.js?v=7.4.17"></script>
+
+  <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Manrope:wght@800&family=Sora:wght@400&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS & İkonlar -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  
+  <!-- Markdown & Kod Vurgulama -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"SF Pro Text"', '"Roboto Flex"', 'Roboto', '"Segoe UI"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            'float': '0 10px 30px -5px rgba(15, 23, 42, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- importmap:start -->
+  <script type="importmap">
+    {
+      "imports": {
+        "./config.js": "./config.js?v=7.4.17",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.17",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.17",
+        "./engines/health.js": "./engines/health.js?v=7.4.17",
+        "./engines/index.js": "./engines/index.js?v=7.4.17",
+        "./engines/media.js": "./engines/media.js?v=7.4.17",
+        "./engines/models.js": "./engines/models.js?v=7.4.17",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.17",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.17",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.17",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.17",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.17",
+        "./engines/router.js": "./engines/router.js?v=7.4.17",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.17",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.17",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.17",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.17",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.17",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.17",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.17",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.17",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.17",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.17",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.17",
+        "./prompts.js": "./prompts.js?v=7.4.17",
+        "./storage.js": "./storage.js?v=7.4.17"
+      }
+    }
+  </script>
+  <!-- importmap:end -->
+  <link rel="stylesheet" href="./styles.css?v=7.4.17" />
+</head>
+<body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
+
+  <!-- AÇILIŞ: çekiç vuruşu -->
+  <div id="forgeSplash" aria-hidden="true">
+    <div class="fs-tile fm-brand"><span data-forge-logo data-fm="loop" class="block w-full h-full"></span><span class="fs-orbit" aria-hidden="true"></span></div>
+    <div class="fs-word"><img class="fs-logo" src="./img/oforge-ai-logo-dark.png" alt="Oforge AI" draggable="false"></div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('forgeSplash');
+      try {
+        if (sessionStorage.getItem('forge_splash')) { el.remove(); return; }
+        sessionStorage.setItem('forge_splash', '1');
+      } catch (e) {}
+      window.hydrateForgeLogos(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 3000);
+    })();
+  </script>
+
+  <div id="printArea" class="hidden prose max-w-none"></div>
+
+  <!-- SÜRÜKLE-BIRAK (DRAG & DROP) KATMANI -->
+  <div id="dropZoneOverlay" class="hidden fixed inset-0 z-50 bg-blue-600/10 backdrop-blur-sm border-4 border-dashed border-blue-500 m-3 rounded-3xl flex flex-col items-center justify-center pointer-events-none transition-all">
+    <div class="bg-white/95 p-8 rounded-3xl shadow-float border border-blue-100 text-center max-w-sm space-y-3">
+      <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+        <i data-lucide="files" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Çoklu Belge veya Fotoğrafı Bırakın</h3>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Birden çok PDF belgesini, metin/kod dosyasını veya fotoğrafı aynı anda buraya bırakabilirsiniz.
+      </p>
+    </div>
+  </div>
+
+  <!-- FOTOĞRAF BÜYÜTME (LIGHTBOX) MODALI -->
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" src="" alt="Önizleme" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl border border-white/20" />
+  </div>
+
+  <!-- Mobil Arka Plan Karartma -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/20 backdrop-blur-xs z-30 hidden md:hidden"></div>
+
+  <!-- SOL KENAR ÇUBUĞU (SIDEBAR) -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-80 max-w-[88vw] bg-[#F9F8F5] border-r border-[#E8E6DF] transform -translate-x-full md:translate-x-0 md:static transition-transform duration-250 ease-out flex flex-col shadow-soft md:shadow-none">
+
+    <!-- Üst: marka -->
+    <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 select-none">
+        <span class="text-slate-900"><span class="owm owm-lg" role="img" aria-label="Oforge AI"><span class="owm-o" aria-hidden="true">O</span><span class="owm-f" aria-hidden="true">forge</span><span class="owm-aiwrap" aria-hidden="true"><span class="owm-ai">AI</span><span class="owm-sub">asistanı</span></span></span></span>
+      </div>
+      <button id="closeSidebarBtn" type="button" class="md:hidden p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-[#EFEDE7]" aria-label="Menüyü kapat">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Gezinme -->
+    <nav class="px-3 pt-2 space-y-0.5">
+      <button id="newChatBtn" type="button" class="sb-row sb-row-brand">
+        <i data-lucide="plus" class="w-[18px] h-[18px] text-white"></i>
+        <span>Yeni Çalışma</span>
+      </button>
+      <button id="openCmdkBtn" type="button" class="sb-row" aria-keyshortcuts="Control+K Meta+K">
+        <i data-lucide="search" class="w-[18px] h-[18px] text-slate-600"></i>
+        <span class="flex-1">Ara</span>
+        <kbd data-kbd-k class="hidden md:inline text-xs font-sans text-slate-400 border border-[#E3E0D8] rounded-md px-1.5 py-0.5">Ctrl K</kbd>
+      </button>
+    </nav>
+
+    <div id="bulkBar" class="hidden px-3 pt-2">
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#E3E0D8] text-[11px]">
+        <span id="bulkCount" class="font-semibold text-slate-700 mr-auto">0 seçili</span>
+        <button type="button" id="bulkAllBtn" class="px-2 py-1 rounded-lg text-slate-600 hover:bg-[#EFEDE7] font-semibold transition cursor-pointer">Tümünü seç</button>
+        <button type="button" id="bulkCancelBtn" class="px-2 py-1 rounded-lg text-slate-600 hover:bg-[#EFEDE7] font-semibold transition cursor-pointer">Vazgeç</button>
+        <button type="button" id="bulkDeleteBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold transition cursor-pointer">Sil</button>
+      </div>
+    </div>
+
+    <!-- Çalışma listesi -->
+    <div class="pl-5 pr-3 pt-5 pb-1.5 flex items-center justify-between select-none">
+      <span class="text-[13px] font-medium text-slate-500">Çalışmalar</span>
+      <button id="searchToggleBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-[#EFEDE7]" aria-expanded="false" aria-controls="searchWrap" title="Listeyi süz" aria-label="Çalışma listesini süz"><i data-lucide="list-filter" class="w-4 h-4"></i></button>
+    </div>
+    <div id="searchWrap" class="hidden px-4 pb-2">
+      <input type="text" id="searchChatsInput" placeholder="Çalışmalarda süz..." class="w-full bg-white border border-[#E3E0D8] rounded-lg px-3 py-2.5 text-[15px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
+    </div>
+    <div class="flex-1 overflow-y-auto px-3 space-y-0.5" id="chatList"></div>
+
+    <!-- Alt: hesap (Google girişi) ve menü -->
+    <div class="relative p-3 border-t border-[#E8E6DF]">
+      <div id="accountMenu" role="menu" class="hidden absolute bottom-full left-3 right-3 mb-1 bg-white border border-[#E3E0D8] rounded-2xl shadow-float p-1.5 z-50 max-h-[75vh] overflow-y-auto">
+        <div id="menuEmail" class="hidden px-3 pt-1.5 pb-1 text-xs text-slate-500 truncate"></div>
+
+        <button id="openPaletteBtn" type="button" role="menuitem" class="hidden" aria-hidden="true" tabindex="-1">
+          <i data-lucide="command" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Araçlar ve hızlı işlemler</span>
+          <kbd data-kbd-k class="text-xs font-sans text-slate-400">Ctrl K</kbd>
+        </button>
+
+        <button id="openMemoryBtn" type="button" role="menuitem" class="sb-mi">
+          <i data-lucide="brain" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Akıllı hafızam</span>
+        </button>
+
+        <button id="openSettingsBtn" type="button" role="menuitem" class="sb-mi">
+          <i data-lucide="settings" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Oforge AI Motor Ayarları</span>
+          <span id="keyStatusBadge" class="w-2 h-2 rounded-full bg-rose-500" title="Motor Bağlantı Durumu"></span>
+        </button>
+
+        <details class="mx-1.5 my-1 rounded-xl border border-[#ECEAE3] px-2.5 py-1.5">
+          <summary class="cursor-pointer list-none flex items-center justify-between text-sm font-medium text-slate-600">Tercihler <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i></summary>
+        <button id="themeToggleBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="themeSubmenu" class="sb-mi">
+          <i data-lucide="sun-moon" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Tema</span>
+          <span id="themeCurrent" class="text-sm text-slate-400">Sistem</span>
+          <i data-lucide="chevron-down" class="sb-chev w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="themeSubmenu" class="hidden mx-1.5 mt-0.5 mb-1 p-1 rounded-xl bg-[#F6F5F1] border border-[#ECEAE3] space-y-0.5">
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="system" class="sb-sub"><i data-lucide="monitor" class="w-4 h-4"></i><span class="flex-1">Sistem</span><i data-lucide="check" class="theme-check w-4 h-4"></i></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="light" class="sb-sub"><i data-lucide="sun" class="w-4 h-4"></i><span class="flex-1">Açık</span><i data-lucide="check" class="theme-check w-4 h-4"></i></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="dark" class="sb-sub"><i data-lucide="moon" class="w-4 h-4"></i><span class="flex-1">Koyu</span><i data-lucide="check" class="theme-check w-4 h-4"></i></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-opt="forge" class="sb-sub"><i data-lucide="flame" class="w-4 h-4"></i><span class="flex-1">Oforge</span><i data-lucide="check" class="theme-check w-4 h-4"></i></button>
+          <div class="sb-sep"></div>
+          <button id="contrastToggleBtn" type="button" role="menuitemcheckbox" aria-checked="false" class="sb-sub"><i data-lucide="contrast" class="w-4 h-4"></i><span class="flex-1">Yüksek kontrast</span><i data-lucide="check" class="theme-check w-4 h-4"></i></button>
+        </div>
+
+        <button id="soundToggleBtn" type="button" role="menuitemcheckbox" aria-checked="true" class="sb-mi">
+          <i data-lucide="volume-2" class="snd-on w-[18px] h-[18px] text-slate-600"></i>
+          <i data-lucide="volume-x" class="snd-off hidden w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Tamamlanma sesi</span>
+          <span id="soundState" class="text-sm text-slate-400">Açık</span>
+        </button>
+
+        <button id="notifyToggleBtn" type="button" role="menuitemcheckbox" aria-checked="false" class="sb-mi">
+          <i data-lucide="bell" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Bildirimler</span>
+          <span id="notifyState" class="text-sm text-slate-400">Kapalı</span>
+        </button>
+        </details>
+
+        <div id="cloudSync">
+          <button id="cloudBtn" type="button" role="menuitem" class="sb-mi">
+            <i data-lucide="cloud" class="w-[18px] h-[18px] text-slate-600"></i>
+            <span id="cloudBtnText" class="flex-1">Sohbetleri bulutla eşitle</span>
+          </button>
+          <p id="cloudStatus" class="hidden px-3 pb-1.5 text-[10px] text-slate-400 leading-snug"></p>
+        </div>
+
+        <button id="installPwaBtn" type="button" role="menuitem" class="sb-mi">
+          <i data-lucide="download" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span>Uygulamayı İndir / Kur</span>
+        </button>
+
+        <button id="backupJsonBtn" type="button" role="menuitem" class="sb-mi" title="Tüm Oturumları JSON Yedekle">
+          <i data-lucide="archive" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span>Tüm çalışmaları yedekle</span>
+        </button>
+
+        <div class="sb-sep"></div>
+        <button id="openGuideBtn" type="button" role="menuitem" class="sb-mi">
+          <i data-lucide="book-open" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span>Kullanım Kılavuzu</span>
+        </button>
+
+        <button id="legalToggleBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="legalSubmenu" class="sb-mi">
+          <i data-lucide="scale" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Yasal Bilgiler</span>
+          <i data-lucide="chevron-down" class="sb-chev w-4 h-4 text-slate-400"></i>
+        </button>
+        <div id="legalSubmenu" class="hidden mx-1.5 mt-0.5 mb-1 p-1 rounded-xl bg-[#F6F5F1] border border-[#ECEAE3] space-y-0.5">
+          <button type="button" data-legal="usage" class="sb-sub">Kullanım Politikası</button>
+          <button type="button" data-legal="privacy" class="sb-sub">Gizlilik ve KVKK</button>
+          <button type="button" data-legal="terms" class="sb-sub">Hizmet Şartları</button>
+          <button type="button" data-legal="licenses" class="sb-sub">Yazılım Lisansları</button>
+        </div>
+
+        <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
+          <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Ozguler Forge Hakkında</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.17</span>
+        </button>
+
+        <div id="menuSignOutWrap" class="hidden">
+          <div class="sb-sep"></div>
+          <button id="signOutBtn" type="button" role="menuitem" class="sb-mi">
+            <i data-lucide="log-out" class="w-[18px] h-[18px] text-slate-600"></i>
+            <span>Çıkış yap</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="userArea" class="flex items-center gap-1.5">
+        <div class="flex-1 min-w-0">
+          <div id="userSignedOut">
+            <div id="googleBtnHost" class="flex justify-start"></div>
+            <button id="googleSetupBtn" type="button" class="hidden w-full py-2 px-3 bg-white hover:bg-[#F3F1EC] border border-[#E3E0D8] text-slate-700 text-xs font-medium rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+              <span>Google ile Giriş Yap</span>
+            </button>
+          </div>
+          <div id="userSignedIn" class="hidden flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[#EFEDE7] cursor-pointer transition" role="button" tabindex="0" aria-label="Hesap menüsü">
+            <img id="userAvatar" alt="" referrerpolicy="no-referrer" class="w-8 h-8 rounded-full bg-slate-200 shrink-0 object-cover" />
+            <div class="min-w-0 flex-1">
+              <div id="userName" class="text-[13px] font-semibold text-slate-800 truncate"></div>
+              <div id="userEmail" class="text-[11px] text-slate-500 truncate"></div>
+            </div>
+          </div>
+        </div>
+        <button id="accountMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" class="shrink-0 p-2 text-slate-500 hover:text-slate-900 hover:bg-[#EFEDE7] rounded-xl transition cursor-pointer" title="Menü" aria-label="Menüyü aç">
+          <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ANA ÇALIŞMA ALANI -->
+  <div class="flex-1 flex h-full min-w-0 relative overflow-hidden">
+    
+    <main class="flex-1 flex flex-col h-full min-w-0 relative">
+      
+      <header class="h-14 border-b border-slate-200/80 px-3 sm:px-5 flex items-center justify-between bg-white/85 backdrop-blur-md z-20 shrink-0 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="openSidebarBtn" type="button" class="md:hidden p-2 -ml-1 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <span class="text-slate-800 truncate"><span class="owm owm-md" role="img" aria-label="Oforge AI"><span class="owm-o" aria-hidden="true">O</span><span class="owm-f" aria-hidden="true">forge</span><span class="owm-aiwrap" aria-hidden="true"><span class="owm-ai">AI</span><span class="owm-sub">asistanı</span></span></span></span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="workspaceNotesBtn" type="button" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition cursor-pointer" title="Bu çalışmanın notları" aria-label="Çalışma notları">
+            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+          </button>
+          <button id="togglePreviewPaneBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-600 bg-slate-100/90 hover:bg-blue-50 border border-slate-200/80 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="Üretilen Çalışma Önizlemesi">
+            <i data-lucide="panel-right" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span class="hidden sm:inline">Önizleme</span>
+          </button>
+
+          <button id="headerInstallBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 border border-blue-200/80 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="Uygulamayı Cihaza İndir">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">İndir</span>
+          </button>
+
+          <button id="exportChatBtn" type="button" class="hidden sm:inline-flex p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Sohbeti Markdown Olarak Kaydet">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6 scroll-smooth"></div>
+
+      <!-- ALT MESAJ KONSOLU -->
+      <div id="composerDock" class="px-2.5 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 pt-2 bg-gradient-to-t from-[#F8FAFC] via-[#F8FAFC] to-transparent shrink-0 relative">
+        <div class="max-w-4xl mx-auto relative">
+
+          <button type="button" id="jumpTopBtn" class="is-hidden absolute bottom-full right-0 mb-3 z-20 flex items-center gap-1.5 pl-2.5 pr-3 py-2 rounded-full bg-white/95 backdrop-blur border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-300 text-xs font-semibold shadow-float cursor-pointer" title="Bu yanıtın başına dön" aria-label="Bu yanıtın başına dön" tabindex="-1">
+            <i data-lucide="arrow-up-to-line" class="w-4 h-4"></i><span class="hidden sm:inline">Yanıtın başına dön</span>
+          </button>
+
+          <div id="slashMenu" class="hidden absolute bottom-full left-0 mb-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-float p-1.5 z-30 space-y-0.5">
+            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Hızlı Oforge AI Komutları</div>
+            <button type="button" onclick="applySlashCmd('/ozetle Eklediğim çoklu belgeleri ve PDF\'leri karşılaştırarak analiz et ve özetle.')" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-blue-50 text-xs flex items-center gap-2 transition cursor-pointer">
+              <span class="font-mono font-bold text-blue-600">/ozetle</span>
+              <span class="text-slate-600 truncate">Tüm Belgeleri Özetle & Karşılaştır</span>
+            </button>
+            <button type="button" onclick="applySlashCmd('/resmi-yazi Kurumsal, resmi ve akıcı bir dille dilekçe / proje teklif yazısı taslağı oluştur: ')" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-blue-50 text-xs flex items-center gap-2 transition cursor-pointer">
+              <span class="font-mono font-bold text-blue-600">/resmi-yazi</span>
+              <span class="text-slate-600 truncate">Resmi Yazı & Dilekçe Oluştur</span>
+            </button>
+            <button type="button" onclick="applySlashCmd('/web-tasarla Tek dosya halinde modern ve şık bir HTML/Tailwind web sayfası tasarla: ')" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-blue-50 text-xs flex items-center gap-2 transition cursor-pointer">
+              <span class="font-mono font-bold text-blue-600">/web-tasarla</span>
+              <span class="text-slate-600 truncate">Canlı Web Sayfası Üret</span>
+            </button>
+          </div>
+          
+          <!-- LİMİT UYARISI -->
+          <div id="limitBanner" class="hidden mb-2.5 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs sm:text-[13px] text-amber-900" role="status">
+            <span aria-hidden="true">⏳</span>
+            <span class="flex-1 min-w-0" data-limit-banner-text></span>
+            <button type="button" id="limitBannerClose" class="shrink-0 p-1 rounded-lg text-amber-700 hover:bg-amber-100 cursor-pointer" aria-label="Kapat" title="Kapat">✕</button>
+          </div>
+
+          <form id="chatForm" class="bg-white border border-slate-200/90 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 rounded-2xl p-3 sm:p-2.5 shadow-float transition-all">
+            <!-- Fotoğraf ve belge önizlemeleri, Gemini benzeri şekilde yazma alanının içinde gösterilir. -->
+            <div id="attachmentsPreviewBar" class="hidden mb-2 flex flex-wrap items-start gap-2 max-h-44 overflow-y-auto p-1"></div>
+            <textarea
+              id="userInput"
+              rows="1"
+              placeholder="Oforge AI'ya yazın..."
+              class="w-full bg-transparent text-slate-900 placeholder-slate-400 text-base sm:text-[17px] px-2 py-1 min-h-[64px] sm:min-h-0 focus:outline-none resize-none max-h-44 leading-relaxed"
+            ></textarea>
+            
+            <div class="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-slate-100 px-1">
+              <div class="flex items-center gap-1 shrink-0 relative">
+                <input type="file" id="imageInput" class="hidden" accept="image/*,.heic,.heif,.avif,.jpg,.jpeg,.png,.webp,.gif" multiple />
+                <input type="file" id="fileInput" class="hidden" accept=".pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.xml,.sql" multiple />
+                <button type="button" id="attachMenuBtn" aria-expanded="false" aria-controls="attachMenu" class="w-9 h-9 rounded-full border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition flex items-center justify-center" title="Dosya ve araç ekle" aria-label="Dosya ve araç ekle">
+                  <i data-lucide="plus" class="w-5 h-5"></i>
+                </button>
+                <div id="attachMenu" class="hidden absolute bottom-full left-0 mb-2 w-52 bg-white border border-slate-200 rounded-xl shadow-float p-1.5 z-40">
+                  <button type="button" id="attachImageMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="image" class="w-4 h-4 text-slate-500"></i>Fotoğraf ekle</button>
+                  <button type="button" id="attachFileMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>PDF / belge ekle</button>
+                  <button type="button" id="attachWebMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-slate-500"></i><span id="attachWebLabel">Web araması: kapalı</span></button>
+                </div>
+                <button type="button" id="attachImageBtn" class="hidden" tabindex="-1" aria-hidden="true"></button>
+                <button type="button" id="attachFileBtn" class="hidden" tabindex="-1" aria-hidden="true"></button>
+                <label class="answer-length-wrap" title="Yanıt uzunluğu">
+                  <i data-lucide="text" class="w-3.5 h-3.5 text-slate-400"></i>
+                  <select id="answerLengthSelect" aria-label="Yanıt uzunluğu">
+                    <option value="short">Kısa</option><option value="balanced" selected>Dengeli</option><option value="detailed">Ayrıntılı</option>
+                  </select>
+                </label>
+                <button type="button" id="micBtn" class="w-9 h-9 rounded-full border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition flex items-center justify-center" title="Sesle yazdır" aria-label="Sesle yazdır">
+                  <i data-lucide="mic" class="w-4 h-4"></i><span id="micLabel" class="sr-only">Sesli</span>
+                </button>
+                <button type="button" id="webSearchBtn" aria-pressed="false" class="hidden" tabindex="-1" aria-hidden="true" title="Web'de ara ve kaynak göster"></button>
+              </div>
+
+              <div class="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                <button type="button" id="stopBtn" class="hidden shrink-0 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="square" class="w-3 h-3 fill-current"></i>
+                  <span>Durdur</span>
+                </button>
+
+                <button type="submit" id="sendBtn" class="shrink-0 px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm shadow-blue-600/20 transition cursor-pointer">
+                  <span>Gönder</span>
+                  <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </form>
+
+        </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SAĞ PANEL: ÜRETİLEN ÇALIŞMA ÖNİZLEMESİ -->
+    <section id="previewPane" class="hidden fixed inset-0 lg:static lg:w-[46%] xl:w-[48%] bg-white border-l border-slate-200/90 z-30 flex flex-col shadow-float lg:shadow-none">
+      <div class="h-14 border-b border-slate-200/80 px-4 flex items-center justify-between bg-slate-50/70 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-blue-600/10 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="previewTitle" class="text-xs sm:text-sm font-bold text-slate-900 truncate">Oforge AI Önizleme</h2>
+            <span id="previewSubtitle" class="text-[10px] text-slate-400 block -mt-0.5">Canlı çalışma ve belge önizlemesi</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="previewModeTabs" class="hidden bg-slate-200/70 p-0.5 rounded-lg flex items-center text-[11px] font-semibold">
+            <button type="button" id="tabLiveView" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer">Canlı</button>
+            <button type="button" id="tabSourceView" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">Kaynak</button>
+          </div>
+
+          <button type="button" id="printPdfBtn" class="hidden px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer" title="PDF Olarak Kaydet / Yazdır">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>PDF</span>
+          </button>
+
+          <button type="button" id="downloadArtifactBtn" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer" title="İndir">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>İndir</span>
+          </button>
+
+          <button type="button" id="copyArtifactBtn" class="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Kopyala">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
+
+          <button type="button" id="closePreviewPaneBtn" class="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition cursor-pointer" title="Kapat">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="previewBody" class="flex-1 overflow-auto bg-white relative">
+        <div id="previewEmptyState" class="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+            <i data-lucide="wand-2" class="w-6 h-6"></i>
+          </div>
+          <p class="text-xs font-medium text-slate-600">Önizleme alanı hazır</p>
+          <p class="text-[11px] max-w-xs leading-relaxed">
+            Oforge AI ile oluşturduğunuz web sayfaları, belgeler ve kod çıktıları burada görüntülenir.
+          </p>
+        </div>
+
+        <iframe id="previewIframe" class="hidden w-full h-full border-0 bg-white" sandbox="allow-scripts allow-popups"></iframe>
+        <div id="previewDocumentView" class="hidden p-6 sm:p-8 prose max-w-none"></div>
+        <pre id="previewCodeView" class="hidden p-4 m-0 text-xs font-mono bg-slate-50 text-slate-800 min-h-full overflow-x-auto"><code id="previewCodeContent"></code></pre>
+      </div>
+    </section>
+  </div>
+
+  <!-- AYARLAR MODALI -->
+  <div id="memoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
+    <section class="w-full max-w-lg bg-white rounded-2xl shadow-float border border-slate-200 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 id="memoryTitle" class="font-semibold text-slate-900">Akıllı hafızam</h3><p class="text-xs text-slate-500 mt-1">Yalnızca sizin yazıp kaydettiğiniz notlar kullanılır.</p></div><button id="closeMemoryBtn" type="button" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg" aria-label="Kapat"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="p-5"><textarea id="memoryInput" rows="6" maxlength="5000" placeholder="Önemli tercihlerinizi, çalışma biçiminizi veya devam eden projelerinizle ilgili hatırlatmak istediklerinizi yazın..." class="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-800 leading-relaxed focus:outline-none focus:border-blue-500 resize-y"></textarea><p class="text-[11px] text-slate-400 mt-2">Bu notlar bu cihazda saklanır; sohbetlere yalnızca ilgili olduğunda eklenir. İstediğiniz zaman düzenleyebilir veya silebilirsiniz.</p></div>
+      <div class="px-5 py-3 border-t border-slate-100 flex justify-between gap-2"><button id="clearMemoryBtn" type="button" class="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-rose-600">Hafızayı temizle</button><div class="flex gap-2"><button id="cancelMemoryBtn" type="button" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Vazgeç</button><button id="saveMemoryBtn" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">Kaydet</button></div></div>
+    </section>
+  </div>
+
+  <div id="workspaceModal" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
+    <section class="w-full max-w-lg bg-white rounded-2xl shadow-float border border-slate-200 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 id="workspaceTitle" class="font-semibold text-slate-900">Çalışma notları</h3><p class="text-xs text-slate-500 mt-1">Bu çalışmaya ait notlar ve hatırlatmalar</p></div><button id="closeWorkspaceBtn" type="button" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg" aria-label="Kapat"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="p-5"><textarea id="workspaceNotes" rows="8" placeholder="Bu çalışmanın hedeflerini, kararlarını, yapılacakları ve önemli notlarını burada tutun..." class="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-800 leading-relaxed focus:outline-none focus:border-blue-500 resize-y"></textarea><p class="text-[11px] text-slate-400 mt-2">Notlar ilgili sohbetle birlikte saklanır ve sohbet yedeğine dahildir.</p></div>
+      <div class="px-5 py-3 border-t border-slate-100 flex justify-end gap-2"><button id="closeWorkspaceBtn2" type="button" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Kapat</button><button id="saveWorkspaceBtn" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">Notları kaydet</button></div>
+    </section>
+  </div>
+
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 space-y-5 shadow-float">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Oforge AI Motor Yapılandırması</h3>
+            <p class="text-[11px] text-slate-400">API erişim anahtarı ve parametreler</p>
+          </div>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="space-y-3">
+          <p class="text-[11px] text-slate-500 leading-relaxed">Oforge AI uygun sağlayıcıyı kendi seçer; kota veya bağlantı sorunu olursa otomatik olarak diğerine geçer. En iyi devamlılık için birden fazla anahtar ekleyebilirsin.</p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Google Gemini API Anahtarı</label>
+            <p class="text-[10px] text-slate-500 mb-1">Fotoğraf ve PDF desteği için önerilir.</p>
+            <input type="password" id="apiKeyInput" placeholder="Gemini API anahtarı" autocomplete="off" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Groq API Anahtarı</label>
+            <p class="text-[10px] text-slate-500 mb-1">Hızlı sohbet ve kod yanıtları için.</p>
+            <input type="password" id="groqKeyInput" placeholder="Groq API anahtarı" autocomplete="off" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">OpenRouter API Anahtarı</label>
+            <p class="text-[10px] text-slate-500 mb-1">Son yedek; ücretsiz model havuzunu kullanır.</p>
+            <input type="password" id="orKeyInput" placeholder="OpenRouter API anahtarı" autocomplete="off" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 font-mono">
+          </div>
+          <p class="text-[10px] text-amber-700 leading-relaxed">Güvenlik: Bu sürüm anahtarları bu tarayıcının yerel depolamasında tutar. Kişisel kullanım içindir; herkese açık dağıtımda anahtarları sunucu tarafında saklayan bir proxy kullanılmalıdır.</p>
+        </div>
+        <div>
+          <label for="modelSelect" class="block text-xs font-semibold text-slate-700 mb-1">Yanıt profili</label>
+          <p class="text-[10px] text-slate-500 mb-1">AI Ultra 3.8 ayrıntılı yanıt; AI Lite daha hızlı yanıt için kullanılır.</p>
+          <select id="modelSelect" title="Yanıt profili seç" class="w-full px-2.5 py-2 bg-white border border-slate-200 text-slate-900 font-medium text-xs rounded-xl cursor-pointer focus:outline-none focus:border-blue-500"></select>
+        </div>
+
+        <details class="group rounded-xl border border-slate-200 px-3 py-2.5">
+          <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-slate-600">
+            <span>İsteğe bağlı sistem talimatı</span><i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition group-open:rotate-180"></i>
+          </summary>
+          <div class="pt-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Özel sistem talimatı (boş bırakılabilir)</label>
+            <textarea id="systemPromptInput" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500 leading-relaxed"></textarea>
+          </div>
+        </details>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button id="cancelSettingsBtn" type="button" class="px-4 py-2 text-slate-600 hover:bg-slate-100 text-xs font-semibold rounded-xl transition">Vazgeç</button>
+        <button id="saveSettingsBtn" type="button" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">Kaydet ve Uygula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAKKINDA MODALI -->
+  <div id="aboutModal" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-slate-900"><span class="owm owm-md" role="img" aria-label="Oforge AI"><span class="owm-o" aria-hidden="true">O</span><span class="owm-f" aria-hidden="true">forge</span><span class="owm-aiwrap" aria-hidden="true"><span class="owm-ai">AI</span><span class="owm-sub">asistanı</span></span></span></h3>
+            <p class="text-xs text-slate-500">Ozguler Forge Yapay Zeka Platformu</p>
+          </div>
+        </div>
+        <button id="closeAboutBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <strong>Oforge AI</strong>; metin, görsel ve belge ekleriyle çalışabilen; oluşturduğu web sayfaları, belgeler ve kodlar için canlı önizleme sunan yapay zeka asistanıdır.
+      </p>
+
+      <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-medium">Geliştirici:</span>
+          <span class="font-semibold text-slate-900">Ozguler Forge</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-medium">Web Sayfası:</span>
+          <a href="https://ozgulerforge.com.tr" target="_blank" class="font-semibold text-blue-600 hover:underline">ozgulerforge.com.tr</a>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-medium">E-posta:</span>
+          <a href="mailto:iletisim@ozgulerforge.com.tr" class="font-semibold text-blue-600 hover:underline">iletisim@ozgulerforge.com.tr</a>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 font-medium">Sürüm:</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.17</span>
+        </div>
+      </div>
+
+      <div class="pt-1 flex justify-end">
+        <button id="okAboutBtn" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- KOMUT PALETİ -->
+  <div id="cmdk" class="hidden fixed inset-0 z-[200] bg-slate-900/50 backdrop-blur-sm flex items-start justify-center p-3 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Komut paleti">
+    <div class="w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-float overflow-hidden">
+      <div class="flex items-center gap-3 px-4 border-b border-slate-100">
+        <i data-lucide="search" class="w-5 h-5 text-slate-400 shrink-0"></i>
+        <input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdkList" placeholder="Komut, çalışma veya ayar ara…" class="flex-1 py-4 text-base bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none">
+        <kbd class="text-xs font-sans text-slate-400 border border-slate-200 rounded-md px-1.5 py-0.5">Esc</kbd>
+      </div>
+      <div id="cmdkList" role="listbox" class="max-h-[56vh] overflow-y-auto p-2"></div>
+      <div class="px-4 py-2.5 border-t border-slate-100 text-xs text-slate-400 flex items-center gap-4"><span>↑↓ gezin</span><span>↵ çalıştır</span><span>Esc kapat</span></div>
+    </div>
+  </div>
+
+  <div id="offlineBar" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 text-sm font-medium shadow-float" role="status">Çevrimdışısınız — kayıtlı çalışmalar açık, yeni yanıt için internet gerekir.</div>
+
+  <!-- TANITIM TURU -->
+  <div id="tourModal" class="hidden fixed inset-0 z-[150] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-xl max-h-[94vh] overflow-y-auto shadow-float">
+      <div class="px-6 py-5 flex items-center gap-4" style="background:#0F172A">
+        <div class="fm-brand w-14 h-14 rounded-2xl flex items-center justify-center text-white shrink-0" style="background:#0F1629;border:1px solid rgba(251,146,60,.25)">
+          <span id="tourLogo" data-forge-logo class="block w-8 h-8"></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div id="tourTitle" class="text-white font-bold text-lg leading-tight">Oforge AI turu</div>
+          <div id="tourDots" class="flex items-center gap-1.5 mt-2"></div>
+        </div>
+        <button id="tourCloseBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10" style="color:#94A3B8" aria-label="Kapat"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="tourBody" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- KULLANIM KILAVUZU PENCERESİ -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-float">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="guideTitle" class="text-lg font-bold text-slate-900">Kullanım Kılavuzu</h3>
+          <p class="text-sm text-slate-500 mt-0.5">Oforge AI'yı en verimli kullanmanın kısa yolu.</p>
+        </div>
+        <button id="closeGuideBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100" aria-label="Kapat"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="guideContent" class="p-4 sm:p-5 overflow-y-auto space-y-2"></div>
+      <div class="p-4 border-t border-slate-100 flex justify-end"><button id="okGuideBtn" type="button" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl">Anladım</button></div>
+    </div>
+  </div>
+
+  <!-- YASAL BİLGİLER PENCERESİ -->
+  <div id="legalModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-float">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div><h3 id="legalTitle" class="text-base font-bold text-slate-900">Yasal Bilgiler</h3><p class="text-[10px] text-slate-400 mt-0.5">Son güncelleme: 16 Kasım 2026</p></div>
+        <button id="closeLegalBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100" aria-label="Kapat"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="px-5 pt-3"><p class="text-[11px] leading-relaxed text-amber-800 bg-amber-50 border border-amber-100 rounded-xl p-3">Bu metinler bilgilendirme taslağıdır; yayımlamadan önce işletmenizin gerçek veri işleme süreçleri ve şirket bilgileriyle karşılaştırıp hukuk danışmanınıza inceletin.</p></div>
+      <div id="legalContent" class="p-5 pt-3 overflow-y-auto text-sm text-slate-700 leading-relaxed space-y-4"></div>
+      <div class="p-4 border-t border-slate-100 flex justify-end"><button id="okLegalBtn" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">Kapat</button></div>
+    </div>
+  </div>
+
+  <!-- PWA REHBER MODALI -->
+  <div id="installGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="download" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Oforge AI Uygulamasını Yükle</h3>
+            <p class="text-xs text-slate-500">Cihazınıza uygulama olarak kurun</p>
+          </div>
+        </div>
+        <button id="closeInstallGuideBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="font-semibold text-slate-900 mb-1">Bilgisayar (Chrome / Edge):</p>
+          <p>Adres çubuğundaki <strong>Uygulamayı Yükle</strong> simgesine tıklayın.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="font-semibold text-slate-900 mb-1">Telefon (Android / iOS):</p>
+          <p>Tarayıcı menüsünden <strong>"Ana Ekrana Ekle"</strong> veya <strong>"Uygulamayı Yükle"</strong> seçeneğine dokunun.</p>
+        </div>
+      </div>
+
+      <div class="pt-1 flex justify-end">
+        <button id="okInstallGuideBtn" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=7.4.17"></script>
+
+  <script type="module" src="./cloud.js?v=7.4.17"></script>
+</body>
+</html>
