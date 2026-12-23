@@ -115,9 +115,9 @@
     @keyframes fmAnvilHot { 0%,100% { fill:#fff; } 50% { fill:#FFD3A0; } }
     @keyframes fmEmber { 0% { opacity:0; transform:translate(0,0); } 15% { opacity:.9; } 100% { opacity:0; transform:translate(var(--ex),-11px); } }
     @keyframes fmGlow { 0%,100% { box-shadow:0 0 0 0 rgba(251,146,60,0); } 50% { box-shadow:0 0 16px 3px rgba(251,146,60,.55); } }
-    #forgeSplash { position:fixed; inset:0; z-index:300; background:#0F172A; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.9rem; animation:fsOut .5s ease 1.55s forwards; }
+    #forgeSplash { position:fixed; inset:0; z-index:9999; background:#0F172A; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.9rem; animation:fsOut .5s ease 2.05s forwards; }
     #forgeSplash .fs-tile { width:96px; height:96px; padding:16px; border-radius:26px; display:flex; align-items:center; justify-content:center; color:#fff; background:#0F1629; border:1px solid rgba(251,146,60,.25); --fm-dur:.9s; }
-    #forgeSplash .fs-word { color:#F8FAFC; font:700 1.7rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; letter-spacing:-.02em; opacity:0; animation:fsIn .5s ease .35s forwards; }
+    #forgeSplash .fs-word { color:#F8FAFC; font:700 1.7rem Inter,system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,sans-serif; letter-spacing:-.02em; opacity:0; animation:fsIn .5s ease .12s forwards; }
     .fm-of-mark { transform-origin:center; object-fit:contain; }
     .fm-loop .fm-of-mark { animation:fmOfPulse var(--fm-dur,1.4s) ease-in-out infinite; }
     .fm-once .fm-of-mark { animation:fmOfOnce .85s cubic-bezier(.22,1,.36,1) .25s 1 both; }

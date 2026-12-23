@@ -96,22 +96,19 @@
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.17" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.18" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
   <!-- AÇILIŞ: çekiç vuruşu -->
-  <div id="forgeSplash" aria-hidden="true">
+  <div id="forgeSplash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:#0F172A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;opacity:1;visibility:visible;">
     <div class="fs-tile fm-brand"><span data-forge-logo data-fm="loop" class="block w-full h-full"></span><span class="fs-orbit" aria-hidden="true"></span></div>
     <div class="fs-word"><img class="fs-logo" src="./img/oforge-ai-logo-dark.png" alt="Oforge AI" draggable="false"></div>
   </div>
   <script>
     (function () {
       var el = document.getElementById('forgeSplash');
-      try {
-        if (sessionStorage.getItem('forge_splash')) { el.remove(); return; }
-        sessionStorage.setItem('forge_splash', '1');
-      } catch (e) {}
+      // Açılış animasyonu her uygulama başlatıldığında, ana arayüzden önce gösterilir.
       window.hydrateForgeLogos(el);
       setTimeout(function () { if (el.parentNode) el.remove(); }, 3000);
     })();
