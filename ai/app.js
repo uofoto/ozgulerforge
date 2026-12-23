@@ -129,7 +129,6 @@
       chatList: document.getElementById('chatList'),
       searchChatsInput: document.getElementById('searchChatsInput'),
       messagesContainer: document.getElementById('messagesContainer'),
-      keyStatusBadge: document.getElementById('keyStatusBadge'),
       chatForm: document.getElementById('chatForm'),
       userInput: document.getElementById('userInput'),
       slashMenu: document.getElementById('slashMenu'),
@@ -517,7 +516,7 @@
       const valid = keyOk();
       const sel = document.getElementById('modelSelect');
       if (sel && sel.value !== curModel().id) sel.value = curModel().id;
-      els.keyStatusBadge.className = `w-2 h-2 rounded-full ${valid ? 'bg-emerald-500' : 'bg-rose-500'}`;
+      if (els.keyStatusBadge) els.keyStatusBadge.className = `w-2 h-2 rounded-full ${valid ? 'bg-emerald-500' : 'bg-rose-500'}`;
       const warningEl = document.getElementById('noKeyWarning');
       if (warningEl) warningEl.classList.toggle('hidden', valid);
     }
@@ -1097,7 +1096,6 @@
             <p class="text-xs font-mono text-amber-700 tabular-nums" data-limit-remaining></p>
             <div class="mt-3 flex flex-wrap gap-2">
               ${isLast ? '<button type="button" data-action="limit-retry" disabled class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">Yeniden dene</button>' : ''}
-              <button type="button" data-action="limit-settings" class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 cursor-pointer transition">Motor ayarları</button>
             </div>
           </div>
         </div>`;
@@ -1126,7 +1124,7 @@
       const idx = parseInt(row.dataset.idx, 10);
       const msg = chat && chat.messages[idx];
       if (!msg || !msg.isLimit || idx !== chat.messages.length - 1) return;
-      if (!keyOk()) { els.settingsModal.classList.remove('hidden'); return; }
+      if (!keyOk()) { forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.'); return; }
       chat.messages.splice(idx, 1);
       syncStorage();
       renderMessages();
@@ -1370,7 +1368,7 @@
       if (state.isGenerating) return;
 
       if (!keyOk()) {
-        els.settingsModal.classList.remove('hidden');
+        forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.');
         return;
       }
 
@@ -1752,7 +1750,6 @@
       else if (action === 'like') toggleFeedback(row, 'up');
       else if (action === 'dislike') toggleFeedback(row, 'down');
       else if (action === 'limit-retry') retryAfterLimit(row);
-      else if (action === 'limit-settings') els.settingsModal.classList.remove('hidden');
     });
     // --- SORUYU DÜZENLE & YENİDEN GÖNDER ---
     function startEditMessage(row) {
@@ -1804,7 +1801,7 @@
       const msg = chat && chat.messages[idx];
       if (!msg || msg.role !== 'user') return;
       if (!newText) { forgeDialog('Soru boş olamaz.'); return; }
-      if (!keyOk()) { els.settingsModal.classList.remove('hidden'); return; }
+      if (!keyOk()) { forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.'); return; }
 
       // Metin değişmediyse yine de aynı soruya yeni yanıt üretilir (yeniden dene)
       const oldText = msg.content;
@@ -1868,13 +1865,6 @@
       a.click();
     };
 
-    document.getElementById('openSettingsBtn').onclick = () => {
-      els.apiKeyInput.value = state.apiKey;
-      els.groqKeyInput.value = state.groqKey;
-      els.orKeyInput.value = state.orKey;
-      els.systemPromptInput.value = state.systemPrompt;
-      els.settingsModal.classList.remove('hidden');
-    };
     // Kullanıcı kontrollü hafıza: yalnızca açıkça kaydedilen notlar, cihazda tutulur.
     const memoryModal = document.getElementById('memoryModal');
     const memoryInput = document.getElementById('memoryInput');
@@ -2148,8 +2138,6 @@
         body.innerHTML = `
           <h2 class="text-2xl font-bold text-slate-900 tracking-tight">${name ? escapeHtml(name) + ', b' : 'B'}ir proje seç</h2>
           <p class="mt-2 text-base text-slate-600 leading-relaxed">Klasörü cihazında okurum; yalnızca metin/kod dosyalarının özeti yanıt için Google Gemini'ye gönderilir. <strong>node_modules</strong>, <strong>.git</strong>, <strong>.env</strong> gibi klasör ve dosyalar atlanır; anahtar benzeri değerler gizlenir.</p>
-          ${ready ? '' : `<div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-sm text-amber-900">Analiz için önce <strong>Oforge AI Motor Ayarları</strong>'na API anahtarını kaydetmelisin.
-            <div class="mt-2">${btn('tourOpenSettings', 'Motor Ayarları’nı aç', 'px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg cursor-pointer')}</div></div>`}
           <div class="mt-5 grid gap-3 ${ready ? '' : 'opacity-50 pointer-events-none'}">
             <button id="tourPickDir" type="button" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50 transition flex items-center gap-4 cursor-pointer">
               <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="folder-open" class="w-5 h-5"></i></span>
@@ -2165,8 +2153,6 @@
             <span class="text-xs text-slate-400">Seçtiğin dosyalar sohbete ek olarak eklenir.</span>
           </div>`;
         document.getElementById('tourBack').onclick = () => { step = 0; render(); };
-        const os = document.getElementById('tourOpenSettings');
-        if (os) os.onclick = () => { close(false); els.settingsModal.classList.remove('hidden'); };
         document.getElementById('tourPickSelf').onclick = () => { project = { name: 'forge-ai', source: { type: 'self' } }; step = 2; render(); };
         document.getElementById('tourPickDir').onclick = async () => {
           if (window.showDirectoryPicker) {
@@ -2445,7 +2431,6 @@
         add('Görünüm', 'Yüksek kontrastı aç / kapat', 'contrast', () => ForgeTheme.toggleContrast(), 'erişilebilirlik kontrast', ForgeTheme.contrast() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Tamamlanma sesini aç / kapat', 'volume-2', click('soundToggleBtn'), 'ses sound', ForgeSound.enabled() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Bildirimleri aç / kapat', 'bell', click('notifyToggleBtn'), 'bildirim notification', ForgeNotify.enabled() ? 'Açık' : 'Kapalı');
-        add('Hesap ve veri', 'Motor ve gelişmiş ayarlar', 'settings', click('openSettingsBtn'), 'api anahtar ayar key gemini gelişmiş');
         add('Hesap ve veri', 'Sohbetleri bulutla eşitle', 'cloud', click('cloudBtn'), 'firebase google giriş sync');
         add('Hesap ve veri', 'Tüm çalışmaları yedekle (JSON)', 'archive', click('backupJsonBtn'), 'yedek backup');
         add('Hesap ve veri', 'Uygulamayı indir / kur', 'download', click('installPwaBtn'), 'pwa yükle ana ekran');
