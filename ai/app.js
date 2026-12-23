@@ -855,29 +855,18 @@
     };
 
     function getWelcomeScreenHtml() {
-      const hasValidKey = keyOk();
       return `
-        <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-3xl mx-auto text-center py-8">
-          <div class="welcome-logo" aria-hidden="true"><img class="wl-light" src="./img/oforge-of.png" alt="" draggable="false"><img class="wl-dark" src="./img/oforge-of-dark.png" alt="" draggable="false"></div>
-          <h1 class="welcome-title">Nereden başlayalım?</h1>
+        <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-4xl mx-auto text-center py-8">
+          <div class="welcome-eyebrow"><span class="welcome-eyebrow-dot"></span> OFORGE AI <span class="welcome-eyebrow-divider">/</span> DİJİTAL DÜŞÜNCE ATÖLYESİ</div>
+          <h1 class="welcome-title">Fikrinizi birlikte<br class="welcome-title-break"> geliştirelim.</h1>
           <p class="welcome-subtitle">
-            ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Size nasıl yardımcı olabilirim?
+            ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Araştırın, üretin, sorun; düşüncenizi güçlü bir çalışmaya dönüştürelim.
           </p>
-          <div class="welcome-prompts" aria-label="Hızlı başlangıç önerileri">
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır ve bulguları özetle."><i data-lucide="search"></i><span><strong>Araştırma yap</strong><small>Kaynakları bul ve karşılaştır</small></span></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlatımı akıcı, etkili ve amaca uygun hâle getir: [metni buraya ekle]"><i data-lucide="pen-line"></i><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle veya yeniden oluştur</small></span></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı sanatsal açıdan yorumla; kompozisyon, ışık, renk ve atmosferi değerlendir."><i data-lucide="image"></i><span><strong>Fotoğrafı yorumla</strong><small>Işık, renk ve kompozisyon</small></span></button>
+          <div class="welcome-prompts" aria-label="Başlangıç önerileri">
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
           </div>
-
-          <div id="noKeyWarning" class="${hasValidKey ? 'hidden' : ''} w-full max-w-lg mb-8 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-left flex items-start gap-3 shadow-2xs">
-            <i data-lucide="key-round" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-            <div class="text-xs text-amber-900 space-y-1">
-              <p class="font-semibold">Oforge AI Motor Aktivasyonu Gerekli</p>
-              <p class="text-amber-700">Sol alttaki <strong>Oforge AI Motor Ayarları</strong> bölümüne API erişim anahtarınızı kaydedin.</p>
-            </div>
-          </div>
-
-
         </div>
       `;
     }

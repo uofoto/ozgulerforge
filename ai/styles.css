@@ -667,3 +667,42 @@ html.dark .fm-sg:hover { border-color:rgba(96,165,250,.65); background:rgba(37,9
 html.forge .fm-sg { border-color:rgba(251,146,60,.25); background:rgba(255,255,255,.035); color:#E7DDD1; }
 html.forge .fm-sg:hover { border-color:rgba(251,146,60,.65); background:rgba(251,146,60,.10); color:#FDBA74; }
 @media (max-width:639px) { .attachment-image-card { width:5.2rem; flex-basis:5.2rem; } .attachment-image-thumb { height:3.7rem; } .msg-image-item img { max-width:min(15rem, 100%); max-height:13rem; } .msg-web-image-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; } .msg-web-image-card img { height:7.5rem; } }
+
+/* v7.4.20 — Odaklı, ferah ve rafine başlangıç ekranı */
+.welcome-screen { width:100%; padding:2.75rem 1.25rem 3.5rem; gap:0; }
+.welcome-eyebrow { display:flex; align-items:center; gap:.55rem; margin-bottom:1.35rem; color:#8490A1; font-size:.64rem; font-weight:700; letter-spacing:.19em; }
+.welcome-eyebrow-dot { width:.42rem; height:.42rem; border-radius:50%; background:#C18A43; box-shadow:0 0 0 4px rgba(193,138,67,.12); }
+.welcome-eyebrow-divider { color:#CBD2DC; }
+.welcome-title { margin:0; color:#172033; font-size:clamp(2.15rem,5vw,3.55rem); line-height:1.08; font-weight:600; letter-spacing:-.065em; }
+.welcome-title-break { display:none; }
+.welcome-subtitle { max-width:37rem; margin:1.05rem auto 0; color:#738095; font-size:1.02rem; line-height:1.75; font-weight:400; }
+.welcome-prompts { width:min(100%,49rem); grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; margin-top:2.45rem; }
+.welcome-prompt { position:relative; min-height:6.1rem; padding:1rem .95rem; gap:.8rem; border:1px solid #E7EAF0; border-radius:1.15rem; background:rgba(255,255,255,.88); box-shadow:0 4px 18px rgba(20,35,60,.025); }
+.welcome-prompt:hover { border-color:#D3B68D; background:#fff; box-shadow:0 10px 28px rgba(20,35,60,.07); transform:translateY(-2px); }
+.welcome-prompt-icon { width:2.35rem; height:2.35rem; display:grid !important; place-items:center; flex:none; border-radius:.8rem; background:#F5F2EC; color:#A87940; }
+.welcome-prompt-icon svg { width:1.05rem; height:1.05rem; }
+.welcome-prompt strong { color:#263247; font-size:.82rem; font-weight:650; }
+.welcome-prompt small { color:#8A95A5; font-size:.68rem; line-height:1.45; }
+.welcome-prompt-arrow { width:.9rem; height:.9rem; margin-left:auto; flex:none; color:#AAB3C0; align-self:flex-start; }
+#chatForm { border-radius:1.35rem !important; box-shadow:0 12px 36px rgba(20,35,60,.075) !important; }
+#userInput { min-height:5.4rem !important; line-height:1.65 !important; }
+html.dark .welcome-eyebrow { color:#8793A6; }
+html.dark .welcome-title { color:#F3F5F8; }
+html.dark .welcome-subtitle { color:#A0AABC; }
+html.dark .welcome-prompt { background:#151D2B; border-color:#303B4D; }
+html.dark .welcome-prompt:hover { background:#1B2637; border-color:#806443; }
+html.dark .welcome-prompt-icon { background:#30291F; color:#D4A66B; }
+html.dark .welcome-prompt strong { color:#E8EDF5; }
+html.dark .welcome-prompt small { color:#9AA7BA; }
+html.dark #chatForm { box-shadow:0 12px 36px rgba(0,0,0,.2) !important; }
+@media(max-width:639px) {
+  .welcome-screen { padding:2rem .75rem 2.5rem; }
+  .welcome-eyebrow { font-size:.57rem; letter-spacing:.15em; margin-bottom:1.05rem; }
+  .welcome-title { font-size:2.35rem; }
+  .welcome-title-break { display:block; }
+  .welcome-subtitle { max-width:20rem; margin-top:.8rem; font-size:.91rem; }
+  .welcome-prompts { grid-template-columns:1fr; gap:.55rem; margin-top:1.65rem; max-width:24rem; }
+  .welcome-prompt { min-height:4.65rem; padding:.72rem .8rem; border-radius:1rem; }
+  .welcome-prompt-icon { width:2.15rem; height:2.15rem; }
+  #userInput { min-height:5.1rem !important; }
+}
