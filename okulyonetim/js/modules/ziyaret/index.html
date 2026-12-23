@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <script>try{if(window.parent!==window){var r=document.documentElement;r.classList.add("emb");r.setAttribute("data-theme","light");window.scrollTo=function(){try{var v=parent.document.getElementById("view");if(v)v.scrollTo({top:0})}catch(e){}}}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mustafa Necati İlkokulu · Öğretmen İzleme ve Değerlendirme</title>
+<title>Öğretmen İzleme ve Değerlendirme</title>
 <style>
 :root{--bg:#eceff5;--card:#fff;--ink:#14213d;--mut:#5b6678;--line:#d9dfe9;--pri:#12294a;--pb:#12294a;--pri2:#e6ecf6;--acc:#c8102e;--ok:#1e7f4f;--mid:#b9770e;--bad:#c0392b;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -146,7 +146,7 @@ html.emb .top button,html.emb .top select{min-height:36px}
 </head>
 <body>
 <div id="app">
-<header class="top"><div class="brand"><b>Mustafa Necati İlkokulu</b><span>Öğretmen İzleme ve Değerlendirme Sistemi</span></div>
+<header class="top"><div class="brand"><b id="sch-name"></b><span>Öğretmen İzleme ve Değerlendirme Sistemi</span></div>
 <label style="display:flex;flex-direction:column;font-size:11px;opacity:.85;gap:2px">Eğitim Öğretim Yılı<select id="yr" aria-label="Eğitim öğretim yılı (arşiv)" style="padding:5px 8px;border-radius:6px;font-size:13px;min-width:120px;background:#fff;color:#111827;border:1px solid #cbd5e1"></select></label>
 <nav id="nav"><button data-v="panel">Genel Panel</button><button data-v="form">Değerlendirme</button><button data-v="rap">Raporlar</button><button data-v="takip">Takip Merkezi</button><button data-v="kadro">Kadro</button></nav>
 <div class="who">Okul Müdürü<br><b id="who-name"></b></div></header>
@@ -250,7 +250,7 @@ const A=[
 "Eğitim-öğretim alanında yaşanan değişim ve gelişimlere uyum sağlamak için mesleki gelişimini sürekli ve aktif bir şekilde sürdürür."]]];
 const L=0;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const SCH="Mustafa Necati İlkokulu",TOT=A.reduce((s,a)=>s+a[2].length,0);
+const SCH=(()=>{try{return parent.App.schoolName()}catch(e){}try{return String(JSON.parse(localStorage.getItem("mni:okul_ayar")||"{}").okulAdi||"").trim()||"[Okul Adı]"}catch(e){return "[Okul Adı]"}})();document.getElementById("sch-name").textContent=SCH;const TOT=A.reduce((s,a)=>s+a[2].length,0);
 let PRI=safe(KD.principal)||"Okul Müdürü";
 const SH=["Planlama","Konu Alan Bilgisi","Öğrenciyi Tanıma","Öğrenme Ortamı","Öğrenme-Öğretme","Ölçme-Değerlendirme","İletişim ve İşbirliği","Mesleki Gelişim"];
 const LV=[["y","YETERLİ",3],["k","KABUL EDİLEBİLİR",2],["g","GELİŞTİRİLMESİ GEREK",1]];

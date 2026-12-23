@@ -192,7 +192,7 @@ function render(items,title){
   flushStats();
 
   /* her sayfaya üst bilgi + alt bilgi */
-  const school=(A.schoolName&&A.schoolName())||'Mustafa Necati İlkokulu',date=new Date().toLocaleDateString('tr-TR');
+  const school=(A.schoolName&&A.schoolName())||'[Okul Adı]',date=new Date().toLocaleDateString('tr-TR');
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){
     doc.setPage(i);

@@ -1,4 +1,4 @@
-MUSTAFA NECATİ İLKOKULU YÖNETİM SİSTEMİ – v15
+OKUL YÖNETİM SİSTEMİ – v15
 
 GENEL SAYFA TABLO EKLEME SİSTEMİ
 - Ana Sayfa dışındaki tüm modül/sayfalara "Bu sayfaya Word / Excel tablosu ekle" alanı eklendi.

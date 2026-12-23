@@ -1,6 +1,6 @@
 (()=>{const C=App.C;
-/* OKUL SERVİSİ: 4 servis kartı → kartı açınca o servisteki öğrenciler */
-const N=[1,2,3,4];
+/* OKUL SERVİSİ: servis kartı → kartı açınca o servisteki öğrenciler; servis sayısı okul verisinden gelir. */
+const N=Array.from({length:OKUL.servisSayisi},(_,i)=>i+1);
 App.defTable('svk',[C('servis','SERVİS'),C('plaka','SERVİS PLAKASI'),C('kaptan','KAPTANIN ADI SOYADI'),C('tel','KAPTAN TELEFON')],N.map(i=>['Servis-'+i,'','','']));
 N.forEach(i=>App.defTable('sv'+i,[C('ad','SERVİSLE GELEN ÖĞRENCİ'),C('sinif','SINIFI'),C('mahalle','ÖĞRENCİNİN İKAMET ETTİĞİ MAHALLE'),C('tel','VELİ TEL')],Array.from({length:30},()=>["","","",""])));
 const cnt=i=>App.rows('sv'+i).filter(r=>String(r[0]||'').trim()).length;
@@ -11,13 +11,13 @@ const kap=i=>{const r=App.rows('svk')[i-1]||[];return{plaka:String(r[1]||'').tri
 const COL=['#0ea5e9','#10b981','#f59e0b','#8b5cf6'];
 let editing=null;
 const card=i=>{const k=kap(i);const info=`data-info="${esc(['Servis-'+i,k.plaka,k.ad,k.tel].join('|'))}"`;
-if(editing===i)return `<div class="svc svc-edit" ${info} style="--c:${COL[i-1]}">
+if(editing===i)return `<div class="svc svc-edit" ${info} style="--c:${COL[(i-1)%COL.length]}">
 <div class="svc-top"><span class="svc-ic"><i class="fas fa-bus"></i></span><span class="svc-t">Servis-${i} - Kaptan Bilgileri</span></div>
-<div class="svform"><label>Servis plakası<input id="svp" value="${esc(k.plaka)}" placeholder="16 ABC 123" autocomplete="off"></label>
+<div class="svform"><label>Servis plakası<input id="svp" value="${esc(k.plaka)}" placeholder="00 ABC 000" autocomplete="off"></label>
 <label>Kaptanın adı soyadı<input id="svad" value="${esc(k.ad)}" placeholder="Ad Soyad" autocomplete="off"></label>
 <label>Telefon<input id="svtel" type="tel" value="${esc(k.tel)}" placeholder="05xx xxx xx xx" autocomplete="off"></label>
 <div class="svbtns"><button type="button" class="svc-save" data-sv-save="${i}"><i class="fas fa-check"></i> Kaydet</button><button type="button" class="svc-cancel" data-sv-cancel="1">Vazgeç</button></div></div></div>`;
-return `<div class="svc" ${info} data-go="servis${i}" role="link" tabindex="0" style="--c:${COL[i-1]}">
+return `<div class="svc" ${info} data-go="servis${i}" role="link" tabindex="0" style="--c:${COL[(i-1)%COL.length]}">
 <div class="svc-top"><span class="svc-ic"><i class="fas fa-bus"></i></span><span class="svc-t">Servis-${i}</span><span class="svc-n"><i class="fas fa-user-graduate"></i> <b data-f="sv${i}_n"></b> öğrenci</span></div>
 <div class="svc-plaka">${k.plaka?esc(k.plaka):'PLAKA GİRİLMEDİ'}</div>
 <p class="svc-ad">${k.ad?esc(k.ad):'<span class="svc-bos">Kaptan adı girilmedi</span>'}</p>
@@ -29,7 +29,7 @@ App.mods.servis=()=>App.head('Okul Servisi','servis')
 +'<p class="text-xs text-gray-400">Kaptan bilgisini girmek için kartın altındaki "Kaptan bilgisini düzenle" düğmesini kullanın.</p>';
 N.forEach(i=>App.mods['servis'+i]=()=>{const k=kap(i);
  return App.head(`Servis-${i} Öğrencileri`,'servis','servis')
- +`<div class="svinfo" style="--c:${COL[i-1]}"><span class="svc-plaka">${k.plaka?esc(k.plaka):'PLAKA GİRİLMEDİ'}</span><span><i class="fas fa-user-tie"></i> ${k.ad?esc(k.ad):'<span class="svc-bos">Kaptan adı girilmedi</span>'}</span><span><i class="fas fa-phone"></i> ${k.tel?esc(k.tel):'<span class="svc-bos">Telefon girilmedi</span>'}</span></div>`
+ +`<div class="svinfo" style="--c:${COL[(i-1)%COL.length]}"><span class="svc-plaka">${k.plaka?esc(k.plaka):'PLAKA GİRİLMEDİ'}</span><span><i class="fas fa-user-tie"></i> ${k.ad?esc(k.ad):'<span class="svc-bos">Kaptan adı girilmedi</span>'}</span><span><i class="fas fa-phone"></i> ${k.tel?esc(k.tel):'<span class="svc-bos">Telefon girilmedi</span>'}</span></div>`
  +`<div class="ui-stats">${App.stat('Bu Servisteki Öğrenci Sayısı','sv'+i+'_n','bg-cyan-50 border-cyan-200 text-cyan-800')}</div>`
  +App.box(`Servis-${i} Öğrenci Listesi`,App.tbl('sv'+i,'bg-yellow-200'))});
 const keep=f=>{const v=document.getElementById('view'),y=v.scrollTop;f();v.scrollTop=y};

@@ -97,7 +97,7 @@ function pdf(){
 
 /* paylaşılacak düz metin (üst sınırlı; devamı için dosya paylaşılır) */
 function text(max,mask){
-  const pn=makeMasker(),d=collect(),L=[`${d.title.toUpperCase()}`,`Mustafa Necati İlkokulu - ${new Date().toLocaleDateString('tr-TR')}`,''];
+  const pn=makeMasker(),d=collect(),L=[`${d.title.toUpperCase()}`,`${App.schoolName()} - ${new Date().toLocaleDateString('tr-TR')}`,''];
   d.stats.forEach(s=>L.push(`${s.l}: ${fmt(s.f,s.v)}`));
   if(d.info.length){L.push('','Servis kaptanları (plaka | kaptan | telefon):');d.info.forEach(a=>L.push(`${a[0]}: ${a[1]||'-'} | ${mask?pn.name(a[2]):(a[2]||'-')} | ${mask?(a[3]?'***':'-'):(a[3]||'-')}`))}
   if(d.genel.length){L.push('','Kaynaklar (girdi | çıktı | kalan):');d.genel.forEach(g=>L.push(`${g.on?'':'(toplam dışı) '}${g.name}: ${A.TR(g.i)} | ${A.TR(g.o)} | ${A.TR(g.k)}`))}

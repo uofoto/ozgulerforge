@@ -4,7 +4,7 @@
    bu kayıtları ana sistemin tek JSON yedeğine ("Yedek Al (JSON)" / "Yedeği Yükle") dahil eder. */
 (()=>{
  const PFX='mni:',KEY='mni_denetim_verisi';
- const read=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+ const read=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX)&&k!==OKUL.KEY)o[k]=localStorage.getItem(k)}}catch(e){}return o};
  const write=o=>{try{Object.keys(o||{}).forEach(k=>{if(k.startsWith(PFX)&&typeof o[k]==='string')localStorage.setItem(k,o[k])})}catch(e){}};
  App.mods.ziyaret=()=>{
   /* Denetim ekranı iç kaydırma çubuğu olmadan, içeriği kadar yükseklikte gösterilir; sayfa ana uygulamayla birlikte kayar. */

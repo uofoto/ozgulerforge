@@ -1,6 +1,6 @@
 (()=>{
   const C=App.C;
-  const DEFAULT_CLASSES=['3A','3D','4A','4E'];
+  const DEFAULT_CLASSES=OKUL.siniflar.karakalem;
   const MONTHS=['Ekim','Kasım','Aralık','Ocak','Şubat','Mart','Nisan'];
   const legacyCols=[C('sinif','SINIF'),C('ay','ÖDEME AYI'),C('ogr','KATILIMCI ÖĞRENCİ SAYISI','num'),C('top','TOPLANAN (TL)','money',1),C('okul','OKULA KALAN (TL)','money',1),C('acik','AÇIKLAMA')];
   const monthCols=[C('ay','AY'),C('ogr','KATILIMCI ÖĞRENCİ SAYISI','num',1),C('top','TOPLANAN (TL)','money',1),C('okul','OKULA KALAN (TL)','money',1),C('acik','AÇIKLAMA')];
@@ -47,6 +47,7 @@
     return App.head('Karakalem ve Resim Eğitimi 2026-2027','karakalem','parasal')
       +`<div class="ui-stats">${App.stat('Toplanan','kk_top','bg-sky-50 border-sky-200 text-sky-800')}${App.stat('Okula Kalan','kk_okul','bg-amber-50 border-amber-200 text-amber-800')}${App.stat('Eğitmen Payı','kk_egit','bg-violet-50 border-violet-200 text-violet-800')}${App.stat('Eğitmene Ödenen','kk_ode','bg-rose-50 border-rose-200 text-rose-800')}${App.stat('Eğitmene Kalan','kk_kalan','bg-teal-50 border-teal-200')}</div>`
       +`<div class="mb-6"><h4 class="font-bold text-gray-800 mb-3 text-sm">Aylara Göre Toplanan</h4><div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">${MONTHS.map((m,i)=>`<div class="rounded-xl p-3 border bg-indigo-50 border-indigo-200"><p class="text-[11px] font-semibold text-indigo-700">${m} Toplanan</p><p class="text-lg font-bold mt-1" data-f="kk_month_${i}"></p></div>`).join('')}</div></div>`
+      +(cls.length?'':'<p class="rounded-xl p-4 mb-6 border bg-amber-50 border-amber-200 text-sm text-amber-800">Sınıf listesi yok. Temel Veriler sayfasından okul verisi dosyasını yükleyin.</p>')
       +cls.map(name=>App.box(`${name} Sınıfı — Aylık Ödeme Durumu`,App.tbl(ensureClass(name),'bg-yellow-200'))).join('')
       +App.box('Eğitmene Yapılan Ödemeler',App.tbl('kko','bg-gray-200'))
       +`<p class="mt-3 text-sm font-bold">Eğitmen payından kalan: <span data-f="kk_kalan"></span></p>`;

@@ -1,9 +1,10 @@
 /* KAYIT BÖLGELERİ: okulun e-Kayıt bölgesi (mahalle / sokak / bina bilgisi) */
 (()=>{const C=App.C,E=App.esc;
 const T=s=>String(s??'').toLocaleUpperCase('tr').trim();
-const row=(m,s,b,k)=>[m,s,b||'TÜMÜ',k||'E-Kayıt',''];
-/*SEED*/const E_LIST=``;
-const SEED=[];/*SEED_END*/
+const SEED=[];
+/* e-Okul adresleri "İL/İLÇE/… MAHALLESİ/…" biçimindedir. İl ve ilçe okul verisinden, yoksa dosyanın kendisinden alınır. */
+const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const areaOf=text=>{if(OKUL.il&&OKUL.ilce)return T(OKUL.il)+'/'+T(OKUL.ilce)+'/';const m=String(text).match(/(?:^|[\s\d])([A-ZÇĞİÖŞÜ]{3,})\/([A-ZÇĞİÖŞÜ0-9]+)\/(?=[^\/]*MAHALLES[İI]\/)/);return m?m[1]+'/'+m[2]+'/':''};
 /* durum: tutanakla gelen → 'new'; tüm binalar → 'full'; bina/aralık bazlı → 'restricted' */
 const kind=r=>/tutanak/i.test(r[3]||'')?'new':(!String(r[2]||'').trim()||/^T[ÜU]M[ÜU]$/i.test(String(r[2]).trim()))?'full':'restricted';
 const LBL={full:'Tam Kayıt',new:'Tutanakla Eklendi',restricted:'Bina Bazlı'};
@@ -14,12 +15,12 @@ const cnt=f=>list().filter(f).length;
 /* ===== e-Okul dosyasından içe aktarma (PDF / Excel / CSV) ===== */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const loadPdf=()=>new Promise((res,rej)=>{const ok=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;res(window.pdfjsLib)};if(window.pdfjsLib)return ok();const x=document.createElement('script');x.src=PDFJS;x.onload=ok;x.onerror=()=>rej(Error('PDF okuma motoru yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'));document.head.appendChild(x)});
-const MN=m=>{m=T(m).replace(/\s+/g,' ');return /^75\.? ?YIL$/.test(m)?'75. YIL':m};
+const MN=m=>T(m).replace(/\s+/g,' ').replace(/^(\d+) ?YIL$/,'$1. YIL');
 const norm=x=>String(x??'').normalize('NFC').replace(/\s+/g,' ').replace(/ ?\/ ?/g,'/').trim();
 const binaOf=r=>{r=String(r||'').trim();return !r||/^CSB T[ÜU]M[ÜU]$/i.test(r)?'TÜMÜ':r};
-const parsePages=pages=>{const items=[];let date='',total=0,bad=0,exp=1;
+const parsePages=pages=>{const area=areaOf(norm(pages.join(' '))),items=[];let date='',total=0,bad=0,exp=1;
  pages.forEach(p=>{const t=norm(p);if(!date){const d=t.match(/(\d{2})\/(\d{2})\/(\d{4}) \d{2}:\d{2}:\d{2}/);if(d)date=`${d[1]}.${d[2]}.${d[3]}`}
-  t.split('BURSA/YILDIRIM/').slice(1).forEach(c=>{total++;
+  (area?t.split(area):[t]).slice(1).forEach(c=>{total++;
    c=c.replace(/ ?(?:\d* ?TOPLAM KAYIT:? ?\d* ?)?\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}.*$/,'').replace(/ ?\d* ?TOPLAM KAYIT:? ?\d*$/,'').trim();
    const m=c.match(/([^\/]+?) ?MAHALLES[İI]\/(.+)$/);if(!m){bad++;return}
    let body=m[2].trim(),n=NaN;
@@ -33,11 +34,11 @@ const parsePages=pages=>{const items=[];let date='',total=0,bad=0,exp=1;
    else{const sm=body.match(/^(.*?(?:SOKAK|CADDE|BULVARI?|MEYDANI?))(?: (.*))?$/);if(sm){s2=sm[1];b2=(sm[2]||'').trim()}}
    items.push({n:n>0?n:0,m:MN(m[1]),s:s2.trim(),b:binaOf(b2)})})});
  return {items,date,total,bad}};
-const parseRows=rows=>{const items=[];const hi=rows.findIndex(r=>r.some(c=>/^CSB T[ÜU]M/i.test(T(c))));const H=hi>=0?rows[hi].map(T):[];
+const parseRows=rows=>{const items=[],area=areaOf(rows.map(r=>r.map(norm).join(' ')).join(' ').toLocaleUpperCase('tr'));const hi=rows.findIndex(r=>r.some(c=>/^CSB T[ÜU]M/i.test(T(c))));const H=hi>=0?rows[hi].map(T):[];
  const col=re=>{const i=H.findIndex(h=>re.test(h));return i};
  const cC=hi>=0?col(/^CSB T[ÜU]M/):1,cB=hi>=0?col(/^B[İI]NA/):2,tb=hi>=0?col(/TEK BA/):3,tt=hi>=0?col(/TEK B[İI]T/):4,cb=hi>=0?col(/[ÇC][İI]FT BA/):5,ct=hi>=0?col(/[ÇC][İI]FT B[İI]T/):6;
  rows.slice(hi>=0?hi+1:0).forEach(r=>{const a=r.find(c=>/MAHALLES[İI]\//.test(norm(c).toLocaleUpperCase('tr')));if(!a)return;
-  const m=norm(a).replace(/^.*?BURSA\/YILDIRIM\//,'').match(/([^\/]+?) ?MAHALLES[İI]\/(.+)$/i);if(!m)return;
+  const m=norm(a).replace(area?new RegExp('^.*?'+rx(area),'i'):/^/,'').match(/([^\/]+?) ?MAHALLES[İI]\/(.+)$/i);if(!m)return;
   const g=i=>i>=0?String(r[i]??'').trim():'';let b;
   if(/T[ÜU]M[ÜU]/i.test(g(cC)))b='TÜMÜ';else{const parts=[g(cB)];if(g(tb)||g(tt))parts.push(`TEK ${g(tb)}-${g(tt)}`);if(g(cb)||g(ct))parts.push(`ÇİFT ${g(cb)}-${g(ct)}`);b=parts.filter(Boolean).join(' · ')||'TÜMÜ'}
   items.push({m:MN(m[1]),s:m[2].trim(),b})});
@@ -73,7 +74,7 @@ fx.kyb_kis_n=()=>cnt(r=>kind(r)==='restricted');
 fx.kyb_tut_n=()=>cnt(r=>kind(r)==='new');
 let flt='ALL',q='';
 const items=()=>{const Q=T(q);return list().filter(r=>(flt==='ALL'||T(r[0])===flt)&&(!Q||T(r[1]).includes(Q)||T(r[2]).includes(Q)||T(r[0]).includes(Q)))};
-const resHTML=L=>L.length?L.map(r=>{const k=kind(r),m=T(r[0]),url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r[0]+' Mahallesi '+r[1]);
+const resHTML=L=>L.length?L.map(r=>{const k=kind(r),m=T(r[0]),url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r[0]+' Mahallesi '+r[1],OKUL.ilce,OKUL.il].filter(Boolean).join(' '));
  return `<div class="kyb-row kyb-${k}"><span class="kyb-pin"><i class="fas fa-map-pin"></i></span><div class="kyb-main"><div class="kyb-meta"><span class="kyb-mah">${E(m)} MAH.</span><span class="kyb-badge kyb-b-${k}"><i class="fas fa-${ICO[k]}"></i> ${LBL[k]}</span></div><b>${E(r[1])}</b><small>Bina durumu: <span>${E(r[2]||'TÜMÜ')}</span></small></div><a class="kyb-map" href="${E(url)}" target="_blank" rel="noopener"><i class="fas fa-directions"></i> Harita</a></div>`}).join(''):'<div class="kyb-empty"><i class="fas fa-search-minus"></i><p>Eşleşen adres bulunamadı.</p></div>';
 const titleTxt=()=>flt==='ALL'?'Tüm Kayıt Bölgeleri':`${flt} Kayıt Bölgesi`;
 const metaTxt=L=>`${L.length} kayıt listeleniyor`;

@@ -1,13 +1,13 @@
 /* Genel parasal özet: girdi / çıktı / kalan. Kaynaklar tek tek genel toplama dahil edilip çıkarılabilir (tercih cihazda saklanır). */
 (()=>{
 const SRC=[
-{k:'ab',t:'Aidat-Bağış',i:'ab_all_top',o:null,d:0,n:'Açık Hesap-5 gelirine işlendiyse işaretlemeyin'},
-{k:'ac',t:'Açık Hesap-5',i:'a_gelir',o:'a_gider',d:1},
+{k:'ab',t:'Aidat-Bağış',i:'ab_all_top',o:null,d:0,n:'Açık Hesap gelirine işlendiyse işaretlemeyin'},
+{k:'ac',t:'Açık Hesap',i:'a_gelir',o:'a_gider',d:1},
 {k:'hk',t:'Halk Oyunu',i:'h_top',o:'h_ode',d:1,n:'Çıktı: çalıştırıcıya ödenen'},
 {k:'kk',t:'Karakalem ve Resim Eğitimi',i:'kk_top',o:'kk_ode',d:1,n:'Çıktı: eğitmene ödenen'},
-{k:'fa',t:'Fotoğraf Albümü (1. sınıflar)',i:'fa_teslim',o:'fa_harc',d:1},
-{k:'et',t:'Etkinlik Geliri',i:'e_top',o:null,d:0,n:'Çoğu Açık Hesap-5 gelirinde zaten var'},
-{k:'hz',t:'Ortak Harcamalar',i:null,o:'hz_top',d:0,n:'Büyük kısmı Açık Hesap-5 giderinde zaten var'}];
+{k:'fa',t:'Fotoğraf Albümü',i:'fa_teslim',o:'fa_harc',d:1},
+{k:'et',t:'Etkinlik Geliri',i:'e_top',o:null,d:0,n:'Çoğu Açık Hesap gelirinde zaten var'},
+{k:'hz',t:'Ortak Harcamalar',i:null,o:'hz_top',d:0,n:'Büyük kısmı Açık Hesap giderinde zaten var'}];
 const st=()=>Store.get('gnl',{}),col=()=>!!st().c,on=s=>s.k in st()?!!st()[s.k]:!!s.d,F=App.fx;
 SRC.forEach(s=>{F['g_'+s.k+'_in']=()=>s.i?F[s.i]():0;F['g_'+s.k+'_out']=()=>s.o?F[s.o]():0;F['g_'+s.k+'_kalan']=()=>F['g_'+s.k+'_in']()-F['g_'+s.k+'_out']()});
 const MOD={ac:'acik5',hk:'halk',kk:'karakalem',fa:'album',hz:'hasan'};

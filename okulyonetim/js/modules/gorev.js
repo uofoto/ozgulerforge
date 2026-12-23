@@ -8,40 +8,22 @@
   const save=()=>Store.save(KEY);
   const open=()=>rows().filter(x=>x.status!=='Tamamlandı');
   const overdue=()=>open().filter(x=>x.due&&x.due<today());
+  /* Boş iskelet: okulun maddeleri ve görev dağılımı okul verisi JSON dosyasından gelir. */
   const DUTY_DEFAULT={
-    title:'MUSTAFA NECATİ İLKOKULU MÜDÜR YARDIMCILARI GÖREV ALANLARI',
+    title:'MÜDÜR YARDIMCILARI GÖREV ALANLARI',
     section1:'1. GÖREVLENDİRME MAKAM ONAYI VE YASAL DAYANAKLAR',
-    legal:'İlgi: a) 657 Sayılı Devlet Memurları Kanunu, b) MEB Okul Öncesi Eğitim ve İlköğretim Kurumları Yönetmeliği, c) MEB Sosyal Etkinlikler, İSG, Taşınır Mal ve Harcama Mevzuatları.',
-    purpose:'2026-2027 Eğitim-Öğretim Yılında Okulumuz Mustafa Necati İlkokulu bünyesindeki eğitim-öğretim, yönetim, mali iş ve işlemler ile sosyal/kültürel faaliyetlerin mevzuata uygun, nitelikli, verimli ve düzenli bir şekilde yürütülmesi amacıyla müdür yardımcılarının görev dağılımları ve çalışma esasları aşağıda belirtildiği şekilde düzenlenmiştir.',
+    legal:'',
+    purpose:'',
     section2:'2. TEMEL ÇALIŞMA ESASLARI VE İDARİ SORUMLULUKLAR',
-    rules:[
-      '1. İmza ve Açıklama Yetkisi: Kurum içi ve dışına yapılan tüm resmî yazışmalarda, duyuru ve açıklamalarda yetki Okul Müdürüne aittir. Kurumsal gizliliğe uyulacaktır.',
-      '2. Belge Standartları: Resmî yazılara ek düzenlenen tüm tablo, rapor ve belgelerin üst kısmında okul adı (Mustafa Necati İlkokulu Müdürlüğü), alt kısmında ise belgeyi düzenleyenin adı, soyadı ve unvanı yer alacaktır.',
-      '3. Mesai Düzeni: Belirlenen mesai saatlerine (09:20 - 18:20 / 09:20 - 18:20) kesinlikle riayet edilecek; habersiz ve izinsiz kurum ayrılışı yapılmayacaktır.',
-      '4. Duyuru Yönetimi: Kurum dışı duyuru yapılmayacak; kurum içi duyurular Okul Müdürü adına açılıp onay alındıktan sonra yayımlanacaktır.',
-      '5. Evrak ve E-Posta Takibi: EBYS ve resmî e-posta günlük kontrol edilerek süreli ve cevaplı yazıların gereği zamanında yapılacaktır.',
-      '6. Nöbet ve Sınıf Güvenliği: Nöbetçi öğretmenler ve nöbet alanları gün içinde sürekli kontrol edilecek, boş geçen sınıflar için anında idari tedbir alınacaktır.',
-      '7. Acil Durum ve Olay Yönetimi: Gün içerisinde yaşanan olaylar Okul Müdürüne bildirilecek, Nöbet Defterine işlenecek/işletilecek, gerekirse acil yardım (112) organize edilecektir.',
-      '8. Tören ve Protokol: Törenler, belirli gün ve haftalar mevzuata uygun organize edilecek; millî bayram ve anma günlerinden bir gün önce bayrak/poster donatımı tamamlanacaktır.',
-      '9. Bilgi ve Şifre Güvenliği: e-Okul, MEBBİS, KBS, MYS, EBYS vb. sistem şifreleri kesinlikle paylaşılmayacak, idari bilgisayarların güvenliği sağlanacaktır.',
-      '10. Tasarruf ve İletişim: Tasarruf tedbirlerine tam uyulacak; veli, öğretmen ve öğrencilerle iletişimde devlet memuru vakarına uygun, nezaketli ve çözüm odaklı yaklaşım sergilenecektir.'
-    ],
+    rules:[],
     section3:'3. GÖREV DAĞILIM TABLOSU',
-    headers:['Görev Alanı','MÜDÜR YARDIMCISI 1\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)','MÜDÜR YARDIMCISI 2\nMüdür Yardımcısı (Mesai: 09:20 - 18:20)'],
-    duties:[
-      ['1. Öğrenci İşleri & Akademik Süreçler','• 1. Sınıf Kayıt, Nakil ve Kontenjan İşlemleri\n• İlkokul Öğrenci Devamsızlık Takibi ve Bildirimleri\n• Öğrenci Sağlık, Rapor ve İzinlerinin e-Okul Girişi\n• İlkokul Sınıf Geçme Çizelgeleri & Öğrenim Belgesi / Diploma Kayıt İşlemleri\n• UYUM Sınıfı İş ve İşlemleri\n• Ücretsiz Ders Kitapları Dağıtım ve Takip Organizasyonu\n• İYEP (İlkokullarda Yetiştirme Programı) Yönetimi\n• e-Okul Veri Güncelliği ve Öğrenci Dosya Kontrolleri','• Okul Öncesi / Anasınıfı Tüm İş ve İşlemleri\n• Anasınıfı Öğrenci Kayıt, Nakil ve Şube İşlemleri\n• e-Okul Eksik Öğrenci Bilgilerinin Takibi\n• BİLSEM Sınavı ve Aday Gösterme Süreçleri\n• Anasınıfı Günlük Temizlik, Hijyen ve Beslenme Takibi'],
-      ['2. Personel, İdari & Mali İşler','• Haftalık Ders Programlarının Düzenlenmesi ve Onayı\n• Sınıf Ders Defterlerinin Haftalık Kontrolü ve Onayı\n• EBYS ve Resmî E-Posta Günlük Takibi ve Yazışmaları\n• Yardımcı Hizmetlilerin Günlük Temizlik Takibi ve Kontrolü\n• Birimler Aylık Temizlik Kontrol Çizelgesi Hazırlama\n• Temizlik Malzemesi İhtiyaç Tespiti, Dağıtım ve Zimmet Takibi','• MEBBİS Personel Özlük ve Hizmet İçi Eğitim İşlemleri\n• MYS (Muhasebe Yönetim Sistemi) ve TİF İşlemleri\n• Maaş, Ek Ders Bordro ve Ücret Onay İşlemleri\n• KBS (Kamu Harcama ve Muhasebe Bilişim Sistemi) İşlemleri\n• İŞKUR / TYP Çalışanları İşlemleri ve Aylık Puantajlar\n• Stajyer Öğrenci İşlemleri ve Ödeme Dosyaları\n• Okul Faturaları Takibi ve MEBBİS\u2019e İşlenmesi\n• Aylık Öğretmen Nöbet Çizelgelerinin Hazırlanması\n• Okul İdari Bilgisayar, Yazıcı ve Ağ Altyapısı Bakımı'],
-      ['3. Özel Eğitim, Rehberlik & Sağlık','• Okul Sağlığı, Ağız ve Diş Sağlığı, Tarama İşlemleri\n• Akran Dostluğu Projesi İş ve İşlemleri\n• Değerler Eğitimi Projesi Koordinasyonu','• Rehberlik Hizmetleri ve BEP İşlemleri Takibi\n• Destek Eğitim Odası İş ve İşlemleri\n• "Ailemle Eğitim Yolculuğum" Projesi İşlemleri'],
-      ['4. Sosyal, Kültürel Etkinlikler & Projeler','• Okul Sporları Dosyası ve Faaliyet Takibi\n• Öğrenci Gezileri Organizasyonu ve İdari İzinler\n• Yarışmalara Okulça Katılımın Sağlanması ve Takibi\n• Pazartesi Günü İstiklal Marşı Tören Organizasyonu\n• Sınıf Kitaplıkları İş ve İşlemleri','• Belirli Gün ve Haftalar Koordinasyonu\n• Cuma Günü İstiklal Marşı Tören Organizasyonu\n• Çocuk Kulübü ve Egzersiz (Ders Dışı) Çalışmaları\n• Dilimizin Zenginlikleri Projesi\n• Sıfır Atık ve Okulum Temiz Projeleri\n• Erasmus+ ve eTwinning Proje Çalışmaları\n• Kurumsal Projeler (HOBA, BUYÖN, BURBİS, EVEP, Yaşam Becerileri)\n• "Haftanın Sınıfı" Seçimi ve Kupa Ödüllendirmesi'],
-      ['5. Sivil Savunma, İSG, Tesis & Güvenlik','• Sivil Savunma ve Yangından Korunma Dosyası\n• İş Sağlığı ve Güvenliği (İSG) Süreç Yönetimi\n• Güvenli Okul Projesi (GOP) ve Okul Güvenliği İşleri\n• Bahçe, Depo ve Arşiv Düzenleme/Temizlik Takibi\n• Okul Zili ve Ses Sisteminin Bakım ve Denetimi\n• Okul Kantini Aylık Rutin Denetimleri','• FATİH Projesi ve Akıllı Tahtaların Bakım/Altyapı Takibi\n• Stratejik Planlama İş ve İşlemleri\n• Okul Aile Birliği Dosyası ve TEFBİS İşlemleri\n• Okul Servis Araçları İş ve İşlemleri'],
-      ['6. Tutulması Gereken Yasal Dosyalar','1. Diploma - Öğrenim Belge Dosyası\n2. Sivil Savunma Dosyası\n3. Anasınıfı ve İlkokul Zümre Toplantı Dosyası\n4. İlkokul Sınıf Geçme Çizelgeleri Dosyası\n5. Sınıf Veli Toplantıları Dosyası\n6. 1. Sınıf Kayıt Dosyası\n7. Öğrenci Devamsızlığı Takip Dosyası\n8. Öğrenci ve Okul Sağlığı Dosyası\n9. UYUM Sınıfı Dosyası\n10. Okul Sporları Dosyası\n11. Okul Kantin Denetim Dosyası\n12. İYEP İş ve İşlemleri Dosyası','1. MYS İş ve İşlemleri Dosyası\n2. TİF Dosyası\n3. Maaş ve Ek Ders Bordro Dosyası\n4. Okul Aile Birliği - TEFBİS Dosyası\n5. Çocuk Kulübü Dosyası\n6. Stajyer Öğrenci ve İŞKUR/TYP Dosyası\n7. Stratejik Plan Dosyası\n8. Belirli Gün ve Haftalar Dosyası\n9. FATİH Projesi Dosyası\n10. Okulum Temiz & Sıfır Atık Dosyası\n11. PİKTES Dosyası\n12. Okul Servis Araçları Takip Dosyası'],
-      ['7. Komisyon Üyelikleri & Diğer Görevler','• Görevli olunan komisyonların iş ve işlemlerini yürütmek\n• Okul Müdürünün vereceği diğer eğitim-yönetim görevleri','• Görevli olunan komisyonların iş ve işlemlerini yürütmek\n• Okul Müdürünün vereceği diğer eğitim-yönetim görevleri']
-    ],
+    headers:['Görev Alanı','MÜDÜR YARDIMCISI 1','MÜDÜR YARDIMCISI 2'],
+    duties:[],
     section4:'4. TEBLİĞ VE TEBELLÜĞ ZAPTI',
-    receipt:'Yukarıda belirtilen görev tanımı, çalışma esasları ve yasal sorumluluklar tarafıma tebliğ edilmiş, bir örneği elden teslim alınmıştır. Görevlerimi 657 Sayılı Devlet Memurları Kanunu, Millî Eğitim Bakanlığı Okul Öncesi Eğitim ve İlköğretim Kurumları Yönetmeliği ve ilgili mevzuat hükümleri çerçevesinde titizlikle ve eksiksiz yerine getireceğimi beyan ederim.',
+    receipt:'Yukarıda belirtilen görev tanımı, çalışma esasları ve yasal sorumluluklar tarafıma tebliğ edilmiş, bir örneği elden teslim alınmıştır.',
     signHeaders:['Tebliğ Edilen Personel','Görevi / Unvanı','Tebliğ Tarihi','İmza'],
     signatures:[['Ad Soyad','Müdür Yardımcısı','....................',''],['Ad Soyad','Müdür Yardımcısı','....................','']],
-    approval:['UYGUNDUR','..... / ..... / 2026','Ad Soyad','Okul Müdürü']
+    approval:['UYGUNDUR','..... / ..... / 20.....','Ad Soyad','Okul Müdürü']
   };
   const duty=()=>Store.get(DUTY_KEY,JSON.parse(JSON.stringify(DUTY_DEFAULT)));
   (App.mergeDefaults=App.mergeDefaults||{})[DUTY_KEY]=()=>DUTY_DEFAULT;

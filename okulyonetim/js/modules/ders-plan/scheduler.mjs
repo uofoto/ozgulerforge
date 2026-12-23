@@ -1,8 +1,13 @@
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
-export const PERIODS = 6;
-export const PERIOD_DURATION_MINUTES = 35;
-export const BREAK_DURATION_MINUTES = 10;
-export const FIRST_PERIOD_START_MINUTES = 13 * 60 + 20;
+// Okula özel değerler okul verisi dosyasından gelir (bkz. js/okul-ayar.js); aşağıdakiler yalnızca nötr varsayılanlardır.
+const CONFIG = globalThis.OKUL?.dersProgrami ?? {};
+const CLASSES = globalThis.OKUL?.siniflar?.dersProgrami ?? [];
+const whole = (value, fallback, min, max) => (Number.isInteger(value) && value >= min && value <= max ? value : fallback);
+const clock = /^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(String(CONFIG.ilkDers ?? ''));
+export const PERIODS = whole(CONFIG.dersSayisi, 6, 1, 12);
+export const PERIOD_DURATION_MINUTES = whole(CONFIG.dersSuresi, 40, 10, 120);
+export const BREAK_DURATION_MINUTES = whole(CONFIG.teneffus, 10, 0, 60);
+export const FIRST_PERIOD_START_MINUTES = clock ? Number(clock[1]) * 60 + Number(clock[2]) : 9 * 60;
 export function periodTime(period) {
   const start = FIRST_PERIOD_START_MINUTES + (period - 1) * (PERIOD_DURATION_MINUTES + BREAK_DURATION_MINUTES);
   const end = start + PERIOD_DURATION_MINUTES;
@@ -14,9 +19,15 @@ export function retainInDayLessons(lessons) {
 }
 export const SUBJECTS = ['Spor', 'İngilizce', 'Din Kültürü'];
 export const SUBJECT_COLORS = { Spor: 'sport', İngilizce: 'english', 'Din Kültürü': 'religion' };
-export const defaultClasses = () => [1,2,3,4].flatMap(grade => ['A','B','C','D','E','F'].map(section => `${grade}-${section}`));
-export const defaultTeachers = () => ({ Spor: ['Spor öğretmeni'], İngilizce: ['İngilizce öğretmeni 1','İngilizce öğretmeni 2'], 'Din Kültürü': ['Din Kültürü öğretmeni'] });
-export const defaultTargets = () => ({ englishGrades: [2,3,4], englishPerClass: 2, sportGrades: [3,4], sportPerClass: 2, religionGrades: [4], religionPerClass: 2 });
+export const defaultClasses = () => [...CLASSES];
+const FALLBACK_TEACHERS = { Spor: ['Spor öğretmeni'], İngilizce: ['İngilizce öğretmeni 1','İngilizce öğretmeni 2'], 'Din Kültürü': ['Din Kültürü öğretmeni'] };
+export const defaultTeachers = () => Object.fromEntries(Object.entries(FALLBACK_TEACHERS).map(([subject, names]) => {
+  const own = teacherPool(CONFIG.ogretmenler, subject);
+  return [subject, own.length ? own : [...names]];
+}));
+const allowedReligionDays = DAYS.filter(day => CONFIG.dinGunleri?.includes(day));
+export const RELIGION_DAYS = allowedReligionDays.length ? allowedReligionDays : DAYS;
+export const defaultTargets = () => ({ englishGrades: [2,3,4], englishPerClass: 2, sportGrades: [3,4], sportPerClass: 2, religionGrades: [4], religionPerClass: 2, ...(CONFIG.hedefler ?? {}) });
 export function teacherPool(teachers, subject) {
   const pool = teachers?.[subject];
   return [...new Set((Array.isArray(pool) ? pool : pool ? [pool] : []).map(name => String(name).trim()).filter(Boolean))];
@@ -55,7 +66,7 @@ export function validateLesson(lessons, candidate, excludeId = null, targets = d
     const allowed = gradeRules[candidate.subject].map(value => `${value}. sınıf`).join(', ');
     return `${candidate.subject} dersi yalnızca ${allowed} şubelerine verilebilir.`;
   }
-  if (candidate.subject === 'Din Kültürü' && !['Salı', 'Çarşamba'].includes(candidate.day)) return 'Din Kültürü dersleri yalnızca Salı veya Çarşamba günlerine konabilir.';
+  if (candidate.subject === 'Din Kültürü' && !RELIGION_DAYS.includes(candidate.day)) return `Din Kültürü dersleri yalnızca ${RELIGION_DAYS.join(' veya ')} günlerine konabilir.`;
   const conflict = findConflict(lessons, candidate, excludeId);
   if (conflict?.type === 'class') return `${candidate.className} sınıfı ${candidate.day} ${candidate.period}. saatte zaten başka bir derste.`;
   if (conflict?.type === 'teacher') return `${candidate.teacher} bu saatte ${conflict.lesson.className} sınıfında derste.`;
@@ -76,7 +87,7 @@ export function createDefaultSchedule(classes = defaultClasses(), teachers = def
     }
   };
   // Dar gün kısıtına sahip çift ders bloklarını önce yerleştir.
-  distribute('Din Kültürü', targets.religionGrades, targets.religionPerClass, ['Salı', 'Çarşamba']);
+  distribute('Din Kültürü', targets.religionGrades, targets.religionPerClass, RELIGION_DAYS);
   distribute('İngilizce', targets.englishGrades, targets.englishPerClass, DAYS);
   distribute('Spor', targets.sportGrades, targets.sportPerClass, DAYS);
 

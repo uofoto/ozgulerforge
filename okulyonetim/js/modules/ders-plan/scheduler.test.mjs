@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classGrade, createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, periodTime, retainInDayLessons, validateLesson } from './scheduler.mjs';
+// Testler örnek bir okul ayarıyla çalışır; ayar, modül yüklenmeden önce tanımlanmalı.
+globalThis.OKUL = {
+  siniflar: { dersProgrami: [1,2,3,4].flatMap(g => [...'ABCDEF'].map(s => `${g}-${s}`)) },
+  dersProgrami: { ilkDers: '13:20', dersSuresi: 35, teneffus: 10, dersSayisi: 6, dinGunleri: ['Salı','Çarşamba'] },
+};
+const { classGrade, createDefaultSchedule, defaultClasses, defaultTeachers, defaultTargets, findConflict, PERIODS, periodTime, retainInDayLessons, validateLesson } = await import('./scheduler.mjs');
 
 test('default weekly schedule observes grade scopes and exact weekly totals', () => {
   const lessons = createDefaultSchedule();

@@ -9,15 +9,7 @@ const up=s=>String(s==null?'':s).trim().toLocaleUpperCase('tr');
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const ord=m=>{const i=MONTHS.indexOf(m);return i<0?99:i};
 
-/* --- EYLÜL (tablodaki görünen bölüm) --- */
-const EYLUL={
- gun:16,
- k:['9 Eylül Okulların Başlaması','16-22 Eylül İlköğretim Haftası','19 Eylül Gaziler Günü','23-27 Eylül 15 Temmuz Demokrasi ve Milli Birlik Günü'],
- y:['Öğrenci kayıtlarının takip ve kontrolü','Okulun temizlik işlerinin yapılarak sınıfların hazır duruma getirilmesi,','Ders araç- gereçlerinin kontrol edilip eksikliklerinin giderilmesi,','Okul bahçesi düzenleme çalışmaları','2 Eylül Öğretmenlerin göreve başlaması ve 2-6 Eylül mesleki çalışmalar.','Zümre öğretmenler kurulu toplantıları','Nöbet çizelgesinin hazırlanması ve öğretmenlere tebliğ edilmesi,'],
- e:['Anasınıfı ve 1. Sınıflara başlayacak olan öğrencilerin uyum eğitimleri,','Ders kitaplarının öğrencilere dağıtılması,','Ders ve yoklama defterlerinin temin edilmesi,','İlköğretim Haftası kutlamasının yapılması,','Öğrenci Kulüplerinin oluşturulup kulüplere öğrenci seçilmesi,','Yıllık Planların hazırlanması ve imzaya sunulması,','Okul brifing dosyasının güncellenmesi']
-};
 const SEED=[];
-[['k',0],['y',1],['e',2]].forEach(([k,s])=>EYLUL[k].forEach(t=>SEED.push(['EYLÜL',EYLUL.gun,SEC[s],t])));
 
 A.defTable(ID,[C('ay','AY'),C('gun','İŞ GÜNÜ','num'),C('bolum','BÖLÜM'),C('madde','ÇALIŞMA / GÜN VE HAFTA')],SEED);
 const rows=()=>A.rows(ID);
