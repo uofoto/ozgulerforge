@@ -967,6 +967,50 @@
       t._h = setTimeout(() => t.classList.add('opacity-0'), ms || 2200);
     }
 
+
+    // --- Sohbet dışa aktarma: PDF, DOCX, TXT ve Markdown
+    function exportPlainText(markdown) {
+      return String(markdown || '').replace(/```[\s\S]*?```/g, m => m.replace(/```[^\n]*\n?/, '').replace(/```$/, ''))
+        .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/^#{1,6}\s+/gm, '').replace(/^\s*>\s?/gm, '').replace(/^\s*[-*+]\s+/gm, '• ')
+        .replace(/(\*\*|__)(.*?)\1/g, '$2').replace(/(\*|_)(.*?)\1/g, '$2')
+        .replace(/`([^`]+)`/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function xmlEscape(value) { return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+    function makeDocx(text, title) {
+      const paragraphs=String(text).split(/\r?\n/).map(line=>`<w:p><w:r><w:t xml:space="preserve">${xmlEscape(line)||' '}</w:t></w:r></w:p>`).join('');
+      const files={
+        '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>${xmlEscape(title)}</w:t></w:r></w:p>${paragraphs}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`
+      };
+      const enc=new TextEncoder(), table=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});
+      const crc=b=>{let c=0xFFFFFFFF;for(const v of b)c=table[(c^v)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;};
+      const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+      const locals=[],centrals=[];let offset=0;
+      for(const [name,content] of Object.entries(files)){const nb=enc.encode(name),data=enc.encode(content),sum=crc(data);
+        const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(sum),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...nb,...data]);locals.push(local);
+        centrals.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(sum),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...nb]));offset+=local.length;}
+      const csize=centrals.reduce((n,b)=>n+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(centrals.length),...u16(centrals.length),...u32(csize),...u32(offset),...u16(0)]);
+      return new Blob([...locals,...centrals,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    }
+    function downloadExport(format,title,markdown){
+      const safe=(title||'Oforge-AI').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,70)||'Oforge-AI';
+      const plain=exportPlainText(markdown);
+      if(format==='pdf'){
+        const w=window.open('','_blank');if(!w){showToast('PDF penceresi açılamadı. Açılır pencereye izin verin.');return;}
+        w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${xmlEscape(title)}</title><style>body{font:11pt/1.65 Arial,sans-serif;color:#20242b;max-width:780px;margin:48px auto;padding:0 28px}header{border-bottom:2px solid #b89555;padding-bottom:14px;margin-bottom:26px;font-weight:700;font-size:17pt}h1{font-size:20pt}pre{white-space:pre-wrap;font:inherit}footer{margin-top:36px;padding-top:12px;border-top:1px solid #ddd;color:#777;font-size:9pt}@page{size:A4;margin:20mm}@media print{body{margin:0;padding:0}}</style></head><body><header>Oforge AI · Çalışma Kaydı</header><h1>${xmlEscape(title)}</h1><pre>${xmlEscape(plain)}</pre><footer>Oforge AI · ${new Date().toLocaleDateString('tr-TR')}</footer><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);w.document.close();return;
+      }
+      let blob,ext;if(format==='docx'){blob=makeDocx(plain,title);ext='docx';}else if(format==='txt'){blob=new Blob([plain],{type:'text/plain;charset=utf-8'});ext='txt';}else{blob=new Blob([markdown],{type:'text/markdown;charset=utf-8'});ext='md';}
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${safe}.${ext}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);showToast(`${ext.toUpperCase()} dosyası indiriliyor.`);
+    }
+    function openExportMenu(btn,title,markdown){
+      closeSharePopover();const formats=[['PDF olarak indir','pdf'],['Word (.docx) olarak indir','docx'],['Metin (.txt) olarak indir','txt'],['Markdown (.md) olarak indir','md']];
+      const pop=document.createElement('div');pop.id='sharePop';pop.setAttribute('role','menu');pop.className='fixed z-[75] w-64 bg-white border border-slate-200 rounded-2xl shadow-float p-1.5';
+      formats.forEach(([label,format])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className='w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-100 transition cursor-pointer';b.textContent=label;b.onclick=()=>{closeSharePopover();downloadExport(format,title,markdown);};pop.appendChild(b);});
+      document.body.appendChild(pop);sharePop=pop;sharePop._btn=btn;const r=btn.getBoundingClientRect();pop.style.top=Math.min(r.bottom+8,innerHeight-pop.offsetHeight-12)+'px';pop.style.right=Math.max(12,innerWidth-r.right)+'px';
+    }
+
     // --- Paylaş menüsü
     function closeSharePopover() { if (sharePop) { sharePop.remove(); sharePop = null; } }
     try {
@@ -1003,15 +1047,7 @@
       if (navigator.share) items.push(['Paylaş…', async () => { try { await navigator.share({ title: 'Oforge AI yanıtı', text: full }); } catch (_) {} }, 'share']);
       items.push(['WhatsApp', () => { window.open('https://wa.me/?text=' + encodeURIComponent(short), '_blank', 'noopener'); }, 'wa']);
       items.push(['E-posta', () => { window.location.href = 'mailto:?subject=' + encodeURIComponent('Oforge AI yanıtı') + '&body=' + encodeURIComponent(short); }, 'mail']);
-      items.push(['Markdown (.md) olarak indir', () => {
-        const blob = new Blob([full], { type: 'text/markdown;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Oforge-AI-Yanit-' + new Date().toISOString().slice(0, 10) + '.md';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, 'dl']);
+      items.push(['İndir…', () => openExportMenu(btn, 'Oforge AI Yanıtı', full), 'dl']);
 
       const pop = document.createElement('div');
       pop.id = 'sharePop';
@@ -1839,19 +1875,12 @@
 
     els.searchChatsInput.oninput = (e) => renderChatList(e.target.value);
 
-    document.getElementById('exportChatBtn').onclick = () => {
+    document.getElementById('exportChatBtn').onclick = (event) => {
       const chat = state.chats.find(c => c.id === state.activeChatId);
-      if (!chat || chat.messages.length === 0) return;
+      if (!chat || chat.messages.length === 0) { showToast('İndirilecek sohbet bulunamadı.'); return; }
       let md = `# Oforge AI Çalışma Kaydı: ${chat.title}\n*Kaynak: ozgulerforge.com.tr*\n\n---\n\n`;
-      chat.messages.forEach(m => {
-        md += `### ${m.role === 'user' ? 'Kullanıcı' : 'Oforge AI'}\n${m.content}\n\n`;
-      });
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `OforgeAI-${chat.id}.md`;
-      a.click();
+      chat.messages.forEach(m => { md += `### ${m.role === 'user' ? 'Kullanıcı' : 'Oforge AI'}\n${m.content}\n\n`; });
+      openExportMenu(event.currentTarget, `Oforge AI - ${chat.title}`, md);
     };
 
     // Kullanıcı kontrollü hafıza: yalnızca açıkça kaydedilen notlar, cihazda tutulur.
