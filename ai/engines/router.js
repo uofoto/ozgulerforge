@@ -18,7 +18,7 @@ export function classifyRequest(text, need) {
   if (/```|(^|[^a-zçğıöşü])(kod|fonksiyon|script|debug|html|css|python|javascript|sql|regex|api)|(^|[^a-zçğıöşü])bug($|[^a-zçğıöşü])|hata ay/.test(t)) return 'code';
   if (t.length > 3000) return 'document';
   if (/felsef|varoluş|ontoloji|epistemoloji|etik|ahlak|özgür irade|özgürlük|bilinç|hakikat|insan doğası|adalet|erdem|anlam arayışı|yaşamın anlamı|sanatın anlamı/.test(t)) return 'philosophy';
-  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte/.test(t)) return 'writing';
+  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
   if (t.length > 500 || /analiz|incele|karşılaştır|değerlendir|strateji|ayrıntılı|detaylı|rapor|neden|nasıl çalış|tartış|sorgula/.test(t)) return 'analysis';
   return 'simple';
 }

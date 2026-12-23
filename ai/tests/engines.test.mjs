@@ -85,6 +85,9 @@ test('classifyRequest', () => {
   assert.equal(classifyRequest('özgür irade nedir?', none), 'philosophy');
   assert.equal(classifyRequest('etik ve adalet üzerine düşün', none), 'philosophy');
   assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'writing');
+  assert.equal(classifyRequest('AKSU etkinliği için haber metni hazırla', none), 'writing');
+  assert.equal(classifyRequest('Kısa bir duyuru metni oluştur', none), 'writing');
+  assert.equal(classifyRequest('Bu açıklamanın anlatımını güçlendir', none), 'writing');
   assert.equal(classifyRequest('x'.repeat(600), none), 'analysis');
   assert.equal(classifyRequest('x'.repeat(3100), none), 'document');
   assert.equal(classifyRequest('merhaba', { vision: true, pdf: true }), 'vision');

@@ -50,3 +50,21 @@ test('suggestFollowUps: yanıtı veren motordan öneri üretir; hata olursa boş
   const bad = fakeFetch({ groq: [{ status: 429, json: { error: { message: 'quota' } } }] });
   assert.deepEqual(await suggestFollowUps({ model, userText: 'a', answerText: 'b', creds: CREDS, fetchImpl: bad }), []);
 });
+
+test('Türkçe yazım motoru: yazarlık görevlerinde edebî kalite ve sessiz editör kontrolü eklenir', () => {
+  const t = buildSystemText('', null, 'writing', [{ role: 'user', msgText: 'Bir deneme yaz', content: 'Bir deneme yaz' }]);
+  assert.ok(t.includes('OFORGE TÜRKÇE ANLATIM VE EDEBÎ KALİTE MOTORU'));
+  assert.ok(t.includes('DURU VE SADE'));
+  assert.ok(t.includes('EDEBÎ VE ETKİLEYİCİ'));
+  assert.ok(t.includes('ENTELEKTÜEL VE ANALİTİK'));
+  assert.ok(t.includes('SESSİZ EDİTÖR KONTROLÜ'));
+  assert.ok(t.includes('özgün bir Oforge anlatım sesi kur'));
+});
+
+test('anlatım modu: kullanıcının açık tercihi otomatik modun önüne geçer', async () => {
+  const { writingModeGuidance } = await import('../prompts.js');
+  assert.match(writingModeGuidance('Daha edebî ve şiirsel yaz'), /EDEBÎ VE ETKİLEYİCİ/);
+  assert.match(writingModeGuidance('Daha analitik ve entelektüel bir makale'), /ENTELEKTÜEL VE ANALİTİK/);
+  assert.match(writingModeGuidance('Daha sade ve duru olsun'), /DURU VE SADE/);
+  assert.match(writingModeGuidance('Bir etkinlik haberi hazırla'), /OTOMATİK/);
+});
