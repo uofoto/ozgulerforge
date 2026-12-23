@@ -22,23 +22,15 @@ A.kalemKaynak=()=>{register();return list().filter(x=>valid(x)&&!HAZIR.includes(
 const btn='text-xs px-3 py-2 rounded-lg';
 A.kalemKutusu=()=>{const l=list().filter(valid);return A.box('Kalemler',
   (l.length?`<div class="grid md:grid-cols-2 gap-2">${l.map((x,i)=>`<div class="flex items-center rounded-lg border ${i%2?'bg-white':'bg-yellow-50'} hover:border-sky-400"><a href="#/${route(x)}" class="flex items-center flex-1 p-3"><span class="w-8 font-bold text-gray-700">${i+1}</span><span class="font-semibold text-sm flex-1">${esc(x.ad)}</span><i class="fas fa-chevron-right text-sky-400"></i></a><button type="button" data-kalem-ad="${x.id}" title="Adını değiştir" class="p-2 text-gray-400"><i class="fas fa-pen"></i></button><button type="button" data-kalem-sil="${x.id}" title="Listeden kaldır" class="p-2 text-rose-500"><i class="fas fa-times"></i></button></div>`).join('')}</div>`
-  :'<p class="text-sm text-gray-500">Henüz harcama kalemi yok. Yeni kalem ekleyin ya da daha önce aldığınız listeyi yükleyin.</p>')
-  +`<div class="flex flex-wrap gap-2 mt-3"><button type="button" data-kalem-ekle class="${btn} bg-sky-500 text-white"><i class="fas fa-plus mr-1"></i>Yeni harcama modülü ekle</button><label class="${btn} border cursor-pointer"><i class="fas fa-upload mr-1"></i>Liste yükle (JSON)<input type="file" accept=".json" data-kalem-yukle class="hidden"></label>${l.length?`<button type="button" data-kalem-indir class="${btn} border"><i class="fas fa-download mr-1"></i>Listeyi indir</button>`:''}</div>`)};
+  :'<p class="text-sm text-gray-500">Henüz harcama kalemi yok. Yeni kalem ekleyin ya da sol menüdeki Verileri Yükle ile dosyanızı seçin.</p>')
+  +`<div class="flex flex-wrap gap-2 mt-3"><button type="button" data-kalem-ekle class="${btn} bg-sky-500 text-white"><i class="fas fa-plus mr-1"></i>Yeni harcama modülü ekle</button></div>`)};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-kalem-ekle],[data-kalem-ad],[data-kalem-sil],[data-kalem-indir]');if(!b)return;
+  const b=e.target.closest('[data-kalem-ekle],[data-kalem-ad],[data-kalem-sil]');if(!b)return;
   const d=b.dataset;
   if('kalemEkle' in d){const ad=(prompt('Yeni harcama modülünün adı:')||'').trim().slice(0,80);if(ad){write([...list(),{id:newId(),ad}]);A.toast('Modül eklendi.')}}
   else if(d.kalemAd){const k=list().find(x=>x.id===d.kalemAd),ad=(prompt('Yeni ad:',k?.ad)||'').trim().slice(0,80);if(k&&ad)write(list().map(x=>x===k?{...x,ad}:x))}
   else if(d.kalemSil){if(confirm('Kalem listeden kaldırılsın mı? İçindeki kayıtlar silinmez.'))write(list().filter(x=>x.id!==d.kalemSil))}
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tur:'okulforge-kalemler',kalemler:list()},null,2)],{type:'application/json'}));a.download='harcama-kalemleri.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-});
-document.addEventListener('change',async e=>{
-  if(!e.target.matches('[data-kalem-yukle]'))return;const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const j=JSON.parse(await f.text());if(j.tur!=='okulforge-kalemler'||!Array.isArray(j.kalemler))throw 0;
-    const have=new Set(list().map(x=>x.id)),yeni=j.kalemler.filter(x=>valid(x)&&!have.has(x.id));
-    write([...list(),...yeni]);A.toast(`${yeni.length} kalem yüklendi.`)}
-  catch(_){A.toast('Bu dosya bir harcama kalemi listesi değil.')}
 });
 const r0=A.render;A.render=function(){register();return r0.apply(this,arguments)};
 })();

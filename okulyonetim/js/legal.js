@@ -16,7 +16,7 @@ gizlilik:{t:'Gizlilik ve KVKK Aydınlatma Metni',h:`
 <h5>1. Verilerin Saklanma Biçimi</h5><p>Uygulamaya girilen veriler (öğrenci, personel, mali kayıtlar vb.) <b>yalnızca kullanıcının kendi cihazındaki tarayıcı deposunda</b> saklanır. Oforge bu verileri kendi sunucularında toplamaz, görüntülemez ve üçüncü kişilerle paylaşmaz.</p>
 <h5>2. Veri Sorumlusu</h5><p>Uygulamaya girilen kişisel verilerin işlenme amaçlarını ve araçlarını belirleyen kurum (okul) veri sorumlusudur. Oforge, yalnızca yazılımı sağlayan taraftır.</p>
 <h5>3. İşleme Amaçları ve Hukuki Sebep</h5><p>Veriler; okul yönetimi, eğitim-öğretim faaliyetlerinin yürütülmesi, raporlama ve mevzuattan doğan yükümlülüklerin yerine getirilmesi amaçlarıyla, KVKK m.5 kapsamındaki hukuki sebeplere dayanarak kurum tarafından işlenir.</p>
-<h5>4. Dışa Aktarma ve Yedekler</h5><p>"Yedek Al (JSON)", "PDF indir" ve "PDF Yazdır" ile oluşturulan dosyalar kullanıcının cihazına kaydedilir. Bu dosyalar kişisel veri içerebilir; yetkisiz erişime karşı korunması kullanıcının sorumluluğundadır.</p>
+<h5>4. Dışa Aktarma ve Yedekler</h5><p>"Tüm Verileri İndir", "PDF indir" ve "PDF Yazdır" ile oluşturulan dosyalar kullanıcının cihazına kaydedilir. Bu dosyalar kişisel veri içerebilir; yetkisiz erişime karşı korunması kullanıcının sorumluluğundadır.</p>
 <h5>5. Oforge AI</h5><p>"Oforge AI" düğmesi yalnızca sizin onayınızla, sayfadaki veriyi Oforge AI servisine aktarır. Göndermeden önce metni görür ve kişi adları ile telefon/TC/IBAN bilgilerinin gizlenmesini seçebilirsiniz. Onaylamadığınız hiçbir veri aktarılmaz.</p>
 <h5>6. Çerezler ve Benzeri Teknolojiler</h5><p>Uygulama reklam veya izleme çerezi kullanmaz. Tarayıcı deposu ve önbellek yalnızca uygulamanın çevrimdışı çalışması ve verilerinizin saklanması içindir.</p>
 <h5>7. Haklarınız</h5><p>KVKK m.11 uyarınca verilerinize ilişkin bilgi talep etme, düzeltme, silme ve itiraz haklarınızı veri sorumlusu kuruma karşı kullanabilirsiniz. Uygulama ile ilgili sorularınız için: ${mail}</p>`},
@@ -29,7 +29,7 @@ telif:{t:'Telif Hakkı ve Fikri Mülkiyet',h:`
 sorumluluk:{t:'Sorumluluk Reddi',h:`
 <p>Uygulama "olduğu gibi" sunulur. Oforge, Uygulamanın kesintisiz veya hatasız çalışacağını garanti etmez.</p>
 <p>Girilen verilerin doğruluğu, mali hesaplamaların ve raporların resmî işlemlerde kullanılması ve bunların sonuçları kullanıcının sorumluluğundadır. Resmî işlemlerden önce çıktıların kontrol edilmesi önerilir.</p>
-<p>Veriler cihazda saklandığından; cihazın kaybolması, tarayıcı verilerinin silinmesi veya yedeğin alınmamış olması durumunda oluşabilecek veri kayıplarından Oforge sorumlu değildir. <b>Düzenli olarak "Yedek Al (JSON)" yapmanız önerilir.</b></p>
+<p>Veriler cihazda saklandığından; cihazın kaybolması, tarayıcı verilerinin silinmesi veya yedeğin alınmamış olması durumunda oluşabilecek veri kayıplarından Oforge sorumlu değildir. <b>Düzenli olarak "Tüm Verileri İndir" yapmanız önerilir.</b></p>
 <p>Oforge AI tarafından üretilen içerikler yardımcı niteliktedir; hata içerebilir ve kullanılmadan önce doğrulanmalıdır.</p>
 <p>Bu metinler genel bilgilendirme amaçlıdır; hukuki danışmanlık yerine geçmez.</p>`}
 };
