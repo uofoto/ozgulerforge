@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.5.8 (sürüm 59)
+- Toplu işlemler: arşivde “Seç” ile çoklu seçim; favori, klasöre taşı, listeye ekle, sil.
+- Hızlı filtreler: Son dinlenen, Bugün eklenen, Kısa (<2 dk), Uzun (>10 dk).
+- Akıllı ekleme: dosya/bağlantı/X/Instagram eklerken metinden klasör ve etiket önerisi.
+- PWA kısayolları: “Son sesi devam ettir” ve “Ses ekle”.
+- Yedek hatırlatması: 7 gündür yedek yoksa uyarı.
+
 ## 0.5.7 (sürüm 57)
 - Masaüstü senkronu: ≥900px görünüm artık Stitch “Ana Sayfa (Masaüstü)” tasarımını izliyor. v56'da masaüstü hâlâ eski düzendeydi (180px yan menü, Ana Sayfa'da Ekle formu, mobil tasarımın dışında kalan kontrol paneli).
 - Yan çubuk 240px: marka (logo · Ses Cebi · Kişisel arşiv), Ana Sayfa · Ekle · Kütüphane (kayıt rozetli) · Stüdyo · Ayarlar, altta “Çevrimdışı hazır · N kayıt · X dk” kartı. Aktif sekme mobildekiyle aynı renkte.
