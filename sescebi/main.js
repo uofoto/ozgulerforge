@@ -191,7 +191,7 @@ app.innerHTML = `
         <div class="filter-bar">
           <label class="search-wrap">
             ${icons.search}
-            <input class="text-input library-search" id="library-search" type="search" placeholder="Ad, not veya etiket ara" aria-label="Ad, not veya etiket içinde ara" />
+            <input class="text-input library-search" id="library-search" type="search" placeholder="Ad veya not ara" aria-label="Ad veya not içinde ara" />
           </label>
           <button class="chip" id="favorites-filter" type="button" aria-pressed="false" aria-label="Yalnızca favoriler" title="Yalnızca favoriler">${icons.heart}</button>
           <select class="library-sort" id="library-sort" aria-label="Sırala">
@@ -257,6 +257,22 @@ app.innerHTML = `
             <p class="hd-resume-meta" id="hd-resume-meta"></p>
             <div class="hd-bar" aria-hidden="true"><span id="hd-resume-fill"></span></div>
             <div class="hd-resume-actions"><button type="button" class="hd-continue" id="hd-resume-play"></button><button type="button" class="hd-resume-studio" id="hd-resume-studio">${icons.scissors}<span>Stüdyo</span></button></div>
+          </section>
+          <section class="engage-streak" id="engage-streak" aria-label="Dinleme serisi" hidden>
+            <div class="engage-streak-badge" aria-hidden="true"><strong id="engage-streak-num">0</strong><span>gün</span></div>
+            <div class="engage-streak-copy"><strong id="engage-streak-text">Serin</strong><small id="engage-streak-best"></small></div>
+          </section>
+          <section class="engage-day" id="engage-day" aria-label="Günün sesi" hidden data-song-id="">
+            <p class="engage-eyebrow">GÜNÜN SESİ</p>
+            <h3 id="engage-day-title"></h3>
+            <p class="engage-day-meta" id="engage-day-meta"></p>
+            <button type="button" class="primary-button" id="engage-day-play">${icons.play}<span>Dinle</span></button>
+          </section>
+          <section class="engage-stats" id="engage-stats" aria-label="Dinleme özeti" hidden>
+            <div class="engage-stat"><span>Toplam</span><strong id="engage-minutes">0 sn</strong></div>
+            <div class="engage-stat"><span>En çok ses</span><strong id="engage-top-song">—</strong></div>
+            <div class="engage-stat"><span>En çok klasör</span><strong id="engage-top-folder">—</strong></div>
+            <div class="engage-stat"><span>En uzun seri</span><strong id="engage-best-streak">—</strong></div>
           </section>
           <section class="hd-section hd-recent-sec" aria-label="Son eklenenler">
             <div class="hd-sec-head"><h3>Son eklenenler</h3><button type="button" class="hd-listen" id="hd-listen-all" hidden>${hdIcons.playCircle}<span>Tümünü dinle</span></button></div>
@@ -438,6 +454,9 @@ app.innerHTML = `
           <article class="listen-stat-card"><span class="listen-stat-label">SÜRE</span><strong id="stat-listen-time">0 sn</strong></article>
           <article class="listen-stat-card"><span class="listen-stat-label">FARKLI SES</span><strong id="stat-unique-tracks">0</strong></article>
           <article class="listen-stat-card"><span class="listen-stat-label">EN ÇOK</span><button class="top-track-link" id="stat-top-track" type="button" disabled>Henüz yok</button><small id="stat-top-play-count"></small></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">SERİ</span><strong id="stat-streak">—</strong></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">EN UZUN SERİ</span><strong id="stat-longest-streak">—</strong></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">EN ÇOK KLASÖR</span><strong id="stat-top-folder">Henüz yok</strong></article>
         </div>
       </section>
 
@@ -770,13 +789,12 @@ app.innerHTML = `
 
   <div class="overlay" id="notes-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="notes-title">
-      <div class="sheet-head"><h2 id="notes-title">Not ve etiketler</h2><button class="icon-button" id="notes-close" type="button" aria-label="Kapat">${icons.close}</button></div>
+      <div class="sheet-head"><h2 id="notes-title">Not</h2><button class="icon-button" id="notes-close" type="button" aria-label="Kapat">${icons.close}</button></div>
       <p class="sheet-sub" id="notes-song-name"></p>
       <label class="field-label" for="notes-input">Not</label>
       <textarea class="text-input notes-area" id="notes-input" maxlength="300" rows="3" placeholder="Bu sesle ilgili kısa bir not…"></textarea>
-      <label class="field-label" for="tags-input">Etiketler <small>(virgülle ayır)</small></label>
-      <input class="text-input" id="tags-input" type="text" maxlength="120" autocomplete="off" placeholder="ör. şiir, gece, yol" />
-      <div class="tag-suggest" id="tag-suggest"></div>
+      <input class="text-input" id="tags-input" type="hidden" value="" />
+      <div class="tag-suggest" id="tag-suggest" hidden></div>
       <div class="sheet-actions"><button class="primary-button" id="notes-save" type="button">Kaydet</button></div>
     </div>
   </div>
@@ -934,6 +952,12 @@ function formatSize(bytes) {
         return `${Math.max(1, Math.round(bytes / 1024))} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+function todayKey(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
 function readListeningStats() {
     try {
         const keys = [LISTENING_STATS_KEY, 'sescebi-listening-stats', 'sescebi-stats-v1', 'sescebi-play-stats'];
@@ -953,8 +977,101 @@ function readListeningStats() {
                 tracks[String(id)] = { key: typeof entry.key === 'string' ? entry.key : '', name: typeof entry.name === 'string' ? entry.name : typeof entry.title === 'string' ? entry.title : 'Ses kaydı', plays: Math.max(0, Number.isFinite(plays) ? plays : 0), seconds: Math.max(0, Number.isFinite(seconds) ? seconds : 0) };
             }
         }
-        return { tracks };
-    } catch { return { tracks: Object.create(null) }; }
+        const days = Object.create(null);
+        if (parsed?.days && typeof parsed.days === 'object') {
+            for (const [k, v] of Object.entries(parsed.days)) {
+                if (v) days[String(k)] = true;
+            }
+        }
+        const longestStreak = Math.max(0, Number(parsed?.longestStreak) || 0);
+        const celebrated = Math.max(0, Number(parsed?.celebratedStreak) || 0);
+        return { tracks, days, longestStreak, celebratedStreak: celebrated };
+    } catch { return { tracks: Object.create(null), days: Object.create(null), longestStreak: 0, celebratedStreak: 0 }; }
+}
+function computeStreak(daysMap) {
+    const keys = Object.keys(daysMap || {}).filter((k) => daysMap[k]).sort();
+    if (!keys.length) return { current: 0, longest: 0 };
+    let longest = 1;
+    let run = 1;
+    for (let i = 1; i < keys.length; i++) {
+        const prev = new Date(keys[i - 1] + 'T12:00:00');
+        const cur = new Date(keys[i] + 'T12:00:00');
+        const diff = Math.round((cur - prev) / 86400000);
+        if (diff === 1) {
+            run += 1;
+            if (run > longest) longest = run;
+        }
+        else run = 1;
+    }
+    let current = 0;
+    const today = todayKey();
+    const yesterday = todayKey(new Date(Date.now() - 86400000));
+    if (daysMap[today] || daysMap[yesterday]) {
+        let cursor = daysMap[today] ? today : yesterday;
+        while (daysMap[cursor]) {
+            current += 1;
+            const d = new Date(cursor + 'T12:00:00');
+            d.setDate(d.getDate() - 1);
+            cursor = todayKey(d);
+        }
+    }
+    return { current, longest: Math.max(longest, current) };
+}
+function markListenDay() {
+    if (!listeningStats.days) listeningStats.days = Object.create(null);
+    const key = todayKey();
+    const wasNew = !listeningStats.days[key];
+    listeningStats.days[key] = true;
+    const { current, longest } = computeStreak(listeningStats.days);
+    if (longest > (listeningStats.longestStreak || 0))
+        listeningStats.longestStreak = longest;
+    if (wasNew) {
+        persistListeningStats();
+        maybeCelebrateStreak(current);
+    }
+}
+function maybeCelebrateStreak(current) {
+    const milestones = [3, 7, 14, 30, 60, 100];
+    const celebrated = listeningStats.celebratedStreak || 0;
+    const hit = milestones.filter((m) => current >= m && celebrated < m).pop();
+    if (!hit) return;
+    listeningStats.celebratedStreak = hit;
+    try { localStorage.setItem(LISTENING_STATS_KEY, JSON.stringify(listeningStats)); } catch { /* yok say */ }
+    const labels = { 3: '3 günlük seri', 7: '7 gündür arka arkaya dinledin', 14: '2 haftalık seri', 30: '30 günlük seri', 60: '60 günlük seri', 100: '100 günlük seri' };
+    toast(`${labels[hit] || `${hit} günlük seri`} · harika gidiyorsun`);
+}
+function pickSongOfDay() {
+    if (!songs.length) return null;
+    const seed = todayKey().replace(/-/g, '');
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+    const scored = songs.map((song, index) => {
+        const entry = listeningStats.tracks[String(song.id)];
+        const plays = entry?.plays || 0;
+        const fav = song.favorite ? 3 : 0;
+        const rare = plays === 0 ? 4 : plays < 3 ? 2 : 0;
+        const score = fav + rare + ((Math.abs(hash + index * 17) % 5));
+        return { song, score, plays };
+    });
+    scored.sort((a, b) => b.score - a.score || a.plays - b.plays);
+    const topPool = scored.slice(0, Math.min(8, scored.length));
+    return topPool[Math.abs(hash) % topPool.length].song;
+}
+function topFolderThisWeek() {
+    const counts = Object.create(null);
+    for (const song of songs) {
+        const entry = listeningStats.tracks[String(song.id)];
+        if (!entry || !entry.plays) continue;
+        const cat = song.category || 'none';
+        counts[cat] = (counts[cat] || 0) + entry.plays;
+    }
+    let best = '';
+    let bestN = 0;
+    for (const [id, n] of Object.entries(counts)) {
+        if (n > bestN) { best = id; bestN = n; }
+    }
+    if (!bestN) return null;
+    return { id: best, label: best === 'none' ? 'Klasörsüz' : (categoryLabel(best) || best), plays: bestN };
 }
 function persistListeningStats() {
     const serialized = JSON.stringify(listeningStats);
@@ -973,7 +1090,7 @@ function formatListeningTime(value) {
 }
 function renderListeningStats() {
     if (!document.querySelector('#stat-play-count')) return;
-    const entries = Object.entries(listeningStats.tracks);
+    const entries = Object.entries(listeningStats.tracks || {});
     const totalPlays = entries.reduce((sum, [, item]) => sum + item.plays, 0);
     const totalSeconds = entries.reduce((sum, [, item]) => sum + item.seconds, 0);
     const played = entries.filter(([, item]) => item.plays > 0);
@@ -987,6 +1104,67 @@ function renderListeningStats() {
     topButton.dataset.songId = topSong?.id || '';
     topButton.disabled = !topSong;
     get('stat-top-play-count').textContent = top ? `${top[1].plays} kez çalındı` : 'Bir ses çaldığında burada';
+    const { current, longest } = computeStreak(listeningStats.days);
+    const streakEl = document.getElementById('stat-streak');
+    const longestEl = document.getElementById('stat-longest-streak');
+    if (streakEl) streakEl.textContent = current ? `${current} gün` : '—';
+    if (longestEl) longestEl.textContent = (listeningStats.longestStreak || longest) ? `${listeningStats.longestStreak || longest} gün` : '—';
+    const folder = topFolderThisWeek();
+    const folderEl = document.getElementById('stat-top-folder');
+    if (folderEl) folderEl.textContent = folder ? `${folder.label} · ${folder.plays} çalma` : 'Henüz yok';
+    renderEngagement();
+}
+function renderEngagement() {
+    const streakBox = document.getElementById('engage-streak');
+    const statsBox = document.getElementById('engage-stats');
+    const dayBox = document.getElementById('engage-day');
+    if (!streakBox && !statsBox && !dayBox) return;
+    const { current, longest } = computeStreak(listeningStats.days);
+    const best = Math.max(listeningStats.longestStreak || 0, longest);
+    if (streakBox) {
+        if (current > 0) {
+            streakBox.hidden = false;
+            get('engage-streak-num').textContent = String(current);
+            get('engage-streak-text').textContent = current === 1
+                ? 'Bugün dinledin · serin başladı'
+                : `${current} gündür arka arkaya dinledin`;
+            get('engage-streak-best').textContent = best > current ? `En uzun: ${best} gün` : (current >= 3 ? 'Serin sürüyor' : '');
+        }
+        else {
+            streakBox.hidden = true;
+        }
+    }
+    if (statsBox) {
+        const entries = Object.entries(listeningStats.tracks || {});
+        const totalSeconds = entries.reduce((sum, [, item]) => sum + (item.seconds || 0), 0);
+        const played = entries.filter(([, item]) => item.plays > 0);
+        const top = played.sort((a, b) => b[1].plays - a[1].plays || b[1].seconds - a[1].seconds)[0];
+        const topSong = top ? songs.find((s) => String(s.id) === top[0]) : null;
+        const folder = topFolderThisWeek();
+        get('engage-minutes').textContent = formatListeningTime(totalSeconds);
+        get('engage-top-song').textContent = topSong?.name || (top ? top[1].name : '—');
+        get('engage-top-folder').textContent = folder ? folder.label : '—';
+        get('engage-best-streak').textContent = best ? `${best} gün` : '—';
+        statsBox.hidden = !(totalSeconds > 0 || current > 0 || songs.length);
+    }
+    if (dayBox) {
+        const pick = pickSongOfDay();
+        if (pick) {
+            dayBox.hidden = false;
+            get('engage-day-title').textContent = pick.name;
+            const folder = categoryLabel(pick.category);
+            const entry = listeningStats.tracks[String(pick.id)];
+            const plays = entry?.plays || 0;
+            get('engage-day-meta').textContent = [folder || 'Klasörsüz', formatTime(pick.duration), plays ? `${plays} kez` : 'Henüz dinlenmedi'].filter(Boolean).join(' · ');
+            dayBox.dataset.songId = pick.id;
+            const playing = activeSong?.id === pick.id && !audio.paused;
+            get('engage-day-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Dinle'}</span>`;
+        }
+        else {
+            dayBox.hidden = true;
+            dayBox.dataset.songId = '';
+        }
+    }
 }
 function jumpToTopTrack() {
     const button = get('stat-top-track');
@@ -1011,7 +1189,9 @@ function startListeningSession() {
     entry.plays += 1;
     listeningStats.tracks[id] = entry;
     listeningSession = { id, startedAt: performance.now() };
+    markListenDay();
     persistListeningStats();
+    renderEngagement();
 }
 function flushListeningSession(endSession = false) {
     if (!listeningSession) return;
@@ -1289,9 +1469,6 @@ async function archiveXVideoAudio(index) {
         const smartFolder = addCategory || suggestFolderFromText(video.text || suggestedName || '');
         if (smartFolder)
             song.category = smartFolder;
-        const smartTags = suggestTagsFromText(video.text || '');
-        if (smartTags.length)
-            song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
@@ -1423,8 +1600,6 @@ async function archiveIgAudio(item) {
         const hint = [name, igData?.title, igData?.music?.song, igData?.music?.artist].filter(Boolean).join(' ');
         const smartFolder = addCategory || suggestFolderFromText(hint);
         if (smartFolder) song.category = smartFolder;
-        const smartTags = suggestTagsFromText(hint);
-        if (smartTags.length) song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
@@ -1616,9 +1791,6 @@ async function addSelectedAudio() {
         const smartFolder = addCategory || suggestFolderFromText(name);
         if (smartFolder)
             song.category = smartFolder;
-        const smartTags = suggestTagsFromText(name);
-        if (smartTags.length)
-            song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
@@ -1741,7 +1913,7 @@ function renderLibrary() {
           <button class="primary-button studio-select-row" type="button" hidden>${icons.scissors}<span>Seç</span></button>
           <button class="icon-button favorite-row ${song.favorite ? 'is-favorite' : ''}" type="button" aria-label="${song.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${song.favorite ? icons.heartFill : icons.heart}</button>
           <button class="icon-button more-row" type="button" aria-label="Daha fazla işlem" aria-expanded="false">${icons.more}</button>
-          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Stüdyo: kes ve düzenle</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="notes-row" type="button">${icons.tag}<span>Not ve etiket</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
+          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Stüdyo: kes ve düzenle</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="notes-row" type="button">${icons.tag}<span>Not</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
         </div>
       </article>`;
     }).join('');
@@ -3359,6 +3531,7 @@ function renderHome() {
         const playing = activeSong?.id === song.id && !audio.paused;
         get('hd-resume-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Devam et'}</span>`;
     }
+    renderEngagement();
     // Klasörler
     get('hd-folders').innerHTML = CATEGORIES.map((item, index) => {
         const inside = songs.filter((s) => s.category === item.id);
@@ -3403,6 +3576,14 @@ get('hd-resume-play').addEventListener('click', () => get('resume-play').click()
 get('hd-resume-studio').addEventListener('click', () => {
     const { song } = homeResumeSong();
     if (song) void chooseStudioSong(song);
+});
+get('engage-day-play')?.addEventListener('click', () => {
+    const id = get('engage-day')?.dataset.songId;
+    const song = songs.find((s) => s.id === id);
+    if (!song) return;
+    if (activeSong?.id !== song.id) { queueIds = null; listenAll = false; }
+    void toggleSong(song);
+    renderEngagement();
 });
 get('hd-all-archive').addEventListener('click', () => {
     categoryFilter = 'all';
@@ -3974,7 +4155,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '59';
+const APP_VERSION = '61';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -4273,9 +4454,7 @@ function songMatches(song, query) {
         || (song.tags || []).some((item) => item.includes(query));
 }
 function songExtras(song) {
-    const note = song.note ? `<p class="song-note">${escapeHtml(song.note)}</p>` : '';
-    const tags = (song.tags || []).length ? `<div class="song-tags">${song.tags.map((tag) => `<button type="button" class="song-tag" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join('')}</div>` : '';
-    return note + tags;
+    return song.note ? `<p class="song-note">${escapeHtml(song.note)}</p>` : '';
 }
 songList.addEventListener('click', (event) => {
     const chip = event.target.closest?.('[data-tag]');
@@ -4318,9 +4497,8 @@ get('notes-save').addEventListener('click', async () => {
     if (!song) return;
     const previous = { note: song.note, tags: song.tags };
     const note = get('notes-input').value.replace(/\s+/g, ' ').trim().slice(0, 300);
-    const tags = cleanTags(get('tags-input').value.split(','));
     if (note) song.note = note; else delete song.note;
-    if (tags.length) song.tags = tags; else delete song.tags;
+    delete song.tags;
     try { await dbPut(song); }
     catch {
         song.note = previous.note; song.tags = previous.tags;
@@ -4329,7 +4507,7 @@ get('notes-save').addEventListener('click', async () => {
     }
     renderLibrary();
     closeNotes();
-    toast('Not ve etiketler kaydedildi.');
+    toast('Not kaydedildi.');
 });
 
 // Çalma listesi düzenleme: sürükle-bırak sıralama
@@ -4397,7 +4575,8 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
-    ['59', 'Toplu seçim (klasöre taşı, favori, sil, listeye ekle), hızlı filtreler (son dinlenen, bugün, kısa/uzun), akıllı klasör/etiket önerisi ve 7 günlük yedek hatırlatması.'],
+    ['60', 'Dinleme serisi (streak) rozeti, dinleme özeti (toplam süre, en çok ses/klasör, en uzun seri) ve her gün bir Günün sesi önerisi.'],
+    ['59', 'Toplu seçim, hızlı filtreler (son dinlenen, bugün), akıllı klasör/etiket önerisi ve 7 günlük yedek hatırlatması.'],
     ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
     ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
