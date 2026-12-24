@@ -1291,7 +1291,13 @@ function renderIgResult(data) {
     const title = document.createElement('strong');
     title.textContent = data.title || data.author?.name || 'Instagram gönderisi';
     const sub = document.createElement('p');
-    sub.textContent = `@${data.author?.username || ''} · ${data.stats?.duration || ''}`;
+    let musicInfo = '';
+    if (data.music && (data.music.song || data.music.artist)) {
+        const song = data.music.song || '';
+        const artist = data.music.artist || '';
+        musicInfo = data.music.originalAudio ? `Orijinal ses · ${artist || song}` : [song, artist].filter(Boolean).join(' · ');
+    }
+    sub.textContent = `@${data.author?.username || ''}${musicInfo ? ' · ' + musicInfo : ''} · ${data.stats?.duration || ''}`;
     meta.append(title, sub);
     const actions = document.createElement('div');
     actions.className = 'x-video-actions';
@@ -1341,7 +1347,16 @@ async function archiveIgAudio(item) {
         if (blob.size > MAX_SIZE) throw new Error('Video 100 MB sınırını aşıyor.');
         const file = new File([blob], `ig-${Date.now()}.mp4`, { type: 'video/mp4' });
         const audioBlob = await extractVideoAudio(file);
-        const name = igData?.title || igData?.author?.name || `Instagram sesi ${new Date().toLocaleDateString('tr-TR')}`;
+        let name = '';
+        if (igData?.music && !igData.music.originalAudio && igData.music.song) {
+            const artist = igData.music.artist ? ` - ${igData.music.artist}` : '';
+            name = `${igData.music.song}${artist}`;
+        } else if (igData?.music?.originalAudio && igData.music.artist) {
+            name = `${igData.music.artist} (orijinal ses)`;
+        }
+        if (!name) {
+            name = (igData?.title || igData?.author?.name || `Instagram sesi ${new Date().toLocaleDateString('tr-TR')}`).replace(/\s+/g, ' ').trim().slice(0, 80);
+        }
         const song = await createSong(audioBlob, name, 'instagram');
         if (addCategory) song.category = addCategory;
         await dbPut(song);
