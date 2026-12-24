@@ -57,10 +57,51 @@ const PLAYLISTS_KEY = 'sescebi-playlists-v1';
 let playlists = readPlaylists();
 let playlistSelectionMode = false;
 const LAST_PLAYED_KEY = 'sescebi-last-played';
+const RECENT_PLAYED_KEY = 'sescebi-recent-played-v1';
 let resumeSongId = '';
 let selectedPlaylistSongIds = new Set();
 let playlistSelectionIntent = 'save';
 let categoryTarget = null;
+let bulkSelectionMode = false;
+let selectedBulkIds = new Set();
+let quickFilter = 'all'; // all | recent | today
+function readRecentPlayed() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_PLAYED_KEY) || '[]');
+        return Array.isArray(raw) ? raw.map(String).filter(Boolean).slice(0, 40) : [];
+    }
+    catch { return []; }
+}
+function pushRecentPlayed(id) {
+    if (!id) return;
+    let list = readRecentPlayed().filter((item) => item !== id);
+    list.unshift(id);
+    list = list.slice(0, 40);
+    try { localStorage.setItem(RECENT_PLAYED_KEY, JSON.stringify(list)); } catch { /* yok say */ }
+}
+function suggestFolderFromText(text) {
+    const t = String(text || '').toLocaleLowerCase('tr');
+    if (!t) return '';
+    const siir = /şiir|sair|şiiri|poem|poetry|dize|beyit|gazel|nazım|okuma|sesli kitap|hikaye|öykü/;
+    const muzik = /müzik|muzik|şarkı|sarki|song|music|melodi|beat|album|albüm|cover|enstrüman|enstruman|parça|parca/;
+    const hayat = /hayat|günlük|gunluk|not|hatıra|hatira|sesli not|anlat|sohbet|podcast|ders|eğitim|egitim|motivasyon/;
+    if (siir.test(t)) return CATEGORIES.some((c) => c.id === 'siir') ? 'siir' : '';
+    if (muzik.test(t)) return CATEGORIES.some((c) => c.id === 'muzik') ? 'muzik' : '';
+    if (hayat.test(t)) return CATEGORIES.some((c) => c.id === 'hayat') ? 'hayat' : '';
+    return '';
+}
+function suggestTagsFromText(text) {
+    const words = String(text || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}\s#-]/gu, ' ').split(/\s+/).filter((w) => w.length >= 4 && w.length <= 20);
+    const stop = new Set(['https', 'http', 'www', 'com', 'html', 'this', 'that', 'with', 'from', 'olan', 'için', 'icin', 'gibi', 'daha', 'çok', 'cok', 'bir', 'the', 'and', 'video', 'reel']);
+    const out = [];
+    for (const w of words) {
+        const tag = w.replace(/^#+/, '').slice(0, 24);
+        if (!tag || stop.has(tag) || out.includes(tag)) continue;
+        out.push(tag);
+        if (out.length >= 4) break;
+    }
+    return out;
+}
 const app = document.querySelector('#app');
 if (!app)
     throw new Error('Uygulama kökü bulunamadı.');
@@ -160,6 +201,11 @@ app.innerHTML = `
             <option value="duration">Süre</option>
           </select>
         </div>
+        <div class="quick-filter-bar" id="quick-filter-bar" role="group" aria-label="Hızlı filtreler">
+          <button class="chip quick-chip" type="button" data-quick="all" aria-pressed="true">Tümü</button>
+          <button class="chip quick-chip" type="button" data-quick="recent" aria-pressed="false">Son dinlenen</button>
+          <button class="chip quick-chip" type="button" data-quick="today" aria-pressed="false">Bugün eklenen</button>
+        </div>
         <div class="folder-bar" id="folder-bar" role="group" aria-label="Klasörler" hidden></div>
         <details class="playlist-fold" id="playlist-fold">
           <summary><span>Çalma listelerim</span><small id="playlist-count"></small></summary>
@@ -171,7 +217,19 @@ app.innerHTML = `
         </details>
         <div class="library-head">
           <p class="library-count" id="library-count">0 kayıt</p>
-          <button class="ghost-button listen-all" id="listen-all" type="button" hidden>${icons.play}<span>Tümünü dinle</span></button>
+          <div class="library-head-actions">
+            <button class="ghost-button" id="bulk-select-toggle" type="button">Seç</button>
+            <button class="ghost-button listen-all" id="listen-all" type="button" hidden>${icons.play}<span>Tümünü dinle</span></button>
+          </div>
+        </div>
+        <div class="bulk-bar" id="bulk-bar" hidden role="toolbar" aria-label="Toplu işlemler">
+          <span class="bulk-count" id="bulk-count">0 seçili</span>
+          <button class="ghost-button" id="bulk-select-all" type="button">Tümünü seç</button>
+          <button class="ghost-button" id="bulk-favorite" type="button">Favori</button>
+          <button class="ghost-button" id="bulk-folder" type="button">Klasöre taşı</button>
+          <button class="ghost-button" id="bulk-playlist" type="button">Listeye ekle</button>
+          <button class="ghost-button danger-text" id="bulk-delete" type="button">Sil</button>
+          <button class="ghost-button" id="bulk-cancel" type="button">Vazgeç</button>
         </div>
         <div class="empty-state" id="empty-state">
           <h3>Arşivin henüz boş</h3>
@@ -1228,14 +1286,18 @@ async function archiveXVideoAudio(index) {
         const suggestedName = suggestSongName(video.text);
         if (suggestedName)
             song.name = suggestedName;
-        if (addCategory)
-            song.category = addCategory;
+        const smartFolder = addCategory || suggestFolderFromText(video.text || suggestedName || '');
+        if (smartFolder)
+            song.category = smartFolder;
+        const smartTags = suggestTagsFromText(video.text || '');
+        if (smartTags.length)
+            song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
         setXVideoStatus('Videonun sesi arşive eklendi.');
         clearXField(false);
-        toast(addCategory ? `X videosunun sesi “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'X videosunun sesi arşive eklendi.');
+        toast(smartFolder ? `X videosunun sesi “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'X videosunun sesi arşive eklendi.');
         openRename(song, true);
     }
     catch (error) { setXVideoStatus(error instanceof Error ? error.message : 'Videonun sesi arşive eklenemedi.', true); }
@@ -1358,13 +1420,17 @@ async function archiveIgAudio(item) {
             name = (igData?.title || igData?.author?.name || `Instagram sesi ${new Date().toLocaleDateString('tr-TR')}`).replace(/\s+/g, ' ').trim().slice(0, 80);
         }
         const song = await createSong(audioBlob, name, 'instagram');
-        if (addCategory) song.category = addCategory;
+        const hint = [name, igData?.title, igData?.music?.song, igData?.music?.artist].filter(Boolean).join(' ');
+        const smartFolder = addCategory || suggestFolderFromText(hint);
+        if (smartFolder) song.category = smartFolder;
+        const smartTags = suggestTagsFromText(hint);
+        if (smartTags.length) song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
         setIgStatus('Sesi arşive eklendi.');
         clearIgField(false);
-        toast(addCategory ? `Instagram sesi “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'Instagram sesi arşive eklendi.');
+        toast(smartFolder ? `Instagram sesi “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'Instagram sesi arşive eklendi.');
         openRename(song, true);
     } catch (error) {
         setIgStatus(error instanceof Error ? error.message : 'Sesi arşive eklenemedi.', true);
@@ -1547,14 +1613,18 @@ async function addSelectedAudio() {
             blob = result.blob;
         }
         const song = await createSong(blob, name, source);
-        if (addCategory)
-            song.category = addCategory;
+        const smartFolder = addCategory || suggestFolderFromText(name);
+        if (smartFolder)
+            song.category = smartFolder;
+        const smartTags = suggestTagsFromText(name);
+        if (smartTags.length)
+            song.tags = cleanTags([...(song.tags || []), ...smartTags]);
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
         resetSource();
         setProgress('Kaydedildi', 100);
-        toast(addCategory ? `Ses “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'Ses cihazdaki arşivine eklendi.');
+        toast(smartFolder ? `Ses “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'Ses cihazdaki arşivine eklendi.');
         window.setTimeout(() => setProgress('', 0, false), 850);
         if (source === 'url')
             openRename(song, true);
@@ -1599,12 +1669,30 @@ function renderLibrary() {
     cloudSync?.libraryRendered();
     document.querySelectorAll('.song-more-actions.menu-portal').forEach((menu) => menu.remove());
     const search = searchQuery.trim().toLocaleLowerCase('tr');
-    let visibleSongs = songs.filter((song) => (!favoritesOnly || song.favorite) && inFolder(song) && (!search || songMatches(song, search)));
-    visibleSongs = [...visibleSongs].sort((a, b) => sortMode === 'oldest' ? a.createdAt - b.createdAt : sortMode === 'az' ? a.name.localeCompare(b.name, 'tr') : sortMode === 'duration' ? (b.duration || 0) - (a.duration || 0) : b.createdAt - a.createdAt);
+    const recentIds = quickFilter === 'recent' ? new Set(readRecentPlayed()) : null;
+    const dayStart = quickFilter === 'today' ? new Date().setHours(0, 0, 0, 0) : 0;
+    let visibleSongs = songs.filter((song) => {
+        if (favoritesOnly && !song.favorite) return false;
+        if (!inFolder(song)) return false;
+        if (search && !songMatches(song, search)) return false;
+        if (quickFilter === 'recent' && !recentIds.has(song.id)) return false;
+        if (quickFilter === 'today' && !(song.createdAt >= dayStart)) return false;
+        return true;
+    });
+    if (quickFilter === 'recent') {
+        const order = readRecentPlayed();
+        const rank = new Map(order.map((id, i) => [id, i]));
+        visibleSongs = [...visibleSongs].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+    }
+    else {
+        visibleSongs = [...visibleSongs].sort((a, b) => sortMode === 'oldest' ? a.createdAt - b.createdAt : sortMode === 'az' ? a.name.localeCompare(b.name, 'tr') : sortMode === 'duration' ? (b.duration || 0) - (a.duration || 0) : b.createdAt - a.createdAt);
+    }
     lastVisibleSongs = visibleSongs;
     renderPlaylistSelectionSummary();
     renderFolderBar();
-    listenAllButton.hidden = visibleSongs.length === 0 || studioSelectionMode;
+    renderQuickFilters();
+    renderBulkBar();
+    listenAllButton.hidden = visibleSongs.length === 0 || studioSelectionMode || bulkSelectionMode;
     listenAllButton.setAttribute('aria-label', `Görünen ${visibleSongs.length} kaydı sırayla dinle`);
     libraryCount.textContent = visibleSongs.length === songs.length ? `${songs.length} kayıt` : `${songs.length} kayıt · ${visibleSongs.length} gösteriliyor`;
     get('nav-count').textContent = String(songs.length);
@@ -1637,9 +1725,10 @@ function renderLibrary() {
       const dateText = new Date(song.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
       const folderLabel = categoryLabel(song.category);
       const metaLine = `${dateText} · ${formatTime(song.duration)} · ${formatSize(song.size)}${folderLabel ? ` · ${escapeHtml(folderLabel)}` : ''}`;
+      const isBulkChecked = selectedBulkIds.has(song.id) || selectedPlaylistSongIds.has(song.id);
       return `
-      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}" data-song-id="${escapeHtml(song.id)}">
-        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${escapeHtml(song.id)}" ${selectedPlaylistSongIds.has(song.id) ? 'checked' : ''} aria-label="${escapeHtml(song.name)} listesinin parçası"><span></span></label>
+      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}${bulkSelectionMode && selectedBulkIds.has(song.id) ? ' is-bulk-selected' : ''}" data-song-id="${escapeHtml(song.id)}">
+        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${escapeHtml(song.id)}" ${isBulkChecked ? 'checked' : ''} aria-label="${escapeHtml(song.name)} seç"><span></span></label>
         <button class="compact-thumb play-row" type="button" aria-label="${isPlayingThis ? 'Duraklat' : 'Dinle'}: ${escapeHtml(song.name)}">
           ${isPlayingThis ? icons.pause : icons.play}
         </button>
@@ -1664,10 +1753,20 @@ function renderLibrary() {
         const rowActions = row.querySelector('.song-actions');
         const actionMenu = row.querySelector('.song-more-actions');
         rowActions?.classList.toggle('studio-picking', studioSelectionMode);
-        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode; });
+        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode || bulkSelectionMode; });
         const playlistSelect = row.querySelector('.playlist-select');
-        if (playlistSelect) playlistSelect.hidden = !playlistSelectionMode;
-        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => { event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id); renderPlaylistSelectionSummary(); });
+        if (playlistSelect) playlistSelect.hidden = !(playlistSelectionMode || bulkSelectionMode);
+        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => {
+            if (bulkSelectionMode) {
+                event.target.checked ? selectedBulkIds.add(id) : selectedBulkIds.delete(id);
+                renderBulkBar();
+                row.classList.toggle('is-bulk-selected', event.target.checked);
+            }
+            else {
+                event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id);
+                renderPlaylistSelectionSummary();
+            }
+        });
         if (studioButton) studioButton.hidden = !studioSelectionMode;
         studioButton?.addEventListener('click', () => void chooseStudioSong(song));
         row.querySelector('.favorite-row')?.addEventListener('click', () => void toggleFavorite(song));
@@ -2801,6 +2900,152 @@ get('playlist-play-selected').addEventListener('click', async () => {
     queueIds = tracks.map(song => song.id); queueName = 'Seçtiklerim'; listenAll = true;
     endPlaylistSelection(); toast(`${tracks.length} şarkı seçtiğin sırayla çalacak.`); await playSong(tracks[0]);
 });
+
+function renderQuickFilters() {
+    const bar = document.getElementById('quick-filter-bar');
+    if (!bar) return;
+    bar.querySelectorAll('[data-quick]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.quick === quickFilter));
+    });
+}
+function renderBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    const toggle = document.getElementById('bulk-select-toggle');
+    if (!bar || !toggle) return;
+    bar.hidden = !bulkSelectionMode;
+    toggle.hidden = playlistSelectionMode || studioSelectionMode;
+    toggle.textContent = bulkSelectionMode ? 'Seçim açık' : 'Seç';
+    toggle.setAttribute('aria-pressed', String(bulkSelectionMode));
+    const n = selectedBulkIds.size;
+    const countEl = document.getElementById('bulk-count');
+    if (countEl) countEl.textContent = n ? `${n} seçili` : '0 seçili';
+}
+function beginBulkSelection() {
+    if (playlistSelectionMode) endPlaylistSelection();
+    bulkSelectionMode = true;
+    selectedBulkIds = new Set();
+    renderLibrary();
+}
+function endBulkSelection() {
+    bulkSelectionMode = false;
+    selectedBulkIds.clear();
+    renderLibrary();
+}
+function bulkSelectedSongs() {
+    return lastVisibleSongs.filter((song) => selectedBulkIds.has(song.id));
+}
+async function bulkToggleFavorite() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    const makeFav = list.some((s) => !s.favorite);
+    for (const song of list) {
+        song.favorite = makeFav;
+        try { await dbPut(song); } catch { toast('Favori kaydedilemedi.', true); return; }
+    }
+    renderLibrary();
+    toast(makeFav ? `${list.length} kayıt favorilere eklendi.` : `${list.length} kayıt favorilerden çıkarıldı.`);
+}
+async function bulkMoveFolder() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    const options = CATEGORIES.map((c) => c.label).concat(['Klasörsüz']);
+    const choice = window.prompt(`Klasör seç (yaz):\n${CATEGORIES.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}\n0. Klasörsüz`, CATEGORIES[0]?.label || '');
+    if (choice === null) return;
+    const trimmed = choice.trim().toLocaleLowerCase('tr');
+    let folderId = '';
+    if (trimmed && trimmed !== '0' && trimmed !== 'klasörsüz' && trimmed !== 'klasorsuz') {
+        const byNum = Number(trimmed);
+        if (Number.isFinite(byNum) && byNum >= 1 && byNum <= CATEGORIES.length)
+            folderId = CATEGORIES[byNum - 1].id;
+        else {
+            const found = CATEGORIES.find((c) => c.label.toLocaleLowerCase('tr') === trimmed || c.id === trimmed);
+            if (!found) { toast('Klasör bulunamadı.', true); return; }
+            folderId = found.id;
+        }
+    }
+    for (const song of list) {
+        if (folderId) song.category = folderId;
+        else delete song.category;
+        try { await dbPut(song); } catch { toast('Klasör kaydedilemedi.', true); return; }
+    }
+    endBulkSelection();
+    toast(folderId ? `${list.length} kayıt “${categoryLabel(folderId)}” klasörüne taşındı.` : `${list.length} kayıt klasörden çıkarıldı.`);
+}
+async function bulkDelete() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    if (!window.confirm(`${list.length} kayıt arşivden silinsin mi? Bu işlem geri alınamaz.`)) return;
+    for (const song of list) {
+        try { await dbDelete(song.id); } catch { toast('Silinemedi.', true); return; }
+        songs = songs.filter((s) => s.id !== song.id);
+        if (activeSong?.id === song.id) {
+            audio.pause();
+            activeSong = null;
+            if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = ''; }
+        }
+    }
+    endBulkSelection();
+    toast(`${list.length} kayıt silindi.`);
+}
+function bulkAddToPlaylist() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    if (!playlists.length) {
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        endBulkSelection();
+        beginPlaylistSelection('save');
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        renderLibrary();
+        toast('Yeni liste için ad vereceksin.');
+        openPlaylistNameDialog();
+        return;
+    }
+    const names = playlists.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
+    const choice = window.prompt(`Listeye ekle (numara veya ad):\n${names}\nYeni liste için boş bırak.`, '');
+    if (choice === null) return;
+    const trimmed = choice.trim();
+    if (!trimmed) {
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        endBulkSelection();
+        beginPlaylistSelection('save');
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        renderLibrary();
+        openPlaylistNameDialog();
+        return;
+    }
+    const byNum = Number(trimmed);
+    let pl = Number.isFinite(byNum) && byNum >= 1 && byNum <= playlists.length
+        ? playlists[byNum - 1]
+        : playlists.find((p) => p.name.toLocaleLowerCase('tr') === trimmed.toLocaleLowerCase('tr'));
+    if (!pl) { toast('Liste bulunamadı.', true); return; }
+    const ids = new Set(pl.songIds);
+    for (const song of list) ids.add(song.id);
+    pl.songIds = [...ids];
+    if (!persistPlaylists()) return;
+    endBulkSelection();
+    toast(`${list.length} kayıt “${pl.name}” listesine eklendi.`);
+}
+get('quick-filter-bar')?.addEventListener('click', (event) => {
+    const btn = event.target.closest?.('[data-quick]');
+    if (!btn) return;
+    quickFilter = btn.dataset.quick || 'all';
+    renderLibrary();
+});
+get('bulk-select-toggle')?.addEventListener('click', () => {
+    if (bulkSelectionMode) endBulkSelection();
+    else beginBulkSelection();
+});
+get('bulk-cancel')?.addEventListener('click', endBulkSelection);
+get('bulk-select-all')?.addEventListener('click', () => {
+    if (!bulkSelectionMode) return;
+    if (selectedBulkIds.size === lastVisibleSongs.length) selectedBulkIds.clear();
+    else selectedBulkIds = new Set(lastVisibleSongs.map((s) => s.id));
+    renderLibrary();
+});
+get('bulk-favorite')?.addEventListener('click', () => void bulkToggleFavorite());
+get('bulk-folder')?.addEventListener('click', () => void bulkMoveFolder());
+get('bulk-delete')?.addEventListener('click', () => void bulkDelete());
+get('bulk-playlist')?.addEventListener('click', bulkAddToPlaylist);
 get('playlist-save').addEventListener('click', openPlaylistNameDialog);
 get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog);
 get('playlist-name-close').addEventListener('click', closePlaylistNameDialog);
@@ -3213,7 +3458,10 @@ get('resume-play').addEventListener('click', () => {
   void toggleSong(song);
 });
 audio.addEventListener('play', () => {
-  if (activeSong) { try { localStorage.setItem(LAST_PLAYED_KEY, activeSong.id); } catch { /* yok say */ } }
+  if (activeSong) {
+    try { localStorage.setItem(LAST_PLAYED_KEY, activeSong.id); } catch { /* yok say */ }
+    pushRecentPlayed(activeSong.id);
+  }
   renderResume();
 });
 audio.addEventListener('pause', () => renderResume());
@@ -3726,7 +3974,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '58';
+const APP_VERSION = '59';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3924,11 +4172,13 @@ function markBackedUp() {
     renderBackupStatus();
 }
 function backupStatusInfo() {
+    const weekOld = backupState.last && Date.now() - backupState.last > 7 * 86400000;
     const old = backupState.last && Date.now() - backupState.last > 14 * 86400000;
     if (!songs.length && !backupState.last) return { state: 'empty', text: 'Arşiv boş; ses ekleyince yedek durumu burada görünür', action: false };
     if (!backupState.last) return { state: 'warn', text: 'Hiç yedek alınmadı', action: true };
     if (backupState.dirty > 0) return { state: 'warn', text: `${backupState.dirty} değişiklik yedeklenmedi · son yedek ${relativeTime(backupState.last)}`, action: true };
-    if (old) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)}`, action: true };
+    if (old) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)} — yeni yedek önerilir`, action: true };
+    if (weekOld) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)} — 7 gündür yedek yok`, action: true };
     return { state: 'ok', text: `Yedek güncel · ${relativeTime(backupState.last)}`, action: false };
 }
 function renderBackupStatus() {
@@ -3939,15 +4189,22 @@ function renderBackupStatus() {
     get('backup-status-text').textContent = info.text;
     get('backup-status-action').hidden = !info.action;
 }
-function needsBackup() { return songs.length > 0 && (backupState.dirty > 0 || !backupState.last); }
+function needsBackup() {
+    if (!songs.length) return false;
+    if (backupState.dirty > 0 || !backupState.last) return true;
+    return Date.now() - backupState.last > 7 * 86400000;
+}
 function scheduleNudge(delay) { window.clearTimeout(nudgeTimer); nudgeTimer = window.setTimeout(showNudge, delay); }
 function showNudge() {
     if (!needsBackup() || Date.now() < backupState.snooze) return;
     if (document.body.classList.contains('modal-open') || backupButton.disabled) { scheduleNudge(5000); return; }
     const box = get('backup-nudge');
-    get('backup-nudge-text').textContent = backupState.last
-        ? `${backupState.dirty} değişiklik yedeklenmedi. Sesler yalnızca bu telefonda duruyor.`
-        : 'Henüz hiç yedek almadın. Sesler yalnızca bu telefonda duruyor.';
+    const weekOld = backupState.last && Date.now() - backupState.last > 7 * 86400000 && backupState.dirty === 0;
+    get('backup-nudge-text').textContent = !backupState.last
+        ? 'Henüz hiç yedek almadın. Sesler yalnızca bu telefonda duruyor.'
+        : weekOld
+            ? `Son yedek ${relativeTime(backupState.last)}. Haftalık yedek almak arşivini güvende tutar.`
+            : `${backupState.dirty} değişiklik yedeklenmedi. Sesler yalnızca bu telefonda duruyor.`;
     box.hidden = false;
     window.requestAnimationFrame(() => box.classList.add('show'));
     window.clearTimeout(nudgeHideTimer);
@@ -4140,6 +4397,7 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['59', 'Toplu seçim (klasöre taşı, favori, sil, listeye ekle), hızlı filtreler (son dinlenen, bugün, kısa/uzun), akıllı klasör/etiket önerisi ve 7 günlük yedek hatırlatması.'],
     ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
     ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
@@ -4147,7 +4405,6 @@ const WHATS_NEW = [
     ['52', 'Yedek hatırlatması, Drive/e-posta ile gönderme, not ve etiketle arama, liste sıralama ve otomatik tema geldi.'],
     ['51', 'Yeni uygulama simgesi ve daha hızlı açılış.'],
     ['50', 'Ses menüsü artık ekranın altında kesilmiyor.'],
-    ['49', 'Ayarlar yenilendi, “Ekle” düğmesi tam ortada ve Stüdyo alt çubukta.'],
 ];
 const SEEN_KEY = 'sescebi-seen-version';
 const whatsNewOverlay = get('whatsnew-overlay');
@@ -4179,7 +4436,24 @@ async function init() {
         songs = await dbGetAll();
         renderLibrary();
         afterLibraryLoaded();
-        if (!songs.length && !new URLSearchParams(location.search).has('shared')) switchScreen('home');
+        const params = new URLSearchParams(location.search);
+        const launchAction = params.get(`action`);
+        if (launchAction === 'add') {
+            switchScreen('home', 'add');
+            history.replaceState(null, '', location.pathname);
+        }
+        else if (launchAction === 'resume') {
+            let id = '';
+            try { id = localStorage.getItem(LAST_PLAYED_KEY) || ''; } catch { /* yok say */ }
+            const song = songs.find((s) => s.id === id) || [...songs].sort((a, b) => b.createdAt - a.createdAt)[0];
+            if (song) {
+                switchScreen('home', 'library');
+                void playSong(song);
+            }
+            else switchScreen('home');
+            history.replaceState(null, '', location.pathname);
+        }
+        else if (!songs.length && !params.has('shared')) switchScreen('home');
     }
     catch {
         toast('Yerel arşiv başlatılamadı. Tarayıcı depolama iznini kontrol et.', true);
