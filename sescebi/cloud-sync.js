@@ -5,6 +5,9 @@ const GOOGLE_CLIENT_ID = '737017356172-b9m6rbst8qk8iphlc257aj5jqbge6lg0.apps.goo
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
 const SESSION_KEY = 'sescebi-drive-session';
 const LAST_SYNC_KEY = 'sescebi-drive-last-sync';
+// Kullanıcının uygulamada bilerek sildiği sesler. Drive'dan yalnızca bunlar silinir.
+const DELETED_KEY = 'sescebi-drive-deleted';
+const MANIFEST_NAME = 'sescebi-manifest.json';
 const PUSH_DELAY_MS = 8000; // Değişiklikten 8 saniye sonra otomatik buluta gönderir
 
 export function songKey(song) {
@@ -46,6 +49,17 @@ export function initCloudSync({
       if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
       else localStorage.removeItem(SESSION_KEY);
     } catch { /* yoksay */ }
+  }
+
+  function readDeleted() {
+    try {
+      const list = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]');
+      return new Set(Array.isArray(list) ? list : []);
+    } catch { return new Set(); }
+  }
+
+  function writeDeleted(set) {
+    try { localStorage.setItem(DELETED_KEY, JSON.stringify([...set])); } catch { /* yoksay */ }
   }
 
   function loadGoogleScript() {
@@ -151,6 +165,20 @@ export function initCloudSync({
     return res.json();
   }
 
+  // Drive'daki mevcut yedek listesi. Okunamazsa hata fırlatır; böylece üzerine yazılmaz.
+  async function readRemoteManifest(file, interactive) {
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {}, interactive);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.songs)) throw new Error('Buluttaki yedek dosyası okunamadı.');
+    return data;
+  }
+
+  // Yereldekiler öncelikli; yalnızca Drive'da olan kayıtlar korunur.
+  function mergeById(local, remote) {
+    const ids = new Set(local.map((item) => item.id));
+    return [...local, ...(Array.isArray(remote) ? remote : []).filter((item) => !ids.has(item.id))];
+  }
+
   async function deleteDriveFile(fileId) {
     await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, { method: 'DELETE' });
   }
@@ -158,20 +186,23 @@ export function initCloudSync({
   // 1. BULUTA GÖNDER (Otomatik veya Manuel)
   async function pushToDrive({ quiet = true, interactive = false } = {}) {
     if (!session && !interactive) return;
-    if (syncing) return;
+    if (syncing) { schedulePush(); return; }
     syncing = true;
     renderUi();
 
     try {
       const remoteFiles = await listAppFiles(interactive);
       const remoteByName = new Map(remoteFiles.map((f) => [f.name, f]));
+      const existingManifest = remoteByName.get(MANIFEST_NAME);
+      const remote = existingManifest ? await readRemoteManifest(existingManifest, interactive) : null;
       const songs = getSongs();
-      const activeAudioNames = new Set();
+      const localIds = new Set(songs.map((s) => s.id));
+      const deleted = readDeleted();
+      for (const id of localIds) deleted.delete(id); // ZIP'ten geri yüklenen ses artık silinmiş sayılmaz
 
       // Yeni veya güncellenmiş ses dosyalarını Drive'a yükle
       for (const song of songs) {
         const audioFileName = `audio_${song.id}.bin`;
-        activeAudioNames.add(audioFileName);
         const existing = remoteByName.get(audioFileName);
         if (!existing || Number(existing.size) !== song.blob.size) {
           if (!quiet) toast(`Yükleniyor: ${song.name}…`);
@@ -179,21 +210,18 @@ export function initCloudSync({
         }
       }
 
-      // Yerelden silinmiş seslerin Drive kopyalarını temizle
-      for (const file of remoteFiles) {
-        if (file.name.startsWith('audio_') && !activeAudioNames.has(file.name)) {
-          await deleteDriveFile(file.id);
-        }
-      }
+      // Drive'da olup bu cihazda bulunmayan sesler yedekte KALIR (kullanıcı silmediyse)
+      const onlyRemote = (remote?.songs || []).filter((s) => !localIds.has(s.id) && !deleted.has(s.id));
+      const partial = onlyRemote.length > 0;
 
       // Tüm üst verileri (liste, klasörler, çalma listeleri, favoriler, istatistikler) tek JSON olarak kaydet
       const manifest = {
         v: 2,
         updatedAt: Date.now(),
-        folders: getFolders(),
-        playlists: getPlaylists(),
-        stats: getStats(),
-        songs: songs.map((s) => ({
+        folders: partial ? mergeById(getFolders(), remote.folders) : getFolders(),
+        playlists: partial ? mergeById(getPlaylists(), remote.playlists) : getPlaylists(),
+        stats: partial ? { tracks: { ...remote.stats?.tracks, ...getStats().tracks } } : getStats(),
+        songs: [...songs.map((s) => ({
           id: s.id,
           name: s.name,
           type: s.type,
@@ -205,15 +233,26 @@ export function initCloudSync({
           category: s.category || '',
           note: s.note || '',
           tags: s.tags || [],
-        })),
+        })), ...onlyRemote],
       };
 
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const existingManifest = remoteByName.get('sescebi-manifest.json');
-      await uploadDriveFile('sescebi-manifest.json', manifestBlob, existingManifest?.id || null, interactive);
+      await uploadDriveFile(MANIFEST_NAME, manifestBlob, existingManifest?.id || null, interactive);
+
+      // Yalnızca kullanıcının bu cihazda sildiği seslerin Drive kopyalarını kaldır
+      for (const id of [...deleted]) {
+        const file = remoteByName.get(`audio_${id}.bin`);
+        if (file) await deleteDriveFile(file.id);
+        deleted.delete(id);
+      }
+      writeDeleted(deleted);
 
       try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch {}
-      if (!quiet) toast(`Tüm arşiv (${songs.length} ses) Google Drive'a yedeklendi.`);
+      if (!quiet) {
+        toast(partial
+          ? `${songs.length} ses yedeklendi. Drive'da bu cihazda olmayan ${onlyRemote.length} ses daha var; "Buluttan indir" ile alabilirsin.`
+          : `Tüm arşiv (${songs.length} ses) Google Drive'a yedeklendi.`);
+      }
     } catch (error) {
       if (!quiet) toast(error instanceof Error ? error.message : 'Buluta gönderme başarısız.', true);
     } finally {
@@ -231,7 +270,7 @@ export function initCloudSync({
     try {
       toast('Google Drive yedeği kontrol ediliyor…');
       const remoteFiles = await listAppFiles(interactive);
-      const manifestFile = remoteFiles.find((f) => f.name === 'sescebi-manifest.json');
+      const manifestFile = remoteFiles.find((f) => f.name === MANIFEST_NAME);
       if (!manifestFile) {
         toast('Google Drive hesabınızda kayıtlı bir Ses Cebi yedeği bulunamadı.', true);
         return;
@@ -260,6 +299,8 @@ export function initCloudSync({
 
       let downloaded = 0;
       let updated = 0;
+      let failed = 0;
+      const deleted = readDeleted();
 
       for (const item of manifest.songs) {
         const existingLocal = localMap.get(item.id);
@@ -276,27 +317,32 @@ export function initCloudSync({
           updated++;
         } else {
           // Ses cihazda yoksa Drive'dan indir ve IndexedDB'ye kaydet
+          if (deleted.has(item.id)) continue;
           const remoteAudio = remoteAudioMap.get(`audio_${item.id}.bin`);
-          if (!remoteAudio) continue;
+          if (!remoteAudio) { failed++; continue; }
           toast(`İndiriliyor (${downloaded + 1}): ${item.name}…`);
-          const audioRes = await driveFetch(
-            `https://www.googleapis.com/drive/v3/files/${remoteAudio.id}?alt=media`,
-            {},
-            interactive
-          );
-          const rawBlob = await audioRes.blob();
-          const typedBlob = new Blob([rawBlob], { type: item.type || 'audio/mpeg' });
-          await saveSong({
-            ...item,
-            blob: typedBlob,
-            size: typedBlob.size,
-          });
-          downloaded++;
+          try {
+            const audioRes = await driveFetch(
+              `https://www.googleapis.com/drive/v3/files/${remoteAudio.id}?alt=media`,
+              {},
+              interactive
+            );
+            const rawBlob = await audioRes.blob();
+            const typedBlob = new Blob([rawBlob], { type: item.type || 'audio/mpeg' });
+            await saveSong({
+              ...item,
+              blob: typedBlob,
+              size: typedBlob.size,
+            });
+            downloaded++;
+          } catch {
+            failed++;
+          }
         }
       }
 
       refresh();
-      toast(`Geri yükleme tamamlandı: ${downloaded} ses indirildi, ${updated} kayıt güncellendi.`);
+      toast(`Geri yükleme tamamlandı: ${downloaded} ses indirildi, ${updated} kayıt güncellendi.${failed ? ` ${failed} ses indirilemedi.` : ''}`, failed > 0);
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Buluttan indirme başarısız.', true);
     } finally {
@@ -425,6 +471,12 @@ export function initCloudSync({
 
   return {
     notifyChange() { schedulePush(); },
+    songDeleted(id) {
+      const deleted = readDeleted();
+      deleted.add(id);
+      writeDeleted(deleted);
+      schedulePush();
+    },
     favoriteChanged() { schedulePush(); },
     libraryRendered() {},
   };
