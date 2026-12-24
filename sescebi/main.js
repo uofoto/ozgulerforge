@@ -232,7 +232,7 @@ app.innerHTML = `
         <div class="clean-page-head">
           <span class="page-eyebrow">Yeni kayıt</span>
           <h1>Ses ekle</h1>
-          <p>Dosya seç, bağlantı yapıştır veya izinli bir X videosundan sesi al.</p>
+          <p>Dosya seç, bağlantı yapıştır, izinli bir X videosundan veya Instagram gönderisinden sesi al.</p>
         </div>
         <section class="card add-card" aria-labelledby="add-title">
           <h2 class="sr-only" id="add-title">Arşive yeni ses ekle</h2>
@@ -240,6 +240,7 @@ app.innerHTML = `
             <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="file">Dosya</button>
             <button class="tab" type="button" role="tab" aria-selected="false" data-tab="url">Bağlantı</button>
             <button class="tab" type="button" role="tab" aria-selected="false" data-tab="x-video">X videosu</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="instagram">Instagram</button>
           </div>
           <div id="file-panel" role="tabpanel">
             <label class="file-drop" for="file-input">
@@ -263,6 +264,15 @@ app.innerHTML = `
             </div>
             <p class="x-video-status" id="x-video-status" role="status" aria-live="polite"></p>
             <div class="x-video-results" id="x-video-results"></div>
+          </div>
+          <div id="ig-panel" class="x-video-panel" role="tabpanel" hidden>
+            <div class="x-video-form">
+              <label class="sr-only" for="ig-url">Instagram gönderi bağlantısı</label>
+              <div class="input-clear-wrap"><input class="text-input" id="ig-url" type="url" inputmode="url" placeholder="https://www.instagram.com/reel/…" autocomplete="off" /><button class="input-clear" id="ig-clear" type="button" aria-label="Bağlantıyı temizle" title="Bağlantıyı temizle" hidden>${icons.close}</button></div>
+              <button class="ghost-button" id="ig-find" type="button">Bul</button>
+            </div>
+            <p class="x-video-status" id="ig-status" role="status" aria-live="polite"></p>
+            <div class="x-video-results" id="ig-results"></div>
           </div>
           <div class="folder-pick" role="group" aria-labelledby="folder-pick-label">
             <span class="folder-pick-label" id="folder-pick-label">Klasör</span>
@@ -379,20 +389,13 @@ app.innerHTML = `
           <span class="settings-ico">${icons.download}</span>
           <div><h3>Google Drive Otomatik Yedek</h3><p class="sheet-sub">Google hesabınızla bağlandığınızda tüm sesleriniz, klasörleriniz ve listeleriniz otomatik olarak kendi Drive alanınıza yedeklenir.</p></div>
         </div>
-        <div class="library-subtools" aria-label="Bulut yedekleme"></div>
-      </div>
-
-      <div class="sheet-block settings-card">
-        <div class="settings-card-head">
-          <span class="settings-ico">${icons.folder}</span>
-          <div><h3>Cihaza Manuel Yedek</h3><p class="sheet-sub">Tüm seslerini tek bir ZIP dosyası olarak cihazına kaydet, istediğinde geri yükle. İnternet ve Google hesabı gerekmez.</p></div>
-        </div>
-        <div class="backup-row">
-          <button class="primary-button" id="backup-button" type="button">${icons.download}<span>Cihaza yedekle</span></button>
-          <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedek yükle</span></button>
+        <div class="backup-row" hidden>
+          <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
+          <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
           <button class="ghost-button share-backup" id="share-backup-button" type="button">${icons.share}<span>Drive / e-posta ile gönder</span></button>
-          <input id="restore-input" type="file" accept=".zip,.txt,application/zip,text/plain" aria-label="Yedek dosyası seç" />
+          <input id="restore-input" type="file" accept=".zip,.txt,.json,application/zip,application/json,text/plain" aria-label="Yedek dosyası seç" />
         </div>
+        <div class="library-subtools" aria-label="Bulut yedekleme"></div>
       </div>
 
       <p class="settings-group-title">Uygulama</p>
@@ -466,28 +469,28 @@ app.innerHTML = `
 
         <details class="legal-section">
           <summary>6. Yedekleme (önemli)</summary>
-          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → Cihaza yedekle</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve çalma listelerin de yedeğe girer. Silinirse <strong>Yedek yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
-          <h3>Google Drive yedeği (isteğe bağlı)</h3>
-          <p>Google ile bağlanırsan seslerin, klasörlerin ve listelerin kendi Drive alanına otomatik yedeklenir. <strong>Buluttan indir</strong> ile geri alırsın. Bir ses Drive'dan yalnızca onu uygulamada sildiğinde kaldırılır.</p>
+          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → ZIP yedek al</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve çalma listelerin de yedeğe girer. Silinirse <strong>Yedeği yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
+          <h3>Bulut yedeği (isteğe bağlı)</h3>
+          <p>Google ile giriş yaparsan favorilerin ve dinleme istatistiklerin buluta eşitlenir. <strong>Ses dosyaları buluta gitmez.</strong> Ayarlar'daki “Bulut yedeğini indir” bu veriyi dosya olarak indirir, “Bulut verimi sil” kalıcı olarak siler. İndirdiğin JSON dosyasını geri yüklemek için <strong>Yedeği yükle</strong>'ye bas ve o dosyayı seç. Önce ZIP yedeğini yükleyip sesleri geri getir, çünkü favoriler yalnızca arşivdeki seslerle eşleşir.</p>
         </details>
 
         <details class="legal-section">
           <summary>Yedek nasıl alınır? (adım adım)</summary>
           <ol>
             <li><strong>Ayarlar</strong> sekmesine dokun (alttaki dişli).</li>
-            <li><strong>Cihaza yedekle</strong>'a bas. Sesler, klasörler, çalma listeleri, notlar ve etiketler tek bir <code>ses-cebi-yedek-YYYY-AA-GG.zip</code> dosyasına girer.</li>
+            <li><strong>ZIP yedek al</strong>'a bas. Sesler, klasörler, çalma listeleri, notlar ve etiketler tek bir <code>ses-cebi-yedek-YYYY-AA-GG.zip</code> dosyasına girer.</li>
             <li>Dosya telefonun <strong>İndirilenler</strong> klasörüne kaydedilir: Dosyalarım (veya Dosyalar) → İndirilenler. Chrome'da “indirmeden önce nereye kaydedileceğini sor” seçeneği açıksa yeri sen seçersin. İndirme bitince bildirimden de açabilirsin.</li>
             <li>Dosyayı güvenli bir yere de kopyala: Drive, e-posta veya bilgisayar.</li>
           </ol>
           <h3>Tek dokunuşla Drive veya e-postaya gönder</h3>
-          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Chrome ZIP dosyalarını paylaşmaya izin vermediği için yedek <code>ses-cebi-yedek-….zip.txt</code> adıyla gönderilir; içindeki veri aynıdır. Geri yüklerken <strong>Yedek yükle</strong>'de bu dosyayı olduğu gibi seçebilirsin (istersen adındaki .txt'yi silebilirsin). Paylaşım menüsü yine açılmazsa yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
+          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Chrome ZIP dosyalarını paylaşmaya izin vermediği için yedek <code>ses-cebi-yedek-….zip.txt</code> adıyla gönderilir; içindeki veri aynıdır. Geri yüklerken <strong>Yedeği yükle</strong>'de bu dosyayı olduğu gibi seçebilirsin (istersen adındaki .txt'yi silebilirsin). Paylaşım menüsü yine açılmazsa yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
           <p>Ayarlar'ın üstündeki şeritte <strong>son yedeğin ne zaman alındığı</strong> görünür. Yeni ses eklediğinde veya bir şeyi değiştirdiğinde altta “Yedeğini al” uyarısı çıkar.</p>
         </details>
 
         <details class="legal-section">
           <summary>Yedek nasıl yüklenir? (adım adım)</summary>
           <ol>
-            <li><strong>Ayarlar → Yedek yükle</strong>'ye bas.</li>
+            <li><strong>Ayarlar → Yedeği yükle</strong>'ye bas.</li>
             <li>Telefondan <code>ses-cebi-yedek-….zip</code> dosyasını seç. Dosya Drive'daysa seçici ekranında Drive'ı açıp oradan seçebilirsin.</li>
             <li>Yükleme bitince sesler, klasörler, listeler, notlar ve etiketler geri gelir. Arşivde zaten olan sesler tekrar eklenmez; hiçbir kayıt silinmez veya üzerine yazılmaz.</li>
           </ol>
@@ -518,7 +521,7 @@ app.innerHTML = `
             <li>iPhone Safari'de uygulamayı ana ekrana yüklemeden yaklaşık bir hafta hiç açmamak.</li>
             <li>Telefon depolaması çok dolarsa tarayıcının site verisini kendiliğinden silmesi.</li>
           </ul>
-          <p><strong>Silmez:</strong> “Önbelleği temizle” (genelde), İndirilenler klasöründeki kopyaların silinmesi ve uygulama güncellemesi. Yine de bazı temizleyiciler önbellekle birlikte site verisini de siler; emin değilsen önce Cihaza yedekle.</p>
+          <p><strong>Silmez:</strong> “Önbelleği temizle” (genelde), İndirilenler klasöründeki kopyaların silinmesi ve uygulama güncellemesi. Yine de bazı temizleyiciler önbellekle birlikte site verisini de siler; emin değilsen önce ZIP yedek al.</p>
         </details>
 
         <details class="legal-section">
@@ -576,7 +579,7 @@ app.innerHTML = `
           <h3>Kısaca</h3>
           <p>Hesap açmak zorunlu değildir. Ses dosyalarınız sunucuya gönderilmez; yalnızca cihazınızın tarayıcı belleğinde saklanır. İşletmeci reklam, izleme veya analitik aracı kullanmaz.</p>
           <h3>Cihazınızda saklananlar</h3>
-          <p>Ses dosyaları ve bilgileri (ad, süre, klasör, favori) IndexedDB’de; tercihler, dinleme istatistikleri ve oturum bilgisi localStorage’da; çevrimdışı çalışma dosyaları Service Worker önbelleğinde tutulur. Bu veriler İşletmeci’ye ulaşmaz ve İşletmeci tarafından işlenmez. Tarayıcı verilerini silerseniz kaybolurlar; bu nedenle düzenli “Cihaza yedekle” yapmanız önerilir.</p>
+          <p>Ses dosyaları ve bilgileri (ad, süre, klasör, favori) IndexedDB’de; tercihler, dinleme istatistikleri ve oturum bilgisi localStorage’da; çevrimdışı çalışma dosyaları Service Worker önbelleğinde tutulur. Bu veriler İşletmeci’ye ulaşmaz ve İşletmeci tarafından işlenmez. Tarayıcı verilerini silerseniz kaybolurlar; bu nedenle düzenli “ZIP yedek al” yapmanız önerilir.</p>
           <h3>Buluta gidenler (isteğe bağlı)</h3>
           <p>Yalnızca “Google ile giriş” yapıp eşitleme kullanırsanız şu veriler Cloudflare Workers/KV altyapısında saklanır: Google hesabınızın e-posta adresi, favori işaretlediğiniz seslerin adları, dinleme sayıları ve süreleri. Ses dosyaları buluta gönderilmez. Verilerinizi “Bulut yedeğini indir” ile alabilir, “Bulut verimi sil” ile kalıcı olarak silebilirsiniz.</p>
           <h3>Üçüncü taraf hizmetler</h3>
@@ -756,6 +759,12 @@ const xVideoUrl = get('x-video-url');
 const xVideoFind = get('x-video-find');
 const xVideoStatus = get('x-video-status');
 const xVideoResults = get('x-video-results');
+const igPanel = get('ig-panel');
+const igUrl = get('ig-url');
+const igFind = get('ig-find');
+const igStatus = get('ig-status');
+const igResults = get('ig-results');
+const igClear = get('ig-clear');
 const progressWrap = get('progress-wrap');
 const progress = get('progress');
 const progressLabel = get('progress-label');
@@ -971,8 +980,8 @@ function setProgress(label, value, visible = true) {
 }
 function updateAddButton() {
     const hasSource = activeTab === 'file' ? Boolean(selectedFile) : Boolean(urlInput.value.trim());
-    addButton.hidden = activeTab === 'x-video';
-    addButton.disabled = activeTab === 'x-video' || !consent.checked || !hasSource;
+    addButton.hidden = activeTab === 'x-video' || activeTab === 'instagram';
+    addButton.disabled = activeTab === 'x-video' || activeTab === 'instagram' || !consent.checked || !hasSource;
 }
 function switchTab(tab) {
     activeTab = tab;
@@ -984,6 +993,7 @@ function switchTab(tab) {
     get('file-panel').hidden = tab !== 'file';
     get('url-panel').hidden = tab !== 'url';
     xVideoPanel.hidden = tab !== 'x-video';
+    igPanel.hidden = tab !== 'instagram';
     updateAddButton();
 }
 function isBlockedHost(hostname) {
@@ -1254,6 +1264,117 @@ xVideoResults.addEventListener('click', (event) => {
     if (button.dataset.xAction === 'download') void downloadXVideo(Number(button.dataset.xIndex));
     if (button.dataset.xAction === 'archive') void archiveXVideoAudio(Number(button.dataset.xIndex));
 });
+
+// Instagram desteği (prototip)
+const IG_API = 'https://insta-media-api.vercel.app/api/download';
+let igData = null;
+function setIgStatus(message, error = false) {
+    igStatus.textContent = message;
+    igStatus.classList.toggle('error', error);
+}
+function clearIgField(resetResults = true) {
+    igUrl.value = '';
+    if (resetResults) { igResults.replaceChildren(); igData = null; setIgStatus(''); }
+    igClear.hidden = true;
+}
+function renderIgResult(data) {
+    igResults.replaceChildren();
+    if (!data?.downloads?.length) {
+        setIgStatus('Bu gönderide indirilebilir medya bulunamadı.', true);
+        return;
+    }
+    const video = data.downloads.find(d => d.type === 'video') || data.downloads[0];
+    const card = document.createElement('article');
+    card.className = 'x-video-result';
+    const meta = document.createElement('div');
+    meta.className = 'x-video-result-meta';
+    const title = document.createElement('strong');
+    title.textContent = data.title || data.author?.name || 'Instagram gönderisi';
+    const sub = document.createElement('p');
+    let musicInfo = '';
+    if (data.music && (data.music.song || data.music.artist)) {
+        const song = data.music.song || '';
+        const artist = data.music.artist || '';
+        musicInfo = data.music.originalAudio ? `Orijinal ses · ${artist || song}` : [song, artist].filter(Boolean).join(' · ');
+    }
+    sub.textContent = `@${data.author?.username || ''}${musicInfo ? ' · ' + musicInfo : ''} · ${data.stats?.duration || ''}`;
+    meta.append(title, sub);
+    const actions = document.createElement('div');
+    actions.className = 'x-video-actions';
+    const archiveBtn = document.createElement('button');
+    archiveBtn.className = 'primary-button';
+    archiveBtn.type = 'button';
+    archiveBtn.textContent = 'Sesi arşive ekle';
+    archiveBtn.addEventListener('click', () => void archiveIgAudio(video));
+    actions.append(archiveBtn);
+    card.append(meta, actions);
+    igResults.append(card);
+    setIgStatus('Gönderi bulundu. Sesi arşive ekleyebilirsin.');
+}
+async function findIgMedia() {
+    const raw = igUrl.value.trim();
+    if (!raw || !/instagram\.com|instagr\.am/i.test(raw)) {
+        setIgStatus('Geçerli bir Instagram Reel veya gönderi bağlantısı gir.', true);
+        return;
+    }
+    igFind.disabled = true;
+    setIgStatus('Instagram gönderisi okunuyor…');
+    igResults.replaceChildren();
+    try {
+        const response = await fetch(IG_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ url: raw })
+        });
+        const json = await response.json();
+        if (!json.ok) throw new Error(json.error?.message || 'Gönderi çözümlenemedi.');
+        igData = json.data;
+        renderIgResult(igData);
+    } catch (error) {
+        setIgStatus(error instanceof Error ? error.message : 'Instagram gönderisi okunamadı.', true);
+    } finally {
+        igFind.disabled = false;
+    }
+}
+async function archiveIgAudio(item) {
+    if (!item?.proxyUrl && !item?.directUrl) return;
+    try {
+        setIgStatus('Video alınıyor ve sesi hazırlanıyor…');
+        const url = item.proxyUrl || item.directUrl;
+        const response = await fetch(url, { mode: 'cors' });
+        if (!response.ok) throw new Error(`Medya alınamadı (HTTP ${response.status}).`);
+        const blob = await response.blob();
+        if (blob.size > MAX_SIZE) throw new Error('Video 100 MB sınırını aşıyor.');
+        const file = new File([blob], `ig-${Date.now()}.mp4`, { type: 'video/mp4' });
+        const audioBlob = await extractVideoAudio(file);
+        let name = '';
+        if (igData?.music && !igData.music.originalAudio && igData.music.song) {
+            const artist = igData.music.artist ? ` - ${igData.music.artist}` : '';
+            name = `${igData.music.song}${artist}`;
+        } else if (igData?.music?.originalAudio && igData.music.artist) {
+            name = `${igData.music.artist} (orijinal ses)`;
+        }
+        if (!name) {
+            name = (igData?.title || igData?.author?.name || `Instagram sesi ${new Date().toLocaleDateString('tr-TR')}`).replace(/\s+/g, ' ').trim().slice(0, 80);
+        }
+        const song = await createSong(audioBlob, name, 'instagram');
+        if (addCategory) song.category = addCategory;
+        await dbPut(song);
+        songs = [song, ...songs];
+        renderLibrary();
+        setIgStatus('Sesi arşive eklendi.');
+        clearIgField(false);
+        toast(addCategory ? `Instagram sesi “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'Instagram sesi arşive eklendi.');
+        openRename(song, true);
+    } catch (error) {
+        setIgStatus(error instanceof Error ? error.message : 'Sesi arşive eklenemedi.', true);
+    }
+}
+igFind.addEventListener('click', () => void findIgMedia());
+igUrl.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); void findIgMedia(); } });
+igClear.addEventListener('click', () => clearIgField());
+igUrl.addEventListener('input', () => { igClear.hidden = !igUrl.value; });
+
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv)$/i;
 function isVideoFile(file) {
     return file.type.startsWith('video/') || VIDEO_EXT.test(file.name);
@@ -1650,7 +1771,7 @@ function loadSong(song) {
     document.body.classList.add('has-player');
     playerTitle.textContent = song.name;
     updateMediaSession();
-    playerSubtitle.textContent = `${song.source === 'url' ? 'İzinli bağlantı' : song.source === 'x-video' ? 'X videosundan alınan ses' : song.source === 'trim' ? 'Kesit' : 'Dosya'} · cihazda saklanıyor`;
+    playerSubtitle.textContent = `${song.source === 'url' ? 'İzinli bağlantı' : song.source === 'x-video' ? 'X videosundan alınan ses' : song.source === 'instagram' ? 'Instagram gönderisinden alınan ses' : song.source === 'trim' ? 'Kesit' : 'Dosya'} · cihazda saklanıyor`;
     seek.value = '0';
     // Seçilen ses her zaman baştan başlar (eski sürümlerdeki kayıtlı konumdan devam kaldırıldı).
     updatePlayerUI();
@@ -1819,7 +1940,7 @@ async function saveFile(file, isAudio) {
     if (typeof window.showSaveFilePicker === 'function') {
         try {
             const ext = file.name.split('.').pop();
-            const handle = await window.showSaveFilePicker({ suggestedName: file.name, types: [{ description: isAudio ? 'Ses dosyası' : 'Yedek dosyası', accept: { [file.type]: [`.${ext}`] } }] });
+            const handle = await window.showSaveFilePicker({ suggestedName: file.name, types: [{ description: 'Ses dosyası', accept: { [file.type]: [`.${ext}`] } }] });
             const writable = await handle.createWritable();
             await writable.write(file);
             await writable.close();
@@ -2234,7 +2355,6 @@ async function deleteSong(song) {
 async function removeSong(song) {
     try {
         await dbDelete(song.id);
-        cloudSync?.songDeleted(song.id);
         clearPosition(song.id);
         songs = songs.filter((item) => item.id !== song.id);
         if (activeSong?.id === song.id) {
@@ -3289,8 +3409,8 @@ function setBackupBusy(busy, button, text) {
     backupButton.disabled = busy;
     restoreButton.disabled = busy;
     get('share-backup-button').disabled = busy;
-    backupButton.querySelector('span').textContent = busy && button === 'backup' ? text : 'Cihaza yedekle';
-    restoreButton.querySelector('span').textContent = busy && button === 'restore' ? text : 'Yedek yükle';
+    backupButton.querySelector('span').textContent = busy && button === 'backup' ? text : 'Yedek al';
+    restoreButton.querySelector('span').textContent = busy && button === 'restore' ? text : 'Yedekten yükle';
 }
 async function createBackup(share = false) {
     if (!songs.length) {
@@ -3424,7 +3544,6 @@ async function restoreBackup(file) {
     finally {
         backupMuted = false;
         setBackupBusy(false);
-        cloudSync?.notifyChange(); // geri yüklenen sesler Drive'a da gitsin
     }
 }
 backupButton.addEventListener('click', () => void createBackup());
@@ -3435,7 +3554,13 @@ restoreInput.addEventListener('change', () => {
     restoreInput.value = '';
     if (!file)
         return;
-    void restoreBackup(file);
+    // Bulut yedeği (.json) favori ve dinleme verisini geri yükler; ZIP ise sesleri.
+    if (/\.json$/i.test(file.name) || file.type === 'application/json') {
+        if (cloudSync) void cloudSync.importCloudFile(file);
+        else toast('Bulut yedeği şu an yüklenemiyor.', true);
+    }
+    else
+        void restoreBackup(file);
 });
 
 // ---- v15: videodan sesi yeniden kodlamadan ayırma (MP4/MOV içindeki AAC → M4A) ----
@@ -3601,7 +3726,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '59';
+const APP_VERSION = '58';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -4015,7 +4140,6 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
-    ['59', 'Drive yedeği artık bu cihazda olmayan sesleri silmiyor. Cihaza yedekle / Yedek yükle geri geldi.'],
     ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
     ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
@@ -4078,15 +4202,12 @@ async function init() {
             },
             restoreMetadata: ({ folders, playlists: remotePlaylists, stats }) => {
                 if (Array.isArray(folders) && folders.length) {
-                    const incoming = folders.map(cleanFolder).filter(Boolean);
-                    const ids = new Set(incoming.map((item) => item.id));
-                    CATEGORIES.splice(0, CATEGORIES.length, ...incoming, ...CATEGORIES.filter((item) => !ids.has(item.id)));
+                    CATEGORIES.splice(0, CATEGORIES.length, ...folders.map(cleanFolder).filter(Boolean));
                     saveFolders();
                     renderAddFolder();
                 }
                 if (Array.isArray(remotePlaylists)) {
-                    const ids = new Set(remotePlaylists.map((item) => item.id));
-                    playlists = [...remotePlaylists, ...playlists.filter((item) => !ids.has(item.id))];
+                    playlists = remotePlaylists;
                     persistPlaylists();
                 }
                 if (stats && stats.tracks) {

@@ -1,10 +1,5 @@
 # Değişiklikler
 
-## 0.5.9 (sürüm 59)
-- Veri kaybı düzeltmesi: Buluta gönderme, cihazda bulunmayan sesleri artık Drive'dan silmiyor. Yalnızca uygulamada bilerek silinen sesler kaldırılıyor.
-- Buluttan indirme, cihazdaki klasör ve çalma listelerini silmiyor; tek bir sesin hatası tüm indirmeyi durdurmuyor.
-- Ayarlar'a “Cihaza Manuel Yedek” kartı geri geldi (Cihaza yedekle / Yedek yükle / paylaş).
-
 ## 0.5.7 (sürüm 57)
 - Masaüstü senkronu: ≥900px görünüm artık Stitch “Ana Sayfa (Masaüstü)” tasarımını izliyor. v56'da masaüstü hâlâ eski düzendeydi (180px yan menü, Ana Sayfa'da Ekle formu, mobil tasarımın dışında kalan kontrol paneli).
 - Yan çubuk 240px: marka (logo · Ses Cebi · Kişisel arşiv), Ana Sayfa · Ekle · Kütüphane (kayıt rozetli) · Stüdyo · Ayarlar, altta “Çevrimdışı hazır · N kayıt · X dk” kartı. Aktif sekme mobildekiyle aynı renkte.
