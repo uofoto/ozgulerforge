@@ -433,6 +433,7 @@ app.innerHTML = `
           <span class="page-eyebrow">Tercihler &amp; Yedek</span>
           <h2 id="profile-sheet-title">Ayarlar</h2>
           <p class="sheet-tagline">Kayıtların yalnızca bu cihazda saklanır; düzenli ZIP yedeği alabilirsin.</p>
+          <p class="app-version-line" id="app-version-line"></p>
         </div>
         <button class="icon-button" id="profile-close" type="button" aria-label="Kapat">${icons.close}</button>
       </div>
@@ -495,6 +496,7 @@ app.innerHTML = `
         <button class="settings-row" id="open-whatsnew-sheet" type="button"><span class="settings-ico">${icons.spark}</span><span class="settings-row-text"><strong>Ne yeni</strong><small>Son sürümlerde değişenler</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
         <button class="settings-row" id="open-guide-sheet" type="button"><span class="settings-ico">${icons.library}</span><span class="settings-row-text"><strong>Kullanım kılavuzu</strong><small>Ekleme, kesme, yedekleme</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
         <button class="settings-row" id="open-legal-sheet" type="button"><span class="settings-ico">${icons.folder}</span><span class="settings-row-text"><strong>Gizlilik &amp; Koşullar</strong><small>KVKK ve kullanım şartları</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
+        <div class="settings-row settings-row-static" id="app-version-row" role="status"><span class="settings-ico">${icons.spark}</span><span class="settings-row-text"><strong>Sürüm</strong><small id="app-version-label">—</small></span></div>
       </div>
     </div>
   </div>
@@ -4155,7 +4157,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '61';
+const APP_VERSION = '62';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -4165,13 +4167,18 @@ const appStatus = get('app-status');
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function refreshAppCard() {
+    const versionText = `Sürüm ${APP_VERSION}`;
+    const line = document.getElementById('app-version-line');
+    const label = document.getElementById('app-version-label');
+    if (line) line.textContent = versionText;
+    if (label) label.textContent = versionText;
     if (isStandalone()) {
         installButton.hidden = true;
-        appStatus.textContent = `Uygulama olarak çalışıyor · Sürüm ${APP_VERSION}`;
+        appStatus.textContent = `Uygulama olarak çalışıyor · ${versionText}`;
     }
     else {
         installButton.hidden = false;
-        appStatus.textContent = deferredInstallPrompt ? `Ana ekrana yüklenmeye hazır · Sürüm ${APP_VERSION}` : `Tarayıcıda açık · Sürüm ${APP_VERSION}`;
+        appStatus.textContent = deferredInstallPrompt ? `Ana ekrana yüklenmeye hazır · ${versionText}` : `Tarayıcıda açık · ${versionText}`;
     }
 }
 window.addEventListener('beforeinstallprompt', (event) => {

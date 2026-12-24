@@ -798,3 +798,7 @@ body.has-player .settings-sheet{max-height:92vh}
   .toast{left:var(--side-w);right:0;bottom:calc(var(--pbar-h) + 20px)}
   body.has-player .toast{bottom:calc(var(--pbar-h) + 20px)}
 }
+
+.app-version-line{margin:6px 0 0;font-size:13px;color:var(--muted);font-weight:500}
+.settings-row-static{cursor:default;pointer-events:none}
+.settings-row-static .settings-chev{display:none}
