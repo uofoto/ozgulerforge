@@ -268,12 +268,6 @@ app.innerHTML = `
             <p class="engage-day-meta" id="engage-day-meta"></p>
             <button type="button" class="primary-button" id="engage-day-play">${icons.play}<span>Dinle</span></button>
           </section>
-          <section class="engage-stats" id="engage-stats" aria-label="Dinleme özeti" hidden>
-            <div class="engage-stat"><span>Toplam</span><strong id="engage-minutes">0 sn</strong></div>
-            <div class="engage-stat"><span>En çok ses</span><strong id="engage-top-song">—</strong></div>
-            <div class="engage-stat"><span>En çok klasör</span><strong id="engage-top-folder">—</strong></div>
-            <div class="engage-stat"><span>En uzun seri</span><strong id="engage-best-streak">—</strong></div>
-          </section>
           <section class="hd-section hd-recent-sec" aria-label="Son eklenenler">
             <div class="hd-sec-head"><h3>Son eklenenler</h3><button type="button" class="hd-listen" id="hd-listen-all" hidden>${hdIcons.playCircle}<span>Tümünü dinle</span></button></div>
             <div class="hd-recent" id="hd-recent"></div>
@@ -1118,9 +1112,8 @@ function renderListeningStats() {
 }
 function renderEngagement() {
     const streakBox = document.getElementById('engage-streak');
-    const statsBox = document.getElementById('engage-stats');
     const dayBox = document.getElementById('engage-day');
-    if (!streakBox && !statsBox && !dayBox) return;
+    if (!streakBox && !dayBox) return;
     const { current, longest } = computeStreak(listeningStats.days);
     const best = Math.max(listeningStats.longestStreak || 0, longest);
     if (streakBox) {
@@ -1135,19 +1128,6 @@ function renderEngagement() {
         else {
             streakBox.hidden = true;
         }
-    }
-    if (statsBox) {
-        const entries = Object.entries(listeningStats.tracks || {});
-        const totalSeconds = entries.reduce((sum, [, item]) => sum + (item.seconds || 0), 0);
-        const played = entries.filter(([, item]) => item.plays > 0);
-        const top = played.sort((a, b) => b[1].plays - a[1].plays || b[1].seconds - a[1].seconds)[0];
-        const topSong = top ? songs.find((s) => String(s.id) === top[0]) : null;
-        const folder = topFolderThisWeek();
-        get('engage-minutes').textContent = formatListeningTime(totalSeconds);
-        get('engage-top-song').textContent = topSong?.name || (top ? top[1].name : '—');
-        get('engage-top-folder').textContent = folder ? folder.label : '—';
-        get('engage-best-streak').textContent = best ? `${best} gün` : '—';
-        statsBox.hidden = !(totalSeconds > 0 || current > 0 || songs.length);
     }
     if (dayBox) {
         const pick = pickSongOfDay();
