@@ -222,6 +222,22 @@ progress{width:100%;height:8px}
 .listening-stats.is-collapsed .listening-stats-grid{display:none}
 .top-track-link{border:0;background:none;padding:0;text-align:left;color:var(--accent);font-weight:600}
 .top-track-link:disabled{color:var(--muted)}
+.engage-streak{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.engage-streak-badge{display:grid;place-items:center;min-width:56px;height:56px;border-radius:14px;background:var(--accent);color:var(--accent-text);text-align:center;line-height:1.1}
+.engage-streak-badge strong{font-size:22px;font-weight:700}
+.engage-streak-badge span{font-size:11px;opacity:.9}
+.engage-streak-copy{display:grid;gap:2px;min-width:0}
+.engage-streak-copy strong{font-size:15px}
+.engage-streak-copy small{color:var(--muted);font-size:13px}
+.engage-day{margin-top:14px;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:grid;gap:8px}
+.engage-eyebrow{margin:0;font-size:11px;letter-spacing:.08em;color:var(--accent);font-weight:600}
+.engage-day h3{margin:0;font-size:17px;line-height:1.3}
+.engage-day-meta{margin:0;color:var(--muted);font-size:13px}
+.engage-day .primary-button{justify-self:start;min-height:40px}
+.engage-stats{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.engage-stat{padding:12px 14px;border-radius:14px;background:var(--surface-2);display:grid;gap:4px;min-width:0}
+.engage-stat span{font-size:11px;letter-spacing:.04em;color:var(--muted)}
+.engage-stat strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legal-sheet-body h3{font-size:15px;font-weight:600;margin:16px 0 4px}
 .legal-sheet-body p{color:var(--muted);font-size:14px;margin:6px 0}
 .legal-date{font-size:13px}
@@ -782,3 +798,7 @@ body.has-player .settings-sheet{max-height:92vh}
   .toast{left:var(--side-w);right:0;bottom:calc(var(--pbar-h) + 20px)}
   body.has-player .toast{bottom:calc(var(--pbar-h) + 20px)}
 }
+
+.app-version-line{margin:6px 0 0;font-size:13px;color:var(--muted);font-weight:500}
+.settings-row-static{cursor:default;pointer-events:none}
+.settings-row-static .settings-chev{display:none}

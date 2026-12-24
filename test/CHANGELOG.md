@@ -2,7 +2,7 @@
 
 ## 0.5.8 (sürüm 59)
 - Toplu işlemler: arşivde “Seç” ile çoklu seçim; favori, klasöre taşı, listeye ekle, sil.
-- Hızlı filtreler: Son dinlenen, Bugün eklenen, Kısa (<2 dk), Uzun (>10 dk).
+- Hızlı filtreler: Son dinlenen, Bugün eklenen.
 - Akıllı ekleme: dosya/bağlantı/X/Instagram eklerken metinden klasör ve etiket önerisi.
 - PWA kısayolları: “Son sesi devam ettir” ve “Ses ekle”.
 - Yedek hatırlatması: 7 gündür yedek yoksa uyarı.

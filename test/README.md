@@ -4,7 +4,7 @@ ozguler forge tarafından geliştirilen, sesleri cihazda saklayan ve çevrimdı�
 
 ## Özellikler
 - Ses/video dosyası, doğrudan bağlantı, izinli X videosu veya herkese açık Instagram Reel/gönderisinden ses ekleme (Instagram için ücretsiz üçüncü taraf çözümleyici kullanılır; yalnızca public içerikler)
-- IndexedDB üzerinde yerel arşiv: arama, favoriler, sıralama, hızlı filtreler (son dinlenen, bugün, kısa/uzun)
+- IndexedDB üzerinde yerel arşiv: arama, favoriler, sıralama, hızlı filtreler (son dinlenen, bugün)
 - Toplu işlemler: çoklu seçim ile klasöre taşıma, favori, listeye ekleme, silme
 - Akıllı ekleme: dosya/bağlantı/X/Instagram metninden klasör ve etiket önerisi
 - Klasörler: Şiir, Müzik, Hayata dair. Sesler eklenirken ya da sonradan (⋯ → Klasöre taşı) etiketlenir; arşivde klasör çubuğundan süzülür, ZIP yedekte klasör klasör saklanır
