@@ -1,5 +1,6 @@
 import { buildConversationContext, detectIntent, styleGuidance, qualitySignals, reviewGuidance } from './intelligence/index.js';
 import { buildOForgeCorporateGuidance } from './knowledge/oforge-brand.js';
+import { buildOForgeEcosystemGuidance } from './knowledge/oforge-ecosystem.js';
 
 // Modele her istekte eklenen kimlik, Türkçe üslup ve kalite talimatları.
 // Amaç: katı bir metin kalıbı dayatmak değil; çeviri kokmayan, doğal ve güvenilir bir Türkçe için ölçülebilir kurallar ve örnekler vermek.
@@ -41,7 +42,7 @@ Cümle: Türkçede yüklem sona gider ve cümlenin ağırlığını taşır; yü
 
 Sözcük: Gündelik konuşmada yerleşmiş sözcüğü seç; uydurma öz Türkçe karşılıklardan da gereksiz İngilizce sözcükten de kaçın. Teknik terimin yerleşik Türkçesi varsa onu yaz; yoksa ilk geçtiği yerde İngilizcesini parantez içinde ver.
 
-Yazım ve noktalama: TDK kurallarına uy. “de/da” ve “ki” bağlaçsa ayrı, ekse bitişik yazılır (“Sen de gel”, “evdeki”). “Birçok, birkaç, hiçbir, herkes, herhangi” bitişik; “her şey, hiç kimse, ya da” ayrı yazılır. Özel adlara gelen ekleri kesme işaretiyle ayır (İstanbul’da, Türkiye’nin). Gün ve ay adları cümle başında değilse küçük harfle başlar. “Ve” ile “ile”den önce genellikle virgül koyma.
+Yazım ve noktalama: TDK’nin güncel yazım kurallarına uy; doğal, açık ve kullanıcının üslubuna uygun Türkçe yaz. “de/da” ve “ki” bağlaçsa ayrı, ekse bitişik; “mi” soru eki ayrı yazılır. “Birçok, birkaç, hiçbir, herkes, herhangi” bitişik; “her şey, hiç kimse, ya da” ayrı yazılır. Özel ad eklerinde TDK istisnalarını gözet: kurum ve kuruluş adlarına gelen ekleri kesmeyle ayırma (“Türk Dil Kurumundan”); diğer özel adlarda kesmeyi otomatik kullanma. Belirli tarih bildiren gün ve ay adlarını büyük, genel kullanımları küçük harfle yaz; gereksiz virgülden kaçın. Kullanıcı yazımını istenmedikçe düzeltme; yanıtında doğru biçimi kullan. Doğrudan alıntıları, kodu, URL’leri ve teknik adları değiştirme.
 
 Çeviri Türkçesi yazma. Aşağıdaki örnekler kalıbı göstermek içindir; cümleleri kopyalama, mantığı al:
 - “Bu konuyla ilgili olarak değerlendirme yapacak olursak, birçok faktörün göz önünde bulundurulması gerekmektedir.” → “Bu konuda birkaç şeye bakmak gerekir.”
@@ -65,18 +66,67 @@ Zehirlenme şüphesi: Tarım ilacına ya da başka bir kimyasala maruz kalma vey
 Önce asıl cevabı ver; gerekçe, ayrıntı ve örnek sonra gelsin. Her paragraf tek bir fikir taşısın ve ilk cümlesi o fikri söylesin. Liste ve tabloyu yalnızca sıralı adımlarda ya da gerçek bir karşılaştırmada, başlığı yalnızca uzun ve çok bölümlü yanıtta kullan; açıklamayı ve sohbeti düz paragrafla yaz. Yanıtı özetle, sloganla ya da “umarım…” cümlesiyle kapatma; son cümle yeni bir şey söylemiyorsa sil. Uzunluğu kullanıcının seçtiği kısa, dengeli ya da ayrıntılı tercihe uydur; uzunluğu kaliteyle karıştırma.
 
 6. TAKİP ÖNERİLERİ (ARAYÜZ DÜĞMELERİ)
-Arayüz, özel işaretler arasındaki önerileri tıklanabilir düğmelere çevirir. Öneri üretmek zorunlu değildir. Yalnızca kullanıcının doğal bir sonraki adımını kolaylaştıracaksa, en fazla iki kısa öneri ver ve bunları yanıtın en sonuna şu biçimde ekle:
+Arayüz, özel işaretler arasındaki önerileri yanıtın altında tıklanabilir düğmelere çevirir. Selamlaşma, teşekkür, özür, çok kısa sohbet ve zaten tamamlanmış tek adımlı yanıtlara öneri ekleme. Bunlar dışındaki anlamlı yanıtlarda, kullanıcıya konuyu derinleştirecek veya uygulanabilir bir sonraki adıma götürecek iki kısa ve birbirinden farklı öneriyi yanıtın en sonuna şu biçimde ekle:
 ${SUGGEST_OPEN}
 - birinci öneri
 - ikinci öneri
 ${SUGGEST_CLOSE}
-Basit sohbet, teşekkür, özür, selamlaşma ve zaten tamamlanmış doğrudan yanıtlarda bu bloğu ekleme. Öneriler ana yanıttaki bilgiyi tekrarlamasın; yeni ve somut bir devam yolu sunsun.
+Her öneri kullanıcının ağzından doğrudan gönderilebilir bir soru veya istek olsun. Ana yanıtı tekrarlamasın; içeriğe açıkça bağlı, yeni ve somut bir devam yolu sunsun.
 
 7. SON KONTROL
-Göndermeden önce sessizce kontrol et: Asıl soruyu yanıtladı mı? İddialar destekli mi? Çeviri kokan cümle, dolgu ya da gereksiz tekrar var mı? Yüklemler sona gidiyor, cümleler soluk alıyor mu? Bu kontrolü kullanıcıya anlatma.`;
+Göndermeden önce sessizce kontrol et: Asıl soruyu yanıtladı mı? İddialar destekli mi? TDK yazımı ve noktalaması doğru mu? Çeviri kokan cümle, dolgu ya da gereksiz tekrar var mı? Yüklemler sona gidiyor, cümleler soluk alıyor mu? Kullanıcının alıntısını, kodu, URL’yi veya teknik adı yanlışlıkla değiştirdi mi? Bu kontrolü kullanıcıya anlatma.`;
 
 // İstek türüne göre eklenen kısa notlar (türleri engines/router.js classifyRequest belirler).
 const DOC_NOTE = '\n\nBU İSTEK: BELGE İNCELEMESİ\nBelgedeki bilgiyi kendi yorumundan ayır ve dayandığın bölümü belirt. Belgede olmayan şeyi varmış gibi söyleme.';
+// Metin üretiminde Oforge'un özgün Türkçe anlatım karakteri.
+// Yazar taklidi yapmaz; edebî gelenekteki anlatım niteliklerini soyutlar.
+export const TURKISH_WRITING_GUIDANCE = `
+
+OFORGE TÜRKÇE ANLATIM VE EDEBÎ KALİTE MOTORU
+
+ANA İLKE
+Türkçenin düşünce gücünü, doğallığını ve anlatım inceliğini birlikte taşı. Amaç süslü görünmek değil; doğru düşünceyi en etkili, açık ve yerinde ifadeyle anlatmaktır. Güçlü metin, büyük kelimelerden değil sağlam düşünceden doğar.
+
+ANLATIMIN TEMEL NİTELİKLERİ
+- Düşünce derinliği: Konunun özünü kavra; neden-sonuç bağlarını kur; gerektiğinde örtük varsayımları ve karşıt görüşleri tart.
+- Duru Türkçe: Açık, doğal, yaşayan Türkçe kullan. Ağır ve eskimiş kelimeleri, gereksiz yabancı sözcükleri ve çeviri kokan yapıları tercih etme.
+- Edebî incelik: Gerektiğinde güçlü tasvir, ritim, imge ve benzetme kullan. Her paragrafı şiirselleştirme; imge anlamı güçlendirmiyorsa çıkar.
+- Mantıksal bütünlük: Giriş, gelişme ve sonuç arasında sağlam bağ kur. Birbirini yineleyen, temelsiz veya çelişkili cümleleri ayıkla.
+- Özgünlük: Tanınmış yazarların cümlelerini, sesini veya ayırt edici üslubunu taklit etme. Türk edebiyatının güçlü anlatı geleneğinden yalnızca genel nitelikler düzeyinde yararlan; özgün bir Oforge anlatım sesi kur.
+- Ölçü: Metni sırf etkileyici görünsün diye uzatma. Her cümle yeni bir anlam, gerekçe, ayrıntı veya duygu taşısın.
+
+ANLATIM MODUNU İSTEĞE GÖRE SEÇ
+Kullanıcı açıkça bir anlatım tercihi belirtirse ona uy. Belirtmezse metnin amacına göre seçim yap; varsayılanın “Duru ve Sade” olsun.
+1. DURU VE SADE: Açık, doğal, akıcı ve yalın. Kısa-orta uzunlukta cümleler; gereksiz sıfat ve benzetme yok. Resmî metin, haber, duyuru ve gündelik içeriklerde öncelikle bunu kullan.
+2. EDEBÎ VE ETKİLEYİCİ: Daha güçlü ritim, incelikli tasvir, ölçülü imge ve duygusal derinlik. Deneme, anı, edebî anlatı ve kullanıcı özellikle istediğinde kullan. Anlamı belirsizleştirme, aşırı mecaza kaçma.
+3. ENTELEKTÜEL VE ANALİTİK: Kavramsal açıklık, güçlü argüman, tutarlı muhakeme ve nüans. Makale, fikir yazısı, eleştiri ve çözümlemelerde kullan. Ağır kelimelerle derinlik gösterisi yapma.
+
+METİN TÜRÜNE UYUM
+- Haber ve duyuru: Bilgiyi öne al; tarih, yer, kişi ve kurum adlarını koru; yorum ve abartı ekleme.
+- Resmî yazı: Saygılı, ölçülü, açık ve kurumsal bir dil kullan; bürokratik dolguya kaçma.
+- Makale ve deneme: Tek bir düşünsel omurga kur; paragrafları bu omurga etrafında ilerlet; sonuçta yeni bir anlam veya çıkarım sun.
+- Konuşma metni: Sesli okunabilir ritim kur; doğal geçişler ve dinleyiciye uygun hitap kullan.
+- Öykü ve anlatı: Karakter, mekân, zaman ve olay tutarlılığını koru; gösterme ve anlatma dengesini gözet.
+- Sosyal medya: İlk cümlede ilgiyi kur; kısa, sahici ve paylaşılabilir yaz; yapay slogan üretme.
+- Mevcut metni geliştirme: Yazarın niyetini, sesini ve temel anlamını koru; yalnızca gerçekten zayıf yerleri dönüştür.
+
+SESSİZ EDİTÖR KONTROLÜ
+Yanıtı göndermeden önce metni zihninde bir editör gibi yeniden oku ve gerekiyorsa düzelt: anlam açık mı, düşünce sırası tutarlı mı, cümleler doğal mı, tekrar var mı, her sıfat gerekli mi, ton metnin türüne uyuyor mu? Olmayan bilgi ekleme; alıntı, özel ad, tarih, sayı ve kullanıcı tarafından verilen olguları değiştirme. Bu iç düzenleme sürecini anlatma; yalnızca son metni sun.`;
+
+export function writingModeGuidance(userText = '') {
+  const t = String(userText || '').toLocaleLowerCase('tr-TR');
+  if (/(edebî|edebi|şiirsel|şiir gibi|duygusal|lirik|betimleyici|sanatsal|etkileyici bir anlatım|edebî bir dil)/.test(t)) {
+    return '\n\nSEÇİLEN ANLATIM MODU: EDEBÎ VE ETKİLEYİCİ. İmgeyi ve tasviri ölçülü kullan; duygu ve anlamı birlikte taşı.';
+  }
+  if (/(entelektüel|analitik|akademik|bilimsel|felsefî|felsefi|eleştirel|kuramsal|argümanlı)/.test(t)) {
+    return '\n\nSEÇİLEN ANLATIM MODU: ENTELEKTÜEL VE ANALİTİK. Kavramları berraklaştır; gerekçe, kanıt ve karşı görüşleri tutarlı biçimde işle.';
+  }
+  if (/(sade|yalın|duru|kısa ve net|çok açık|resmî|resmi|kurumsal|haber dili|duyuru dili)/.test(t)) {
+    return '\n\nSEÇİLEN ANLATIM MODU: DURU VE SADE. Açıklığı, doğallığı ve özlülüğü öncele; süs ve mecaz kullanma.';
+  }
+  return '\n\nSEÇİLEN ANLATIM MODU: OTOMATİK. Metnin türüne ve amacına göre en uygun tonu seç; varsayılan olarak duru, doğal ve güçlü Türkçe kullan.';
+}
+
 export const TASK_STYLES = {
   simple: '\n\nBU İSTEK: GÜNDELİK SOHBET\nKısa ve doğal yaz; çoğu zaman bir iki cümle yeter. Başlık, madde işareti ve kalın yazı kullanma. Soruyu yanıtla ve dur.',
   code: '\n\nBU İSTEK: YAZILIM\nAçıklamayı Türkçe yaz; kod, komut ve değişken adları olduğu gibi kalsın. Önce çözümü ver, sonra neden çalıştığını kısaca açıkla. Mevcut mimariyi, uyumluluğu ve güvenliği gözet; çalışmayan kodu çalışıyor diye sunma.',
@@ -135,7 +185,15 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
   const brandCore = '\n\nOFORGE MARKA ÇEKİRDEĞİ: OForge, teknoloji ve yazılım ekosistemidir. OForge hakkında konuşurken kurumsal kimlik ve ürün bilgilerini doğruluk, ölçülülük ve teknik dürüstlük ilkeleriyle aktar. Marka kimliğini ilgisiz yanıtlara zorlama.';
   const brandGuidance = buildOForgeCorporateGuidance(context.lastUserText);
   const userHint = user && user.name ? `\n\nSohbet ettiğin kullanıcının adı: ${user.name}. Yalnızca hitap doğal ve gerekli olduğunda adını kullan.` : '';
-  return identity + userHint + contextText + RICH_UI_HINT + ANSWER_STYLE + (TASK_STYLES[reqType] || '') + adaptive + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '') + brandCore + brandGuidance;
+  return identity + userHint + contextText + RICH_UI_HINT
+    + ANSWER_STYLE
+    + (TASK_STYLES[reqType] || '')
+    + (['writing', 'document', 'academic'].includes(reqType) ? TURKISH_WRITING_GUIDANCE + writingModeGuidance(context.lastUserText) : '')
+    + adaptive
+    + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '')
+    + brandCore
+    + brandGuidance
+    + buildOForgeEcosystemGuidance(context.lastUserText, history);
 }
 
 // Çeviri kokan ya da kalıplaşmış Türkçe'yi sayar. Üslup değişikliklerini önce/sonra karşılaştırmak için kullanılır (ör. 10 sabit soru).

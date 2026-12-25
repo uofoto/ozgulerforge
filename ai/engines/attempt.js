@@ -7,6 +7,7 @@ import { providerOf } from './providers/index.js';
 import { hasMedia } from './media.js';
 
 export const FIRST_TOKEN_MS = 45000;           // ilk metin bu sürede gelmezse (ve yedek motor varsa) deneme iptal edilir
+export const WEB_FIRST_TOKEN_MS = 120000;      // web araması sağlayıcıda ek süre gerektirebilir
 const MAX_BODY_CHARS = 19 * 1024 * 1024;       // ~20 MB sağlayıcı sınırının altında kal
 
 // ctx: { hist, systemText, webOn, creds, proxyUrl, signal, hooks, fetchImpl, firstTokenMs }
@@ -21,13 +22,15 @@ export async function runAttempt(model, canFallback, ctx) {
   const ac = new AbortController();
   const relay = () => ac.abort();
   signal.addEventListener('abort', relay);
-  let timedOut = false, gotText = false;
+  let timedOut = false, gotText = false, tavilyMs = null, modelMs = null, modelStartedAt = null;
   const timer = setTimeout(() => { if (!gotText) { timedOut = true; ac.abort(); } }, firstTokenMs);   // yedek motor olmasa da sonsuza dek dönmesin
   try {
     hooks.onStage('prepare', { media: hasMedia(hist, model) });
     const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl });
+    tavilyMs = Number.isFinite(built?.tavilyMs) ? built.tavilyMs : null;
     const requestBody = (built && typeof built === 'object' && 'body' in built) ? built.body : built;
     const extraSources = (built && typeof built === 'object' && Array.isArray(built.sources)) ? built.sources : [];
+    const extraImages = (built && typeof built === 'object' && Array.isArray(built.images)) ? built.images : [];
     if (typeof requestBody !== 'string') throw mkErr('other', `[${label}] İstek gövdesi oluşturulamadı.`);
     if (requestBody.length > MAX_BODY_CHARS) throw mkErr('toolarge', 'Gönderilecek belge/fotoğraf boyutu yaklaşık 20 MB sınırını aşıyor.');
 
@@ -36,6 +39,7 @@ export async function runAttempt(model, canFallback, ctx) {
     provider.checkAuth(creds, proxyUrl);
     const headers = provider.headers(creds, proxyUrl);
     let response;
+    modelStartedAt = performance.now();
     try {
       response = await doFetch(endpoint, { method: 'POST', signal: ac.signal, headers, body: requestBody });
     } catch (netErr) {
@@ -62,12 +66,13 @@ export async function runAttempt(model, canFallback, ctx) {
     }
     hooks.onStage('stream');
 
-    const acc = { text: '', sources: [...extraSources], finishReason: '', blockReason: '', streamError: '' };
+    const acc = { text: '', sources: [...extraSources], images: [...extraImages], finishReason: '', blockReason: '', streamError: '' };
     const emit = (piece) => { gotText = true; acc.text += piece; hooks.onText(piece); };
     await readEventStream(response, (parsed) => {
       if (parsed.error) { acc.streamError = parsed.error.message || 'Akış sırasında hata oluştu.'; return; }
       provider.handleEvent(parsed, acc, emit);
     });
+    modelMs = Math.max(0, Math.round(performance.now() - modelStartedAt));
 
     if (!acc.text.trim()) {
       if (acc.streamError) {
@@ -78,9 +83,19 @@ export async function runAttempt(model, canFallback, ctx) {
       if (acc.blockReason) throw mkErr('blocked', `İstek güvenlik filtresi tarafından engellendi (${acc.blockReason}).`);
       throw mkErr('empty', `[${label}] Model boş yanıt döndürdü${acc.finishReason ? ' (' + acc.finishReason + ')' : ''}.`);
     }
-    return { sources: acc.sources, finishReason: acc.finishReason };
+    if (webOn && acc.sources.length === 0) {
+      throw mkErr('webunavailable', `[${label}] Web araması kaynak döndürmedi; site incelenmiş kabul edilmedi.`);
+    }
+    return { sources: acc.sources, images: acc.images, finishReason: acc.finishReason, tavilyMs, tavilyCache: built?.tavilyCache || null, modelMs };
   } catch (e) {
-    if (timedOut && e.name === 'AbortError') throw mkErr('timeout', `[${label}] ${firstTokenMs / 1000} sn içinde yanıt gelmedi.`);
+    if (modelStartedAt !== null && modelMs === null) modelMs = Math.max(0, Math.round(performance.now() - modelStartedAt));
+    if (e && typeof e === 'object') { e.tavilyMs = tavilyMs; e.modelMs = modelMs; }
+    if (timedOut && e.name === 'AbortError') {
+      const timeoutErr = mkErr('timeout', `[${label}] ${firstTokenMs / 1000} sn içinde yanıt gelmedi.`);
+      timeoutErr.tavilyMs = tavilyMs;
+      timeoutErr.modelMs = modelMs;
+      throw timeoutErr;
+    }
     if (e.name !== 'AbortError' && !e.kind) e.kind = (e instanceof TypeError) ? 'network' : 'other';
     throw e;
   } finally {

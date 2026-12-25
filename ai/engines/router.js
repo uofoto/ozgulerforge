@@ -18,37 +18,55 @@ export function classifyRequest(text, need) {
   if (/```|(^|[^a-zçğıöşü])(kod|fonksiyon|script|debug|html|css|python|javascript|sql|regex|api)|(^|[^a-zçğıöşü])bug($|[^a-zçğıöşü])|hata ay/.test(t)) return 'code';
   if (t.length > 3000) return 'document';
   if (/felsef|varoluş|ontoloji|epistemoloji|etik|ahlak|özgür irade|özgürlük|bilinç|hakikat|insan doğası|adalet|erdem|anlam arayışı|yaşamın anlamı|sanatın anlamı/.test(t)) return 'philosophy';
-  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte/.test(t)) return 'writing';
+  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
   if (t.length > 500 || /analiz|incele|karşılaştır|değerlendir|strateji|ayrıntılı|detaylı|rapor|neden|nasıl çalış|tartış|sorgula/.test(t)) return 'analysis';
   return 'simple';
 }
 
+// Tavily yalnızca açık web/kaynak veya görsel arama isteğinde otomatik çalışır.
+export function needsWebSearch(text) {
+  const t = String(text || '').toLocaleLowerCase('tr-TR');
+  const asksForImages = /\b(?:fotoğraf(?:lar|ı|ları)?|resim(?:ler|i|leri)?|görsel(?:ler|i|leri)?|images?|photos?|pictures?)\b/i.test(t) &&
+    /\b(?:göster|bul|ara|getir|görebilir(?:misin)?|bulabilir(?:misin)?|show|find|search)\b/i.test(t);
+  const mentionsWeb = /\b(?:web(?:['’]?(?:de|den|te))?|internet(?:['’]?(?:te|ten))?|google(?:['’]?(?:da|dan))?)\b/i.test(t);
+  const asksToSearch = mentionsWeb && /\b(?:ara|araştır|bul|tara|getir|arama|araştırma|search|find)\b/i.test(t);
+  const asksForSources = /\b(?:kaynak(?:lar[ıi]?|ça)?|referans(?:lar[ıi]?)?|atıf(?:lar[ıi]?)?|link(?:ler[ıi]?)?|bağlantı(?:lar[ıi]?)?|sources?|references?|citations?)\b/i.test(t) &&
+    /\b(?:göster|ver|bul|listele|ekle|paylaş|provide|show|list|find|cite)\b/i.test(t);
+  return asksForImages || asksToSearch || asksForSources;
+}
+
 export function thinkingLevelFor(model, reqType) {
-  // Lite hız odaklı kalır. Ultra ise karmaşık muhakeme gerektiren görevlerde daha fazla düşünme bütçesi kullanır.
   if (model.engine === 'lite' || model.tier === 'light') return 'low';
   if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
   return 'medium';
 }
-// Yaratıcı/akıcı türlerde biraz yüksek, kod ve akademikte düşük. Gemini 3 ailesi varsayılan sıcaklıkta (1.0) en kararlı çalıştığı için ona gönderilmez.
+
 const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9 };
 export function temperatureFor(reqType) { return TEMPERATURES[reqType]; }
 
-// Türkçe üslubun en çok önem taşıdığı türlerde Gemini modelleri kendi grubunda öne alınır (kota dolarsa sıra yine otomatik akar).
-export const GEMINI_FIRST_TYPES = ['writing', 'philosophy', 'academic'];
+// Hız önceliği için Groq her zaman kendi grubunda ilk sıradadır (vision/PDF hariç)
+export const GEMINI_FIRST_TYPES = [];
 export function geminiFirst(list, reqType) {
   if (!GEMINI_FIRST_TYPES.includes(reqType)) return list;
   return [...list.filter(m => m.provider === 'gemini'), ...list.filter(m => m.provider !== 'gemini')];
 }
 
 export function rankModels(list, type) {
-  const order = type === 'code' ? ['code', 'strong', 'mid', 'light'] : QUALITY_PROFILE.modelOrder;
-  return list.map((m, i) => [m, i]).sort((a, b) => (order.indexOf(a[0].tier || 'mid') - order.indexOf(b[0].tier || 'mid')) || (a[1] - b[1])).map(x => x[0]);
+  const providerOrder = { groq: 0, gemini: 1, openrouter: 2 };
+  const tierOrder = type === 'code' ? ['code', 'strong', 'mid', 'light'] : QUALITY_PROFILE.modelOrder;
+  return list
+    .map((m, i) => [m, i])
+    .sort((a, b) => {
+      const pa = providerOrder[a[0].provider] ?? 9;
+      const pb = providerOrder[b[0].provider] ?? 9;
+      if (pa !== pb) return pa - pb;
+      return (tierOrder.indexOf(a[0].tier || 'mid') - tierOrder.indexOf(b[0].tier || 'mid')) || (a[1] - b[1]);
+    })
+    .map(x => x[0]);
 }
+
 export function needText(need) { return [need.vision && 'fotoğraf', need.pdf && 'PDF'].filter(Boolean).join(' ve '); }
 
-// selected: seçili yanıt profili (curModel()). hist: [{ role, msgText, images, pdfs }]. creds: { apiKey, groqKey, orKey }.
-// Seçili motorun modelleri arasından anahtarı olan, isteği okuyabilen ve sağlıklı olanları sıralar.
-// Döndürür: { candidates, reqType, need }. Uygun motor yoksa mkErr(...) fırlatır.
 export function planRequest({ selected, hist, creds, webOn = false }) {
   const sel = selected;
   const lastH = hist[hist.length - 1] || { images: [], pdfs: [], msgText: '' };
@@ -62,17 +80,15 @@ export function planRequest({ selected, hist, creds, webOn = false }) {
   const capable = keyed.filter(m => (!need.vision || m.vision) && (!need.pdf || m.pdf) && (!webOn || m.web));
   if (!capable.length) {
     if (need.vision || need.pdf) throw mkErr('unsupported', 'Eklediğiniz fotoğraf veya PDF için bağlı sağlayıcılar arasında uygun model bulunamadı. Gemini API anahtarını ekleyin.');
-    if (webOn) throw mkErr('unsupported', 'Web araması için şu anda bağlı sağlayıcılar arasında uygun model bulunamadı. Gemini veya OpenRouter anahtarı ekleyin.');
+    if (webOn) throw mkErr('unsupported', 'Web araması için şu anda bağlı sağlayıcılar arasında uygun model bulunamadı. Gemini veya Groq anahtarı ekleyin.');
     throw mkErr('unsupported', 'Bu istek için uygun model bulunamadı.');
   }
   let candidates;
   const live = capable.filter(m => !isCooled(m));
   if (live.length) {
-    // Seçili profilin modelleri önce gelir; diğer profilin modelleri yalnızca son çare yedeğidir.
     const ownLive = live.filter(m => m.engine === sel.id), extraLive = live.filter(m => m.engine !== sel.id);
     candidates = [...geminiFirst(rankModels(ownLive, reqType), reqType), ...geminiFirst(rankModels(extraLive, reqType), reqType)];
-  }
-  else {
+  } else {
     const cooled = capable.map(isCooled);
     if (cooled.every(c => c.kind === 'quota' && c.quota)) {
       const first = cooled.reduce((x, y) => (x.until <= y.until ? x : y));

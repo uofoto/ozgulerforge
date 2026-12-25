@@ -1,9 +1,9 @@
     import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID } from './config.js';
     import { storage, loadChats } from './storage.js';
-    import { ENGINES, curModel, keyOk as engineKeyOk, engineName } from './engines/models.js';
+    import { ENGINES, curModel, keyOk as engineKeyOk, engineName, brandName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
     import { Health } from './engines/health.js';
-    import { REQ_LABELS, planRequest, classifyRequest } from './engines/router.js';
+    import { REQ_LABELS, planRequest, needsWebSearch } from './engines/router.js';
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
@@ -129,7 +129,6 @@
       chatList: document.getElementById('chatList'),
       searchChatsInput: document.getElementById('searchChatsInput'),
       messagesContainer: document.getElementById('messagesContainer'),
-      keyStatusBadge: document.getElementById('keyStatusBadge'),
       chatForm: document.getElementById('chatForm'),
       userInput: document.getElementById('userInput'),
       slashMenu: document.getElementById('slashMenu'),
@@ -517,7 +516,7 @@
       const valid = keyOk();
       const sel = document.getElementById('modelSelect');
       if (sel && sel.value !== curModel().id) sel.value = curModel().id;
-      els.keyStatusBadge.className = `w-2 h-2 rounded-full ${valid ? 'bg-emerald-500' : 'bg-rose-500'}`;
+      if (els.keyStatusBadge) els.keyStatusBadge.className = `w-2 h-2 rounded-full ${valid ? 'bg-emerald-500' : 'bg-rose-500'}`;
       const warningEl = document.getElementById('noKeyWarning');
       if (warningEl) warningEl.classList.toggle('hidden', valid);
     }
@@ -653,14 +652,11 @@
 
       state.attachedImages.forEach(img => {
         const card = document.createElement('div');
-        card.className = 'relative group bg-white p-1.5 rounded-2xl border border-blue-200 shadow-xs flex items-center gap-2 pr-3';
+        card.className = 'attachment-image-card relative group';
         card.innerHTML = `
-          <img src="${img.dataUrl}" class="w-10 h-10 object-cover rounded-xl border border-slate-100" />
-          <div class="text-xs">
-            <p class="font-semibold text-slate-800 max-w-[120px] truncate">${escapeHtml(img.name)}</p>
-            <span class="text-[10px] text-blue-600 font-medium">Fotoğraf</span>
-          </div>
-          <button type="button" onclick="removeAttachedImage('${img.id}')" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ml-1" title="Kaldır">
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="attachment-image-thumb" />
+          <span class="attachment-image-name">${escapeHtml(img.name)}</span>
+          <button type="button" onclick="removeAttachedImage('${img.id}')" class="attachment-image-remove" title="Fotoğrafı kaldır" aria-label="Fotoğrafı kaldır">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         `;
@@ -859,29 +855,17 @@
     };
 
     function getWelcomeScreenHtml() {
-      const hasValidKey = keyOk();
       return `
-        <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-3xl mx-auto text-center py-8">
-          <div class="welcome-logo" aria-hidden="true"><img class="wl-light" src="./img/oforge-of.png" alt="" draggable="false"><img class="wl-dark" src="./img/oforge-of-dark.png" alt="" draggable="false"></div>
-          <h1 class="welcome-title">Nereden başlayalım?</h1>
+        <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-4xl mx-auto text-center py-8">
+          <h1 class="welcome-title">Fikrinizi birlikte<br class="welcome-title-break"> geliştirelim.</h1>
           <p class="welcome-subtitle">
-            ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Size nasıl yardımcı olabilirim?
+            ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Araştırın, üretin, sorun; düşüncenizi güçlü bir çalışmaya dönüştürelim.
           </p>
-          <div class="welcome-prompts" aria-label="Hızlı başlangıç önerileri">
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır ve bulguları özetle."><i data-lucide="search"></i><span><strong>Araştırma yap</strong><small>Kaynakları bul ve karşılaştır</small></span></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlatımı akıcı, etkili ve amaca uygun hâle getir: [metni buraya ekle]"><i data-lucide="pen-line"></i><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle veya yeniden oluştur</small></span></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı sanatsal açıdan yorumla; kompozisyon, ışık, renk ve atmosferi değerlendir."><i data-lucide="image"></i><span><strong>Fotoğrafı yorumla</strong><small>Işık, renk ve kompozisyon</small></span></button>
+          <div class="welcome-prompts" aria-label="Başlangıç önerileri">
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
           </div>
-
-          <div id="noKeyWarning" class="${hasValidKey ? 'hidden' : ''} w-full max-w-lg mb-8 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-left flex items-start gap-3 shadow-2xs">
-            <i data-lucide="key-round" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-            <div class="text-xs text-amber-900 space-y-1">
-              <p class="font-semibold">Oforge AI Motor Aktivasyonu Gerekli</p>
-              <p class="text-amber-700">Sol alttaki <strong>Oforge AI Motor Ayarları</strong> bölümüne API erişim anahtarınızı kaydedin.</p>
-            </div>
-          </div>
-
-
         </div>
       `;
     }
@@ -982,6 +966,50 @@
       t._h = setTimeout(() => t.classList.add('opacity-0'), ms || 2200);
     }
 
+
+    // --- Sohbet dışa aktarma: PDF, DOCX, TXT ve Markdown
+    function exportPlainText(markdown) {
+      return String(markdown || '').replace(/```[\s\S]*?```/g, m => m.replace(/```[^\n]*\n?/, '').replace(/```$/, ''))
+        .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/^#{1,6}\s+/gm, '').replace(/^\s*>\s?/gm, '').replace(/^\s*[-*+]\s+/gm, '• ')
+        .replace(/(\*\*|__)(.*?)\1/g, '$2').replace(/(\*|_)(.*?)\1/g, '$2')
+        .replace(/`([^`]+)`/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function xmlEscape(value) { return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+    function makeDocx(text, title) {
+      const paragraphs=String(text).split(/\r?\n/).map(line=>`<w:p><w:r><w:t xml:space="preserve">${xmlEscape(line)||' '}</w:t></w:r></w:p>`).join('');
+      const files={
+        '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>${xmlEscape(title)}</w:t></w:r></w:p>${paragraphs}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`
+      };
+      const enc=new TextEncoder(), table=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});
+      const crc=b=>{let c=0xFFFFFFFF;for(const v of b)c=table[(c^v)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;};
+      const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+      const locals=[],centrals=[];let offset=0;
+      for(const [name,content] of Object.entries(files)){const nb=enc.encode(name),data=enc.encode(content),sum=crc(data);
+        const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(sum),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...nb,...data]);locals.push(local);
+        centrals.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(sum),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...nb]));offset+=local.length;}
+      const csize=centrals.reduce((n,b)=>n+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(centrals.length),...u16(centrals.length),...u32(csize),...u32(offset),...u16(0)]);
+      return new Blob([...locals,...centrals,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    }
+    function downloadExport(format,title,markdown){
+      const safe=(title||'Oforge-AI').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,70)||'Oforge-AI';
+      const plain=exportPlainText(markdown);
+      if(format==='pdf'){
+        const w=window.open('','_blank');if(!w){showToast('PDF penceresi açılamadı. Açılır pencereye izin verin.');return;}
+        w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${xmlEscape(title)}</title><style>body{font:11pt/1.65 Arial,sans-serif;color:#20242b;max-width:780px;margin:48px auto;padding:0 28px}header{border-bottom:2px solid #b89555;padding-bottom:14px;margin-bottom:26px;font-weight:700;font-size:17pt}h1{font-size:20pt}pre{white-space:pre-wrap;font:inherit}footer{margin-top:36px;padding-top:12px;border-top:1px solid #ddd;color:#777;font-size:9pt}@page{size:A4;margin:20mm}@media print{body{margin:0;padding:0}}</style></head><body><header>Oforge AI · Çalışma Kaydı</header><h1>${xmlEscape(title)}</h1><pre>${xmlEscape(plain)}</pre><footer>Oforge AI · ${new Date().toLocaleDateString('tr-TR')}</footer><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);w.document.close();return;
+      }
+      let blob,ext;if(format==='docx'){blob=makeDocx(plain,title);ext='docx';}else if(format==='txt'){blob=new Blob([plain],{type:'text/plain;charset=utf-8'});ext='txt';}else{blob=new Blob([markdown],{type:'text/markdown;charset=utf-8'});ext='md';}
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${safe}.${ext}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);showToast(`${ext.toUpperCase()} dosyası indiriliyor.`);
+    }
+    function openExportMenu(btn,title,markdown){
+      closeSharePopover();const formats=[['PDF olarak indir','pdf'],['Word (.docx) olarak indir','docx'],['Metin (.txt) olarak indir','txt'],['Markdown (.md) olarak indir','md']];
+      const pop=document.createElement('div');pop.id='sharePop';pop.setAttribute('role','menu');pop.className='fixed z-[75] w-64 bg-white border border-slate-200 rounded-2xl shadow-float p-1.5';
+      formats.forEach(([label,format])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className='w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-100 transition cursor-pointer';b.textContent=label;b.onclick=()=>{closeSharePopover();downloadExport(format,title,markdown);};pop.appendChild(b);});
+      document.body.appendChild(pop);sharePop=pop;sharePop._btn=btn;const r=btn.getBoundingClientRect();pop.style.top=Math.min(r.bottom+8,innerHeight-pop.offsetHeight-12)+'px';pop.style.right=Math.max(12,innerWidth-r.right)+'px';
+    }
+
     // --- Paylaş menüsü
     function closeSharePopover() { if (sharePop) { sharePop.remove(); sharePop = null; } }
     try {
@@ -1018,15 +1046,7 @@
       if (navigator.share) items.push(['Paylaş…', async () => { try { await navigator.share({ title: 'Oforge AI yanıtı', text: full }); } catch (_) {} }, 'share']);
       items.push(['WhatsApp', () => { window.open('https://wa.me/?text=' + encodeURIComponent(short), '_blank', 'noopener'); }, 'wa']);
       items.push(['E-posta', () => { window.location.href = 'mailto:?subject=' + encodeURIComponent('Oforge AI yanıtı') + '&body=' + encodeURIComponent(short); }, 'mail']);
-      items.push(['Markdown (.md) olarak indir', () => {
-        const blob = new Blob([full], { type: 'text/markdown;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Oforge-AI-Yanit-' + new Date().toISOString().slice(0, 10) + '.md';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, 'dl']);
+      items.push(['İndir…', () => openExportMenu(btn, 'Oforge AI Yanıtı', full), 'dl']);
 
       const pop = document.createElement('div');
       pop.id = 'sharePop';
@@ -1089,7 +1109,7 @@
       const acts = row.querySelector('.msg-actions'); if (acts) acts.classList.add('hidden');
       const disc = row.querySelector('.msg-disclaimer'); if (disc) disc.classList.add('hidden');
       const title = m.limitDaily ? 'Günlük kullanım limitine ulaştınız' : 'Kullanım sınırına ulaştınız';
-      const sub = (m.limitDaily ? 'Bu motorun günlük istek hakkı doldu.' : 'Kısa süreli istek sınırı aşıldı; biraz bekleyip yeniden deneyebilirsiniz.') + (m.limitModel ? ' (' + m.limitModel + ')' : '');
+      const sub = (m.limitDaily ? 'Bu motorun günlük istek hakkı doldu.' : 'Kısa süreli istek sınırı aşıldı; biraz bekleyip yeniden deneyebilirsiniz.') + (m.limitModel ? ' (' + brandName(m.limitModel) + ')' : '');
       prose.innerHTML = `
         <div class="not-prose rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex gap-3" role="alert">
           <div class="shrink-0 w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-lg" aria-hidden="true">⏳</div>
@@ -1100,7 +1120,6 @@
             <p class="text-xs font-mono text-amber-700 tabular-nums" data-limit-remaining></p>
             <div class="mt-3 flex flex-wrap gap-2">
               ${isLast ? '<button type="button" data-action="limit-retry" disabled class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">Yeniden dene</button>' : ''}
-              <button type="button" data-action="limit-settings" class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 cursor-pointer transition">Motor ayarları</button>
             </div>
           </div>
         </div>`;
@@ -1129,7 +1148,7 @@
       const idx = parseInt(row.dataset.idx, 10);
       const msg = chat && chat.messages[idx];
       if (!msg || !msg.isLimit || idx !== chat.messages.length - 1) return;
-      if (!keyOk()) { els.settingsModal.classList.remove('hidden'); return; }
+      if (!keyOk()) { forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.'); return; }
       chat.messages.splice(idx, 1);
       syncStorage();
       renderMessages();
@@ -1233,7 +1252,9 @@
 
       chat.messages.forEach((m, i) => {
         const r = createMessageBubble(m.role, m.content, m.filesSummary, m.imagesCount, i);
+        if (m.role === 'user' && m.imagesCount > 0) renderMessageImages(r, m.id);
         if (m.sources) renderSources(r, m.sources);
+        if (m.role === 'assistant' && Array.isArray(m.images) && m.images.length) renderWebImages(r, m.images);
         if (m.role === 'assistant' && m.suggestions && i === chat.messages.length - 1) renderSuggestions(r, m.suggestions);
         if (m.role === 'assistant' && Number.isFinite(m.elapsedMs)) {
           const note = r.querySelector('.msg-fallback-note');
@@ -1244,6 +1265,74 @@
       });
       els.messagesContainer.scrollTop = els.messagesContainer.scrollHeight;
       refreshIcons();
+    }
+
+    async function renderMessageImages(row, messageId) {
+      const bubble = row.querySelector('.msg-user-bubble');
+      if (!bubble || !messageId) return;
+      const record = await AttachDB.get(messageId);
+      const images = Array.isArray(record?.images) ? record.images : [];
+      if (!images.length || !bubble.isConnected) return;
+      const gallery = document.createElement('div');
+      gallery.className = 'msg-image-gallery';
+      images.forEach((item, index) => {
+        if (!item?.dataUrl) return;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'msg-image-item';
+        link.setAttribute('aria-label', `Fotoğrafı büyüt ${index + 1}`);
+        const image = document.createElement('img');
+        image.src = item.dataUrl;
+        image.alt = item.name || `Eklenen fotoğraf ${index + 1}`;
+        image.loading = 'lazy';
+        link.appendChild(image);
+        link.addEventListener('click', () => window.openLightbox(item.dataUrl));
+        gallery.appendChild(link);
+      });
+      if (gallery.childElementCount) bubble.prepend(gallery);
+      const countBadge = bubble.querySelector('.msg-image-count');
+      if (countBadge) countBadge.remove();
+    }
+
+    function renderWebImages(row, images) {
+      if (!row) return;
+      const old = row.querySelector('.msg-web-image-gallery');
+      if (old) old.remove();
+      const prose = row.querySelector('.prose');
+      if (!prose || !Array.isArray(images) || !images.length) return;
+      const gallery = document.createElement('div');
+      gallery.className = 'msg-web-image-gallery not-prose';
+      gallery.setAttribute('role', 'group');
+      gallery.setAttribute('aria-label', 'Web aramasından bulunan fotoğraflar');
+      images.slice(0, 6).forEach((item) => {
+        let url;
+        try {
+          url = new URL(String(item?.url || ''));
+          if (!['http:', 'https:'].includes(url.protocol)) return;
+        } catch { return; }
+        const card = document.createElement('a');
+        card.className = 'msg-web-image-card';
+        card.href = url.href;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.setAttribute('aria-label', String(item?.description || 'Web arama fotoğrafını aç').slice(0, 180));
+        const img = document.createElement('img');
+        img.src = url.href;
+        img.alt = String(item?.description || 'Web aramasından bulunan fotoğraf').slice(0, 180);
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => card.remove(), { once: true });
+        card.appendChild(img);
+        if (item?.description) {
+          const caption = document.createElement('span');
+          caption.className = 'msg-web-image-caption';
+          caption.textContent = String(item.description).slice(0, 120);
+          card.appendChild(caption);
+        }
+        gallery.appendChild(card);
+      });
+      if (gallery.childElementCount) prose.before(gallery);
     }
 
     const msgTextStore = new WeakMap();
@@ -1260,7 +1349,7 @@
       if (msgIndex >= 0) row.dataset.idx = String(msgIndex);
 
       if (role === 'user') {
-        const badgeImg = imagesCount > 0 ? `<div class="mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-700/40 text-blue-50 text-[11px] font-mono"><i data-lucide="image" class="w-3 h-3"></i>${imagesCount} Adet Fotoğraf Eklendi</div><br>` : '';
+        const badgeImg = imagesCount > 0 ? `<div class="msg-image-count mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-700/40 text-blue-50 text-[11px] font-mono"><i data-lucide="image" class="w-3 h-3"></i>${imagesCount} fotoğraf</div>` : '';
         const badgeFiles = filesSummary ? `<div class="mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-700/40 text-indigo-50 text-[11px] font-mono"><i data-lucide="files" class="w-3 h-3"></i>${escapeHtml(filesSummary)}</div><br>` : '';
         row.innerHTML = `
           <button type="button" data-action="edit" class="mt-2 p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer shrink-0" title="Soruyu düzenle">
@@ -1303,7 +1392,7 @@
       if (state.isGenerating) return;
 
       if (!keyOk()) {
-        els.settingsModal.classList.remove('hidden');
+        forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.');
         return;
       }
 
@@ -1367,10 +1456,11 @@
 
     // ===== Motor mantığı engines/ klasörüne taşındı; burada yalnızca ekranda gösterilen not metni kalır =====
     function engineNoteText(m) {
-      const KS = { quota: 'kota dolu', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
-      const used = m.engineUsed ? ' · Motor: ' + m.engineUsed : '';
-      const failed = Array.isArray(m.engineFailed) && m.engineFailed.length ? ' (atlandı: ' + m.engineFailed.map(f => f.name + ' – ' + (KS[f.kind] || 'hata')).join(', ') + ')' : '';
-      return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + used + failed;
+      const KS = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
+      const used = m.engineUsed ? ' · Motor: ' + brandName(m.engine || m.engineUsed) : '';
+      const phase = (label, ms) => Number.isFinite(ms) ? `${label}: ${ms < 1000 ? Math.round(ms) + ' ms' : formatElapsedTime(ms)}` : '';
+      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
+      return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + (detail ? ' · ' + detail : '') + used;
     }
 
     // ===== Alternatif yönlendirme: yanıtın sonundaki [[ONERI]] bloğu düğmelere çevrilir, metinden çıkarılır =====
@@ -1379,7 +1469,7 @@
       const src = String(text || '');
       const m = SUGGEST_RE.exec(src);
       if (!m) return { text: src, list: [] };
-      const list = m[1].split('\n').map(l => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/^["\u201c\u201d]|["\u201c\u201d]$/g, '').trim()).filter(l => l.length > 2 && l.length <= 100).slice(0, 3);
+      const list = m[1].split('\n').map(l => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/^["\u201c\u201d]|["\u201c\u201d]$/g, '').trim()).filter(l => l.length > 2 && l.length <= 100).slice(0, 2);
       return { text: src.slice(0, m.index).trimEnd(), list };
     }
     // Akış sırasında henüz tamamlanmamış öneri bloğunu da gizler.
@@ -1454,6 +1544,7 @@
         });
       };
 
+      let webSearchForRequest = storage.get(KEYS.WEB) === '1';
       try {
         updateProgress(0, 'Oforge AI isteğinizi hazırlıyor…');
         await attachSave;
@@ -1471,9 +1562,8 @@
         const sel = curModel();
         if (navigator.onLine === false) throw mkErr('network', 'İnternet bağlantısı yok.');
         const lastText = String((hist[hist.length - 1] || {}).msgText || '');
-        const hasVision = hist.some(h => h.images && h.images.length);
-        const hasPdf = hist.some(h => h.pdfs && h.pdfs.length);
-        const webOn = storage.get(KEYS.WEB) === '1' || classifyRequest(lastText, { vision: hasVision, pdf: hasPdf }) === 'academic';
+        const webOn = webSearchForRequest || needsWebSearch(lastText);
+        webSearchForRequest = webOn;
         const { candidates, reqType } = planRequest({ selected: sel, hist, creds: engineCreds(), webOn });
 
         // Akış ekrana kare başına en fazla bir kez yansıtılır.
@@ -1499,7 +1589,7 @@
           systemText: buildSystemText(state.systemPrompt, currentUser, reqType, hist) +
             '\n\nKULLANICI TERCİHLERİ:' +
             '\nYanıt uzunluğu: ' + ({ short: 'Kısa ve doğrudan', balanced: 'Dengeli ve yeterince açıklayıcı', detailed: 'Ayrıntılı, gerekçeli ve örnekli' }[storage.get(KEYS.ANSWER_LENGTH, 'balanced')] || 'Dengeli ve yeterince açıklayıcı') +
-            '\nTAKİP ÖNERİLERİ: Yalnızca kullanıcının işine gerçekten yarayacaksa en fazla 2 kısa öneriyi ' + SUGGEST_OPEN + ' ve ' + SUGGEST_CLOSE + ' işaretleri arasında ver. Basit sohbet, teşekkür, özür ve doğrudan yanıt gerektiren durumlarda öneri ekleme.' +
+            '\nTAKİP ÖNERİLERİ: Selamlaşma, teşekkür, özür, çok kısa sohbet ve tamamlanmış tek adımlı yanıtlar dışında, yanıtın sonunda konuya bağlı iki kısa ve farklı devam önerisini ' + SUGGEST_OPEN + ' ve ' + SUGGEST_CLOSE + ' işaretleri arasında ver. Öneriler tıklanınca kullanıcı mesajı olarak gönderilebilir olsun.' +
             '\nGüvenilir kaynak ilkesi: İnternet araştırması veya güncel bilgi istendiğinde kullandığın kaynakları açık bağlantılarla belirt; kaynakta doğrulanabilen bilgiyi kendi çıkarımından ve tahmininden açıkça ayır. Kaynak bulamadığın iddiayı doğrulanmış gibi sunma.' +
             (storage.get(KEYS.MEMORY_V2, '').trim() ? '\nKullanıcının açıkça kaydettiği hafıza notları (yalnızca ilgili olduğunda dikkate al):\n' + storage.get(KEYS.MEMORY_V2, '').trim() : ''),
           webOn,
@@ -1511,7 +1601,7 @@
               if (stage === 'prepare') updateProgress(2, info.media ? 'Sohbeti ve eklenen görsel/PDF dosyalarını hazırlıyorum…' : 'Sohbet geçmişini ve talimatları hazırlıyorum…');
               else if (stage === 'connect') updateProgress(3, 'Oforge AI uygun yanıtı hazırlamak için bağlantı kuruyor…');
               else if (stage === 'stream') updateProgress(4, 'Oforge AI yanıtınızı hazırlıyor…');
-              else if (stage === 'switch') updateProgress(3, engineName(info.from) + ' ' + ({ quota: 'kotası dolu', auth: 'anahtar sorunu', network: 'bağlantı hatası', timeout: 'zaman aşımı', empty: 'boş yanıt', notfound: 'bulunamadı', overloaded: 'yoğun' }[info.kind] || 'hata verdi') + ' → ' + engineName(info.to) + ' deneniyor…');
+              else if (stage === 'switch') updateProgress(3, engineName(info.from) + ': ' + ({ quota: 'kotası dolu', auth: 'anahtar sorunu', network: 'bağlantı hatası', timeout: 'zaman aşımı', empty: 'boş yanıt', notfound: 'bulunamadı', overloaded: 'yoğun' }[info.kind] || 'hata verdi') + ' → yedek motor deneniyor…');
             },
             onText: (piece) => {
               if (progressEl) progressEl.querySelector('[data-progress-detail]').textContent = 'Oforge AI yanıtınızı yazıyor…';
@@ -1528,11 +1618,16 @@
         clearInterval(elapsedTimer);
         aiMsg.elapsedMs = elapsedMs;
         aiMsg.webSearch = webOn;
+        aiMsg.tavilyMs = r.tavilyMs;
+        aiMsg.modelMs = r.modelMs;
+        aiMsg.tavilyCache = r.tavilyCache;
         if (progressEl) progressEl.remove();
         { const sp = splitSuggestions(aiMsg.content); aiMsg.content = sp.text; aiMsg.suggestions = sp.list; }
         streamDone = true;
         flushRender(true);
         if (r.sources.length) aiMsg.sources = r.sources;
+        aiMsg.images = Array.isArray(r.images) ? r.images : [];
+        if (aiMsg.images.length) renderWebImages(bubble, aiMsg.images);
         if (r.finishReason === 'MAX_TOKENS') {
           aiMsg.content += '\n\n*(Yanıt uzunluk sınırında kesildi. "Devam et" yazarak sürdürebilirsiniz.)*';
           flushRender(true);
@@ -1580,7 +1675,7 @@
       } catch (err) {
         updateElapsedTime();
         aiMsg.elapsedMs = elapsedMs;
-        aiMsg.webSearch = storage.get(KEYS.WEB) === '1';
+        aiMsg.webSearch = webSearchForRequest;
         if (err.name === 'AbortError') {
           aiMsg.content += '\n\n*(İşlem kullanıcı tarafından durduruldu.)*';
         } else if (err.quota) {
@@ -1678,7 +1773,6 @@
       else if (action === 'like') toggleFeedback(row, 'up');
       else if (action === 'dislike') toggleFeedback(row, 'down');
       else if (action === 'limit-retry') retryAfterLimit(row);
-      else if (action === 'limit-settings') els.settingsModal.classList.remove('hidden');
     });
     // --- SORUYU DÜZENLE & YENİDEN GÖNDER ---
     function startEditMessage(row) {
@@ -1730,7 +1824,7 @@
       const msg = chat && chat.messages[idx];
       if (!msg || msg.role !== 'user') return;
       if (!newText) { forgeDialog('Soru boş olamaz.'); return; }
-      if (!keyOk()) { els.settingsModal.classList.remove('hidden'); return; }
+      if (!keyOk()) { forgeToast('Oforge AI bağlantısı şu anda kullanılamıyor. Lütfen biraz sonra yeniden deneyin.'); return; }
 
       // Metin değişmediyse yine de aynı soruya yeni yanıt üretilir (yeniden dene)
       const oldText = msg.content;
@@ -1779,28 +1873,14 @@
 
     els.searchChatsInput.oninput = (e) => renderChatList(e.target.value);
 
-    document.getElementById('exportChatBtn').onclick = () => {
+    document.getElementById('exportChatBtn').onclick = (event) => {
       const chat = state.chats.find(c => c.id === state.activeChatId);
-      if (!chat || chat.messages.length === 0) return;
+      if (!chat || chat.messages.length === 0) { showToast('İndirilecek sohbet bulunamadı.'); return; }
       let md = `# Oforge AI Çalışma Kaydı: ${chat.title}\n*Kaynak: ozgulerforge.com.tr*\n\n---\n\n`;
-      chat.messages.forEach(m => {
-        md += `### ${m.role === 'user' ? 'Kullanıcı' : 'Oforge AI'}\n${m.content}\n\n`;
-      });
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `OforgeAI-${chat.id}.md`;
-      a.click();
+      chat.messages.forEach(m => { md += `### ${m.role === 'user' ? 'Kullanıcı' : 'Oforge AI'}\n${m.content}\n\n`; });
+      openExportMenu(event.currentTarget, `Oforge AI - ${chat.title}`, md);
     };
 
-    document.getElementById('openSettingsBtn').onclick = () => {
-      els.apiKeyInput.value = state.apiKey;
-      els.groqKeyInput.value = state.groqKey;
-      els.orKeyInput.value = state.orKey;
-      els.systemPromptInput.value = state.systemPrompt;
-      els.settingsModal.classList.remove('hidden');
-    };
     // Kullanıcı kontrollü hafıza: yalnızca açıkça kaydedilen notlar, cihazda tutulur.
     const memoryModal = document.getElementById('memoryModal');
     const memoryInput = document.getElementById('memoryInput');
@@ -2074,8 +2154,6 @@
         body.innerHTML = `
           <h2 class="text-2xl font-bold text-slate-900 tracking-tight">${name ? escapeHtml(name) + ', b' : 'B'}ir proje seç</h2>
           <p class="mt-2 text-base text-slate-600 leading-relaxed">Klasörü cihazında okurum; yalnızca metin/kod dosyalarının özeti yanıt için Google Gemini'ye gönderilir. <strong>node_modules</strong>, <strong>.git</strong>, <strong>.env</strong> gibi klasör ve dosyalar atlanır; anahtar benzeri değerler gizlenir.</p>
-          ${ready ? '' : `<div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-sm text-amber-900">Analiz için önce <strong>Oforge AI Motor Ayarları</strong>'na API anahtarını kaydetmelisin.
-            <div class="mt-2">${btn('tourOpenSettings', 'Motor Ayarları’nı aç', 'px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg cursor-pointer')}</div></div>`}
           <div class="mt-5 grid gap-3 ${ready ? '' : 'opacity-50 pointer-events-none'}">
             <button id="tourPickDir" type="button" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50 transition flex items-center gap-4 cursor-pointer">
               <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="folder-open" class="w-5 h-5"></i></span>
@@ -2091,8 +2169,6 @@
             <span class="text-xs text-slate-400">Seçtiğin dosyalar sohbete ek olarak eklenir.</span>
           </div>`;
         document.getElementById('tourBack').onclick = () => { step = 0; render(); };
-        const os = document.getElementById('tourOpenSettings');
-        if (os) os.onclick = () => { close(false); els.settingsModal.classList.remove('hidden'); };
         document.getElementById('tourPickSelf').onclick = () => { project = { name: 'forge-ai', source: { type: 'self' } }; step = 2; render(); };
         document.getElementById('tourPickDir').onclick = async () => {
           if (window.showDirectoryPicker) {
@@ -2371,7 +2447,6 @@
         add('Görünüm', 'Yüksek kontrastı aç / kapat', 'contrast', () => ForgeTheme.toggleContrast(), 'erişilebilirlik kontrast', ForgeTheme.contrast() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Tamamlanma sesini aç / kapat', 'volume-2', click('soundToggleBtn'), 'ses sound', ForgeSound.enabled() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Bildirimleri aç / kapat', 'bell', click('notifyToggleBtn'), 'bildirim notification', ForgeNotify.enabled() ? 'Açık' : 'Kapalı');
-        add('Hesap ve veri', 'Motor ve gelişmiş ayarlar', 'settings', click('openSettingsBtn'), 'api anahtar ayar key gemini gelişmiş');
         add('Hesap ve veri', 'Sohbetleri bulutla eşitle', 'cloud', click('cloudBtn'), 'firebase google giriş sync');
         add('Hesap ve veri', 'Tüm çalışmaları yedekle (JSON)', 'archive', click('backupJsonBtn'), 'yedek backup');
         add('Hesap ve veri', 'Uygulamayı indir / kur', 'download', click('installPwaBtn'), 'pwa yükle ana ekran');
@@ -2542,8 +2617,8 @@
         'Güncel olmasına gerek olmayan sorularda düğmeyi kapalı tutmak yanıtı hızlandırır.'
       ]],
       ['Motorlar', [
-        'İki motor vardır: “AI Ultra 3.8” (varsayılan) en güçlü ve ayrıntılı yanıtı verir; “AI Lite” günlük sorular için daha hızlıdır. Seçim Ayarlar bölümündedir.',
-        'Kota ya da bağlantı hatası olursa nedeni ayrı bir kartta gösterilir; AI Ultra 3.8 gerekirse yedek modeline kendiliğinden geçer.',
+        'İki motor vardır: “Oforge AI Ultra 3.8” (varsayılan) en güçlü ve ayrıntılı yanıtı verir; “Oforge AI Lite” günlük sorular için daha hızlıdır. Seçim Ayarlar bölümündedir.',
+        'Kota ya da bağlantı hatası olursa nedeni ayrı bir kartta gösterilir; Oforge AI Ultra 3.8 gerekirse yedek modeline kendiliğinden geçer.',
         'Yanıtın altındaki öneri düğmeleri konuyu derinleştirmek ya da farklı bir yönden devam etmek içindir; dokununca soru olarak gönderilir.'
       ]],
       ['Yanıtlarla çalışma', [
@@ -2641,7 +2716,6 @@
     }
 
     document.getElementById('installPwaBtn').onclick = triggerAppInstall;
-    document.getElementById('headerInstallBtn').onclick = triggerAppInstall;
 
     // --- SÜRÜM DENETİMİ & GÜNCELLEME ---
     // Tarayıcı sw.js dosyasını kendisi bayt bazında karşılaştırır; yeni sürüm "waiting" durumuna düşer.
@@ -2781,6 +2855,10 @@
 
     (function initWebToggle() {
       const b = document.getElementById('webSearchBtn');
+      if (storage.get(KEYS.WEB_POLICY) !== 'explicit-v1') {
+        storage.set(KEYS.WEB, '0');
+        storage.set(KEYS.WEB_POLICY, 'explicit-v1');
+      }
       const paint = () => {
         const on = storage.get(KEYS.WEB) === '1';
         b.setAttribute('aria-pressed', String(on));
@@ -3169,14 +3247,17 @@
       document.addEventListener('pointerdown',e=>{if(!e.target.closest('#forgeSelectionAsk')) ask.hidden=true;});
 
       // Bağlantıları metin içinde küçük, açılabilir kaynak etiketleri olarak sun.
+      const sourceNoteSelector='.fm-source-note';
       const decorateSources=(root)=>{
-        root.querySelectorAll('.prose a[href]:not([data-fm-source])').forEach(a=>{
+        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated])').forEach(a=>{
+          if(a.closest(sourceNoteSelector))return;
           const href=a.getAttribute('href')||'';
           if(!/^https?:\/\//i.test(href))return;
           a.dataset.fmSource='1';
           const note=document.createElement('details'); note.className='fm-source-note';
           const summary=document.createElement('summary'); summary.textContent='Kaynak bilgisi'; summary.style.cursor='pointer';
           const link=document.createElement('a'); link.href=href; link.target='_blank'; link.rel='noopener noreferrer';
+          link.dataset.fmSourceGenerated='1';
           try{link.textContent=new URL(href).hostname.replace(/^www\./,'');}catch(_){link.textContent=href;}
           note.append(summary,link);
           const parent=a.closest('p,li,blockquote')||a.parentElement;
@@ -3185,6 +3266,15 @@
       };
       decorateSources(messages);
       let decTimer=null;   // akış sürerken her karede tüm sohbeti taramasın; değişiklikler durunca bir kez çalışır
-      new MutationObserver(()=>{clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)}).observe(messages,{childList:true,subtree:true});
+      new MutationObserver(records=>{
+        // Kaynak kutusunun içine eklenen özet/bağlantı, bu gözlemcinin yeniden
+        // dekorasyon başlatmasına izin verilmez; aksi halde kutular sonsuza dek
+        // birbirinin altına eklenir.
+        const hasRelevantChange=records.some(record=>Array.from(record.addedNodes).some(node=>{
+          const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
+          return element && !element.closest(sourceNoteSelector);
+        }));
+        if(!hasRelevantChange)return;
+        clearTimeout(decTimer);decTimer=setTimeout(()=>decorateSources(messages),300)
+      }).observe(messages,{childList:true,subtree:true});
     })();
-

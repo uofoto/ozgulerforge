@@ -1,4 +1,24 @@
-# Oforge AI (v7.4.4)
+# Oforge AI (v7.4.11)
+
+## 7.4.11 — Gemini ve uygulama yükleme onarımı
+- Router'da eksik kalan `needsWebSearch` dışa aktarımı geri eklendi; uygulamanın modül içe aktarma hatası giderildi.
+- Gemini modeli `gemini-3.5-flash-lite` olarak güncellendi; `thinkingLevel` REST enum değeri API'nin beklediği büyük harf biçiminde gönderilir.
+- Güncel model/yönlendirme beklentileri için testler yenilendi; 66 otomatik test başarılı.
+
+## 7.4.6 — Görsel Önizleme İyileştirmesi
+- Fotoğraflar mesaj yazma alanında gerçek küçük görseller olarak gösterilir; kaldırma kontrolü korunur.
+- Gönderilen kullanıcı mesajlarında fotoğrafın kendisi gösterilir ve tıklanınca büyütülür.
+- Çoklu fotoğraf ekleme, IndexedDB saklama ve mevcut görsel analiz akışı korunur.
+
+## 7.4.5 — OForge Ecosystem Intelligence
+
+- `knowledge/oforge-ecosystem.js` eklendi; OForge ile ilgili isteklerde teknik danışmanlık, ürün geliştirme, güvenlik, mahremiyet, ürün deneyimi ve doğrulama standartlarını bağlama göre sisteme ekler.
+- Mevcut `knowledge/oforge-brand.js` kurumsal hafızası ve ürün kataloğu korunur; yeni katman bunların yerine geçmez.
+- `prompts.js` yeni modülü yalnızca OForge ile ilgili konuşmalarda etkinleştirir; genel sohbet ve bağımsız bahçe danışmanlığı akışına ek uzmanlık talimatı yüklemez.
+- Sağlayıcılar, kullanıcı ayarları, sohbet arayüzü ve mevcut görev talimatları değiştirilmedi.
+- OForge uzmanlık yönlendirmesi için regresyon testleri eklendi.
+
+
 
 ## 7.4.4 — Uygulama simgesinde okunur "Of"
 

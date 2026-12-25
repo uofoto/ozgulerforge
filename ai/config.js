@@ -1,6 +1,6 @@
 // Uygulama sabitleri: sürüm, depolama anahtarları, hesap/sunucu ayarları. Başka modüle bağımlı değildir.
 
-export const APP_VERSION = '7.4.4';
+export const APP_VERSION = '7.4.22';
 
 // localStorage anahtarları — kod içinde başka yerde anahtar dizesi yazılmaz.
 // (index.html içindeki tema/açılış betikleri modül değildir; orada forge_ai_theme ve forge_ai_contrast elle yazılıdır.)
@@ -16,6 +16,7 @@ export const KEYS = {
   USER: 'forge_ai_user',
   TOKEN: 'forge_ai_idtoken',
   WEB: 'forge_ai_websearch',
+  WEB_POLICY: 'forge_ai_websearch_policy',
   LIMIT: 'forge_ai_limit_state',
   HEALTH: 'forge_ai_model_health',
   SOUND: 'forge_ai_sound',
