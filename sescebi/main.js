@@ -57,10 +57,51 @@ const PLAYLISTS_KEY = 'sescebi-playlists-v1';
 let playlists = readPlaylists();
 let playlistSelectionMode = false;
 const LAST_PLAYED_KEY = 'sescebi-last-played';
+const RECENT_PLAYED_KEY = 'sescebi-recent-played-v1';
 let resumeSongId = '';
 let selectedPlaylistSongIds = new Set();
 let playlistSelectionIntent = 'save';
 let categoryTarget = null;
+let bulkSelectionMode = false;
+let selectedBulkIds = new Set();
+let quickFilter = 'all'; // all | recent | today
+function readRecentPlayed() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_PLAYED_KEY) || '[]');
+        return Array.isArray(raw) ? raw.map(String).filter(Boolean).slice(0, 40) : [];
+    }
+    catch { return []; }
+}
+function pushRecentPlayed(id) {
+    if (!id) return;
+    let list = readRecentPlayed().filter((item) => item !== id);
+    list.unshift(id);
+    list = list.slice(0, 40);
+    try { localStorage.setItem(RECENT_PLAYED_KEY, JSON.stringify(list)); } catch { /* yok say */ }
+}
+function suggestFolderFromText(text) {
+    const t = String(text || '').toLocaleLowerCase('tr');
+    if (!t) return '';
+    const siir = /şiir|sair|şiiri|poem|poetry|dize|beyit|gazel|nazım|okuma|sesli kitap|hikaye|öykü/;
+    const muzik = /müzik|muzik|şarkı|sarki|song|music|melodi|beat|album|albüm|cover|enstrüman|enstruman|parça|parca/;
+    const hayat = /hayat|günlük|gunluk|not|hatıra|hatira|sesli not|anlat|sohbet|podcast|ders|eğitim|egitim|motivasyon/;
+    if (siir.test(t)) return CATEGORIES.some((c) => c.id === 'siir') ? 'siir' : '';
+    if (muzik.test(t)) return CATEGORIES.some((c) => c.id === 'muzik') ? 'muzik' : '';
+    if (hayat.test(t)) return CATEGORIES.some((c) => c.id === 'hayat') ? 'hayat' : '';
+    return '';
+}
+function suggestTagsFromText(text) {
+    const words = String(text || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}\s#-]/gu, ' ').split(/\s+/).filter((w) => w.length >= 4 && w.length <= 20);
+    const stop = new Set(['https', 'http', 'www', 'com', 'html', 'this', 'that', 'with', 'from', 'olan', 'için', 'icin', 'gibi', 'daha', 'çok', 'cok', 'bir', 'the', 'and', 'video', 'reel']);
+    const out = [];
+    for (const w of words) {
+        const tag = w.replace(/^#+/, '').slice(0, 24);
+        if (!tag || stop.has(tag) || out.includes(tag)) continue;
+        out.push(tag);
+        if (out.length >= 4) break;
+    }
+    return out;
+}
 const app = document.querySelector('#app');
 if (!app)
     throw new Error('Uygulama kökü bulunamadı.');
@@ -150,7 +191,7 @@ app.innerHTML = `
         <div class="filter-bar">
           <label class="search-wrap">
             ${icons.search}
-            <input class="text-input library-search" id="library-search" type="search" placeholder="Ad, not veya etiket ara" aria-label="Ad, not veya etiket içinde ara" />
+            <input class="text-input library-search" id="library-search" type="search" placeholder="Ad veya not ara" aria-label="Ad veya not içinde ara" />
           </label>
           <button class="chip" id="favorites-filter" type="button" aria-pressed="false" aria-label="Yalnızca favoriler" title="Yalnızca favoriler">${icons.heart}</button>
           <select class="library-sort" id="library-sort" aria-label="Sırala">
@@ -159,6 +200,11 @@ app.innerHTML = `
             <option value="az">A–Z</option>
             <option value="duration">Süre</option>
           </select>
+        </div>
+        <div class="quick-filter-bar" id="quick-filter-bar" role="group" aria-label="Hızlı filtreler">
+          <button class="chip quick-chip" type="button" data-quick="all" aria-pressed="true">Tümü</button>
+          <button class="chip quick-chip" type="button" data-quick="recent" aria-pressed="false">Son dinlenen</button>
+          <button class="chip quick-chip" type="button" data-quick="today" aria-pressed="false">Bugün eklenen</button>
         </div>
         <div class="folder-bar" id="folder-bar" role="group" aria-label="Klasörler" hidden></div>
         <details class="playlist-fold" id="playlist-fold">
@@ -171,7 +217,19 @@ app.innerHTML = `
         </details>
         <div class="library-head">
           <p class="library-count" id="library-count">0 kayıt</p>
-          <button class="ghost-button listen-all" id="listen-all" type="button" hidden>${icons.play}<span>Tümünü dinle</span></button>
+          <div class="library-head-actions">
+            <button class="ghost-button" id="bulk-select-toggle" type="button">Seç</button>
+            <button class="ghost-button listen-all" id="listen-all" type="button" hidden>${icons.play}<span>Tümünü dinle</span></button>
+          </div>
+        </div>
+        <div class="bulk-bar" id="bulk-bar" hidden role="toolbar" aria-label="Toplu işlemler">
+          <span class="bulk-count" id="bulk-count">0 seçili</span>
+          <button class="ghost-button" id="bulk-select-all" type="button">Tümünü seç</button>
+          <button class="ghost-button" id="bulk-favorite" type="button">Favori</button>
+          <button class="ghost-button" id="bulk-folder" type="button">Klasöre taşı</button>
+          <button class="ghost-button" id="bulk-playlist" type="button">Listeye ekle</button>
+          <button class="ghost-button danger-text" id="bulk-delete" type="button">Sil</button>
+          <button class="ghost-button" id="bulk-cancel" type="button">Vazgeç</button>
         </div>
         <div class="empty-state" id="empty-state">
           <h3>Arşivin henüz boş</h3>
@@ -199,6 +257,16 @@ app.innerHTML = `
             <p class="hd-resume-meta" id="hd-resume-meta"></p>
             <div class="hd-bar" aria-hidden="true"><span id="hd-resume-fill"></span></div>
             <div class="hd-resume-actions"><button type="button" class="hd-continue" id="hd-resume-play"></button><button type="button" class="hd-resume-studio" id="hd-resume-studio">${icons.scissors}<span>Stüdyo</span></button></div>
+          </section>
+          <section class="engage-streak" id="engage-streak" aria-label="Dinleme serisi" hidden>
+            <div class="engage-streak-badge" aria-hidden="true"><strong id="engage-streak-num">0</strong><span>gün</span></div>
+            <div class="engage-streak-copy"><strong id="engage-streak-text">Serin</strong><small id="engage-streak-best"></small></div>
+          </section>
+          <section class="engage-day" id="engage-day" aria-label="Günün sesi" hidden data-song-id="">
+            <p class="engage-eyebrow">GÜNÜN SESİ</p>
+            <h3 id="engage-day-title"></h3>
+            <p class="engage-day-meta" id="engage-day-meta"></p>
+            <button type="button" class="primary-button" id="engage-day-play">${icons.play}<span>Dinle</span></button>
           </section>
           <section class="hd-section hd-recent-sec" aria-label="Son eklenenler">
             <div class="hd-sec-head"><h3>Son eklenenler</h3><button type="button" class="hd-listen" id="hd-listen-all" hidden>${hdIcons.playCircle}<span>Tümünü dinle</span></button></div>
@@ -232,7 +300,7 @@ app.innerHTML = `
         <div class="clean-page-head">
           <span class="page-eyebrow">Yeni kayıt</span>
           <h1>Ses ekle</h1>
-          <p>Dosya seç, bağlantı yapıştır veya izinli bir X videosundan sesi al.</p>
+          <p>Dosya seç, bağlantı yapıştır, izinli bir X videosundan veya Instagram gönderisinden sesi al.</p>
         </div>
         <section class="card add-card" aria-labelledby="add-title">
           <h2 class="sr-only" id="add-title">Arşive yeni ses ekle</h2>
@@ -240,6 +308,7 @@ app.innerHTML = `
             <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="file">Dosya</button>
             <button class="tab" type="button" role="tab" aria-selected="false" data-tab="url">Bağlantı</button>
             <button class="tab" type="button" role="tab" aria-selected="false" data-tab="x-video">X videosu</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="instagram">Instagram</button>
           </div>
           <div id="file-panel" role="tabpanel">
             <label class="file-drop" for="file-input">
@@ -263,6 +332,15 @@ app.innerHTML = `
             </div>
             <p class="x-video-status" id="x-video-status" role="status" aria-live="polite"></p>
             <div class="x-video-results" id="x-video-results"></div>
+          </div>
+          <div id="ig-panel" class="x-video-panel" role="tabpanel" hidden>
+            <div class="x-video-form">
+              <label class="sr-only" for="ig-url">Instagram gönderi bağlantısı</label>
+              <div class="input-clear-wrap"><input class="text-input" id="ig-url" type="url" inputmode="url" placeholder="https://www.instagram.com/reel/…" autocomplete="off" /><button class="input-clear" id="ig-clear" type="button" aria-label="Bağlantıyı temizle" title="Bağlantıyı temizle" hidden>${icons.close}</button></div>
+              <button class="ghost-button" id="ig-find" type="button">Bul</button>
+            </div>
+            <p class="x-video-status" id="ig-status" role="status" aria-live="polite"></p>
+            <div class="x-video-results" id="ig-results"></div>
           </div>
           <div class="folder-pick" role="group" aria-labelledby="folder-pick-label">
             <span class="folder-pick-label" id="folder-pick-label">Klasör</span>
@@ -349,6 +427,7 @@ app.innerHTML = `
           <span class="page-eyebrow">Tercihler &amp; Yedek</span>
           <h2 id="profile-sheet-title">Ayarlar</h2>
           <p class="sheet-tagline">Kayıtların yalnızca bu cihazda saklanır; düzenli ZIP yedeği alabilirsin.</p>
+          <p class="app-version-line" id="app-version-line"></p>
         </div>
         <button class="icon-button" id="profile-close" type="button" aria-label="Kapat">${icons.close}</button>
       </div>
@@ -370,6 +449,9 @@ app.innerHTML = `
           <article class="listen-stat-card"><span class="listen-stat-label">SÜRE</span><strong id="stat-listen-time">0 sn</strong></article>
           <article class="listen-stat-card"><span class="listen-stat-label">FARKLI SES</span><strong id="stat-unique-tracks">0</strong></article>
           <article class="listen-stat-card"><span class="listen-stat-label">EN ÇOK</span><button class="top-track-link" id="stat-top-track" type="button" disabled>Henüz yok</button><small id="stat-top-play-count"></small></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">SERİ</span><strong id="stat-streak">—</strong></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">EN UZUN SERİ</span><strong id="stat-longest-streak">—</strong></article>
+          <article class="listen-stat-card"><span class="listen-stat-label">EN ÇOK KLASÖR</span><strong id="stat-top-folder">Henüz yok</strong></article>
         </div>
       </section>
 
@@ -408,6 +490,7 @@ app.innerHTML = `
         <button class="settings-row" id="open-whatsnew-sheet" type="button"><span class="settings-ico">${icons.spark}</span><span class="settings-row-text"><strong>Ne yeni</strong><small>Son sürümlerde değişenler</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
         <button class="settings-row" id="open-guide-sheet" type="button"><span class="settings-ico">${icons.library}</span><span class="settings-row-text"><strong>Kullanım kılavuzu</strong><small>Ekleme, kesme, yedekleme</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
         <button class="settings-row" id="open-legal-sheet" type="button"><span class="settings-ico">${icons.folder}</span><span class="settings-row-text"><strong>Gizlilik &amp; Koşullar</strong><small>KVKK ve kullanım şartları</small></span><span class="settings-chev" aria-hidden="true">›</span></button>
+        <div class="settings-row settings-row-static" id="app-version-row" role="status"><span class="settings-ico">${icons.spark}</span><span class="settings-row-text"><strong>Sürüm</strong><small id="app-version-label">—</small></span></div>
       </div>
     </div>
   </div>
@@ -702,13 +785,12 @@ app.innerHTML = `
 
   <div class="overlay" id="notes-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="notes-title">
-      <div class="sheet-head"><h2 id="notes-title">Not ve etiketler</h2><button class="icon-button" id="notes-close" type="button" aria-label="Kapat">${icons.close}</button></div>
+      <div class="sheet-head"><h2 id="notes-title">Not</h2><button class="icon-button" id="notes-close" type="button" aria-label="Kapat">${icons.close}</button></div>
       <p class="sheet-sub" id="notes-song-name"></p>
       <label class="field-label" for="notes-input">Not</label>
       <textarea class="text-input notes-area" id="notes-input" maxlength="300" rows="3" placeholder="Bu sesle ilgili kısa bir not…"></textarea>
-      <label class="field-label" for="tags-input">Etiketler <small>(virgülle ayır)</small></label>
-      <input class="text-input" id="tags-input" type="text" maxlength="120" autocomplete="off" placeholder="ör. şiir, gece, yol" />
-      <div class="tag-suggest" id="tag-suggest"></div>
+      <input class="text-input" id="tags-input" type="hidden" value="" />
+      <div class="tag-suggest" id="tag-suggest" hidden></div>
       <div class="sheet-actions"><button class="primary-button" id="notes-save" type="button">Kaydet</button></div>
     </div>
   </div>
@@ -749,6 +831,12 @@ const xVideoUrl = get('x-video-url');
 const xVideoFind = get('x-video-find');
 const xVideoStatus = get('x-video-status');
 const xVideoResults = get('x-video-results');
+const igPanel = get('ig-panel');
+const igUrl = get('ig-url');
+const igFind = get('ig-find');
+const igStatus = get('ig-status');
+const igResults = get('ig-results');
+const igClear = get('ig-clear');
 const progressWrap = get('progress-wrap');
 const progress = get('progress');
 const progressLabel = get('progress-label');
@@ -860,6 +948,12 @@ function formatSize(bytes) {
         return `${Math.max(1, Math.round(bytes / 1024))} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+function todayKey(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
 function readListeningStats() {
     try {
         const keys = [LISTENING_STATS_KEY, 'sescebi-listening-stats', 'sescebi-stats-v1', 'sescebi-play-stats'];
@@ -879,8 +973,101 @@ function readListeningStats() {
                 tracks[String(id)] = { key: typeof entry.key === 'string' ? entry.key : '', name: typeof entry.name === 'string' ? entry.name : typeof entry.title === 'string' ? entry.title : 'Ses kaydı', plays: Math.max(0, Number.isFinite(plays) ? plays : 0), seconds: Math.max(0, Number.isFinite(seconds) ? seconds : 0) };
             }
         }
-        return { tracks };
-    } catch { return { tracks: Object.create(null) }; }
+        const days = Object.create(null);
+        if (parsed?.days && typeof parsed.days === 'object') {
+            for (const [k, v] of Object.entries(parsed.days)) {
+                if (v) days[String(k)] = true;
+            }
+        }
+        const longestStreak = Math.max(0, Number(parsed?.longestStreak) || 0);
+        const celebrated = Math.max(0, Number(parsed?.celebratedStreak) || 0);
+        return { tracks, days, longestStreak, celebratedStreak: celebrated };
+    } catch { return { tracks: Object.create(null), days: Object.create(null), longestStreak: 0, celebratedStreak: 0 }; }
+}
+function computeStreak(daysMap) {
+    const keys = Object.keys(daysMap || {}).filter((k) => daysMap[k]).sort();
+    if (!keys.length) return { current: 0, longest: 0 };
+    let longest = 1;
+    let run = 1;
+    for (let i = 1; i < keys.length; i++) {
+        const prev = new Date(keys[i - 1] + 'T12:00:00');
+        const cur = new Date(keys[i] + 'T12:00:00');
+        const diff = Math.round((cur - prev) / 86400000);
+        if (diff === 1) {
+            run += 1;
+            if (run > longest) longest = run;
+        }
+        else run = 1;
+    }
+    let current = 0;
+    const today = todayKey();
+    const yesterday = todayKey(new Date(Date.now() - 86400000));
+    if (daysMap[today] || daysMap[yesterday]) {
+        let cursor = daysMap[today] ? today : yesterday;
+        while (daysMap[cursor]) {
+            current += 1;
+            const d = new Date(cursor + 'T12:00:00');
+            d.setDate(d.getDate() - 1);
+            cursor = todayKey(d);
+        }
+    }
+    return { current, longest: Math.max(longest, current) };
+}
+function markListenDay() {
+    if (!listeningStats.days) listeningStats.days = Object.create(null);
+    const key = todayKey();
+    const wasNew = !listeningStats.days[key];
+    listeningStats.days[key] = true;
+    const { current, longest } = computeStreak(listeningStats.days);
+    if (longest > (listeningStats.longestStreak || 0))
+        listeningStats.longestStreak = longest;
+    if (wasNew) {
+        persistListeningStats();
+        maybeCelebrateStreak(current);
+    }
+}
+function maybeCelebrateStreak(current) {
+    const milestones = [3, 7, 14, 30, 60, 100];
+    const celebrated = listeningStats.celebratedStreak || 0;
+    const hit = milestones.filter((m) => current >= m && celebrated < m).pop();
+    if (!hit) return;
+    listeningStats.celebratedStreak = hit;
+    try { localStorage.setItem(LISTENING_STATS_KEY, JSON.stringify(listeningStats)); } catch { /* yok say */ }
+    const labels = { 3: '3 günlük seri', 7: '7 gündür arka arkaya dinledin', 14: '2 haftalık seri', 30: '30 günlük seri', 60: '60 günlük seri', 100: '100 günlük seri' };
+    toast(`${labels[hit] || `${hit} günlük seri`} · harika gidiyorsun`);
+}
+function pickSongOfDay() {
+    if (!songs.length) return null;
+    const seed = todayKey().replace(/-/g, '');
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+    const scored = songs.map((song, index) => {
+        const entry = listeningStats.tracks[String(song.id)];
+        const plays = entry?.plays || 0;
+        const fav = song.favorite ? 3 : 0;
+        const rare = plays === 0 ? 4 : plays < 3 ? 2 : 0;
+        const score = fav + rare + ((Math.abs(hash + index * 17) % 5));
+        return { song, score, plays };
+    });
+    scored.sort((a, b) => b.score - a.score || a.plays - b.plays);
+    const topPool = scored.slice(0, Math.min(8, scored.length));
+    return topPool[Math.abs(hash) % topPool.length].song;
+}
+function topFolderThisWeek() {
+    const counts = Object.create(null);
+    for (const song of songs) {
+        const entry = listeningStats.tracks[String(song.id)];
+        if (!entry || !entry.plays) continue;
+        const cat = song.category || 'none';
+        counts[cat] = (counts[cat] || 0) + entry.plays;
+    }
+    let best = '';
+    let bestN = 0;
+    for (const [id, n] of Object.entries(counts)) {
+        if (n > bestN) { best = id; bestN = n; }
+    }
+    if (!bestN) return null;
+    return { id: best, label: best === 'none' ? 'Klasörsüz' : (categoryLabel(best) || best), plays: bestN };
 }
 function persistListeningStats() {
     const serialized = JSON.stringify(listeningStats);
@@ -899,7 +1086,7 @@ function formatListeningTime(value) {
 }
 function renderListeningStats() {
     if (!document.querySelector('#stat-play-count')) return;
-    const entries = Object.entries(listeningStats.tracks);
+    const entries = Object.entries(listeningStats.tracks || {});
     const totalPlays = entries.reduce((sum, [, item]) => sum + item.plays, 0);
     const totalSeconds = entries.reduce((sum, [, item]) => sum + item.seconds, 0);
     const played = entries.filter(([, item]) => item.plays > 0);
@@ -913,6 +1100,53 @@ function renderListeningStats() {
     topButton.dataset.songId = topSong?.id || '';
     topButton.disabled = !topSong;
     get('stat-top-play-count').textContent = top ? `${top[1].plays} kez çalındı` : 'Bir ses çaldığında burada';
+    const { current, longest } = computeStreak(listeningStats.days);
+    const streakEl = document.getElementById('stat-streak');
+    const longestEl = document.getElementById('stat-longest-streak');
+    if (streakEl) streakEl.textContent = current ? `${current} gün` : '—';
+    if (longestEl) longestEl.textContent = (listeningStats.longestStreak || longest) ? `${listeningStats.longestStreak || longest} gün` : '—';
+    const folder = topFolderThisWeek();
+    const folderEl = document.getElementById('stat-top-folder');
+    if (folderEl) folderEl.textContent = folder ? `${folder.label} · ${folder.plays} çalma` : 'Henüz yok';
+    renderEngagement();
+}
+function renderEngagement() {
+    const streakBox = document.getElementById('engage-streak');
+    const dayBox = document.getElementById('engage-day');
+    if (!streakBox && !dayBox) return;
+    const { current, longest } = computeStreak(listeningStats.days);
+    const best = Math.max(listeningStats.longestStreak || 0, longest);
+    if (streakBox) {
+        if (current > 0) {
+            streakBox.hidden = false;
+            get('engage-streak-num').textContent = String(current);
+            get('engage-streak-text').textContent = current === 1
+                ? 'Bugün dinledin · serin başladı'
+                : `${current} gündür arka arkaya dinledin`;
+            get('engage-streak-best').textContent = best > current ? `En uzun: ${best} gün` : (current >= 3 ? 'Serin sürüyor' : '');
+        }
+        else {
+            streakBox.hidden = true;
+        }
+    }
+    if (dayBox) {
+        const pick = pickSongOfDay();
+        if (pick) {
+            dayBox.hidden = false;
+            get('engage-day-title').textContent = pick.name;
+            const folder = categoryLabel(pick.category);
+            const entry = listeningStats.tracks[String(pick.id)];
+            const plays = entry?.plays || 0;
+            get('engage-day-meta').textContent = [folder || 'Klasörsüz', formatTime(pick.duration), plays ? `${plays} kez` : 'Henüz dinlenmedi'].filter(Boolean).join(' · ');
+            dayBox.dataset.songId = pick.id;
+            const playing = activeSong?.id === pick.id && !audio.paused;
+            get('engage-day-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Dinle'}</span>`;
+        }
+        else {
+            dayBox.hidden = true;
+            dayBox.dataset.songId = '';
+        }
+    }
 }
 function jumpToTopTrack() {
     const button = get('stat-top-track');
@@ -937,7 +1171,9 @@ function startListeningSession() {
     entry.plays += 1;
     listeningStats.tracks[id] = entry;
     listeningSession = { id, startedAt: performance.now() };
+    markListenDay();
     persistListeningStats();
+    renderEngagement();
 }
 function flushListeningSession(endSession = false) {
     if (!listeningSession) return;
@@ -964,8 +1200,8 @@ function setProgress(label, value, visible = true) {
 }
 function updateAddButton() {
     const hasSource = activeTab === 'file' ? Boolean(selectedFile) : Boolean(urlInput.value.trim());
-    addButton.hidden = activeTab === 'x-video';
-    addButton.disabled = activeTab === 'x-video' || !consent.checked || !hasSource;
+    addButton.hidden = activeTab === 'x-video' || activeTab === 'instagram';
+    addButton.disabled = activeTab === 'x-video' || activeTab === 'instagram' || !consent.checked || !hasSource;
 }
 function switchTab(tab) {
     activeTab = tab;
@@ -977,6 +1213,7 @@ function switchTab(tab) {
     get('file-panel').hidden = tab !== 'file';
     get('url-panel').hidden = tab !== 'url';
     xVideoPanel.hidden = tab !== 'x-video';
+    igPanel.hidden = tab !== 'instagram';
     updateAddButton();
 }
 function isBlockedHost(hostname) {
@@ -1211,14 +1448,15 @@ async function archiveXVideoAudio(index) {
         const suggestedName = suggestSongName(video.text);
         if (suggestedName)
             song.name = suggestedName;
-        if (addCategory)
-            song.category = addCategory;
+        const smartFolder = addCategory || suggestFolderFromText(video.text || suggestedName || '');
+        if (smartFolder)
+            song.category = smartFolder;
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
         setXVideoStatus('Videonun sesi arşive eklendi.');
         clearXField(false);
-        toast(addCategory ? `X videosunun sesi “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'X videosunun sesi arşive eklendi.');
+        toast(smartFolder ? `X videosunun sesi “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'X videosunun sesi arşive eklendi.');
         openRename(song, true);
     }
     catch (error) { setXVideoStatus(error instanceof Error ? error.message : 'Videonun sesi arşive eklenemedi.', true); }
@@ -1247,6 +1485,119 @@ xVideoResults.addEventListener('click', (event) => {
     if (button.dataset.xAction === 'download') void downloadXVideo(Number(button.dataset.xIndex));
     if (button.dataset.xAction === 'archive') void archiveXVideoAudio(Number(button.dataset.xIndex));
 });
+
+// Instagram desteği (prototip)
+const IG_API = 'https://insta-media-api.vercel.app/api/download';
+let igData = null;
+function setIgStatus(message, error = false) {
+    igStatus.textContent = message;
+    igStatus.classList.toggle('error', error);
+}
+function clearIgField(resetResults = true) {
+    igUrl.value = '';
+    if (resetResults) { igResults.replaceChildren(); igData = null; setIgStatus(''); }
+    igClear.hidden = true;
+}
+function renderIgResult(data) {
+    igResults.replaceChildren();
+    if (!data?.downloads?.length) {
+        setIgStatus('Bu gönderide indirilebilir medya bulunamadı.', true);
+        return;
+    }
+    const video = data.downloads.find(d => d.type === 'video') || data.downloads[0];
+    const card = document.createElement('article');
+    card.className = 'x-video-result';
+    const meta = document.createElement('div');
+    meta.className = 'x-video-result-meta';
+    const title = document.createElement('strong');
+    title.textContent = data.title || data.author?.name || 'Instagram gönderisi';
+    const sub = document.createElement('p');
+    let musicInfo = '';
+    if (data.music && (data.music.song || data.music.artist)) {
+        const song = data.music.song || '';
+        const artist = data.music.artist || '';
+        musicInfo = data.music.originalAudio ? `Orijinal ses · ${artist || song}` : [song, artist].filter(Boolean).join(' · ');
+    }
+    sub.textContent = `@${data.author?.username || ''}${musicInfo ? ' · ' + musicInfo : ''} · ${data.stats?.duration || ''}`;
+    meta.append(title, sub);
+    const actions = document.createElement('div');
+    actions.className = 'x-video-actions';
+    const archiveBtn = document.createElement('button');
+    archiveBtn.className = 'primary-button';
+    archiveBtn.type = 'button';
+    archiveBtn.textContent = 'Sesi arşive ekle';
+    archiveBtn.addEventListener('click', () => void archiveIgAudio(video));
+    actions.append(archiveBtn);
+    card.append(meta, actions);
+    igResults.append(card);
+    setIgStatus('Gönderi bulundu. Sesi arşive ekleyebilirsin.');
+}
+async function findIgMedia() {
+    const raw = igUrl.value.trim();
+    if (!raw || !/instagram\.com|instagr\.am/i.test(raw)) {
+        setIgStatus('Geçerli bir Instagram Reel veya gönderi bağlantısı gir.', true);
+        return;
+    }
+    igFind.disabled = true;
+    setIgStatus('Instagram gönderisi okunuyor…');
+    igResults.replaceChildren();
+    try {
+        const response = await fetch(IG_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ url: raw })
+        });
+        const json = await response.json();
+        if (!json.ok) throw new Error(json.error?.message || 'Gönderi çözümlenemedi.');
+        igData = json.data;
+        renderIgResult(igData);
+    } catch (error) {
+        setIgStatus(error instanceof Error ? error.message : 'Instagram gönderisi okunamadı.', true);
+    } finally {
+        igFind.disabled = false;
+    }
+}
+async function archiveIgAudio(item) {
+    if (!item?.proxyUrl && !item?.directUrl) return;
+    try {
+        setIgStatus('Video alınıyor ve sesi hazırlanıyor…');
+        const url = item.proxyUrl || item.directUrl;
+        const response = await fetch(url, { mode: 'cors' });
+        if (!response.ok) throw new Error(`Medya alınamadı (HTTP ${response.status}).`);
+        const blob = await response.blob();
+        if (blob.size > MAX_SIZE) throw new Error('Video 100 MB sınırını aşıyor.');
+        const file = new File([blob], `ig-${Date.now()}.mp4`, { type: 'video/mp4' });
+        const audioBlob = await extractVideoAudio(file);
+        let name = '';
+        if (igData?.music && !igData.music.originalAudio && igData.music.song) {
+            const artist = igData.music.artist ? ` - ${igData.music.artist}` : '';
+            name = `${igData.music.song}${artist}`;
+        } else if (igData?.music?.originalAudio && igData.music.artist) {
+            name = `${igData.music.artist} (orijinal ses)`;
+        }
+        if (!name) {
+            name = (igData?.title || igData?.author?.name || `Instagram sesi ${new Date().toLocaleDateString('tr-TR')}`).replace(/\s+/g, ' ').trim().slice(0, 80);
+        }
+        const song = await createSong(audioBlob, name, 'instagram');
+        const hint = [name, igData?.title, igData?.music?.song, igData?.music?.artist].filter(Boolean).join(' ');
+        const smartFolder = addCategory || suggestFolderFromText(hint);
+        if (smartFolder) song.category = smartFolder;
+        await dbPut(song);
+        songs = [song, ...songs];
+        renderLibrary();
+        setIgStatus('Sesi arşive eklendi.');
+        clearIgField(false);
+        toast(smartFolder ? `Instagram sesi “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'Instagram sesi arşive eklendi.');
+        openRename(song, true);
+    } catch (error) {
+        setIgStatus(error instanceof Error ? error.message : 'Sesi arşive eklenemedi.', true);
+    }
+}
+igFind.addEventListener('click', () => void findIgMedia());
+igUrl.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); void findIgMedia(); } });
+igClear.addEventListener('click', () => clearIgField());
+igUrl.addEventListener('input', () => { igClear.hidden = !igUrl.value; });
+
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv)$/i;
 function isVideoFile(file) {
     return file.type.startsWith('video/') || VIDEO_EXT.test(file.name);
@@ -1419,14 +1770,15 @@ async function addSelectedAudio() {
             blob = result.blob;
         }
         const song = await createSong(blob, name, source);
-        if (addCategory)
-            song.category = addCategory;
+        const smartFolder = addCategory || suggestFolderFromText(name);
+        if (smartFolder)
+            song.category = smartFolder;
         await dbPut(song);
         songs = [song, ...songs];
         renderLibrary();
         resetSource();
         setProgress('Kaydedildi', 100);
-        toast(addCategory ? `Ses “${categoryLabel(addCategory)}” klasörüne eklendi.` : 'Ses cihazdaki arşivine eklendi.');
+        toast(smartFolder ? `Ses “${categoryLabel(smartFolder)}” klasörüne eklendi.` : 'Ses cihazdaki arşivine eklendi.');
         window.setTimeout(() => setProgress('', 0, false), 850);
         if (source === 'url')
             openRename(song, true);
@@ -1471,12 +1823,30 @@ function renderLibrary() {
     cloudSync?.libraryRendered();
     document.querySelectorAll('.song-more-actions.menu-portal').forEach((menu) => menu.remove());
     const search = searchQuery.trim().toLocaleLowerCase('tr');
-    let visibleSongs = songs.filter((song) => (!favoritesOnly || song.favorite) && inFolder(song) && (!search || songMatches(song, search)));
-    visibleSongs = [...visibleSongs].sort((a, b) => sortMode === 'oldest' ? a.createdAt - b.createdAt : sortMode === 'az' ? a.name.localeCompare(b.name, 'tr') : sortMode === 'duration' ? (b.duration || 0) - (a.duration || 0) : b.createdAt - a.createdAt);
+    const recentIds = quickFilter === 'recent' ? new Set(readRecentPlayed()) : null;
+    const dayStart = quickFilter === 'today' ? new Date().setHours(0, 0, 0, 0) : 0;
+    let visibleSongs = songs.filter((song) => {
+        if (favoritesOnly && !song.favorite) return false;
+        if (!inFolder(song)) return false;
+        if (search && !songMatches(song, search)) return false;
+        if (quickFilter === 'recent' && !recentIds.has(song.id)) return false;
+        if (quickFilter === 'today' && !(song.createdAt >= dayStart)) return false;
+        return true;
+    });
+    if (quickFilter === 'recent') {
+        const order = readRecentPlayed();
+        const rank = new Map(order.map((id, i) => [id, i]));
+        visibleSongs = [...visibleSongs].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+    }
+    else {
+        visibleSongs = [...visibleSongs].sort((a, b) => sortMode === 'oldest' ? a.createdAt - b.createdAt : sortMode === 'az' ? a.name.localeCompare(b.name, 'tr') : sortMode === 'duration' ? (b.duration || 0) - (a.duration || 0) : b.createdAt - a.createdAt);
+    }
     lastVisibleSongs = visibleSongs;
     renderPlaylistSelectionSummary();
     renderFolderBar();
-    listenAllButton.hidden = visibleSongs.length === 0 || studioSelectionMode;
+    renderQuickFilters();
+    renderBulkBar();
+    listenAllButton.hidden = visibleSongs.length === 0 || studioSelectionMode || bulkSelectionMode;
     listenAllButton.setAttribute('aria-label', `Görünen ${visibleSongs.length} kaydı sırayla dinle`);
     libraryCount.textContent = visibleSongs.length === songs.length ? `${songs.length} kayıt` : `${songs.length} kayıt · ${visibleSongs.length} gösteriliyor`;
     get('nav-count').textContent = String(songs.length);
@@ -1509,9 +1879,10 @@ function renderLibrary() {
       const dateText = new Date(song.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
       const folderLabel = categoryLabel(song.category);
       const metaLine = `${dateText} · ${formatTime(song.duration)} · ${formatSize(song.size)}${folderLabel ? ` · ${escapeHtml(folderLabel)}` : ''}`;
+      const isBulkChecked = selectedBulkIds.has(song.id) || selectedPlaylistSongIds.has(song.id);
       return `
-      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}" data-song-id="${escapeHtml(song.id)}">
-        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${escapeHtml(song.id)}" ${selectedPlaylistSongIds.has(song.id) ? 'checked' : ''} aria-label="${escapeHtml(song.name)} listesinin parçası"><span></span></label>
+      <article class="song-row ${isPlayingThis ? 'is-playing-row' : ''}${bulkSelectionMode && selectedBulkIds.has(song.id) ? ' is-bulk-selected' : ''}" data-song-id="${escapeHtml(song.id)}">
+        <label class="playlist-select" hidden><input type="checkbox" data-playlist-song="${escapeHtml(song.id)}" ${isBulkChecked ? 'checked' : ''} aria-label="${escapeHtml(song.name)} seç"><span></span></label>
         <button class="compact-thumb play-row" type="button" aria-label="${isPlayingThis ? 'Duraklat' : 'Dinle'}: ${escapeHtml(song.name)}">
           ${isPlayingThis ? icons.pause : icons.play}
         </button>
@@ -1524,7 +1895,7 @@ function renderLibrary() {
           <button class="primary-button studio-select-row" type="button" hidden>${icons.scissors}<span>Seç</span></button>
           <button class="icon-button favorite-row ${song.favorite ? 'is-favorite' : ''}" type="button" aria-label="${song.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${song.favorite ? icons.heartFill : icons.heart}</button>
           <button class="icon-button more-row" type="button" aria-label="Daha fazla işlem" aria-expanded="false">${icons.more}</button>
-          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Stüdyo: kes ve düzenle</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="notes-row" type="button">${icons.tag}<span>Not ve etiket</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
+          <div class="song-more-actions" hidden><button class="rename-row" type="button">${icons.edit}<span>Yeniden adlandır</span></button><button class="folder-row" type="button">${icons.folder}<span>Klasöre taşı</span></button><button class="trim-row" type="button">${icons.scissors}<span>Stüdyo: kes ve düzenle</span></button><button class="share-row" type="button">${icons.share}<span>Paylaş</span></button><button class="download-row" type="button">${icons.download}<span>İndir</span></button><button class="notes-row" type="button">${icons.tag}<span>Not</span></button><button class="delete-row" type="button">${icons.trash}<span>Sil</span></button></div>
         </div>
       </article>`;
     }).join('');
@@ -1536,10 +1907,20 @@ function renderLibrary() {
         const rowActions = row.querySelector('.song-actions');
         const actionMenu = row.querySelector('.song-more-actions');
         rowActions?.classList.toggle('studio-picking', studioSelectionMode);
-        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode; });
+        row.querySelectorAll('.favorite-row, .play-row, .quick-trim-row, .more-row').forEach((control) => { control.hidden = studioSelectionMode || playlistSelectionMode || bulkSelectionMode; });
         const playlistSelect = row.querySelector('.playlist-select');
-        if (playlistSelect) playlistSelect.hidden = !playlistSelectionMode;
-        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => { event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id); renderPlaylistSelectionSummary(); });
+        if (playlistSelect) playlistSelect.hidden = !(playlistSelectionMode || bulkSelectionMode);
+        playlistSelect?.querySelector('input')?.addEventListener('change', (event) => {
+            if (bulkSelectionMode) {
+                event.target.checked ? selectedBulkIds.add(id) : selectedBulkIds.delete(id);
+                renderBulkBar();
+                row.classList.toggle('is-bulk-selected', event.target.checked);
+            }
+            else {
+                event.target.checked ? selectedPlaylistSongIds.add(id) : selectedPlaylistSongIds.delete(id);
+                renderPlaylistSelectionSummary();
+            }
+        });
         if (studioButton) studioButton.hidden = !studioSelectionMode;
         studioButton?.addEventListener('click', () => void chooseStudioSong(song));
         row.querySelector('.favorite-row')?.addEventListener('click', () => void toggleFavorite(song));
@@ -1643,7 +2024,7 @@ function loadSong(song) {
     document.body.classList.add('has-player');
     playerTitle.textContent = song.name;
     updateMediaSession();
-    playerSubtitle.textContent = `${song.source === 'url' ? 'İzinli bağlantı' : song.source === 'x-video' ? 'X videosundan alınan ses' : song.source === 'trim' ? 'Kesit' : 'Dosya'} · cihazda saklanıyor`;
+    playerSubtitle.textContent = `${song.source === 'url' ? 'İzinli bağlantı' : song.source === 'x-video' ? 'X videosundan alınan ses' : song.source === 'instagram' ? 'Instagram gönderisinden alınan ses' : song.source === 'trim' ? 'Kesit' : 'Dosya'} · cihazda saklanıyor`;
     seek.value = '0';
     // Seçilen ses her zaman baştan başlar (eski sürümlerdeki kayıtlı konumdan devam kaldırıldı).
     updatePlayerUI();
@@ -2673,6 +3054,152 @@ get('playlist-play-selected').addEventListener('click', async () => {
     queueIds = tracks.map(song => song.id); queueName = 'Seçtiklerim'; listenAll = true;
     endPlaylistSelection(); toast(`${tracks.length} şarkı seçtiğin sırayla çalacak.`); await playSong(tracks[0]);
 });
+
+function renderQuickFilters() {
+    const bar = document.getElementById('quick-filter-bar');
+    if (!bar) return;
+    bar.querySelectorAll('[data-quick]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.quick === quickFilter));
+    });
+}
+function renderBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    const toggle = document.getElementById('bulk-select-toggle');
+    if (!bar || !toggle) return;
+    bar.hidden = !bulkSelectionMode;
+    toggle.hidden = playlistSelectionMode || studioSelectionMode;
+    toggle.textContent = bulkSelectionMode ? 'Seçim açık' : 'Seç';
+    toggle.setAttribute('aria-pressed', String(bulkSelectionMode));
+    const n = selectedBulkIds.size;
+    const countEl = document.getElementById('bulk-count');
+    if (countEl) countEl.textContent = n ? `${n} seçili` : '0 seçili';
+}
+function beginBulkSelection() {
+    if (playlistSelectionMode) endPlaylistSelection();
+    bulkSelectionMode = true;
+    selectedBulkIds = new Set();
+    renderLibrary();
+}
+function endBulkSelection() {
+    bulkSelectionMode = false;
+    selectedBulkIds.clear();
+    renderLibrary();
+}
+function bulkSelectedSongs() {
+    return lastVisibleSongs.filter((song) => selectedBulkIds.has(song.id));
+}
+async function bulkToggleFavorite() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    const makeFav = list.some((s) => !s.favorite);
+    for (const song of list) {
+        song.favorite = makeFav;
+        try { await dbPut(song); } catch { toast('Favori kaydedilemedi.', true); return; }
+    }
+    renderLibrary();
+    toast(makeFav ? `${list.length} kayıt favorilere eklendi.` : `${list.length} kayıt favorilerden çıkarıldı.`);
+}
+async function bulkMoveFolder() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    const options = CATEGORIES.map((c) => c.label).concat(['Klasörsüz']);
+    const choice = window.prompt(`Klasör seç (yaz):\n${CATEGORIES.map((c, i) => `${i + 1}. ${c.label}`).join('\n')}\n0. Klasörsüz`, CATEGORIES[0]?.label || '');
+    if (choice === null) return;
+    const trimmed = choice.trim().toLocaleLowerCase('tr');
+    let folderId = '';
+    if (trimmed && trimmed !== '0' && trimmed !== 'klasörsüz' && trimmed !== 'klasorsuz') {
+        const byNum = Number(trimmed);
+        if (Number.isFinite(byNum) && byNum >= 1 && byNum <= CATEGORIES.length)
+            folderId = CATEGORIES[byNum - 1].id;
+        else {
+            const found = CATEGORIES.find((c) => c.label.toLocaleLowerCase('tr') === trimmed || c.id === trimmed);
+            if (!found) { toast('Klasör bulunamadı.', true); return; }
+            folderId = found.id;
+        }
+    }
+    for (const song of list) {
+        if (folderId) song.category = folderId;
+        else delete song.category;
+        try { await dbPut(song); } catch { toast('Klasör kaydedilemedi.', true); return; }
+    }
+    endBulkSelection();
+    toast(folderId ? `${list.length} kayıt “${categoryLabel(folderId)}” klasörüne taşındı.` : `${list.length} kayıt klasörden çıkarıldı.`);
+}
+async function bulkDelete() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    if (!window.confirm(`${list.length} kayıt arşivden silinsin mi? Bu işlem geri alınamaz.`)) return;
+    for (const song of list) {
+        try { await dbDelete(song.id); } catch { toast('Silinemedi.', true); return; }
+        songs = songs.filter((s) => s.id !== song.id);
+        if (activeSong?.id === song.id) {
+            audio.pause();
+            activeSong = null;
+            if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = ''; }
+        }
+    }
+    endBulkSelection();
+    toast(`${list.length} kayıt silindi.`);
+}
+function bulkAddToPlaylist() {
+    const list = bulkSelectedSongs();
+    if (!list.length) { toast('Önce en az bir kayıt seç.', true); return; }
+    if (!playlists.length) {
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        endBulkSelection();
+        beginPlaylistSelection('save');
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        renderLibrary();
+        toast('Yeni liste için ad vereceksin.');
+        openPlaylistNameDialog();
+        return;
+    }
+    const names = playlists.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
+    const choice = window.prompt(`Listeye ekle (numara veya ad):\n${names}\nYeni liste için boş bırak.`, '');
+    if (choice === null) return;
+    const trimmed = choice.trim();
+    if (!trimmed) {
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        endBulkSelection();
+        beginPlaylistSelection('save');
+        selectedPlaylistSongIds = new Set(list.map((s) => s.id));
+        renderLibrary();
+        openPlaylistNameDialog();
+        return;
+    }
+    const byNum = Number(trimmed);
+    let pl = Number.isFinite(byNum) && byNum >= 1 && byNum <= playlists.length
+        ? playlists[byNum - 1]
+        : playlists.find((p) => p.name.toLocaleLowerCase('tr') === trimmed.toLocaleLowerCase('tr'));
+    if (!pl) { toast('Liste bulunamadı.', true); return; }
+    const ids = new Set(pl.songIds);
+    for (const song of list) ids.add(song.id);
+    pl.songIds = [...ids];
+    if (!persistPlaylists()) return;
+    endBulkSelection();
+    toast(`${list.length} kayıt “${pl.name}” listesine eklendi.`);
+}
+get('quick-filter-bar')?.addEventListener('click', (event) => {
+    const btn = event.target.closest?.('[data-quick]');
+    if (!btn) return;
+    quickFilter = btn.dataset.quick || 'all';
+    renderLibrary();
+});
+get('bulk-select-toggle')?.addEventListener('click', () => {
+    if (bulkSelectionMode) endBulkSelection();
+    else beginBulkSelection();
+});
+get('bulk-cancel')?.addEventListener('click', endBulkSelection);
+get('bulk-select-all')?.addEventListener('click', () => {
+    if (!bulkSelectionMode) return;
+    if (selectedBulkIds.size === lastVisibleSongs.length) selectedBulkIds.clear();
+    else selectedBulkIds = new Set(lastVisibleSongs.map((s) => s.id));
+    renderLibrary();
+});
+get('bulk-favorite')?.addEventListener('click', () => void bulkToggleFavorite());
+get('bulk-folder')?.addEventListener('click', () => void bulkMoveFolder());
+get('bulk-delete')?.addEventListener('click', () => void bulkDelete());
+get('bulk-playlist')?.addEventListener('click', bulkAddToPlaylist);
 get('playlist-save').addEventListener('click', openPlaylistNameDialog);
 get('playlist-name-form').addEventListener('submit', savePlaylistFromDialog);
 get('playlist-name-close').addEventListener('click', closePlaylistNameDialog);
@@ -2986,6 +3513,7 @@ function renderHome() {
         const playing = activeSong?.id === song.id && !audio.paused;
         get('hd-resume-play').innerHTML = `${playing ? icons.pause : icons.play}<span>${playing ? 'Duraklat' : 'Devam et'}</span>`;
     }
+    renderEngagement();
     // Klasörler
     get('hd-folders').innerHTML = CATEGORIES.map((item, index) => {
         const inside = songs.filter((s) => s.category === item.id);
@@ -3030,6 +3558,14 @@ get('hd-resume-play').addEventListener('click', () => get('resume-play').click()
 get('hd-resume-studio').addEventListener('click', () => {
     const { song } = homeResumeSong();
     if (song) void chooseStudioSong(song);
+});
+get('engage-day-play')?.addEventListener('click', () => {
+    const id = get('engage-day')?.dataset.songId;
+    const song = songs.find((s) => s.id === id);
+    if (!song) return;
+    if (activeSong?.id !== song.id) { queueIds = null; listenAll = false; }
+    void toggleSong(song);
+    renderEngagement();
 });
 get('hd-all-archive').addEventListener('click', () => {
     categoryFilter = 'all';
@@ -3085,7 +3621,10 @@ get('resume-play').addEventListener('click', () => {
   void toggleSong(song);
 });
 audio.addEventListener('play', () => {
-  if (activeSong) { try { localStorage.setItem(LAST_PLAYED_KEY, activeSong.id); } catch { /* yok say */ } }
+  if (activeSong) {
+    try { localStorage.setItem(LAST_PLAYED_KEY, activeSong.id); } catch { /* yok say */ }
+    pushRecentPlayed(activeSong.id);
+  }
   renderResume();
 });
 audio.addEventListener('pause', () => renderResume());
@@ -3598,7 +4137,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '58';
+const APP_VERSION = '62';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -3608,13 +4147,18 @@ const appStatus = get('app-status');
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function refreshAppCard() {
+    const versionText = `Sürüm ${APP_VERSION}`;
+    const line = document.getElementById('app-version-line');
+    const label = document.getElementById('app-version-label');
+    if (line) line.textContent = versionText;
+    if (label) label.textContent = versionText;
     if (isStandalone()) {
         installButton.hidden = true;
-        appStatus.textContent = `Uygulama olarak çalışıyor · Sürüm ${APP_VERSION}`;
+        appStatus.textContent = `Uygulama olarak çalışıyor · ${versionText}`;
     }
     else {
         installButton.hidden = false;
-        appStatus.textContent = deferredInstallPrompt ? `Ana ekrana yüklenmeye hazır · Sürüm ${APP_VERSION}` : `Tarayıcıda açık · Sürüm ${APP_VERSION}`;
+        appStatus.textContent = deferredInstallPrompt ? `Ana ekrana yüklenmeye hazır · ${versionText}` : `Tarayıcıda açık · ${versionText}`;
     }
 }
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -3796,11 +4340,13 @@ function markBackedUp() {
     renderBackupStatus();
 }
 function backupStatusInfo() {
+    const weekOld = backupState.last && Date.now() - backupState.last > 7 * 86400000;
     const old = backupState.last && Date.now() - backupState.last > 14 * 86400000;
     if (!songs.length && !backupState.last) return { state: 'empty', text: 'Arşiv boş; ses ekleyince yedek durumu burada görünür', action: false };
     if (!backupState.last) return { state: 'warn', text: 'Hiç yedek alınmadı', action: true };
     if (backupState.dirty > 0) return { state: 'warn', text: `${backupState.dirty} değişiklik yedeklenmedi · son yedek ${relativeTime(backupState.last)}`, action: true };
-    if (old) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)}`, action: true };
+    if (old) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)} — yeni yedek önerilir`, action: true };
+    if (weekOld) return { state: 'warn', text: `Son yedek ${relativeTime(backupState.last)} — 7 gündür yedek yok`, action: true };
     return { state: 'ok', text: `Yedek güncel · ${relativeTime(backupState.last)}`, action: false };
 }
 function renderBackupStatus() {
@@ -3811,15 +4357,22 @@ function renderBackupStatus() {
     get('backup-status-text').textContent = info.text;
     get('backup-status-action').hidden = !info.action;
 }
-function needsBackup() { return songs.length > 0 && (backupState.dirty > 0 || !backupState.last); }
+function needsBackup() {
+    if (!songs.length) return false;
+    if (backupState.dirty > 0 || !backupState.last) return true;
+    return Date.now() - backupState.last > 7 * 86400000;
+}
 function scheduleNudge(delay) { window.clearTimeout(nudgeTimer); nudgeTimer = window.setTimeout(showNudge, delay); }
 function showNudge() {
     if (!needsBackup() || Date.now() < backupState.snooze) return;
     if (document.body.classList.contains('modal-open') || backupButton.disabled) { scheduleNudge(5000); return; }
     const box = get('backup-nudge');
-    get('backup-nudge-text').textContent = backupState.last
-        ? `${backupState.dirty} değişiklik yedeklenmedi. Sesler yalnızca bu telefonda duruyor.`
-        : 'Henüz hiç yedek almadın. Sesler yalnızca bu telefonda duruyor.';
+    const weekOld = backupState.last && Date.now() - backupState.last > 7 * 86400000 && backupState.dirty === 0;
+    get('backup-nudge-text').textContent = !backupState.last
+        ? 'Henüz hiç yedek almadın. Sesler yalnızca bu telefonda duruyor.'
+        : weekOld
+            ? `Son yedek ${relativeTime(backupState.last)}. Haftalık yedek almak arşivini güvende tutar.`
+            : `${backupState.dirty} değişiklik yedeklenmedi. Sesler yalnızca bu telefonda duruyor.`;
     box.hidden = false;
     window.requestAnimationFrame(() => box.classList.add('show'));
     window.clearTimeout(nudgeHideTimer);
@@ -3888,9 +4441,7 @@ function songMatches(song, query) {
         || (song.tags || []).some((item) => item.includes(query));
 }
 function songExtras(song) {
-    const note = song.note ? `<p class="song-note">${escapeHtml(song.note)}</p>` : '';
-    const tags = (song.tags || []).length ? `<div class="song-tags">${song.tags.map((tag) => `<button type="button" class="song-tag" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join('')}</div>` : '';
-    return note + tags;
+    return song.note ? `<p class="song-note">${escapeHtml(song.note)}</p>` : '';
 }
 songList.addEventListener('click', (event) => {
     const chip = event.target.closest?.('[data-tag]');
@@ -3933,9 +4484,8 @@ get('notes-save').addEventListener('click', async () => {
     if (!song) return;
     const previous = { note: song.note, tags: song.tags };
     const note = get('notes-input').value.replace(/\s+/g, ' ').trim().slice(0, 300);
-    const tags = cleanTags(get('tags-input').value.split(','));
     if (note) song.note = note; else delete song.note;
-    if (tags.length) song.tags = tags; else delete song.tags;
+    delete song.tags;
     try { await dbPut(song); }
     catch {
         song.note = previous.note; song.tags = previous.tags;
@@ -3944,7 +4494,7 @@ get('notes-save').addEventListener('click', async () => {
     }
     renderLibrary();
     closeNotes();
-    toast('Not ve etiketler kaydedildi.');
+    toast('Not kaydedildi.');
 });
 
 // Çalma listesi düzenleme: sürükle-bırak sıralama
@@ -4012,6 +4562,8 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['60', 'Dinleme serisi (streak) rozeti, dinleme özeti (toplam süre, en çok ses/klasör, en uzun seri) ve her gün bir Günün sesi önerisi.'],
+    ['59', 'Toplu seçim, hızlı filtreler (son dinlenen, bugün), akıllı klasör/etiket önerisi ve 7 günlük yedek hatırlatması.'],
     ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
     ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
@@ -4019,7 +4571,6 @@ const WHATS_NEW = [
     ['52', 'Yedek hatırlatması, Drive/e-posta ile gönderme, not ve etiketle arama, liste sıralama ve otomatik tema geldi.'],
     ['51', 'Yeni uygulama simgesi ve daha hızlı açılış.'],
     ['50', 'Ses menüsü artık ekranın altında kesilmiyor.'],
-    ['49', 'Ayarlar yenilendi, “Ekle” düğmesi tam ortada ve Stüdyo alt çubukta.'],
 ];
 const SEEN_KEY = 'sescebi-seen-version';
 const whatsNewOverlay = get('whatsnew-overlay');
@@ -4051,7 +4602,24 @@ async function init() {
         songs = await dbGetAll();
         renderLibrary();
         afterLibraryLoaded();
-        if (!songs.length && !new URLSearchParams(location.search).has('shared')) switchScreen('home');
+        const params = new URLSearchParams(location.search);
+        const launchAction = params.get(`action`);
+        if (launchAction === 'add') {
+            switchScreen('home', 'add');
+            history.replaceState(null, '', location.pathname);
+        }
+        else if (launchAction === 'resume') {
+            let id = '';
+            try { id = localStorage.getItem(LAST_PLAYED_KEY) || ''; } catch { /* yok say */ }
+            const song = songs.find((s) => s.id === id) || [...songs].sort((a, b) => b.createdAt - a.createdAt)[0];
+            if (song) {
+                switchScreen('home', 'library');
+                void playSong(song);
+            }
+            else switchScreen('home');
+            history.replaceState(null, '', location.pathname);
+        }
+        else if (!songs.length && !params.has('shared')) switchScreen('home');
     }
     catch {
         toast('Yerel arşiv başlatılamadı. Tarayıcı depolama iznini kontrol et.', true);

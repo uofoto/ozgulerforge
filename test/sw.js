@@ -1,5 +1,100 @@
-const V='mni-v77';
-const ASSETS=["./", "./index.html", "assets/.gitkeep", "assets/logo.png", "css/.gitkeep", "css/app.css", "css/ui.css", "css/executive.css", "css/fa.css", "css/tailwind.css", "icons/.gitkeep", "icons/icon-192.png", "icons/icon-512.png", "js/.gitkeep", "js/README_v15.txt", "js/ui-kit.js", "js/table-tools.js", "js/school-year.js", "js/modules/arsiv.js", "js/print-report.js", "js/school-id.js", "js/table-paste.js", "js/modules/oab-board.js", "js/core.js", "js/docx-export.js", "js/export.js", "js/pdf-download.js", "js/legal.js", "assets/oforge-logo.png", "js/main.js", "js/menu.js", "js/modules/.gitkeep", "js/modules/acik5.js", "js/modules/aidat.js", "js/modules/album.js", "js/modules/belgeler.js", "js/modules/sifre.js", "js/modules/telefon.js", "js/modules/calisma.js", "js/modules/dagitim.js", "js/modules/ders-plan.js", "js/modules/demirbas.js", "js/modules/dersdisi.js", "js/modules/etkinlik.js", "js/modules/temel-veriler.js", "js/modules/genel.js", "js/modules/gorev.js", "js/modules/halk.js", "js/modules/hasan.js", "js/modules/ihtiyac.js", "js/modules/izin.js", "js/modules/kadro.js", "js/modules/kayit.js", "js/modules/karakalem.js", "js/modules/kurul.js", "js/modules/kurumsal.js", "js/modules/parasal.js", "js/modules/planlama.js", "js/modules/projeler.js", "js/modules/raporlar.js", "js/modules/rehberlik.js", "js/modules/servis.js", "js/modules/sosyal.js", "js/modules/veri.js", "js/modules/ziyaret.js", "js/modules/ziyaret/index.html", "js/page-import.js", "js/paste-anywhere.js", "js/page-table-archive.js", "js/search.js", "js/smart-import.js", "js/store.js", "js/version.js", "js/table-import.js", "js/title-editor.js", "js/ui.js", "js/unified-add-menu.js", "js/vendor/.gitkeep", "js/vendor/xlsx.mini.min.js", "js/vendor/jspdf.umd.min.js", "js/vendor/jspdf.plugin.autotable.min.js", "js/vendor/pdf-fonts.js", "js/modules/ders-plan/index.html", "js/modules/ders-plan/styles.css", "js/modules/ders-plan/app.js", "js/modules/ders-plan/scheduler.mjs", "js/modules/ders-plan/icon.svg", "manifest.webmanifest", "webfonts/.gitkeep", "webfonts/fa-regular-400.woff2", "webfonts/fa-solid-900.woff2", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js", "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js", "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js", "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js", "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm", "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-simd.wasm.js", "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-simd.wasm", "https://tessdata.projectnaptha.com/4.0.0/tur.traineddata.gz", "https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz"];
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(V);await Promise.all(ASSETS.map(async asset=>{try{await cache.add(asset.startsWith('http')?asset:new Request(asset,{cache:'reload'}))}catch(error){console.warn('Önbelleğe alınamadı:',asset,error)}}));await self.skipWaiting()})())});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==V).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;const url=new URL(event.request.url);if(url.origin!==self.location.origin){event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)));return}event.respondWith(caches.match(event.request,{ignoreSearch:true}).then(cached=>cached||fetch(event.request).then(response=>{if(response&&response.ok){const copy=response.clone();caches.open(V).then(cache=>cache.put(event.request,copy))}return response}).catch(()=>event.request.mode==='navigate'?caches.match('index.html'):Promise.reject(new Error('Kaynak çevrimdışı ve önbellekte yok')))))});
+// Ses Cebi Service Worker. Sürüm numarası main.js içindeki APP_VERSION ile aynı olmalıdır (npm run check denetler).
+const VERSION = '62';
+const CACHE_NAME = `sescebi-shell-v${VERSION}`;
+const SHARE_CACHE = 'sescebi-share';
+const BASE = self.registration.scope; // alt klasörde (ör. /sescebi/) yayınlansa da doğru çalışır
+const scoped = (path) => new URL(path, BASE).href;
+
+// Bunlardan biri indirilemezse kurulum başarısız olur ve tarayıcı daha sonra yeniden dener.
+const CORE = ['./', 'index.html', 'app.css', 'main.js', 'cloud-sync.js', 'manifest.webmanifest'].map(scoped);
+// Bunlar eksik olursa uygulama yine de çalışır.
+const OPTIONAL = ['lame.min.js', 'icons/icon-192.svg', 'icons/icon-512.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png'].map(scoped);
+
+async function precache() {
+  const cache = await caches.open(CACHE_NAME);
+  await cache.addAll(CORE.map((url) => new Request(url, { cache: 'reload' })));
+  await Promise.allSettled(OPTIONAL.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
+}
+
+async function networkFirst(request) {
+  try {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    return cached || (await caches.match(scoped('./'))) || Response.error();
+  }
+}
+
+// Açılış hızı: önbellekteki kabuk anında verilir, güncel sürüm arka planda indirilir (bir sonraki açılışta devreye girer).
+async function staleWhileRevalidate(request) {
+  const cached = await caches.match(request, { ignoreSearch: request.mode === 'navigate' });
+  const update = fetch(request, { cache: 'no-store' }).then((response) => {
+    if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)); }
+    return response;
+  });
+  if (cached) { update.catch(() => undefined); return cached; }
+  try { return await update; } catch { return (await caches.match(scoped('./'))) || Response.error(); }
+}
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    }
+    return response;
+  } catch {
+    return Response.error();
+  }
+}
+
+async function handleShare(request) {
+  try {
+    const form = await request.formData();
+    const file = form.getAll('media').find((item) => typeof item !== 'string');
+    if (file) {
+      const cache = await caches.open(SHARE_CACHE);
+      await cache.put(scoped('shared-file'), new Response(file, { headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name || 'paylasilan-dosya') } }));
+    }
+  } catch {
+    // Paylaşılan dosya alınamazsa uygulama yine de açılır.
+  }
+  return Response.redirect(scoped('./?shared=1'), 303);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('sescebi-shell-') && key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method === 'POST' && url.href === scoped('share-target')) {
+    event.respondWith(handleShare(request));
+    return;
+  }
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Sayfa, betik ve stil dosyaları her zaman önce ağdan gelir; çevrimdışıyken önbellek kullanılır.
+  const fresh = request.mode === 'navigate' || /\.(?:js|css|html|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+  event.respondWith(fresh ? staleWhileRevalidate(request) : cacheFirst(request));
+});

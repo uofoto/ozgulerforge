@@ -1,4 +1,4 @@
-# Mustafa Necati İlkokulu Öğretmen İzleme ve Değerlendirme — PWA
+# Öğretmen İzleme ve Değerlendirme — PWA
 
 Bu paket, verilen yazılımın içeriğini ve mevcut işlevlerini değiştirmeden PWA olarak çalışabilmesi için hazırlanmıştır.
 

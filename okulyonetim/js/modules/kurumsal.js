@@ -61,6 +61,6 @@
  document.addEventListener('click',e=>{
   const map=[['data-annual-del',PLAN],['data-oab-del',OAB],['data-oab-meet-del',MEET],['data-guidance-del',GUID],['data-aid-del',AID]];
   for(const [attr,key] of map){const el=e.target.closest('['+attr+']');if(el){if(confirm('Bu kayıt silinsin mi?'))remove(key,el.getAttribute(attr));return}}
-  if(e.target.closest('#annual-print')){const section=e.target.closest('section'),w=window.open('','_blank');if(!w){App.toast('Yazdırma penceresi engellendi');return}w.document.write(`<!doctype html><html lang="tr"><meta charset="utf-8"><title>Yıllık Çalışma Programı</title><style>body{font:13px Arial;margin:25px}article{border-bottom:1px solid #ddd;padding:10px}button{display:none}</style><h2>Mustafa Necati İlkokulu – Yıllık Çalışma Programı</h2>${section.innerHTML}<script>onload=()=>print()<\/script></html>`);w.document.close()}
+  if(e.target.closest('#annual-print')){const section=e.target.closest('section'),w=window.open('','_blank');if(!w){App.toast('Yazdırma penceresi engellendi');return}w.document.write(`<!doctype html><html lang="tr"><meta charset="utf-8"><title>Yıllık Çalışma Programı</title><style>body{font:13px Arial;margin:25px}article{border-bottom:1px solid #ddd;padding:10px}button{display:none}</style><h2>${esc(App.schoolName())} – Yıllık Çalışma Programı</h2>${section.innerHTML}<script>onload=()=>print()<\/script></html>`);w.document.close()}
  });
 })();

@@ -2,8 +2,8 @@
 (()=>{
   const KEY='mni_projects', rows=()=>Store.get(KEY,[]), esc=App.esc;
   const TYPES=['Ulusal','İl','İlçe','Okul'];
-  /* Şubeler: her sınıf seviyesinde aynı şubeler kullanılır; varsayılan A–F, kullanıcı ekleyip silebilir. */
-  const BKEY='mni_project_branches',DEF_BR=['A','B','C','D','E','F'],GRADES=[1,2,3,4];
+  /* Şubeler: her sınıf seviyesinde aynı şubeler kullanılır; varsayılan okul verisinden gelir, kullanıcı ekleyip silebilir. */
+  const BKEY='mni_project_branches',DEF_BR=[...new Set(OKUL.siniflar.aidat.map(k=>k.replace(/^\d+[\s.-]*/,'')).filter(Boolean))],GRADES=[1,2,3,4];
   const branches=()=>{const b=Store.get(BKEY,null);return Array.isArray(b)&&b.length?b:DEF_BR.slice()};
   const saveBranches=b=>{Store.cache()[BKEY]=b;Store.save(BKEY)};
   const chip=(c,label,on)=>`<label class="pj-chip"><input type="checkbox" name="classes" value="${esc(c)}"${on?' checked':''}><span>${esc(label)}</span></label>`;

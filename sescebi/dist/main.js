@@ -379,13 +379,20 @@ app.innerHTML = `
           <span class="settings-ico">${icons.download}</span>
           <div><h3>Google Drive Otomatik Yedek</h3><p class="sheet-sub">Google hesabınızla bağlandığınızda tüm sesleriniz, klasörleriniz ve listeleriniz otomatik olarak kendi Drive alanınıza yedeklenir.</p></div>
         </div>
-        <div class="backup-row" hidden>
-          <button class="primary-button" id="backup-button" type="button">${icons.download}<span>ZIP yedek al</span></button>
-          <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedeği yükle</span></button>
-          <button class="ghost-button share-backup" id="share-backup-button" type="button">${icons.share}<span>Drive / e-posta ile gönder</span></button>
-          <input id="restore-input" type="file" accept=".zip,.txt,.json,application/zip,application/json,text/plain" aria-label="Yedek dosyası seç" />
-        </div>
         <div class="library-subtools" aria-label="Bulut yedekleme"></div>
+      </div>
+
+      <div class="sheet-block settings-card">
+        <div class="settings-card-head">
+          <span class="settings-ico">${icons.folder}</span>
+          <div><h3>Cihaza Manuel Yedek</h3><p class="sheet-sub">Tüm seslerini tek bir ZIP dosyası olarak cihazına kaydet, istediğinde geri yükle. İnternet ve Google hesabı gerekmez.</p></div>
+        </div>
+        <div class="backup-row">
+          <button class="primary-button" id="backup-button" type="button">${icons.download}<span>Cihaza yedekle</span></button>
+          <button class="ghost-button" id="restore-button" type="button">${icons.upload}<span>Yedek yükle</span></button>
+          <button class="ghost-button share-backup" id="share-backup-button" type="button">${icons.share}<span>Drive / e-posta ile gönder</span></button>
+          <input id="restore-input" type="file" accept=".zip,.txt,application/zip,text/plain" aria-label="Yedek dosyası seç" />
+        </div>
       </div>
 
       <p class="settings-group-title">Uygulama</p>
@@ -459,28 +466,28 @@ app.innerHTML = `
 
         <details class="legal-section">
           <summary>6. Yedekleme (önemli)</summary>
-          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → ZIP yedek al</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve çalma listelerin de yedeğe girer. Silinirse <strong>Yedeği yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
-          <h3>Bulut yedeği (isteğe bağlı)</h3>
-          <p>Google ile giriş yaparsan favorilerin ve dinleme istatistiklerin buluta eşitlenir. <strong>Ses dosyaları buluta gitmez.</strong> Ayarlar'daki “Bulut yedeğini indir” bu veriyi dosya olarak indirir, “Bulut verimi sil” kalıcı olarak siler. İndirdiğin JSON dosyasını geri yüklemek için <strong>Yedeği yükle</strong>'ye bas ve o dosyayı seç. Önce ZIP yedeğini yükleyip sesleri geri getir, çünkü favoriler yalnızca arşivdeki seslerle eşleşir.</p>
+          <p>Sesler tarayıcı depolamasında durduğu için silinebilir (bkz. 7). Bu yüzden arada bir <strong>Ayarlar → Cihaza yedekle</strong> yap ve ZIP dosyasını Drive'a veya bilgisayara kopyala. Klasörlerin ve çalma listelerin de yedeğe girer. Silinirse <strong>Yedek yükle</strong> ile geri getirirsin; eski yedekler de açılır.</p>
+          <h3>Google Drive yedeği (isteğe bağlı)</h3>
+          <p>Google ile bağlanırsan seslerin, klasörlerin ve listelerin kendi Drive alanına otomatik yedeklenir. <strong>Buluttan indir</strong> ile geri alırsın. Bir ses Drive'dan yalnızca onu uygulamada sildiğinde kaldırılır.</p>
         </details>
 
         <details class="legal-section">
           <summary>Yedek nasıl alınır? (adım adım)</summary>
           <ol>
             <li><strong>Ayarlar</strong> sekmesine dokun (alttaki dişli).</li>
-            <li><strong>ZIP yedek al</strong>'a bas. Sesler, klasörler, çalma listeleri, notlar ve etiketler tek bir <code>ses-cebi-yedek-YYYY-AA-GG.zip</code> dosyasına girer.</li>
+            <li><strong>Cihaza yedekle</strong>'a bas. Sesler, klasörler, çalma listeleri, notlar ve etiketler tek bir <code>ses-cebi-yedek-YYYY-AA-GG.zip</code> dosyasına girer.</li>
             <li>Dosya telefonun <strong>İndirilenler</strong> klasörüne kaydedilir: Dosyalarım (veya Dosyalar) → İndirilenler. Chrome'da “indirmeden önce nereye kaydedileceğini sor” seçeneği açıksa yeri sen seçersin. İndirme bitince bildirimden de açabilirsin.</li>
             <li>Dosyayı güvenli bir yere de kopyala: Drive, e-posta veya bilgisayar.</li>
           </ol>
           <h3>Tek dokunuşla Drive veya e-postaya gönder</h3>
-          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Chrome ZIP dosyalarını paylaşmaya izin vermediği için yedek <code>ses-cebi-yedek-….zip.txt</code> adıyla gönderilir; içindeki veri aynıdır. Geri yüklerken <strong>Yedeği yükle</strong>'de bu dosyayı olduğu gibi seçebilirsin (istersen adındaki .txt'yi silebilirsin). Paylaşım menüsü yine açılmazsa yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
+          <p>Ayarlar'daki <strong>Drive / e-posta ile gönder</strong> düğmesi (ya da yedek uyarısındaki paylaş simgesi) Android'in paylaşım menüsünü açar. Orada Drive'ı, Gmail'i, WhatsApp'ı veya bir başka uygulamayı seçersin; yedek dosyası doğrudan oraya gider. Yedek hazırlandıktan sonra üstte “Yedek hazır” kartı çıkar; <strong>Gönder</strong>'e dokununca menü açılır. Chrome ZIP dosyalarını paylaşmaya izin vermediği için yedek <code>ses-cebi-yedek-….zip.txt</code> adıyla gönderilir; içindeki veri aynıdır. Geri yüklerken <strong>Yedek yükle</strong>'de bu dosyayı olduğu gibi seçebilirsin (istersen adındaki .txt'yi silebilirsin). Paylaşım menüsü yine açılmazsa yedek indirilir. O zaman <strong>Dosyalarım → İndirilenler</strong>'de dosyaya uzun bas → <strong>Paylaş</strong> → Drive veya Gmail.</p>
           <p>Ayarlar'ın üstündeki şeritte <strong>son yedeğin ne zaman alındığı</strong> görünür. Yeni ses eklediğinde veya bir şeyi değiştirdiğinde altta “Yedeğini al” uyarısı çıkar.</p>
         </details>
 
         <details class="legal-section">
           <summary>Yedek nasıl yüklenir? (adım adım)</summary>
           <ol>
-            <li><strong>Ayarlar → Yedeği yükle</strong>'ye bas.</li>
+            <li><strong>Ayarlar → Yedek yükle</strong>'ye bas.</li>
             <li>Telefondan <code>ses-cebi-yedek-….zip</code> dosyasını seç. Dosya Drive'daysa seçici ekranında Drive'ı açıp oradan seçebilirsin.</li>
             <li>Yükleme bitince sesler, klasörler, listeler, notlar ve etiketler geri gelir. Arşivde zaten olan sesler tekrar eklenmez; hiçbir kayıt silinmez veya üzerine yazılmaz.</li>
           </ol>
@@ -511,7 +518,7 @@ app.innerHTML = `
             <li>iPhone Safari'de uygulamayı ana ekrana yüklemeden yaklaşık bir hafta hiç açmamak.</li>
             <li>Telefon depolaması çok dolarsa tarayıcının site verisini kendiliğinden silmesi.</li>
           </ul>
-          <p><strong>Silmez:</strong> “Önbelleği temizle” (genelde), İndirilenler klasöründeki kopyaların silinmesi ve uygulama güncellemesi. Yine de bazı temizleyiciler önbellekle birlikte site verisini de siler; emin değilsen önce ZIP yedek al.</p>
+          <p><strong>Silmez:</strong> “Önbelleği temizle” (genelde), İndirilenler klasöründeki kopyaların silinmesi ve uygulama güncellemesi. Yine de bazı temizleyiciler önbellekle birlikte site verisini de siler; emin değilsen önce Cihaza yedekle.</p>
         </details>
 
         <details class="legal-section">
@@ -569,7 +576,7 @@ app.innerHTML = `
           <h3>Kısaca</h3>
           <p>Hesap açmak zorunlu değildir. Ses dosyalarınız sunucuya gönderilmez; yalnızca cihazınızın tarayıcı belleğinde saklanır. İşletmeci reklam, izleme veya analitik aracı kullanmaz.</p>
           <h3>Cihazınızda saklananlar</h3>
-          <p>Ses dosyaları ve bilgileri (ad, süre, klasör, favori) IndexedDB’de; tercihler, dinleme istatistikleri ve oturum bilgisi localStorage’da; çevrimdışı çalışma dosyaları Service Worker önbelleğinde tutulur. Bu veriler İşletmeci’ye ulaşmaz ve İşletmeci tarafından işlenmez. Tarayıcı verilerini silerseniz kaybolurlar; bu nedenle düzenli “ZIP yedek al” yapmanız önerilir.</p>
+          <p>Ses dosyaları ve bilgileri (ad, süre, klasör, favori) IndexedDB’de; tercihler, dinleme istatistikleri ve oturum bilgisi localStorage’da; çevrimdışı çalışma dosyaları Service Worker önbelleğinde tutulur. Bu veriler İşletmeci’ye ulaşmaz ve İşletmeci tarafından işlenmez. Tarayıcı verilerini silerseniz kaybolurlar; bu nedenle düzenli “Cihaza yedekle” yapmanız önerilir.</p>
           <h3>Buluta gidenler (isteğe bağlı)</h3>
           <p>Yalnızca “Google ile giriş” yapıp eşitleme kullanırsanız şu veriler Cloudflare Workers/KV altyapısında saklanır: Google hesabınızın e-posta adresi, favori işaretlediğiniz seslerin adları, dinleme sayıları ve süreleri. Ses dosyaları buluta gönderilmez. Verilerinizi “Bulut yedeğini indir” ile alabilir, “Bulut verimi sil” ile kalıcı olarak silebilirsiniz.</p>
           <h3>Üçüncü taraf hizmetler</h3>
@@ -1812,7 +1819,7 @@ async function saveFile(file, isAudio) {
     if (typeof window.showSaveFilePicker === 'function') {
         try {
             const ext = file.name.split('.').pop();
-            const handle = await window.showSaveFilePicker({ suggestedName: file.name, types: [{ description: 'Ses dosyası', accept: { [file.type]: [`.${ext}`] } }] });
+            const handle = await window.showSaveFilePicker({ suggestedName: file.name, types: [{ description: isAudio ? 'Ses dosyası' : 'Yedek dosyası', accept: { [file.type]: [`.${ext}`] } }] });
             const writable = await handle.createWritable();
             await writable.write(file);
             await writable.close();
@@ -2227,6 +2234,7 @@ async function deleteSong(song) {
 async function removeSong(song) {
     try {
         await dbDelete(song.id);
+        cloudSync?.songDeleted(song.id);
         clearPosition(song.id);
         songs = songs.filter((item) => item.id !== song.id);
         if (activeSong?.id === song.id) {
@@ -3281,8 +3289,8 @@ function setBackupBusy(busy, button, text) {
     backupButton.disabled = busy;
     restoreButton.disabled = busy;
     get('share-backup-button').disabled = busy;
-    backupButton.querySelector('span').textContent = busy && button === 'backup' ? text : 'Yedek al';
-    restoreButton.querySelector('span').textContent = busy && button === 'restore' ? text : 'Yedekten yükle';
+    backupButton.querySelector('span').textContent = busy && button === 'backup' ? text : 'Cihaza yedekle';
+    restoreButton.querySelector('span').textContent = busy && button === 'restore' ? text : 'Yedek yükle';
 }
 async function createBackup(share = false) {
     if (!songs.length) {
@@ -3416,6 +3424,7 @@ async function restoreBackup(file) {
     finally {
         backupMuted = false;
         setBackupBusy(false);
+        cloudSync?.notifyChange(); // geri yüklenen sesler Drive'a da gitsin
     }
 }
 backupButton.addEventListener('click', () => void createBackup());
@@ -3426,13 +3435,7 @@ restoreInput.addEventListener('change', () => {
     restoreInput.value = '';
     if (!file)
         return;
-    // Bulut yedeği (.json) favori ve dinleme verisini geri yükler; ZIP ise sesleri.
-    if (/\.json$/i.test(file.name) || file.type === 'application/json') {
-        if (cloudSync) void cloudSync.importCloudFile(file);
-        else toast('Bulut yedeği şu an yüklenemiyor.', true);
-    }
-    else
-        void restoreBackup(file);
+    void restoreBackup(file);
 });
 
 // ---- v15: videodan sesi yeniden kodlamadan ayırma (MP4/MOV içindeki AAC → M4A) ----
@@ -3598,7 +3601,7 @@ async function extractVideoAudio(file) {
     return extractAudioFromVideo(file);
 }
 
-const APP_VERSION = '58';
+const APP_VERSION = '59';
 let deferredInstallPrompt = null;
 let swRegistration = null;
 let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -4012,6 +4015,7 @@ get('playlist-edit-save').addEventListener('click', () => {
 
 // Ne yeni
 const WHATS_NEW = [
+    ['59', 'Drive yedeği artık bu cihazda olmayan sesleri silmiyor. Cihaza yedekle / Yedek yükle geri geldi.'],
     ['57', 'Masaüstü görünümü yenilendi: yan menü, iki sütunlu Ana Sayfa ve alttaki oynatıcı çubuğu; tüm sayfalar aynı tasarım dilinde.'],
     ['56', 'Ekle, Kütüphane, Stüdyo ve Ayarlar Ana Sayfa ile aynı petrol yeşili + pas tasarımına geçti.'],
     ['54', 'Yedek artık Drive ve e-posta paylaşım menüsünü açıyor (dosya “.zip.txt” adıyla gider).'],
@@ -4074,12 +4078,15 @@ async function init() {
             },
             restoreMetadata: ({ folders, playlists: remotePlaylists, stats }) => {
                 if (Array.isArray(folders) && folders.length) {
-                    CATEGORIES.splice(0, CATEGORIES.length, ...folders.map(cleanFolder).filter(Boolean));
+                    const incoming = folders.map(cleanFolder).filter(Boolean);
+                    const ids = new Set(incoming.map((item) => item.id));
+                    CATEGORIES.splice(0, CATEGORIES.length, ...incoming, ...CATEGORIES.filter((item) => !ids.has(item.id)));
                     saveFolders();
                     renderAddFolder();
                 }
                 if (Array.isArray(remotePlaylists)) {
-                    playlists = remotePlaylists;
+                    const ids = new Set(remotePlaylists.map((item) => item.id));
+                    playlists = [...remotePlaylists, ...playlists.filter((item) => !ids.has(item.id))];
                     persistPlaylists();
                 }
                 if (stats && stats.tracks) {

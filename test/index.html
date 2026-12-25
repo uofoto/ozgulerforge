@@ -1,107 +1,51 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mustafa Necati İlkokulu - Yönetim Sistemi</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#17243a">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/tailwind.css">
-<link rel="stylesheet" href="css/fa.css">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/executive.css">
-</head>
-<body class="flex min-h-screen bg-slate-50">
-<aside id="side" class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0">
-  <a id="logo-home" href="#/home" aria-label="Ana sayfaya git" title="Ana sayfaya git" class="ex-brand">
-    <span class="ex-brand-logo"><img src="icons/icon-192.png" alt="Mustafa Necati İlkokulu"></span>
-    <span class="ex-brand-name">MUSTAFA NECATİ <b>İLKOKULU</b></span>
-    <span class="ex-brand-rule"></span>
-    <span class="ex-brand-sub">YÖNETİM BİLGİ SİSTEMİ</span>
-  </a>
-  <nav id="nav" class="flex-1 overflow-y-auto p-4 space-y-1"></nav>
-  <div class="p-4 border-t border-gray-100 space-y-2">
-    <button id="bk" class="w-full text-xs text-left px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50"><i class="fas fa-download w-5"></i>Yedek Al (JSON)</button>
-    <label class="block w-full text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-sky-50 cursor-pointer"><i class="fas fa-upload w-5"></i>Yedeği Yükle<input id="rs" type="file" accept=".json" class="hidden"></label>
-  </div>
-</aside>
-<div id="scrim" class="scrim"></div>
-<main class="flex-1 flex flex-col min-w-0">
-  <header class="ex-topbar">
-    <div class="ex-top-left"><button id="menu" class="ex-menu-button" aria-label="Menüyü aç"><i class="fas fa-bars"></i></button><div class="ex-top-heading"><span>OKUL YÖNETİM SİSTEMİ</span><h2>Yönetim Paneli</h2></div></div>
-    <div class="ex-top-right"><span class="ex-live"><i></i> SİSTEM HAZIR</span><span class="ex-top-date" id="current-date"></span><span id="sync" class="ex-sync"></span><button id="title-edit-toggle" class="title-edit-toggle ex-title-edit" type="button" aria-pressed="false"><i class="fas fa-pen"></i><span>Başlıkları düzenle</span></button></div>
-  </header>
-  <div id="view" class="flex-1 overflow-y-auto p-6 md:p-8"></div>
-  <footer id="app-footer">
-    <a class="ft-logo" href="https://ozgulerforge.com.tr" target="_blank" rel="noopener" title="ozgulerforge.com.tr" aria-label="Oforge — ozgulerforge.com.tr"><img src="assets/oforge-logo.png" alt="Oforge"></a>
-    <p class="ft-line">© 2026 Oforge. Tüm hakları saklıdır. · <a href="mailto:iletisim@ozgulerforge.com.tr">iletisim@ozgulerforge.com.tr</a></p>
-    <nav class="ft-links" aria-label="Yasal bilgiler">
-      <button type="button" data-legal="kullanim">Kullanım Koşulları</button>
-      <button type="button" data-legal="gizlilik">Gizlilik ve KVKK</button>
-      <button type="button" data-legal="telif">Telif Hakkı</button>
-      <button type="button" data-legal="sorumluluk">Sorumluluk Reddi</button>
-    </nav>
-    <p class="ft-meta"><span id="app-ver"></span><span class="ft-off"><i></i>ÇEVRİMDIŞI ÇALIŞIR</span></p>
-  </footer>
-</main>
-<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-lg hidden z-50"></div>
-<script src="js/version.js"></script>
-<script src="js/store.js"></script>
-	<script src="js/ui-kit.js"></script>
-	<script src="js/core.js"></script>
-	<script src="js/menu.js"></script>
-	<script src="js/modules/temel-veriler.js"></script>
-	<script src="js/modules/etkinlik.js"></script>
-<script src="js/modules/acik5.js"></script>
-<script src="js/modules/halk.js"></script>
-<script src="js/modules/karakalem.js"></script>
-<script src="js/modules/hasan.js"></script>
-<script src="js/modules/album.js"></script>
-<script src="js/modules/servis.js"></script>
-<script src="js/modules/kayit.js"></script>
-<script src="js/modules/aidat.js"></script>
-<script src="js/modules/parasal.js"></script>
-<script src="js/modules/genel.js"></script>
-<script src="js/modules/gorev.js"></script>
-<script src="js/modules/projeler.js"></script>
-<script src="js/modules/kadro.js"></script>
-<script src="js/modules/izin.js"></script>
-<script src="js/modules/ziyaret.js"></script>
-<script src="js/modules/planlama.js"></script>
-<script src="js/modules/belgeler.js"></script>
-<script src="js/modules/sifre.js"></script>
-<script src="js/modules/telefon.js"></script>
-<script src="js/modules/kurul.js"></script>
-<script src="js/modules/raporlar.js"></script>
-<script src="js/modules/kurumsal.js"></script>
-<script src="js/modules/oab-board.js"></script>
-<script src="js/modules/arsiv.js"></script>
-<script src="js/modules/rehberlik.js"></script>
-<script src="js/modules/demirbas.js"></script>
-<script src="js/modules/veri.js"></script>
-<script src="js/modules/dagitim.js"></script>
-<script src="js/modules/ders-plan.js"></script>
-<script src="js/vendor/xlsx.mini.min.js"></script>
-<script src="js/table-import.js"></script>
-<script src="js/smart-import.js"></script>
-<script src="js/page-import.js"></script>
-<script src="js/page-table-archive.js"></script>
-<script src="js/docx-export.js"></script>
-<script src="js/export.js"></script>
-<script src="js/pdf-download.js"></script>
-<script src="js/legal.js"></script>
-<script src="js/title-editor.js"></script>
-<script src="js/search.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/table-paste.js"></script>
-<script src="js/school-id.js"></script>
-<script src="js/school-year.js"></script>
-<script src="js/print-report.js"></script>
-<script src="js/table-tools.js"></script>
-<script src="js/paste-anywhere.js"></script>
-<script src="js/main.js"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111312" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="ozguler forge tarafından hazırlanan, izinli sesleri cihazında saklayan kişisel mobil ses arşivi." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ses Cebi" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="stylesheet" href="app.css" />
+    <title>Ses Cebi</title>
+    <script>
+      /* Tanı: uygulama açılmazsa boş ekran yerine nedenini göster. */
+      (function () {
+        var errs = [];
+        function add(t) { errs.push(t); }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && (t.src || t.href)) add('Yüklenemedi: ' + (t.src || t.href));
+          else add('Hata: ' + (e.message || e.error) + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) { add('Söz hatası: ' + (e.reason && e.reason.message || e.reason)); });
+        setTimeout(function () {
+          var a = document.getElementById('app');
+          if (a && a.children.length) return;
+          var files = ['main.js', 'cloud-sync.js', 'app.css'];
+          Promise.all(files.map(function (f) {
+            return fetch(f, { cache: 'no-store' }).then(function (r) { return f + ' → HTTP ' + r.status + ' · ' + (r.headers.get('content-type') || '?'); }).catch(function (x) { return f + ' → ağ hatası: ' + x; });
+          })).then(function (rows) {
+            var box = document.createElement('pre');
+            box.style.cssText = 'white-space:pre-wrap;word-break:break-all;padding:16px;margin:0;font:13px/1.5 monospace;color:#3b2a20';
+            box.textContent = 'Ses Cebi açılamadı.\n\n' + (errs.join('\n') || '(yakalanan hata yok)') + '\n\n' + rows.join('\n') + '\n\nAdres: ' + location.href + '\nSW: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'aktif' : 'yok') + '\nTarayıcı: ' + navigator.userAgent;
+            document.body.appendChild(box);
+          });
+        }, 4000);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Ses Cebi çalışmak için JavaScript gerektirir.</noscript>
+    <script type="module" src="main.js"></script>
+      <script src="/oforge-bridge.js?v=20261207-58" defer></script>
 </body>
 </html>

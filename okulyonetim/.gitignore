@@ -4,3 +4,5 @@ mni-okul-yedek-*.json
 *yedek*.json
 *.xlsx
 *.docx
+okul-verisi*.json
+!okul-verisi-ornek.json

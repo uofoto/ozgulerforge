@@ -35,7 +35,7 @@
         const teachers=normalizeTeachers(saved.teachers),targets=normalizeTargets(saved.targets);
         const oldTargets=!Array.isArray(saved.targets?.englishGrades);
         const lessons=scheduler.retainInDayLessons(saved.lessons);
-        const migrate=hasOldDefaultClasses||(hasCurrentDefaultClasses&&oldTeacherShape)||oldTargets;
+        const migrate=current.length>0&&(hasOldDefaultClasses||(hasCurrentDefaultClasses&&oldTeacherShape)||oldTargets);
         if(migrate){
           const classes=hasOldDefaultClasses?scheduler.defaultClasses():saved.classes;
           data={...saved,schoolYear:saved.schoolYear||'2026–27',classes,teachers,targets,lessons:scheduler.createDefaultSchedule(classes,teachers,targets)};
@@ -122,10 +122,10 @@
     const metrics=`<section class="dp-metrics" aria-label="Haftalık ders yükleri">
       <article class="dp-metric sport"><div class="dp-metric-top"><i></i><b>Spor</b><span>${esc(data.targets.sportPerClass)} / şube · 3.–4. sınıf</span></div><div class="dp-metric-bottom"><strong>${counts.Spor}</strong><small>/ ${targets.sport} ders saati</small><div><i style="width:${Math.min(100,counts.Spor/Math.max(1,targets.sport)*100)}%"></i></div></div></article>
       <article class="dp-metric english"><div class="dp-metric-top"><i></i><b>İngilizce</b><span>${esc(data.targets.englishPerClass)} / şube · 2 öğretmen</span></div><div class="dp-metric-bottom"><strong>${counts.İngilizce}</strong><small>/ ${targets.english} ders saati</small><div><i style="width:${Math.min(100,counts.İngilizce/Math.max(1,targets.english)*100)}%"></i></div></div></article>
-      <article class="dp-metric religion"><div class="dp-metric-top"><i></i><b>Din Kültürü</b><span>Yalnız 4. sınıf · Salı/Çarşamba</span></div><div class="dp-metric-bottom"><strong>${counts['Din Kültürü']}</strong><small>/ ${targets.religion} ders saati</small><div><i style="width:${Math.min(100,counts['Din Kültürü']/Math.max(1,targets.religion)*100)}%"></i></div></div></article>
+      <article class="dp-metric religion"><div class="dp-metric-top"><i></i><b>Din Kültürü</b><span>Yalnız 4. sınıf · ${scheduler.RELIGION_DAYS.length<5?scheduler.RELIGION_DAYS.join('/'):'her gün'}</span></div><div class="dp-metric-bottom"><strong>${counts['Din Kültürü']}</strong><small>/ ${targets.religion} ders saati</small><div><i style="width:${Math.min(100,counts['Din Kültürü']/Math.max(1,targets.religion)*100)}%"></i></div></div></article>
       <article class="dp-metric dp-total-metric"><div class="dp-metric-top"><i class="fas fa-layer-group"></i><b>Bu şube</b><span>${esc(selectedClass||'')}</span></div><div class="dp-metric-bottom"><strong>${visibleLessons.length}</strong><small>haftalık ders saati</small><div><i style="width:${Math.min(100,visibleLessons.length/30*100)}%"></i></div></div></article>
     </section>`;
-    const schedule=`<section class="dp-panel"><div class="dp-print-title"><h2>Mustafa Necati İlkokulu · Haftalık Ders Programı</h2><p>${esc(allClassesMode?'Tüm sınıflar':selectedClass)} · ${esc(data.schoolYear||'2026–27')}</p></div><div class="dp-panel-head"><div><span class="dp-section-label">PROGRAM GÖRÜNÜMÜ</span><h4>Haftalık çizelge</h4></div><div class="dp-actions">
+    const schedule=`<section class="dp-panel"><div class="dp-print-title"><h2>${esc(App.schoolName())} · Haftalık Ders Programı</h2><p>${esc(allClassesMode?'Tüm sınıflar':selectedClass)} · ${esc(data.schoolYear||'2026–27')}</p></div><div class="dp-panel-head"><div><span class="dp-section-label">PROGRAM GÖRÜNÜMÜ</span><h4>Haftalık çizelge</h4></div><div class="dp-actions">
       <label class="dp-picker"><span>Sınıf</span><select id="dp-class-filter" aria-label="Sınıf seç"${allClassesMode?' disabled':''}>${classPicker}</select></label>
       <button class="dp-primary" type="button" data-dp-action="add"${allClassesMode?' disabled':''}><i class="fas fa-plus"></i>Ders ekle</button>
       <button class="dp-secondary" type="button" data-dp-action="auto"><i class="fas fa-random"></i><span>Otomatik dağıt</span></button>
@@ -263,7 +263,7 @@
     if(event.target.id==='dp-class-filter'){selectedClass=event.target.value;App.render()}
     if(event.target.id==='dp-lesson-subject'){
       updateTeacherOptions();
-      if(event.target.value==='Din Kültürü'&&!['Salı','Çarşamba'].includes($('#dp-lesson-day').value))$('#dp-lesson-day').value='Salı';
+      if(event.target.value==='Din Kültürü'&&!scheduler.RELIGION_DAYS.includes($('#dp-lesson-day').value))$('#dp-lesson-day').value=scheduler.RELIGION_DAYS[0];
     }
   }
 
@@ -312,7 +312,7 @@
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
   document.addEventListener('change',handleChange);
-  import('./ders-plan/scheduler.mjs?v=10').then(module=>{
+  import('./ders-plan/scheduler.mjs?v=11').then(module=>{
     scheduler=module;loadData();
     if(App.cur==='ders-plan')App.render();
   }).catch(error=>{console.error('Ders programı modülü yüklenemedi:',error);App.mods['ders-plan']=()=>`${App.head('Ders Programı','ders-plan')}<section class="dp-error">Ders programı şu anda yüklenemedi. Sayfayı yenileyip tekrar deneyin.</section>`;if(App.cur==='ders-plan')App.render()});

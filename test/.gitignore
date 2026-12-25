@@ -1,6 +1,6 @@
-# Özel veriler: asla GitHub'a yüklemeyin
-gomulu-veriler*.json
-mni-okul-yedek-*.json
-*yedek*.json
-*.xlsx
-*.docx
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+!.env.example
