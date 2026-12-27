@@ -1,4 +1,4 @@
-    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID } from './config.js';
+    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID, ADMIN_PERSONA_PATH, ADMIN_HASH } from './config.js';
     import { storage, loadChats } from './storage.js';
     import { ENGINES, curModel, keyOk as engineKeyOk, engineName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
@@ -112,7 +112,7 @@
       groqKey: storage.get(KEYS.GROQ_API, ''),
       orKey: storage.get(KEYS.OR_API, ''),
       systemPrompt: (storage.get(KEYS.SYSTEM, '') && !isLegacyIdentity(storage.get(KEYS.SYSTEM, ''))) ? storage.get(KEYS.SYSTEM, '') : BASE_IDENTITY,
-      personaPath: storage.get(KEYS.PERSONA, ''),
+      personaPath: ADMIN_PERSONA_PATH,
       personaCatalog: [],
       personaLoaded: false,
       chats: loadChats(),
@@ -1942,7 +1942,44 @@
     });
 
     // Prompt kütüphanesi: manifestten katalog kur, seçilince metni özel talimat alanına getir.
+    // Son kullanıcıya gösterilmez; yalnızca #yonetici gizli girişinde açılır.
     const personaUi = { loaded: false, loading: null, error: '' };
+    const adminPersona = { applied: false, loading: null, isAdmin: false };
+    function setAdminMode(on) {
+      adminPersona.isAdmin = !!on;
+      const btn = document.getElementById('openSettingsBtn');
+      if (btn) {
+        btn.classList.toggle('hidden', !on);
+        if (on) { btn.removeAttribute('hidden'); btn.removeAttribute('aria-hidden'); btn.removeAttribute('tabindex'); }
+        else { btn.setAttribute('hidden', ''); btn.setAttribute('aria-hidden', 'true'); btn.setAttribute('tabindex', '-1'); }
+      }
+      const details = document.getElementById('adminPersonaDetails');
+      if (details) details.style.display = on ? '' : 'none';
+      if (els.settingsModal) els.settingsModal.style.display = on ? '' : 'none';
+    }
+    function isAdminHash() {
+      try { return String(location.hash || '').toLocaleLowerCase('tr-TR') === ADMIN_HASH; } catch (_) { return false; }
+    }
+    async function applyAdminPersona() {
+      if (adminPersona.applied) return;
+      if (adminPersona.loading) return adminPersona.loading;
+      adminPersona.loading = (async () => {
+        try {
+          const { text } = await fetchPersonaText(ADMIN_PERSONA_PATH);
+          if (text) {
+            state.systemPrompt = text;
+            state.personaPath = ADMIN_PERSONA_PATH;
+            storage.set(KEYS.SYSTEM, text);
+            storage.remove(KEYS.PERSONA);
+            if (els.systemPromptInput) els.systemPromptInput.value = text;
+            adminPersona.applied = true;
+          }
+        } catch (err) {
+          console.warn('Sabit yönetici kişiliği yüklenemedi, varsayılan kimlik kullanılacak.', err);
+        } finally { adminPersona.loading = null; }
+      })();
+      return adminPersona.loading;
+    }
     function renderPersonaOptions() {
       const sel = els.personaSelect;
       if (!sel) return 0;
@@ -2054,6 +2091,8 @@
     };
 
     document.getElementById('openSettingsBtn').onclick = async () => {
+      if (!adminPersona.isAdmin && !isAdminHash()) return;
+      setAdminMode(true);
       els.settingsModal.classList.remove('hidden');
       if (els.personaSelect) els.personaSelect.value = state.personaPath || '';
       loadPersonaCatalog();
@@ -3222,6 +3261,14 @@
     updateApiBadge();
     renderChatList();
     renderMessages();
+    setAdminMode(isAdminHash());
+    applyAdminPersona();
+    window.addEventListener('hashchange', () => {
+      const on = isAdminHash();
+      setAdminMode(on);
+      if (on) applyAdminPersona();
+      if (!on && els.settingsModal) els.settingsModal.classList.add('hidden');
+    });
 
 
     // v6.9.66: kayan sohbet konsolu, metin seçerek sor, hızlı gezinme ve sesli dinleme.

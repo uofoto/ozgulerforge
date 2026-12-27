@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildCatalog, isLibraryFile, personaToSystemText, fetchPersonaText, MAX_PERSONA_CHARS, filterCatalog, normalizeSearchText } from '../prompts/personas.js';
+import { ADMIN_PERSONA_PATH, ADMIN_HASH, LEGACY_KEYS } from '../config.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(ROOT, 'prompts/manifest.json'), 'utf8'));
@@ -82,4 +83,34 @@ test('filterCatalog: gerçek katalogda önerilen kişilik bulunur', () => {
 test('normalizeSearchText: Türkçe harfleri sadeleştirir', () => {
   assert.equal(normalizeSearchText('  GPT  ÖZEL_IŞIK  '), 'gpt ozel_isik');
   assert.equal(normalizeSearchText('İSTANBUL'), 'istanbul');
+});
+
+test('admin: sabit kişilik kütüphanede bulunur ve kısadır', async () => {
+  assert.equal(ADMIN_PERSONA_PATH, 'OpenAI/gpt-5.1-professional.md');
+  assert.ok(catalog.some((e) => e.path === ADMIN_PERSONA_PATH), 'sabit kişilik katalogda olmalı');
+  assert.ok(existsSync(join(ROOT, 'prompts/library', ADMIN_PERSONA_PATH)), 'sabit kişilik dosyası diskte olmalı');
+  const raw = readFileSync(join(ROOT, 'prompts/library', ADMIN_PERSONA_PATH), 'utf8');
+  const { text, truncated } = personaToSystemText(raw);
+  assert.ok(text.length > 100, 'sabit kişilik metni boş olmamalı');
+  assert.ok(text.length < 5000, 'sabit kişilik kısa olmalı: ' + text.length);
+  assert.equal(truncated, false);
+});
+
+test('admin: gizli giriş anahtarı ve eski kişilik temizliği tanımlı', () => {
+  assert.equal(ADMIN_HASH, '#yonetici');
+  assert.ok(LEGACY_KEYS.includes('forge_ai_persona'), 'eski kullanıcı kişiliği açılışta silinmeli');
+});
+
+test('admin: motor ayarları son kullanıcıya gizli, yöneticiye açık', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
+  const btnIdx = html.indexOf('id="openSettingsBtn"');
+  assert.ok(btnIdx >= 0, 'ayar düğmesi bulunmalı (gizli kapı için)');
+  const btnSnippet = html.slice(btnIdx, btnIdx + 260);
+  assert.ok(btnSnippet.includes('hidden'), 'ayar düğmesi başlangıçta gizli olmalı');
+  assert.ok(html.includes('id="adminPersonaDetails"'), 'yönetici kişilik bölümü olmalı');
+  assert.ok(app.includes('setAdminMode'), 'yönetici modu işlevi olmalı');
+  assert.ok(app.includes('applyAdminPersona'), 'sabit kişilik uygulama işlevi olmalı');
+  assert.ok(app.includes('ADMIN_PERSONA_PATH'), 'sabit kişilik configden alınmalı');
+  assert.ok(app.includes('isAdminHash'), 'gizli giriş kontrolü olmalı');
 });
