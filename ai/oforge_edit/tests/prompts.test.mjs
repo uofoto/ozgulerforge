@@ -85,9 +85,13 @@ test('edebiyat motoru: deneme, makale ve eleştiri istekleri doğru rejimi seçe
 
 test('resmi yazı motoru: kılavuz kuralları resmi isteklerde eklenir, normal sohbette eklenmez', async () => {
   const { officialLetterGuidance, OFFICIAL_LETTER_GUIDANCE } = await import('../prompts.js');
-  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Times New Roman 12 punto'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Times New Roman 12'));
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('1,25 cm'));
-  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Arz ederim'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('arz ederim'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('BURSA YILDIRIM KAYMAKAMLIĞI'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Title Case') || OFFICIAL_LETTER_GUIDANCE.includes('tekrarlanmaz'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('yarım yer tutucu'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('ederiz'));
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Sayı, tarih, makam ve kişi uydurma') || OFFICIAL_LETTER_GUIDANCE.includes('uydurma'));
   assert.ok(officialLetterGuidance('/resmi-yazi dilekçe hazırla').includes('OFORGE RESMÎ YAZI MOTORU'));
   assert.ok(officialLetterGuidance('belediyeye bir dilekçe yaz').includes('RESMÎ YAZI ŞABLONLARI'));

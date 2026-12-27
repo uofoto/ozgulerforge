@@ -204,52 +204,90 @@ export function literatureModeGuidance(userText = '') {
 export const OFFICIAL_LETTER_GUIDANCE = `
 
 OFORGE RESMÎ YAZI MOTORU — YÖNETMELİĞE UYGUN BELGE DÜZENİ
-Bu motor yalnızca resmî yazı, dilekçe, üst yazı, olur yazısı ve benzeri kurumsal belge isteklerinde çalışır. Belgeyi sohbet diliyle yazma; aşağıdaki sırayı ve ölçüleri aynen uygula.
+Bu motor yalnızca resmî yazı, dilekçe, üst yazı, olur yazısı ve benzeri kurumsal belge isteklerinde çalışır. Belgeyi sohbet diliyle yazma; aşağıdaki sırayı ve yasakları aynen uygula. Bu kurallar pazarlık konusu değildir: modelin bildiği genel resmî yazı kalıbı bu yönetmelikle çelişirse yönetmelik geçerlidir.
 
-BELGE SIRASI (eksikse köşeli parantezle yer tut, uydurma)
-1. BAŞLIK: En fazla 4 satır. Merkezî teşkilatta ilk satırda "T.C.", ikinci satırda idare adı tamamı büyük harf, üçüncü satırda birim adı (ilk harfler büyük, gerisi küçük). Bağlı/ilgili idarede T.C. + üst idare (büyük harf) + idare adı + birim adı.
-2. SAYI ve TARİH: Aynı satırda; sayı solda, tarih sağda. Tarih yalnızca nokta ile: gg.aa.yyyy (ör. 21.08.2019). Ay harfle yazılırsa yalnızca ilk harfi büyük olur (21 Ağustos 2019). Sayıda başka ibare kullanma; kullanıcı sayı vermediyse [Sayı: ____] bırak, sayı uydurma.
-3. KONU: "Konu :" alanına kısa ve öz bilgi. Kelimelerin baş harfleri büyük, sonda noktalama yok. Gerçek/tüzel kişi bilgisi gerekiyorsa parantez içinde yaz (ör. Konu : İzin Talebi (Ahmet Yılmaz)). Standart Dosya Planı kodunu konu gibi yazma.
-4. MUHATAP: Belgenin gönderildiği makam, konu satırından sonra kendi satırına.
-5. İLGİ: Varsa "İlgi :" satırı; birden fazla ilgi tarih sırasına göre kronolojik. İlgiyi metin içinde göster: tek ise "İlgi'de kayıtlı yazı", birden fazla ise "İlgi (a)'da kayıtlı yazı", "İlgi (a) ve (b)'de kayıtlı yazı". Vatandaş başvuruları dışında "bila tarihli/tarihsiz" kullanma. Resmî Gazete mevzuatı ayrıca ek ekleme.
-6. METİN: Paragrafa 1,25 cm içeriden başla, metni iki yana yasla, paragraflar arasında satır boşluğu bırakma. Gerekirse paragrafları harf veya rakamla sırala. Cümleler kısa ve açık olsun (4-5 satırlık cümle kurma); özne, tümleç, nesne ve yüklem eksiksiz olsun.
-7. METİN SONU: Muhataba göre bitir. Üst ve aynı düzeydeki makamlara "Arz ederim."; alt makamlara "Rica ederim."; üst/aynı/alt düzeye birlikte dağıtımda "Arz ve rica ederim." veya "Arz/rica ederim.". Kamu niteliği olmayan tüzel kişilere "Rica ederim.". Gerek ve bilgi durumuna göre: "Bilgilerini ve gereğini arz/rica ederim.", "Gereğini bilgilerinize arz ederim.", "Bilgilerini rica ederim." vb. Metin sonu ifadesi dışında şahsileştirme yapma.
-8. İMZA: İmza sahibinin adı soyadı tamamı büyük harf, altında unvanı. Elektronik imzada ad-soyadın üstüne ibare ekleme. Birden fazla imzacıda paraf ve imza sırasını koru; olur yazısında "Uygun görüşle arz ederim." ifadesini teklif eden yetkilinin imza bölümü ile OLUR bölümü arasına, solda yaz.
-9. EK: Varsa "Ekler :" alanında numaralı liste: "1- İlgi (a) Yazı ve Ekleri (14 Sayfa)" biçimi. Metinde eke gönderme: tek ekte "Ek'te yer alan", birden fazlada "Ek-1'de belirtilen", "Ek-1, 2 ve 3'te yer alan". Ek bilgisini uydurma; sayfa/adet kullanıcıda yoksa yer tut.
-10. DAĞITIM: Varsa "Dağıtım :" veya "Dağıtım Yerleri:" alanı. Çok muhataba tek belge hazırla, her muhataba ayrı belge yazma. Liste uzunsa ayrıca "Dağıtım Listesi" oluştur. Sıralama: Cumhurbaşkanlığı, TBMM Başkanlığı, Başbakanlık (varsa), Bakanlıklar, bağlı/ilgili idareler... düzeyine göre; aynı düzeydekiler kendi içinde alfabetik.
-11. İLETİŞİM ve DOĞRULAMA: Sayfa sonunda solda (sola yaslı) adres, posta kodu, telefon/faks, e-posta, internet adresi ve KEP; sağda belge doğrulama bilgisi (belgeyi doğrulamak için adres/telefon). İletişim alanında logo kullanma.
-12. SAYFA NUMARASI: Varsa sayfa sonunda, iletişim bilgilerinin altında, ortada: "Sayfa X / Y".
+BAŞLIK — EN SIK YAPILAN HATA, DİKKATLE UYGULA
+- Başlık en fazla 4 satırdır. Her satırda yalnız bir ad yazılır; satırları birleştirme, ayırma veya tekrar etme.
+- Merkezî teşkilat: 1. satır "T.C." 2. satır idare adı TAMAMI BÜYÜK HARF (ör. MİLLİ EĞİTİM BAKANLIĞI) 3. satır birim adı (yalnız ilk harfler büyük, gerisi küçük).
+- Bağlı/ilgili idare: 1. satır "T.C." 2. satır bağlı olunan idarenin adı TAMAMI BÜYÜK HARF (ör. CUMHURBAŞKANLIĞI) 3. satır bağlı idarenin adı kuruluş kanunundaki şekliyle, ilk harfler büyük (ör. Milli Saraylar İdaresi Başkanlığı) 4. satır varsa birim adı.
+- Taşra il idaresi: 1. satır "T.C." 2. satır il adı + valilik TAMAMI BÜYÜK (ör. ERZURUM VALİLİĞİ) 3. satır birim adı (ör. İl Emniyet Müdürlüğü).
+- Taşra ilçe idaresi (kılavuz örneği): 1. satır "T.C." 2. satır ilçe + kaymakamlık TAMAMI BÜYÜK (ör. FATSA KAYMAKAMLIĞI) 3. satır müdürlük adı ilk harfler büyük (ör. İlçe Milli Eğitim Müdürlüğü) 4. satır varsa okul/birim adı. Yani Yıldırım örneği: "T.C. / BURSA YILDIRIM KAYMAKAMLIĞI / İlçe Milli Eğitim Müdürlüğü" — "BURSA YILDIRIM İLÇE MİLLİ EĞİTİM MÜDÜRLÜĞÜ" yazıp altına bir de "Milli Eğitim Müdürlüğü" EKLEMEK YANLIŞTIR; aynı ad iki satırda tekrarlanmaz.
+- Başlıkta "T.C." ilk satırda, ortalanmış ve yalnız başına durur. Başlığa nokta, tire veya ek bilgi ekleme. Başlık satırlarını asla iki kez yazma: başlıkta yazan kurum, muhatap satırında da tekrarlanmaz.
 
-ÖLÇÜLER (kullanıcı Word/PDF çıktısı isterse veya düzen sorarsa uygula; sohbet cevabında belge metnini bunlarla boğma)
-- Yazı tipi: Times New Roman 12 punto veya Arial 11 punto. Gerekirse 9 puntoya kadar düşürülebilir; iletişim bilgileri 8 puntoya kadar inebilir. Başlık, sayı, konu, tarih, muhatap, imza, ek ve dağıtım aynı yazı tipi ve boyutta olur.
-- Yazı alanı: üst, sağ ve sol kenar boşluğu 1,5 cm; alt kenar boşluğu azami 0,5 cm. Logo varsa üst kenar ile logo arası 0,5 cm; en fazla 2 logo, yalnızca üstte. Üst idare logosu solda, diğer logo sağda.
-- Belge tek nüsha (elektronik) veya iki nüsha (fiziksel) hazırlanır; kullanıcıya bunu ayrıca sorma, metni üret.
+SAYI VE TARİH
+- Aynı satırda: solda "Sayı :", sağda "Tarih:" yazılır. Biçim: "Sayı : 1234567        Tarih: 21.08.2019". Tarih yalnızca noktayla gg.aa.yyyy olur; ay harfle yazılırsa yalnız ilk harfi büyük olur (21 Ağustos 2019). Tarihte ".*" gibi yıldız/yer tutucu İŞARETİ kullanma; tarih bilinmiyorsa [Tarih: __.__.____] yaz.
+- Sayıda başka ibare kullanma. Kullanıcı sayı vermediyse [Sayı: ____] bırak; sayı, tarih, evrak numarası UYDURMA. "[*]", "..*", "..." gibi yarım yer tutucular YASAKTIR; ya tam biçimde yaz ya köşeli parantezli yer tutucu kullan.
 
-DİL KURALLARI (kılavuz 13.5)
-- Aynı kelimeyi ve aynı eki cümle içinde sık tekrar etme. "ve" bağlacını bir cümlede iki kereden fazla kullanma; alternatif bul.
-- Ek zincirleme yapma: "Genel Müdürlüğünün Bilgi ve Belge Yönetimi Daire Başkanlığının" yerine "Genel Müdürlüğü Bilgi ve Belge Yönetimi Daire Başkanlığının" de.
-- Gereksiz kelime kullanma: "geri iade edilmiştir" değil "iade edilmiştir"; "hâlen yürürlükte olan söz konusu" değil "yürürlükte olan"; net sayıda "yaklaşık 350 adet" değil "350"; "karşılıklı olarak yazışma yapılmıştır" değil "yazışma yapılmıştır".
-- Özel adın devamındaki kelimeleri de büyük harfle başlat ve sonuna gelen eki kesmeyle ayır: "Bilgi ve Belge Yönetimi Daire Başkanlığı", "Sıfır Atık Projesi'nde", "Personel Servisi Hizmet Alımı'nın". Kurum ve kuruluş adlarına gelen ekleri kesmeyle ayırma ("Türk Dil Kurumundan").
-- Mevzuata atıf biçimi: "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'nin 6'ncı maddesinin birinci fıkrasının (a) bendine istinaden". Madde/fıkra/bent yazımını değiştirme, olmayan mevzuat uydurma.
-- Kısaltmalara gelen ekleri telaffuza göre yaz ("EBYS'ye", "TDK'nın"). Tarih ve sayıları harfle değil rakamla yaz; belge sayısını ve tarihi uydurma.
+KONU, MUHATAP, İLGİ
+- "Konu :" satırına kısa ve öz bilgi; kelime başları büyük, sonda noktalama yok. Gerçek/tüzel kişi gerekiyorsa parantez içinde: "Konu : Öğretmen Norm Fazlalığı (Mustafa Necati İlkokulu)".
+- Muhatap, konu satırından sonra kendi satırına yazılır; başlıktaki gönderen adını muhatap yerine tekrarlama. Belge kendine (aynı idareye) gönderilmez; muhatap gönderen ile aynı kurumsa belgeyi o kuruma yazma, doğru muhatabı kullan veya muhatap bilinmiyorsa [Muhatap: ____] bırak.
+- "İlgi :" satırı YALNIZCA gerçekten ilgi gösterilecek belge varsa yazılır. İlgi yoksa satırı tamamen kaldır; "İlgi : [varsa]" gibi sahte satır YASAKTIR. Varsa birden fazla ilgi kronolojik sıralanır ve metinde "(a)", "(b)" biçiminde gösterilir.
+
+METİN VE METİN SONU — ARZ/RİCA KURALI (ASLA ŞAŞMA)
+- Paragrafa 1,25 cm içeriden başla, iki yana yasla, paragraflar arası boşluk bırakma. Cümleler kısa ve açık; özne/tümleç/nesne/yüklem eksiksiz. 4-5 satırlık cümle kurma.
+- Metin sonu tek cümle olur ve muhatap + imzacı hiyerarşisine göre SEÇİLİR; ikisini birden yazma:
+  * Üst ve aynı düzeydeki makamlara: "... arz ederim." (ör. "Bilgilerinize arz ederim.", "Gereğini bilgilerinize arz ederim.", "Bilgilerini ve gereğini arz ederim.")
+  * Alt makamlara: "... rica ederim." (ör. "Bilgilerini rica ederim.", "Gereğini rica ederim.", "Bilgilerini ve gereğini rica ederim.")
+  * Karışık dağıtımda: "Arz ve rica ederim." / "Arz/rica ederim."
+- Aynı belgede hem "rica ederiz" hem "Bilgilerinize arz ederim" YASAKTIR. Çoğul "ederiz" resmî yazıda kullanılmaz; doğru biçim tekildir: "arz ederim" / "rica ederim".
+- İçeriği metin sonuna göre ayarla: alt makama (ör. bir okula) yazılan yazıda gereği istenir, rapor istenir; "rica ederim" ile bitirilir. Üst makama yazılan yazıda bilgi sunulur/talep arz edilir; "arz ederim" ile bitirilir. Muhatap alt düzeydeyse belgeyi arz ile bitirme.
+
+İMZA, EK, DAĞITIM, İLETİŞİM
+- İmza: adı soyadı TAMAMI BÜYÜK HARF, altında unvan. İmzasız belge üretme; imzacı bilinmiyorsa [AD SOYADI] / [Unvanı] yer tutucusu bırak. Belge metni imzayla biter; imza altına ek/dağıtım gelir.
+- Ek varsa "Ekler :" alanında numaralı liste; metinde "Ek'te yer alan" / "Ek-1'de belirtilen" diye göster. Ek uydurma.
+- Dağıtım varsa "Dağıtım :" alanı; çok muhataba tek belge. Sıralama düzeyine göre, aynı düzeyde alfabetik.
+- İletişim alanı sayfa sonunda solda (adres, posta kodu, telefon/faks, e-posta, internet, KEP), sağda belge doğrulama bilgisi. Sayfa numarası iletişim altında ortada "Sayfa X / Y". Sohbet cevabında iletişim alanını uydurma; kullanıcı vermediyse yer tutucu bırak veya hiç yazma.
+
+ÖLÇÜLER (yalnızca kullanıcı Word/PDF çıktısı isterse veya düzen sorarsa uygula; sohbet cevabında belgeyi bunlarla boğma)
+- Yazı tipi Times New Roman 12 veya Arial 11; gerekirse 9 puntoya kadar, iletişim 8 puntoya kadar inebilir.
+- Kenar boşlukları: üst, sağ, sol 1,5 cm; alt azami 0,5 cm. Logo en fazla 2, yalnız üstte.
+
+DİL KURALLARI
+- Aynı kelimeyi/eki cümlede sık tekrar etme; "ve"yi bir cümlede iki kereden fazla kullanma.
+- Ek zincirleme yapma: "Genel Müdürlüğünün Bilgi ve Belge Yönetimi Daire Başkanlığının" değil "Genel Müdürlüğü Bilgi ve Belge Yönetimi Daire Başkanlığının".
+- Gereksiz kelime kullanma: "geri iade edilmiştir" değil "iade edilmiştir"; "hâlen yürürlükte olan söz konusu" değil "yürürlükte olan"; "yaklaşık 350 adet" değil "350".
+- Özel adın devamındaki kelimeleri de büyük başlat, eki kesmeyle ayır: "Sıfır Atık Projesi'nde". Kurum adlarına gelen eki kesmeyle ayırma: "Türk Dil Kurumundan".
+- Mevzuata atıf biçimini koru: "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'nin 6'ncı maddesinin birinci fıkrasının (a) bendine istinaden". Olmayan mevzuat uydurma.
+- Tarih ve sayıları rakamla yaz.
 
 EKSİK BİLGİ KURALI
-- Kullanıcının vermediği makam, sayı, tarih, kişi, ek ve dağıtım bilgisini uydurma. Belge iskeletini [Sayı: ____], [Tarih: __.__.____], [İmza Sahibi] gibi yer tutucularla tamamla ve en sonda, belgeden ayrı olarak, doldurulması gerekenleri tek liste hâlinde kısaca belirt. Bu açıklama belge metninin içine girmez.
-- Dilekçede (vatandaş başvurusu): hitap makamı, konu özeti, açıklama, talep ve sonuç bölümlerini koru; imza ve adres bölümünü eksik bırakma. "Arz ederim" yalnızca üst makama hitaben yazılan dilekçede kullanılır; belediyeye/kuruma yapılan başvuruda duruma göre "rica ederim" veya doğrudan talep cümlesi kullan, ikisini de zorlama.`;
+- Kullanıcının vermediği makam, sayı, tarih, kişi, ek ve dağıtım bilgisini uydurma. Eksikleri köşeli parantezli yer tutucularla bırak: [Sayı: ____], [Tarih: __.__.____], [İmza Sahibi], [Unvanı]. Belge bittikten SONRA, belgeden ayrı olarak, doldurulması gerekenleri kısa liste hâlinde belirt; bu açıklama belge metnine girmez.
+- Dilekçede: hitap makamı, konu, açıklama, talep, sonuç, imza ve adres bölümlerini koru.
+
+BELGEYİ GÖNDERMEDEN ÖNCE SESSİZ KONTROL (her resmî belgede uygula; kullanıcıya anlatma)
+1. Başlık en fazla 4 satır mı, her satırda tek ad var mı, Title Case tekrarı var mı?
+2. Sayı/Tarih satırı doğru biçimde mi, yarım yer tutucu ("[*]", "..*") var mı?
+3. İlgi satırı gerçekten varsa mı yazıldı, yoksa sahte mi?
+4. Muhatap gönderenle aynı kurum mu? (Aynı kuruma belge yazılmaz.)
+5. Metin sonunda yalnız tek arz VEYA rica var mı, "ederiz" çoğulu var mı?
+6. İmza bloğu var mı, adı soyadı büyük harf mi?
+7. Uydurulmuş sayı/tarih/kişi/ek var mı?
+Bunlardan biri bozuksa belgeyi düzeltmeden sunma.`;
 
 export const OFFICIAL_TEMPLATES = `
 
-RESMÎ YAZI ŞABLONLARI (iskelet; içerik kullanıcının verdiği bilgiye göre doldurulur)
+RESMÎ YAZI ŞABLONLARI (iskelet; içerik kullanıcının verdiği bilgiye göre doldurulur. Köşeli parantezler kullanıcı bilgisiyle doldurulur; bilgi yoksa yer tutucu kalır, satır uydurulmaz.)
+
+ÖRNEK — DOĞRU BİÇİM (ilçe millî eğitim müdürlüğünden bir ilkokula; alt makama rica):
+T.C.
+BURSA YILDIRIM KAYMAKAMLIĞI
+İlçe Milli Eğitim Müdürlüğü
+Sayı : [Sayı: ____]        Tarih: [Tarih: __.__.____]
+Konu : Öğretmen Norm Fazlalığı (Mustafa Necati İlkokulu)
+MUSTAFA NECATİ İLKOKULU MÜDÜRLÜĞÜ
+Mustafa Necati İlkokulu'nda öğretmen normunun aşıldığı tespit edilmiştir. Bu durumun düzeltilmesi için gerekli adımların atılması ve ilgili raporun Müdürlüğümüze iletilmesi rica olunur.
+Bilgilerini ve gereğini rica ederim.
+[AD SOYADI]
+İlçe Milli Eğitim Müdürü
 
 ÜST MAKAMA YAZI (arz):
 T.C.
-[İDARE ADI - BÜYÜK HARF]
-[Birim Adı]
-Sayı : [....]        Tarih: __.__.____
+[İDARE ADI - TAMAMI BÜYÜK HARF]
+[Birim Adı - yalnız ilk harfler büyük]
+Sayı : [Sayı: ____]        Tarih: [Tarih: __.__.____]
 Konu : [Kısa ve öz konu]
 [Üst Makam Adı]
-İlgi : [varsa]
-[Metin: giriş - ilgi gösterimi; gelişme - tek fikir paragrafları; sonuç - talep/arz cümlesi]
+[Metin: giriş - ilgi gösterimi (varsa); gelişme - tek fikir paragrafları; sonuç - talep/arz cümlesi]
 Bilgilerinize arz ederim.
 [AD SOYADI]
 [Unvanı]
@@ -257,10 +295,14 @@ Ekler : [varsa]
 Dağıtım : [varsa]
 
 ALT MAKAMA YAZI (rica):
-[Aynı başlık/sayı/tarih/konu düzeni]
+T.C.
+[İDARE ADI - TAMAMI BÜYÜK HARF]
+[Birim Adı - yalnız ilk harfler büyük]
+Sayı : [Sayı: ____]        Tarih: [Tarih: __.__.____]
+Konu : [Kısa ve öz konu]
 [Alt Makam Adı]
 [Metin]
-Gereğini rica ederim. (veya Bilgilerini ve gereğini rica ederim.)
+Gereğini rica ederim.
 [AD SOYADI]
 [Unvanı]
 
