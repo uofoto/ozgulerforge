@@ -92,6 +92,9 @@ test('resmi yazı motoru: kılavuz kuralları resmi isteklerde eklenir, normal s
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Title Case') || OFFICIAL_LETTER_GUIDANCE.includes('tekrarlanmaz'));
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('yarım yer tutucu'));
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('ederiz'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('FATSA KAYMAKAMLIĞI'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('KARS VALİLİĞİ'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('REKABET KURUMU BAŞKANLIĞI'));
   assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Sayı, tarih, makam ve kişi uydurma') || OFFICIAL_LETTER_GUIDANCE.includes('uydurma'));
   assert.ok(officialLetterGuidance('/resmi-yazi dilekçe hazırla').includes('OFORGE RESMÎ YAZI MOTORU'));
   assert.ok(officialLetterGuidance('belediyeye bir dilekçe yaz').includes('RESMÎ YAZI ŞABLONLARI'));
