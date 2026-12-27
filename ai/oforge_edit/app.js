@@ -7,6 +7,7 @@
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
+    import { buildCatalog, fetchPersonaText } from './prompts/personas.js';
 
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -111,6 +112,9 @@
       groqKey: storage.get(KEYS.GROQ_API, ''),
       orKey: storage.get(KEYS.OR_API, ''),
       systemPrompt: (storage.get(KEYS.SYSTEM, '') && !isLegacyIdentity(storage.get(KEYS.SYSTEM, ''))) ? storage.get(KEYS.SYSTEM, '') : BASE_IDENTITY,
+      personaPath: storage.get(KEYS.PERSONA, ''),
+      personaCatalog: [],
+      personaLoaded: false,
       chats: loadChats(),
       activeChatId: null,
       attachedFiles: [],
@@ -156,7 +160,10 @@
       apiKeyInput: document.getElementById('apiKeyInput'),
       groqKeyInput: document.getElementById('groqKeyInput'),
       orKeyInput: document.getElementById('orKeyInput'),
-      systemPromptInput: document.getElementById('systemPromptInput')
+      systemPromptInput: document.getElementById('systemPromptInput'),
+      personaSelect: document.getElementById('personaSelect'),
+      personaSearch: document.getElementById('personaSearch'),
+      personaHint: document.getElementById('personaHint')
     };
 
     if (window.DOMPurify) {
@@ -1934,6 +1941,77 @@
       forgeToast('Yanıt uzunluğu tercihi kaydedildi.');
     });
 
+    // Prompt kütüphanesi: manifestten katalog kur, seçilince metni özel talimat alanına getir.
+    const personaUi = { loaded: false, loading: null };
+    async function loadPersonaCatalog() {
+      if (personaUi.loaded) return;
+      if (personaUi.loading) return personaUi.loading;
+      personaUi.loading = (async () => {
+        try {
+          const res = await fetch('./prompts/manifest.json');
+          if (!res.ok) throw new Error('manifest ' + res.status);
+          const paths = await res.json();
+          state.personaCatalog = buildCatalog(paths);
+          const sel = els.personaSelect;
+          if (sel) {
+            const groups = new Map();
+            for (const e of state.personaCatalog) {
+              if (!groups.has(e.vendorLabel)) groups.set(e.vendorLabel, []);
+              groups.get(e.vendorLabel).push(e);
+            }
+            sel.innerHTML = '<option value="">Oforge AI (varsayılan kimlik)</option>';
+            for (const [vendor, items] of groups) {
+              const og = document.createElement('optgroup');
+              og.label = vendor;
+              for (const e of items) {
+                const opt = document.createElement('option');
+                opt.value = e.path;
+                opt.textContent = e.title;
+                og.appendChild(opt);
+              }
+              sel.appendChild(og);
+            }
+            if (state.personaPath) sel.value = state.personaPath;
+          }
+          personaUi.loaded = true;
+        } catch (err) {
+          if (els.personaHint) els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + err.message + '). Özel sistem talimatını elle yazabilirsiniz.';
+        } finally { personaUi.loading = null; }
+      })();
+      return personaUi.loading;
+    }
+    if (els.personaSelect) {
+      els.personaSelect.addEventListener('focus', () => { loadPersonaCatalog(); }, { once: true });
+      els.personaSelect.addEventListener('change', async () => {
+        const path = els.personaSelect.value || '';
+        state.personaPath = path;
+        if (!path) { if (els.personaHint) els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.'; return; }
+        if (els.personaHint) els.personaHint.textContent = 'Yükleniyor: ' + path + ' …';
+        try {
+          const { text, truncated } = await fetchPersonaText(path);
+          els.systemPromptInput.value = text;
+          if (els.personaHint) els.personaHint.textContent = 'Seçili kişilik: ' + path + (truncated ? ' (metin çok uzun olduğu için kırpıldı)' : '') + '. Kaydetmek için aşağıdaki Kaydet düğmesine basın.';
+        } catch (err) {
+          if (els.personaHint) els.personaHint.textContent = 'Kişilik açılamadı: ' + err.message;
+        }
+      });
+    }
+    if (els.personaSearch) {
+      els.personaSearch.addEventListener('input', () => {
+        const q = (els.personaSearch.value || '').toLocaleLowerCase('tr-TR').trim();
+        if (!els.personaSelect) return;
+        for (const opt of els.personaSelect.querySelectorAll('option')) {
+          if (!opt.value) { opt.hidden = false; continue; }
+          opt.hidden = !!q && !(opt.textContent + ' ' + opt.value).toLocaleLowerCase('tr-TR').includes(q);
+        }
+        for (const og of els.personaSelect.querySelectorAll('optgroup')) {
+          og.hidden = [...og.querySelectorAll('option')].every((o) => o.hidden);
+        }
+      });
+      els.personaSearch.addEventListener('focus', () => { loadPersonaCatalog(); }, { once: true });
+    }
+    // Ayarlar her açıldığında seçili kişiliği göster (varsa kataloğu yükle).
+    const __origSettingsOpen = null;
     document.getElementById('closeSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
     document.getElementById('cancelSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
 
@@ -1946,6 +2024,7 @@
       storage.set(KEYS.GROQ_API, state.groqKey);
       storage.set(KEYS.OR_API, state.orKey);
       storage.set(KEYS.SYSTEM, state.systemPrompt);
+      storage.set(KEYS.PERSONA, state.personaPath || '');
       Health.clearAll();
       updateApiBadge();
       

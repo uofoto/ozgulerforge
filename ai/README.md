@@ -344,3 +344,10 @@ Yeni sürümü yayınlamadan önce `node tools/bump-version.mjs <yeni-sürüm>` 
 
 ## Kuruluş amacı ve marka hikâyesi
 OForge, ozgulerforge.com.tr adresinde Ekim 2026’da; ağır kurumsal yazılımlara, reklam/izleme şişkinliğine ve sunucu bağımlılığına alternatif olarak yalın, hızlı, mahremiyet odaklı ve amaca yönelik tarayıcı araçları geliştirmek amacıyla hayata geçirilen bir uygulama ekosistemi olarak konumlandırılır. Bu anlatı, kurumsal kimlik kılavuzundaki marka konumlandırmasından ayrı bir kurumsal hafıza katmanıdır.
+
+
+## Prompt kütüphanesi (7.4.23)
+
+- `prompts/library/` — system_prompts_leaks arşivi (CC0, 2.266 dosya); `prompts/NOTLAR.md` montaj notları.
+- `prompts/manifest.json` + `prompts/personas.js` — Ayarlar → "İsteğe bağlı sistem talimatı" içindeki **Prompt kütüphanesi kişiliği** seçicisi. Kişilik seçilince metin özel sistem talimatı alanına gelir ve kaydedilir; seçim yapılmazsa varsayılan Oforge AI kimliği (`BASE_IDENTITY`) kullanılır.
+- Test: `tests/personas.test.mjs`.
