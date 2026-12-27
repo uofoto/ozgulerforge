@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.25"></script>
+  <script src="./forge-mark.js?v=7.4.26"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,38 +66,38 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.25",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.25",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.25",
-        "./engines/health.js": "./engines/health.js?v=7.4.25",
-        "./engines/index.js": "./engines/index.js?v=7.4.25",
-        "./engines/media.js": "./engines/media.js?v=7.4.25",
-        "./engines/models.js": "./engines/models.js?v=7.4.25",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.25",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.25",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.25",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.25",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.25",
-        "./engines/router.js": "./engines/router.js?v=7.4.25",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.25",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.25",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.25",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.25",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.25",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.25",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.25",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.25",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.25",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.25",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.25",
-        "./prompts.js": "./prompts.js?v=7.4.25",
-        "./prompts/personas.js": "./prompts/personas.js?v=7.4.25",
-        "./storage.js": "./storage.js?v=7.4.25"
+        "./config.js": "./config.js?v=7.4.26",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.26",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.26",
+        "./engines/health.js": "./engines/health.js?v=7.4.26",
+        "./engines/index.js": "./engines/index.js?v=7.4.26",
+        "./engines/media.js": "./engines/media.js?v=7.4.26",
+        "./engines/models.js": "./engines/models.js?v=7.4.26",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.26",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.26",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.26",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.26",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.26",
+        "./engines/router.js": "./engines/router.js?v=7.4.26",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.26",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.26",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.26",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.26",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.26",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.26",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.26",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.26",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.26",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.26",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.26",
+        "./prompts.js": "./prompts.js?v=7.4.26",
+        "./prompts/personas.js": "./prompts/personas.js?v=7.4.26",
+        "./storage.js": "./storage.js?v=7.4.26"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.25" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.26" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
@@ -279,7 +279,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.25</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.26</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -366,6 +366,14 @@
               <span class="font-mono font-bold text-blue-600">/web-tasarla</span>
               <span class="text-slate-600 truncate">Canlı Web Sayfası Üret</span>
             </button>
+            <button type="button" onclick="applySlashCmd('/edebiyat ')" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-blue-50 text-xs flex items-center gap-2 transition cursor-pointer">
+              <span class="font-mono font-bold text-blue-600">/edebiyat</span>
+              <span class="text-slate-600 truncate">Edebiyat Editörü ile Yaz</span>
+            </button>
+            <button type="button" onclick="applySlashCmd('/edebiyat Metnimi editör gibi eleştir: ')" class="w-full text-left px-2.5 py-2 rounded-xl hover:bg-blue-50 text-xs flex items-center gap-2 transition cursor-pointer">
+              <span class="font-mono font-bold text-blue-600">/elestir</span>
+              <span class="text-slate-600 truncate">Metni Editör Gibi Eleştir</span>
+            </button>
           </div>
           
           <!-- LİMİT UYARISI -->
@@ -396,6 +404,8 @@
                   <button type="button" id="attachImageMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="image" class="w-4 h-4 text-slate-500"></i>Fotoğraf ekle</button>
                   <button type="button" id="attachFileMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>PDF / belge ekle</button>
                   <button type="button" id="attachWebMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-slate-500"></i><span id="attachWebLabel">Web araması: kapalı</span></button>
+                  <button type="button" id="attachLiteratureMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="feather" class="w-4 h-4 text-slate-500"></i><span>Edebiyat ile yaz</span></button>
+                  <button type="button" id="attachCritiqueMenuItem" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700 flex items-center gap-2"><i data-lucide="pen-line" class="w-4 h-4 text-slate-500"></i><span>Metni eleştir</span></button>
                   <div class="my-1 border-t border-slate-100"></div>
                   <label class="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-600" title="Yanıt uzunluğu">
                     <span class="flex items-center gap-2"><i data-lucide="text" class="w-4 h-4 text-slate-400"></i>Yanıt uzunluğu</span>
@@ -612,7 +622,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.25</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.26</span>
         </div>
       </div>
 
@@ -718,8 +728,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.25"></script>
+  <script type="module" src="./app.js?v=7.4.26"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.25"></script>
+  <script type="module" src="./cloud.js?v=7.4.26"></script>
 </body>
 </html>

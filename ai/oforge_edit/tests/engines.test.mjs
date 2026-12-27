@@ -84,7 +84,7 @@ test('classifyRequest', () => {
   assert.equal(classifyRequest('hakikat ve insan doğası üzerine düşün', none), 'philosophy');
   assert.equal(classifyRequest('özgür irade nedir?', none), 'philosophy');
   assert.equal(classifyRequest('etik ve adalet üzerine düşün', none), 'philosophy');
-  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'writing');
+  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'literature');
   assert.equal(classifyRequest('AKSU etkinliği için haber metni hazırla', none), 'writing');
   assert.equal(classifyRequest('Kısa bir duyuru metni oluştur', none), 'writing');
   assert.equal(classifyRequest('Bu açıklamanın anlatımını güçlendir', none), 'writing');
@@ -575,4 +575,12 @@ test('yanıt kuralları: doğal dil, düşünsel derinlik, doğruluk ve konuya b
   const ctx = buildConversationContext([{ role: 'user', msgText: 'Önceki konu' }, { role: 'assistant', msgText: 'Yanıt' }, { role: 'user', msgText: 'Devam et' }]);
   assert.equal(ctx.hasPriorContext, true);
   assert.equal(ctx.previousUserText, 'Önceki konu');
+});
+
+test('classifyRequest: edebiyat istekleri literature olur, akademik makale academic kalır', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/edebiyat yalnızlık üzerine yaz', none), 'literature');
+  assert.equal(classifyRequest('metnimi eleştir lütfen', none), 'literature');
+  assert.equal(classifyRequest('bir makale yaz', none), 'literature');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
 });

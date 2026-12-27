@@ -68,3 +68,17 @@ test('anlatım modu: kullanıcının açık tercihi otomatik modun önüne geçe
   assert.match(writingModeGuidance('Daha sade ve duru olsun'), /DURU VE SADE/);
   assert.match(writingModeGuidance('Bir etkinlik haberi hazırla'), /OTOMATİK/);
 });
+
+test('edebiyat motoru: deneme, makale ve eleştiri istekleri doğru rejimi seçer', async () => {
+  const { literatureModeGuidance, LITERATURE_EDITOR_GUIDANCE } = await import('../prompts.js');
+  assert.ok(LITERATURE_EDITOR_GUIDANCE.includes('yazarın düşüncesini ve sesini'));
+  assert.ok(LITERATURE_EDITOR_GUIDANCE.includes('DÖRT KATMANLI SON KONTROL'));
+  assert.ok(literatureModeGuidance('/edebiyat yalnızlık üzerine bir deneme').includes('OFORGE EDEBİYAT EDİTÖRÜ'));
+  assert.ok(literatureModeGuidance('bir deneme yaz').includes('DENEME REJİMİ'));
+  assert.ok(literatureModeGuidance('makale yaz').includes('MAKALE REJİMİ'));
+  assert.ok(literatureModeGuidance('metnimi eleştir: ...').includes('BU İSTEK: ELEŞTİRİ'));
+  assert.equal(literatureModeGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'literature', [{ role: 'user', msgText: '/edebiyat bir deneme yaz', content: '/edebiyat bir deneme yaz' }]);
+  assert.ok(t.includes('OFORGE EDEBİYAT EDİTÖRÜ'));
+  assert.ok(t.includes('BU İSTEK: EDEBİYAT'));
+});

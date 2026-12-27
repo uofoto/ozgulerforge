@@ -748,6 +748,8 @@
       document.getElementById('attachImageMenuItem').onclick = () => { close(); els.imageInput.click(); };
       document.getElementById('attachFileMenuItem').onclick = () => { close(); els.fileInput.click(); };
       document.getElementById('attachWebMenuItem').onclick = () => { document.getElementById('webSearchBtn').click(); paintAttachWebLabel(); };
+      document.getElementById('attachLiteratureMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat '); };
+      document.getElementById('attachCritiqueMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
       function paintAttachWebLabel() { const on = document.getElementById('webSearchBtn').getAttribute('aria-pressed') === 'true'; document.getElementById('attachWebLabel').textContent = 'Web araması: ' + (on ? 'açık' : 'kapalı'); }
       document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) close(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -1867,8 +1869,11 @@
     els.userInput.addEventListener('input', function() {
       this.style.height = 'auto';
       this.style.height = this.scrollHeight + 'px';
-      // Hızlı komutlar Ctrl/⌘+K komut paletinde tek yerde sunulur.
-      els.slashMenu.classList.add('hidden');
+      // Yalnızca "/" yazılırken hızlı komut menüsünü göster; metin yazılınca kapat.
+      // Aynı komutlar Ctrl/⌘+K komut paletinde de sunulur.
+      const val = this.value;
+      if (val === '/' || /^\/[a-zA-ZçÇğĞıİöÖşŞüÜ-]*$/.test(val)) els.slashMenu.classList.remove('hidden');
+      else els.slashMenu.classList.add('hidden');
     });
 
     els.userInput.addEventListener('keydown', function(e) {
@@ -2587,6 +2592,8 @@
         add('Hızlı eylemler', 'Belgeleri özetle (/ozetle)', 'files', () => applySlashCmd("/ozetle Eklediğim çoklu belgeleri ve PDF'leri karşılaştırarak analiz et ve özetle."), 'pdf belge özet');
         add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Kurumsal, resmi ve akıcı bir dille dilekçe / proje teklif yazısı taslağı oluştur: '), 'dilekçe teklif');
         add('Hızlı eylemler', 'Web sayfası tasarla (/web-tasarla)', 'layout-template', () => applySlashCmd('/web-tasarla Tek dosya halinde modern ve şık bir HTML/Tailwind web sayfası tasarla: '), 'html site tasarım');
+        add('Hızlı eylemler', 'Edebiyat editörü ile yaz (/edebiyat)', 'feather', () => applySlashCmd('/edebiyat '), 'edebiyat deneme makale yazı editör');
+        add('Hızlı eylemler', 'Metni editör gibi eleştir (/elestir)', 'pen-line', () => applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '), 'eleştir editör metin düzelt');
         [['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu'], ['forge', 'Oforge']].forEach(([k, n]) => add('Görünüm', 'Tema: ' + n, 'sun-moon', () => ForgeTheme.set(k), 'tema görünüm renk', th === k ? 'Etkin' : ''));
         add('Görünüm', 'Yüksek kontrastı aç / kapat', 'contrast', () => ForgeTheme.toggleContrast(), 'erişilebilirlik kontrast', ForgeTheme.contrast() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Tamamlanma sesini aç / kapat', 'volume-2', click('soundToggleBtn'), 'ses sound', ForgeSound.enabled() ? 'Açık' : 'Kapalı');

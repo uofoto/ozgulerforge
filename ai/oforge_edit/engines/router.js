@@ -7,18 +7,20 @@ import { detectIntent, qualitySignals, QUALITY_PROFILE } from '../intelligence/i
 export const REQ_LABELS = {
   simple: 'basit soru', code: 'kod', analysis: 'analiz', document: 'belge incelemesi',
   pdf: 'PDF', vision: 'fotoğraf', vision_analysis: 'fotoğraf analizi', academic: 'akademik', philosophy: 'felsefi düşünme',
-  writing: 'yazarlık'
+  writing: 'yazarlık', literature: 'edebiyat'
 };
 
 export function classifyRequest(text, need) {
   const t = String(text || '').toLowerCase();
   if (need.vision) return /analiz|ayrıntılı|detaylı|değerlendir|kompozisyon|estetik|ışık|renk|ton|derinlik|yorumla|karşılaştır/.test(t) ? 'vision_analysis' : 'vision';
   if (need.pdf) return 'pdf';
+  // Açık edebiyat komutu akademik kontrolünden önce gelir; "akademik makale" yine academic kalır.
+  if (/^\/edebiyat\b|metnimi eleştir|metni eleştir|editör gibi eleştir|bir deneme yaz|deneme yaz|bir makale yaz|makale yaz|bir deneme\b.*\byaz\b/.test(t)) return 'literature';
   if (/akademik|makale|tez\b|makalesi|literatür|kaynakça|kaynak göster|atıf|hakemli|bilimsel|araştırma (ödev|öner|soru)|apa |dergi/.test(t.slice(0, 800))) return 'academic';
   if (/```|(^|[^a-zçğıöşü])(kod|fonksiyon|script|debug|html|css|python|javascript|sql|regex|api)|(^|[^a-zçğıöşü])bug($|[^a-zçğıöşü])|hata ay/.test(t)) return 'code';
   if (t.length > 3000) return 'document';
   if (/felsef|varoluş|ontoloji|epistemoloji|etik|ahlak|özgür irade|özgürlük|bilinç|hakikat|insan doğası|adalet|erdem|anlam arayışı|yaşamın anlamı|sanatın anlamı/.test(t)) return 'philosophy';
-  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
+  if (/konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
   if (t.length > 500 || /analiz|incele|karşılaştır|değerlendir|strateji|ayrıntılı|detaylı|rapor|neden|nasıl çalış|tartış|sorgula/.test(t)) return 'analysis';
   return 'simple';
 }
@@ -37,11 +39,11 @@ export function needsWebSearch(text) {
 
 export function thinkingLevelFor(model, reqType) {
   if (model.engine === 'lite' || model.tier === 'light') return 'low';
-  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
+  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'literature', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
   return 'medium';
 }
 
-const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9 };
+const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9, literature: 0.85 };
 export function temperatureFor(reqType) { return TEMPERATURES[reqType]; }
 
 // Hız önceliği için Groq her zaman kendi grubunda ilk sıradadır (vision/PDF hariç)
