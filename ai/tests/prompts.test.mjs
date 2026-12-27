@@ -82,3 +82,17 @@ test('edebiyat motoru: deneme, makale ve eleştiri istekleri doğru rejimi seçe
   assert.ok(t.includes('OFORGE EDEBİYAT EDİTÖRÜ'));
   assert.ok(t.includes('BU İSTEK: EDEBİYAT'));
 });
+
+test('resmi yazı motoru: kılavuz kuralları resmi isteklerde eklenir, normal sohbette eklenmez', async () => {
+  const { officialLetterGuidance, OFFICIAL_LETTER_GUIDANCE } = await import('../prompts.js');
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Times New Roman 12 punto'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('1,25 cm'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Arz ederim'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Sayı, tarih, makam ve kişi uydurma') || OFFICIAL_LETTER_GUIDANCE.includes('uydurma'));
+  assert.ok(officialLetterGuidance('/resmi-yazi dilekçe hazırla').includes('OFORGE RESMÎ YAZI MOTORU'));
+  assert.ok(officialLetterGuidance('belediyeye bir dilekçe yaz').includes('RESMÎ YAZI ŞABLONLARI'));
+  assert.equal(officialLetterGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'official', [{ role: 'user', msgText: '/resmi-yazi dilekçe hazırla', content: '/resmi-yazi dilekçe hazırla' }]);
+  assert.ok(t.includes('OFORGE RESMÎ YAZI MOTORU'));
+  assert.ok(t.includes('BU İSTEK: RESMÎ YAZI'));
+});

@@ -584,3 +584,12 @@ test('classifyRequest: edebiyat istekleri literature olur, akademik makale acade
   assert.equal(classifyRequest('bir makale yaz', none), 'literature');
   assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
 });
+
+test('classifyRequest: resmi yazı istekleri official olur, akademik ve edebiyat korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/resmi-yazi dilekçe hazırla', none), 'official');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(classifyRequest('resmi yazı yaz', none), 'official');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+});

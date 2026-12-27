@@ -753,6 +753,7 @@
       // Yazı alanının altında her zaman görünen edebiyat düğmeleri (kullanıcı / yazmak zorunda değil).
       document.getElementById('literatureQuickBtn').onclick = () => { applySlashCmd('/edebiyat '); };
       document.getElementById('critiqueQuickBtn').onclick = () => { applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
+      document.getElementById('officialQuickBtn').onclick = () => { applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '); };
       function paintAttachWebLabel() { const on = document.getElementById('webSearchBtn').getAttribute('aria-pressed') === 'true'; document.getElementById('attachWebLabel').textContent = 'Web araması: ' + (on ? 'açık' : 'kapalı'); }
       document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) close(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -878,6 +879,7 @@
             <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat "><span class="welcome-prompt-icon"><i data-lucide="feather"></i></span><span><strong>Deneme ve makale yaz</strong><small>Edebiyat editörüyle yaz, sesini koru</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat Metnimi editör gibi eleştir: "><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Metnini eleştir</strong><small>Güçlü yanlarını ve zayıf yerlerini gör</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="/resmi-yazi Yönetmeliğe uygun resmi yazı veya dilekçe taslağı oluştur: "><span class="welcome-prompt-icon"><i data-lucide="landmark"></i></span><span><strong>Resmi yazı hazırla</strong><small>Yönetmeliğe uygun dilekçe ve yazı</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
           </div>
@@ -2597,7 +2599,7 @@
         add('Eylemler', 'Sohbeti Markdown olarak dışa aktar', 'file-down', click('exportChatBtn'), 'indir export md');
         add('Eylemler', 'Web aramasını aç / kapat', 'globe', click('webSearchBtn'), 'google internet kaynak', web ? 'Açık' : 'Kapalı');
         add('Hızlı eylemler', 'Belgeleri özetle (/ozetle)', 'files', () => applySlashCmd("/ozetle Eklediğim çoklu belgeleri ve PDF'leri karşılaştırarak analiz et ve özetle."), 'pdf belge özet');
-        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Kurumsal, resmi ve akıcı bir dille dilekçe / proje teklif yazısı taslağı oluştur: '), 'dilekçe teklif');
+        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '), 'dilekçe resmi yazı üst yazı olur');
         add('Hızlı eylemler', 'Web sayfası tasarla (/web-tasarla)', 'layout-template', () => applySlashCmd('/web-tasarla Tek dosya halinde modern ve şık bir HTML/Tailwind web sayfası tasarla: '), 'html site tasarım');
         add('Hızlı eylemler', 'Edebiyat editörü ile yaz (/edebiyat)', 'feather', () => applySlashCmd('/edebiyat '), 'edebiyat deneme makale yazı editör');
         add('Hızlı eylemler', 'Metni editör gibi eleştir (/elestir)', 'pen-line', () => applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '), 'eleştir editör metin düzelt');
@@ -2766,7 +2768,7 @@
       ['Hızlı komutlar', [
         'Yazı kutusuna “/” yazınca komut menüsü açılır.',
         '/ozetle: eklediğiniz belgeleri karşılaştırarak özetler.',
-        '/resmi-yazi: dilekçe veya proje teklifi gibi resmi yazı taslağı hazırlar.',
+        '/resmi-yazi: yönetmeliğe uygun resmi yazı veya dilekçe taslağı hazırlar.',
         '/web-tasarla: tek dosyalık bir web sayfası üretir; sonucu “Önizle” ile görürsünüz.'
       ]],
       ['Web araması ve kaynaklar', [

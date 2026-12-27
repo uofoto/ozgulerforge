@@ -198,6 +198,92 @@ export function literatureModeGuidance(userText = '') {
   return '';
 }
 
+// Resmî yazı motoru: "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik"
+// kılavuzundaki kurallar damıtılarak prompt bloğuna çevrildi. PDF'in tamamı gömülmez;
+// yalnızca belgeyi doğru üretmek için gereken düzen ve dil kuralları tutulur.
+export const OFFICIAL_LETTER_GUIDANCE = `
+
+OFORGE RESMÎ YAZI MOTORU — YÖNETMELİĞE UYGUN BELGE DÜZENİ
+Bu motor yalnızca resmî yazı, dilekçe, üst yazı, olur yazısı ve benzeri kurumsal belge isteklerinde çalışır. Belgeyi sohbet diliyle yazma; aşağıdaki sırayı ve ölçüleri aynen uygula.
+
+BELGE SIRASI (eksikse köşeli parantezle yer tut, uydurma)
+1. BAŞLIK: En fazla 4 satır. Merkezî teşkilatta ilk satırda "T.C.", ikinci satırda idare adı tamamı büyük harf, üçüncü satırda birim adı (ilk harfler büyük, gerisi küçük). Bağlı/ilgili idarede T.C. + üst idare (büyük harf) + idare adı + birim adı.
+2. SAYI ve TARİH: Aynı satırda; sayı solda, tarih sağda. Tarih yalnızca nokta ile: gg.aa.yyyy (ör. 21.08.2019). Ay harfle yazılırsa yalnızca ilk harfi büyük olur (21 Ağustos 2019). Sayıda başka ibare kullanma; kullanıcı sayı vermediyse [Sayı: ____] bırak, sayı uydurma.
+3. KONU: "Konu :" alanına kısa ve öz bilgi. Kelimelerin baş harfleri büyük, sonda noktalama yok. Gerçek/tüzel kişi bilgisi gerekiyorsa parantez içinde yaz (ör. Konu : İzin Talebi (Ahmet Yılmaz)). Standart Dosya Planı kodunu konu gibi yazma.
+4. MUHATAP: Belgenin gönderildiği makam, konu satırından sonra kendi satırına.
+5. İLGİ: Varsa "İlgi :" satırı; birden fazla ilgi tarih sırasına göre kronolojik. İlgiyi metin içinde göster: tek ise "İlgi'de kayıtlı yazı", birden fazla ise "İlgi (a)'da kayıtlı yazı", "İlgi (a) ve (b)'de kayıtlı yazı". Vatandaş başvuruları dışında "bila tarihli/tarihsiz" kullanma. Resmî Gazete mevzuatı ayrıca ek ekleme.
+6. METİN: Paragrafa 1,25 cm içeriden başla, metni iki yana yasla, paragraflar arasında satır boşluğu bırakma. Gerekirse paragrafları harf veya rakamla sırala. Cümleler kısa ve açık olsun (4-5 satırlık cümle kurma); özne, tümleç, nesne ve yüklem eksiksiz olsun.
+7. METİN SONU: Muhataba göre bitir. Üst ve aynı düzeydeki makamlara "Arz ederim."; alt makamlara "Rica ederim."; üst/aynı/alt düzeye birlikte dağıtımda "Arz ve rica ederim." veya "Arz/rica ederim.". Kamu niteliği olmayan tüzel kişilere "Rica ederim.". Gerek ve bilgi durumuna göre: "Bilgilerini ve gereğini arz/rica ederim.", "Gereğini bilgilerinize arz ederim.", "Bilgilerini rica ederim." vb. Metin sonu ifadesi dışında şahsileştirme yapma.
+8. İMZA: İmza sahibinin adı soyadı tamamı büyük harf, altında unvanı. Elektronik imzada ad-soyadın üstüne ibare ekleme. Birden fazla imzacıda paraf ve imza sırasını koru; olur yazısında "Uygun görüşle arz ederim." ifadesini teklif eden yetkilinin imza bölümü ile OLUR bölümü arasına, solda yaz.
+9. EK: Varsa "Ekler :" alanında numaralı liste: "1- İlgi (a) Yazı ve Ekleri (14 Sayfa)" biçimi. Metinde eke gönderme: tek ekte "Ek'te yer alan", birden fazlada "Ek-1'de belirtilen", "Ek-1, 2 ve 3'te yer alan". Ek bilgisini uydurma; sayfa/adet kullanıcıda yoksa yer tut.
+10. DAĞITIM: Varsa "Dağıtım :" veya "Dağıtım Yerleri:" alanı. Çok muhataba tek belge hazırla, her muhataba ayrı belge yazma. Liste uzunsa ayrıca "Dağıtım Listesi" oluştur. Sıralama: Cumhurbaşkanlığı, TBMM Başkanlığı, Başbakanlık (varsa), Bakanlıklar, bağlı/ilgili idareler... düzeyine göre; aynı düzeydekiler kendi içinde alfabetik.
+11. İLETİŞİM ve DOĞRULAMA: Sayfa sonunda solda (sola yaslı) adres, posta kodu, telefon/faks, e-posta, internet adresi ve KEP; sağda belge doğrulama bilgisi (belgeyi doğrulamak için adres/telefon). İletişim alanında logo kullanma.
+12. SAYFA NUMARASI: Varsa sayfa sonunda, iletişim bilgilerinin altında, ortada: "Sayfa X / Y".
+
+ÖLÇÜLER (kullanıcı Word/PDF çıktısı isterse veya düzen sorarsa uygula; sohbet cevabında belge metnini bunlarla boğma)
+- Yazı tipi: Times New Roman 12 punto veya Arial 11 punto. Gerekirse 9 puntoya kadar düşürülebilir; iletişim bilgileri 8 puntoya kadar inebilir. Başlık, sayı, konu, tarih, muhatap, imza, ek ve dağıtım aynı yazı tipi ve boyutta olur.
+- Yazı alanı: üst, sağ ve sol kenar boşluğu 1,5 cm; alt kenar boşluğu azami 0,5 cm. Logo varsa üst kenar ile logo arası 0,5 cm; en fazla 2 logo, yalnızca üstte. Üst idare logosu solda, diğer logo sağda.
+- Belge tek nüsha (elektronik) veya iki nüsha (fiziksel) hazırlanır; kullanıcıya bunu ayrıca sorma, metni üret.
+
+DİL KURALLARI (kılavuz 13.5)
+- Aynı kelimeyi ve aynı eki cümle içinde sık tekrar etme. "ve" bağlacını bir cümlede iki kereden fazla kullanma; alternatif bul.
+- Ek zincirleme yapma: "Genel Müdürlüğünün Bilgi ve Belge Yönetimi Daire Başkanlığının" yerine "Genel Müdürlüğü Bilgi ve Belge Yönetimi Daire Başkanlığının" de.
+- Gereksiz kelime kullanma: "geri iade edilmiştir" değil "iade edilmiştir"; "hâlen yürürlükte olan söz konusu" değil "yürürlükte olan"; net sayıda "yaklaşık 350 adet" değil "350"; "karşılıklı olarak yazışma yapılmıştır" değil "yazışma yapılmıştır".
+- Özel adın devamındaki kelimeleri de büyük harfle başlat ve sonuna gelen eki kesmeyle ayır: "Bilgi ve Belge Yönetimi Daire Başkanlığı", "Sıfır Atık Projesi'nde", "Personel Servisi Hizmet Alımı'nın". Kurum ve kuruluş adlarına gelen ekleri kesmeyle ayırma ("Türk Dil Kurumundan").
+- Mevzuata atıf biçimi: "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'nin 6'ncı maddesinin birinci fıkrasının (a) bendine istinaden". Madde/fıkra/bent yazımını değiştirme, olmayan mevzuat uydurma.
+- Kısaltmalara gelen ekleri telaffuza göre yaz ("EBYS'ye", "TDK'nın"). Tarih ve sayıları harfle değil rakamla yaz; belge sayısını ve tarihi uydurma.
+
+EKSİK BİLGİ KURALI
+- Kullanıcının vermediği makam, sayı, tarih, kişi, ek ve dağıtım bilgisini uydurma. Belge iskeletini [Sayı: ____], [Tarih: __.__.____], [İmza Sahibi] gibi yer tutucularla tamamla ve en sonda, belgeden ayrı olarak, doldurulması gerekenleri tek liste hâlinde kısaca belirt. Bu açıklama belge metninin içine girmez.
+- Dilekçede (vatandaş başvurusu): hitap makamı, konu özeti, açıklama, talep ve sonuç bölümlerini koru; imza ve adres bölümünü eksik bırakma. "Arz ederim" yalnızca üst makama hitaben yazılan dilekçede kullanılır; belediyeye/kuruma yapılan başvuruda duruma göre "rica ederim" veya doğrudan talep cümlesi kullan, ikisini de zorlama.`;
+
+export const OFFICIAL_TEMPLATES = `
+
+RESMÎ YAZI ŞABLONLARI (iskelet; içerik kullanıcının verdiği bilgiye göre doldurulur)
+
+ÜST MAKAMA YAZI (arz):
+T.C.
+[İDARE ADI - BÜYÜK HARF]
+[Birim Adı]
+Sayı : [....]        Tarih: __.__.____
+Konu : [Kısa ve öz konu]
+[Üst Makam Adı]
+İlgi : [varsa]
+[Metin: giriş - ilgi gösterimi; gelişme - tek fikir paragrafları; sonuç - talep/arz cümlesi]
+Bilgilerinize arz ederim.
+[AD SOYADI]
+[Unvanı]
+Ekler : [varsa]
+Dağıtım : [varsa]
+
+ALT MAKAMA YAZI (rica):
+[Aynı başlık/sayı/tarih/konu düzeni]
+[Alt Makam Adı]
+[Metin]
+Gereğini rica ederim. (veya Bilgilerini ve gereğini rica ederim.)
+[AD SOYADI]
+[Unvanı]
+
+VATANDAŞ DİLEKÇESİ:
+[T.C. Kimlik No - kullanıcı verdiyse]
+[Ad Soyad]
+[Adres / Telefon / E-posta]
+[İlgili Kurum/Makam Adı]
+Konu : [Talep özeti]
+[Açıklama: olay, tarih ve gerekçe]
+[Talep cümlesi: neyin yapılmasını istediğin açıkça]
+Gereğini arz ederim. (üst makama hitaben ise) / Rica ederim. (duruma göre)
+[Ad Soyad - İmza]
+Ekler : [varsa belgeler]`;
+
+export function officialLetterGuidance(userText = '') {
+  const t = String(userText || '').toLocaleLowerCase('tr-TR');
+  if (/(^|\n)\s*\/resmi-yazi\b|\bresmi yazi\b|\bresmi yazı\b|\bdilekçe\b|\bdilekce\b|arz ederim|rica ederim|olur yazı|üst yazı|kurum yazısı|müdürlük yazısı|bakanlık yazısı/.test(t)) {
+    return OFFICIAL_LETTER_GUIDANCE + OFFICIAL_TEMPLATES;
+  }
+  return '';
+}
+
 export const TASK_STYLES = {
   simple: '\n\nBU İSTEK: GÜNDELİK SOHBET\nKısa ve doğal yaz; çoğu zaman bir iki cümle yeter. Başlık, madde işareti ve kalın yazı kullanma. Soruyu yanıtla ve dur.',
   code: '\n\nBU İSTEK: YAZILIM\nAçıklamayı Türkçe yaz; kod, komut ve değişken adları olduğu gibi kalsın. Önce çözümü ver, sonra neden çalıştığını kısaca açıkla. Mevcut mimariyi, uyumluluğu ve güvenliği gözet; çalışmayan kodu çalışıyor diye sunma.',
@@ -209,7 +295,8 @@ export const TASK_STYLES = {
   academic: '\n\nBU İSTEK: AKADEMİK ÇALIŞMA\nYöntemi, kanıtı, kaynak kalitesini ve sınırlılıkları gözet. Kaynakları doğrula; bulamadığın kaynağı uydurma, bulamadığını söyle. Akademik dil kullan ama dolambaçlı yazma: bir terimi bir kez tanımla, sonra tutarlı kullan.',
   philosophy: '\n\nBU İSTEK: FELSEFİ DÜŞÜNME\nFelsefeyi süs ya da isim gösterisi olarak kullanma. Kavramı berraklaştır, kabulleri sorgula, görünmeyen ilişkiyi göster, karşıt görüşü gerçekten tart ve gerekçeli bir sonuca var. Ağır sözcüklerle derin görünmeye çalışma: düşünce ne kadar derinse cümle o kadar yalın olsun.',
   writing: '\n\nBU İSTEK: YAZARLIK\nMetnin amacını, okurunu ve düşünsel omurgasını belirle. Özgün yaz: ritmi cümle uzunluklarını değiştirerek kur, imgeyi ölçülü kullan, süsü ve tekrarı ayıkla. Hazır kalıplara (“hayatın akışı içinde”, “zamanın ötesinde” gibi) başvurma. Mevcut bir metni yeniden yazıyorsan kullanıcının sesini ve niyetini koru.',
-  literature: '\n\nBU İSTEK: EDEBİYAT\nYazarın sesini koruyarak deneme ve makale metnini güçlendir. Önce güçlü yanı söyle, sonra zayıf yerleri sırala, en son düzeltilmiş hâlini ver.'
+  literature: '\n\nBU İSTEK: EDEBİYAT\nYazarın sesini koruyarak deneme ve makale metnini güçlendir. Önce güçlü yanı söyle, sonra zayıf yerleri sırala, en son düzeltilmiş hâlini ver.',
+  official: '\n\nBU İSTEK: RESMÎ YAZI\nYönetmeliğe uygun belge düzeniyle yaz: başlık, sayı/tarih, konu, muhatap, ilgi, metin, arz/rica ile bitiş, imza, ek ve dağıtım. Sayı, tarih, makam ve kişi uydurma; eksikleri yer tutucuyla bırak ve en sonda kısaca listele.'
 };
 
 // Bahçe talimatı yalnızca bahçe konuşmalarında eklenir (kullanıcının son mesajları taranır).
@@ -260,8 +347,9 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
   return identity + userHint + contextText + RICH_UI_HINT
     + ANSWER_STYLE
     + (TASK_STYLES[reqType] || '')
-    + (['writing', 'document', 'academic', 'literature'].includes(reqType) ? TURKISH_WRITING_GUIDANCE + writingModeGuidance(context.lastUserText) : '')
+    + (['writing', 'document', 'academic', 'literature', 'official'].includes(reqType) ? TURKISH_WRITING_GUIDANCE + writingModeGuidance(context.lastUserText) : '')
     + literatureModeGuidance(context.lastUserText)
+    + officialLetterGuidance(context.lastUserText)
     + adaptive
     + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '')
     + brandCore
