@@ -79,4 +79,23 @@ export async function fetchPersonaText(relPath, fetchImpl) {
   return personaToSystemText(raw);
 }
 
+// Arama: kullanıcının yazdığını küçük harfe çevirip başlık + yol içinde arar.
+// Türkçe harfler de sorun çıkarmasın diye hem küçük harf hem sadeleştirilmiş biçime bakar.
+export function normalizeSearchText(s) {
+  return String(s ?? '')
+    .toLocaleLowerCase('tr-TR')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function filterCatalog(catalog, query) {
+  const list = Array.isArray(catalog) ? catalog : [];
+  const q = normalizeSearchText(query);
+  if (!q) return list.slice();
+  return list.filter((e) => normalizeSearchText(e.title + ' ' + e.path + ' ' + e.vendorLabel).includes(q));
+}
+
 export { LIB_BASE, MAX_PERSONA_CHARS, EXCLUDED };

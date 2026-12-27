@@ -7,7 +7,7 @@
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
-    import { buildCatalog, fetchPersonaText } from './prompts/personas.js';
+    import { buildCatalog, fetchPersonaText, filterCatalog } from './prompts/personas.js';
 
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -1940,7 +1940,46 @@
     });
 
     // Prompt kütüphanesi: manifestten katalog kur, seçilince metni özel talimat alanına getir.
-    const personaUi = { loaded: false, loading: null };
+    const personaUi = { loaded: false, loading: null, error: '' };
+    function renderPersonaOptions() {
+      const sel = els.personaSelect;
+      if (!sel) return 0;
+      const q = els.personaSearch ? els.personaSearch.value : '';
+      const items = filterCatalog(state.personaCatalog, q);
+      const groups = new Map();
+      for (const e of items) {
+        if (!groups.has(e.vendorLabel)) groups.set(e.vendorLabel, []);
+        groups.get(e.vendorLabel).push(e);
+      }
+      sel.innerHTML = '<option value="">Oforge AI (varsayılan kimlik)</option>';
+      for (const [vendor, groupItems] of groups) {
+        const og = document.createElement('optgroup');
+        og.label = vendor;
+        for (const e of groupItems) {
+          const opt = document.createElement('option');
+          opt.value = e.path;
+          opt.textContent = e.vendorLabel + ' \u2014 ' + e.title;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      if (state.personaPath && items.some((e) => e.path === state.personaPath)) sel.value = state.personaPath;
+      return items.length;
+    }
+    function applyPersonaSearch() {
+      const n = renderPersonaOptions();
+      if (!els.personaHint) return;
+      const q = (els.personaSearch && els.personaSearch.value ? els.personaSearch.value : '').trim();
+      if (personaUi.error) {
+        els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + personaUi.error + '). Özel sistem talimatını elle yazabilirsiniz.';
+      } else if (!personaUi.loaded && !state.personaCatalog.length) {
+        els.personaHint.textContent = 'Kütüphane yükleniyor\u2026';
+      } else if (q) {
+        els.personaHint.textContent = n ? ('Aramada ' + n + ' sonuç bulundu. Seçmek için aşağıdaki listeye dokunun.') : 'Aramanızla eşleşen kişilik bulunamadı. Farklı bir kelime deneyin (ör. gpt, claude, codex).';
+      } else {
+        els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.';
+      }
+    }
     async function loadPersonaCatalog() {
       if (personaUi.loaded) return;
       if (personaUi.loading) return personaUi.loading;
@@ -1950,36 +1989,18 @@
           if (!res.ok) throw new Error('manifest ' + res.status);
           const paths = await res.json();
           state.personaCatalog = buildCatalog(paths);
-          const sel = els.personaSelect;
-          if (sel) {
-            const groups = new Map();
-            for (const e of state.personaCatalog) {
-              if (!groups.has(e.vendorLabel)) groups.set(e.vendorLabel, []);
-              groups.get(e.vendorLabel).push(e);
-            }
-            sel.innerHTML = '<option value="">Oforge AI (varsayılan kimlik)</option>';
-            for (const [vendor, items] of groups) {
-              const og = document.createElement('optgroup');
-              og.label = vendor;
-              for (const e of items) {
-                const opt = document.createElement('option');
-                opt.value = e.path;
-                opt.textContent = e.title;
-                og.appendChild(opt);
-              }
-              sel.appendChild(og);
-            }
-            if (state.personaPath) sel.value = state.personaPath;
-          }
+          personaUi.error = '';
           personaUi.loaded = true;
+          renderPersonaOptions();
         } catch (err) {
+          personaUi.error = err.message;
           if (els.personaHint) els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + err.message + '). Özel sistem talimatını elle yazabilirsiniz.';
         } finally { personaUi.loading = null; }
       })();
       return personaUi.loading;
     }
     if (els.personaSelect) {
-      els.personaSelect.addEventListener('focus', () => { loadPersonaCatalog(); }, { once: true });
+      els.personaSelect.addEventListener('focus', () => { loadPersonaCatalog(); });
       els.personaSelect.addEventListener('change', async () => {
         const path = els.personaSelect.value || '';
         state.personaPath = path;
@@ -1995,18 +2016,15 @@
       });
     }
     if (els.personaSearch) {
-      els.personaSearch.addEventListener('input', () => {
-        const q = (els.personaSearch.value || '').toLocaleLowerCase('tr-TR').trim();
-        if (!els.personaSelect) return;
-        for (const opt of els.personaSelect.querySelectorAll('option')) {
-          if (!opt.value) { opt.hidden = false; continue; }
-          opt.hidden = !!q && !(opt.textContent + ' ' + opt.value).toLocaleLowerCase('tr-TR').includes(q);
-        }
-        for (const og of els.personaSelect.querySelectorAll('optgroup')) {
-          og.hidden = [...og.querySelectorAll('option')].every((o) => o.hidden);
-        }
+      els.personaSearch.addEventListener('input', async () => {
+        if (!personaUi.loaded && !personaUi.loading) loadPersonaCatalog();
+        if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+        applyPersonaSearch();
       });
-      els.personaSearch.addEventListener('focus', () => { loadPersonaCatalog(); }, { once: true });
+      els.personaSearch.addEventListener('focus', () => { loadPersonaCatalog(); });
+      els.personaSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); if (els.personaSelect) els.personaSelect.focus(); }
+      });
     }
     // Ayarlar her açıldığında seçili kişiliği göster (varsa kataloğu yükle).
     const __origSettingsOpen = null;
@@ -2033,7 +2051,14 @@
       els.settingsModal.classList.add('hidden');
     };
 
-    document.getElementById('openSettingsBtn').onclick = () => els.settingsModal.classList.remove('hidden');
+    document.getElementById('openSettingsBtn').onclick = async () => {
+      els.settingsModal.classList.remove('hidden');
+      if (els.personaSelect) els.personaSelect.value = state.personaPath || '';
+      loadPersonaCatalog();
+      if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+      renderPersonaOptions();
+      if (els.personaSearch && els.personaSearch.value.trim()) applyPersonaSearch();
+    };
     document.getElementById('openAboutBtn').onclick = () => els.aboutModal.classList.remove('hidden');
     document.getElementById('closeAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
     document.getElementById('okAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');

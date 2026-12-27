@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.24"></script>
+  <script src="./forge-mark.js?v=7.4.25"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,38 +66,38 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.24",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.24",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.24",
-        "./engines/health.js": "./engines/health.js?v=7.4.24",
-        "./engines/index.js": "./engines/index.js?v=7.4.24",
-        "./engines/media.js": "./engines/media.js?v=7.4.24",
-        "./engines/models.js": "./engines/models.js?v=7.4.24",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.24",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.24",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.24",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.24",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.24",
-        "./engines/router.js": "./engines/router.js?v=7.4.24",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.24",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.24",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.24",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.24",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.24",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.24",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.24",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.24",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.24",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.24",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.24",
-        "./prompts.js": "./prompts.js?v=7.4.24",
-        "./prompts/personas.js": "./prompts/personas.js?v=7.4.24",
-        "./storage.js": "./storage.js?v=7.4.24"
+        "./config.js": "./config.js?v=7.4.25",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.25",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.25",
+        "./engines/health.js": "./engines/health.js?v=7.4.25",
+        "./engines/index.js": "./engines/index.js?v=7.4.25",
+        "./engines/media.js": "./engines/media.js?v=7.4.25",
+        "./engines/models.js": "./engines/models.js?v=7.4.25",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.25",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.25",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.25",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.25",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.25",
+        "./engines/router.js": "./engines/router.js?v=7.4.25",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.25",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.25",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.25",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.25",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.25",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.25",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.25",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.25",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.25",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.25",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.25",
+        "./prompts.js": "./prompts.js?v=7.4.25",
+        "./prompts/personas.js": "./prompts/personas.js?v=7.4.25",
+        "./storage.js": "./storage.js?v=7.4.25"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.24" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.25" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
@@ -279,7 +279,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.24</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.25</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -553,11 +553,13 @@
             <span>İsteğe bağlı sistem talimatı</span><i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition group-open:rotate-180"></i>
           </summary>
           <div class="pt-3 space-y-2">
-            <label class="block text-xs font-semibold text-slate-700">Prompt kütüphanesi kişiliği</label>
+            <label for="personaSearch" class="block text-xs font-semibold text-slate-700">Prompt kütüphanesinde ara</label>
+            <input id="personaSearch" type="search" placeholder="Buraya yazın… (ör. gpt-5.1-professional)" autocomplete="off" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:bg-white focus:border-blue-500" />
+            <p class="text-[10px] text-slate-500 leading-relaxed">Yazdıkça aşağıdaki liste süzülür. Bulduğunuz kişiliğe dokunup seçin.</p>
+            <label for="personaSelect" class="block text-xs font-semibold text-slate-700">Prompt kütüphanesi kişiliği</label>
             <select id="personaSelect" class="w-full px-2.5 py-2 bg-white border border-slate-200 text-slate-900 text-xs rounded-xl cursor-pointer focus:outline-none focus:border-blue-500">
               <option value="">Oforge AI (varsayılan kimlik)</option>
             </select>
-            <input id="personaSearch" type="search" placeholder="Kütüphanede ara… (ör. claude, gpt, codex)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:bg-white focus:border-blue-500" />
             <p id="personaHint" class="text-[10px] text-slate-500 leading-relaxed">Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.</p>
             <label class="block text-xs font-semibold text-slate-700 pt-1">Özel sistem talimatı (boş bırakılabilir)</label>
             <textarea id="systemPromptInput" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500 leading-relaxed"></textarea>
@@ -609,7 +611,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.24</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.25</span>
         </div>
       </div>
 
@@ -715,8 +717,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.24"></script>
+  <script type="module" src="./app.js?v=7.4.25"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.24"></script>
+  <script type="module" src="./cloud.js?v=7.4.25"></script>
 </body>
 </html>

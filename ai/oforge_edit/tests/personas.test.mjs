@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { buildCatalog, isLibraryFile, personaToSystemText, fetchPersonaText, MAX_PERSONA_CHARS } from '../prompts/personas.js';
+import { buildCatalog, isLibraryFile, personaToSystemText, fetchPersonaText, MAX_PERSONA_CHARS, filterCatalog, normalizeSearchText } from '../prompts/personas.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(ROOT, 'prompts/manifest.json'), 'utf8'));
@@ -56,4 +56,30 @@ test('manifest ile kütüphane diskte birebir örtüşür', () => {
   const sample = catalog.find((e) => e.vendor === 'OpenAI');
   assert.ok(sample, 'OpenAI örneği bulunmalı');
   assert.ok(existsSync(join(ROOT, 'prompts/library', sample.path)), 'katalog girdisi diskte yok: ' + sample.path);
+});
+
+test('filterCatalog: yazılan kelimeye göre süzme yapar', () => {
+  const sample = [
+    { path: 'OpenAI/gpt-5.1-professional.md', title: 'gpt 5.1 professional', vendorLabel: 'OpenAI' },
+    { path: 'OpenAI/gpt-5.1-efficient.md', title: 'gpt 5.1 efficient', vendorLabel: 'OpenAI' },
+    { path: 'Anthropic/claude-opus-4.6.md', title: 'claude opus 4.6', vendorLabel: 'Anthropic' }
+  ];
+  assert.equal(filterCatalog(sample, '').length, 3);
+  assert.equal(filterCatalog(sample, '   ').length, 3);
+  assert.deepEqual(filterCatalog(sample, 'GPT-5.1-PROFESSIONAL').map((e) => e.path), ['OpenAI/gpt-5.1-professional.md']);
+  assert.deepEqual(filterCatalog(sample, 'claude').map((e) => e.path), ['Anthropic/claude-opus-4.6.md']);
+  assert.deepEqual(filterCatalog(sample, 'openai').length, 2);
+  assert.deepEqual(filterCatalog(sample, 'yok-boyle-bir-sey'), []);
+  assert.deepEqual(filterCatalog(null, 'gpt'), []);
+});
+
+test('filterCatalog: gerçek katalogda önerilen kişilik bulunur', () => {
+  const hits = filterCatalog(catalog, 'gpt-5.1-professional');
+  assert.ok(hits.some((e) => e.path === 'OpenAI/gpt-5.1-professional.md'), 'gpt-5.1-professional bulunmalı');
+  assert.ok(filterCatalog(catalog, 'gpt').length > 10, 'gpt araması çok sonuç vermeli');
+});
+
+test('normalizeSearchText: Türkçe harfleri sadeleştirir', () => {
+  assert.equal(normalizeSearchText('  GPT  ÖZEL_IŞIK  '), 'gpt ozel_isik');
+  assert.equal(normalizeSearchText('İSTANBUL'), 'istanbul');
 });
