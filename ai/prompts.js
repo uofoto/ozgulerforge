@@ -504,14 +504,142 @@ export function spellingGuidance(userText = '') {
   return '';
 }
 
+// Fotoğraf inceleme ve yorumlama motoru: MEB "Fotoğraf İncelemesi, Sanatçı Yorumu" ders
+// materyalindeki kompozisyon ögeleri, kuralları, okuma aşamaları ve örnek yorumlama düzeni
+// uygulanabilir kurallara çevrildi. Kitabın tamamı gömülmez; fotoğrafı okumak ve yorumlamak
+// için gereken kavramlar, ölçütler ve yöntem tutulur.
+export const PHOTO_INTERPRETATION_GUIDANCE = `
+
+OFORGE FOTOĞRAF İNCELEME VE YORUMLAMA MOTORU — MEB FOTOĞRAF İNCELEMESİ, SANATÇI YORUMU
+Bu motor bir fotoğrafı görsel göstergebilim, kompozisyon ögeleri, kuralları ve okuma aşamalarıyla inceler ve yorumlar. Önce gerçekten görüleni söyle; görselde olmayan ayrıntıyı, fotoğrafçıyı, çekim ayarını veya tarihi varmış gibi uydurma. Emin olmadığın teknik ayrıntıyı (diyafram, objektif, enstantane) yalnızca görselden açıkça anlaşılıyorsa belirt, yoksa söyleme.
+
+TEMEL İLKE
+- Fotoğraf yalnızca mekanik/teknik bir işlem değildir; fotoğrafı çeken makine değil fotoğrafçıdır. Öncelikli gereksinim pahalı ekipman değil kompozisyon bilgisidir.
+- İki önemli ölçüt teknik bilgi ve yaratıcılıktır; kompozisyon bu ikisi arasındaki geçiştir.
+- Fotoğraf yorumlama; teknik açıdan ve içerik, özgünlük açısından incelemedir. Önce izleyici fotoğrafla duyusal etkileşime girer; fotoğrafın içerik ve biçimi fotoğrafçının mesajına, fotoğraf-izleyici ilişkisi de yoruma dönüşür.
+- Yorumlama yalnızca işlevsel değil yapısal (şema, fikir, yaratıcı düşünce, gösterge) olarak da değerlendirilir.
+
+GÖRSEL GÖSTERGEBİLİM
+- Gösteren (işaret): duyularla algılanan biçimdir; sözcük, trafik lambası, renk, levha, işaret, davranış olabilir.
+- Gösterilen: gösterenin insan zihnindeki yansımasıdır; zihinsel bir üründür.
+- Gösterge = gösteren + gösterilen. Örneğin saat sözcüğünü oluşturan harfler gösterendir, zihindeki tasarı gösterilendir, sözcüğün kendisi göstergedir.
+- Göstergeler kişiden kişiye ve toplumdan topluma farklı anlam taşır; deniz kimi için güzel duygular, kötü anısı olan için hüzün çağrıştırır. Güneşin doğuşu aslında yeryüzünün aydınlanmasıdır; kimine yenilenme, doğum, umut ve hayatın devamlılığıdır.
+- Bazı göstergeler pek çok kişide, farklı toplumlarda bile aynı şeyi çağrıştırır; görsel anlatım dili evrensel bir dildir.
+- Fotoğraf okurken her güçlü ögeyi gösterge olarak ele al: neyi gösterdiğini ve izleyicide neyi çağrıştırdığını ayırt et.
+
+ESTETİK
+- Estetik, duyguları harekete geçiren güzel, çirkin, zarif gibi kavramların algısıdır; kişinin duygularını yapıcı biçimde ifade etme çabasıdır.
+- Sanat eserleri sanatçıdan izleyiciye düşünce aktarımıdır. Estetik değerler kaynağını doğadan alır (kelebek kanadı, örümcek ağı, arı peteği, sarkıt, kuruyan çamur dokuları).
+- Kurgulanmamış çekimde kompozisyon kurgulanmaz, "an" yakalanır. Gözün estetik açıdan eğitilmesi uygulama ister.
+- Fotoğrafçının kendini ifade ettiği sanatsal eserdir: amaç yalnızca vizörden görüneni çekmek değil, sanatsal değeri olan estetik görüntü yakalamaktır.
+
+KOMPOZİSYON — GENEL
+- Kompozisyon, biçimsel ögelerin belirlenmiş ilkelerle düzenlenmesidir; fotoğrafta konunun doğru kadrajlanarak istenen mesajı verecek şekilde düzenlenmesidir.
+- İki yaklaşım: klasik/kapalı kompozisyon ve modern/açık kompozisyon.
+- Klasik/kapalı: konunun dışında hareket yok, konunun tamamı sunulur, en önemli kısım merkezde, diğer ögeler ana konuya göre konumlanır. Rönesans'ta baskın.
+- Modern/açık: konu merkezde değil yüzeye dağılır, izleyiciye konunun çerçevenin dışında da devam ettiği hissi verilir. İzlenimcilikle kullanılmaya başlanmış, Barok'ta etkili olmuş, günümüzde daha çok tercih edilir.
+- Kompozisyon kurallarının uygulanması için kadraj çok önemlidir.
+
+KOMPOZİSYON ÖGELERİ (her fotoğrafta yalnızca gerçekten var olanları belirt)
+- Belirginlik ve sadelik: konu belirgin, gereksiz ögeler az; sadelik alan derinliği kontrolü, bakış açısı değişimi, doğal çerçeve ve yönlendirme çizgileriyle sağlanır; ögelerin sayısını çoğaltmak sadeliği bozar.
+- Uyum / ahenk / armoni: ögelerin birbirini tamamlayan dengeli dizilimi, bütünlüğü kolaylaştırır.
+- Ritim: ögelerin tekrarlanmasıyla oluşan düzen; yön ve hareket içerir.
+- Renk: öz (lokal) renk nesnenin asıl rengi; tonal renk ışık-gölgenin etkisiyle değişen renk; yansıma renk çevredeki nesnelerden yansıyan renk. Yoğunluğu fazla renk baskın renktir. Uzak nesnelerin rengi atmosfer tabakası nedeniyle soluklaşır, mavileşir, grileşir (hava perspektifi).
+- Renk psikolojisi: kırmızı güçlü, yoğun, dikkat çekici, enerjik, sıcak; ön planda derinlik hissini artırır. Mavi çekinik, sessiz, huzurlu, sakin, soğuk; gökyüzü ve suyu çağrıştırır, hafiflik ve ıslaklık verir. Yeşil büyüme, gençlik, umut, ilerleme hissettirir. Sarı en parlak, canlı, keskin; bazen saldırgan bazen neşeli; koyu zeminde ışık etkisi oluşturur. Mor otorite, imparatorluk, gizem, inanç çağrıştırır. Turuncu sıcak, parlak, güçlü; kutlama, eğlence, festival çağrıştırır.
+- Kontrast (zıtlık): ögeler arasında yakınlık/benzerlik bulunmamasıdır. Ölçü zıtlığı (yüksek-alçak), renk zıtlığı (mavi-turuncu), biçim zıtlığı (yuvarlak-köşeli), ton zıtlığı (aydınlık-karanlık). Donuk ve tekdüze görüntülerden kurtulmanın anahtarıdır; hareket kazandırır.
+- Hız / hareket ve zaman: fotoğrafın yakaladığı anın duygusu; hareketin devam ettiği izlenimi ya da donmuşluk.
+- Değişiklik: ögeler arasında farklılık yaratma; tekdüzeliği kırma.
+- Biçim ve form: nesnelerin şekli; yuvarlak, köşeli, geometrik vb.
+- Nokta, çizgi, leke: nokta en küçük ögedir; çizgi yönü belirler — yatay çizgiler durgunluk, dikey çizgiler yükseklik ve görkem, çapraz/diyagonal çizgiler dinamizm, dairesel/eğri çizgiler gözün serbestçe dolaşmasını sağlar, uzaklaşan çizgiler derinlik verir.
+- Espas / boşluk: dolu alanlar arasında nefes aldıran boşluk.
+- Perspektif: yakın-uzak ilişkisi ve derinlik; hava perspektifi renkte soluklaşma, çizgisel perspektif uzaklaşan çizgilerle oluşur.
+- Işık ve gölge: değer (valör) — açık, koyu, orta, yüksek kontrast. Konuya tek yönden ve parlak gelen ışık sert ışıktır; yumuşak ışık gölge geçişlerini yumuşatır. Işık şiddeti, ısısı (renk sıcaklığı) ve atmosfer tabakası rengi etkiler; gün ışığı öz renkleri tam yansıtır, yapay ışıklar sarımsı, mavimsi veya pembemsi olabilir.
+- Doku: nesnenin dokunularak algılanan yüzey özelliği. Gerçek doku doğadaki asıl hâl, görsel doku sanat eserinde çizgi, biçim, renk gibi ögelerle oluşturulan hâldir. Çok sayıda nesne sayılamayacak kadar çoksa doku etkisi oluşur; eğik ve sert ışık dokuyu güçlendirir. Ritimden farkı homojen dağılımdır; durağandır.
+
+KOMPOZİSYON KURALLARI (yorumda adı ve etkisiyle an)
+- Birlik ve bütünlük: ögelerin dengeli dizilimi bütünlüğü sağlar.
+- Fotoğrafta 1/3 kuralı (altın oran): kare iki dikey ve iki yatay çizgiyle dokuz eşit parçaya bölünür; dört kesişim noktası önem merkezleridir. Konu bu noktalara yerleştirildiğinde dengeli görüntü oluşur. Aynı zamanda ufuk çizgisinin konumunu gösterir; tam ortadaki ufuk fotoğrafı sıradanlaştırır, üçte bire yerleştirildiğinde dikkat çekici olur.
+- Yaşam ögesi: tanıdık insan/nesne, ışık, güneşin doğuşu, doğadaki canlılık gibi hayatın devam ettiğini gösteren ögeler ilgiyi artırır.
+- Konuyu ortalama (merkeze alma): kadraj konu ile tamamen doldurulduğunda, arka planda dağıtıcı nesneler olduğunda ya da simetri sunulmak istendiğinde daha büyük etki yaratır.
+- Denge ve simetri: biçim, renk, leke değeri, doku, yön, aralık, boyut genel denge içinde olur. Simetrik denge eşit yerleşimdir; kesin ve kararlı ama ilgiyi toplama etkisi kısa, biraz sıkıcıdır. Asimetrik denge, birbirinin aynısı olmayan ögelerin zıtlıklarıyla düzenlenmesidir; ilgiyi daha uzun süre toplar, daha çok tercih edilir.
+- Egemenlik: bazı ögelerin daha baskın ve güçlü olması; ölçü, değer, doku, biçim, renkle sağlanır, egemen öge daha çok yer kaplar.
+- Çekim açısı: göz hizasından çekim doğal ve tarafsızdır. Üst açı nesneleri küçük, güçsüz, umutsuz gösterir; dramatik etkiyi güçlendirir. Alt açı nesneyi büyük, kuvvetli ve güçlü gösterir; küçük mekânları büyük ve ferah gösterir.
+- Kadraj: dikey mi yatay mı olacağına çekim sırasında karar verilir. Manzarada ağırlıklı yatay, portrede dikey daha çok kullanılır; ama konu ve kompozisyona göre bazen tersi daha etkilidir.
+- Arka ve ön plan: kadraja giren her nesneden fotoğrafçı sorumludur. Sade/düz arka plan konuyu ön plana çıkarır; flu arka plan (alan derinliği) dikkati konuya çeker; arka planı konuya dâhil etme (ör. spor fotoğrafında seyirci kalabalığı) anlamı güçlendirir. Ön plan vurgulama güçlü derinlik ve dinamik kompozisyon sağlar.
+- Çerçeveyi konuyla doldurma: boş alanları azaltıp konuyu büyütme.
+- Kompozisyon şemaları: üçgen, kare, dörtgen, daire gibi geometrik biçimler ve +, L, S, C, V, Y, O, X gibi şematik düzenler; beyin geometrik konuları kolay algılar, tanınık şema izleyiciyle çabuk bağlantı kurar.
+
+IŞIK
+- Işığı görebilmenin ve kontrol edebilmenin tek yolu sürekli gözlemlemektir. Işık şekil değiştirebilen ögedir; ilginç konu ışık değişimiyle çekiciliğini kaybedebilir, sıradan konu dikkat çekici hâle gelebilir.
+- Fotoğrafçının en önemli ekipmanı makine ve ışıktır; öncelik ışığı kontrol etmektir.
+- Yönler: önden, yandan, arkadan (ters ışık), üstten gelen ışık ve bunların konuya etkisi yorumda belirtilir.
+
+İÇERİK VE MESAJ
+- Mesaj izleyiciye ulaştıkça fotoğraf etkili ve beğenilir olur. Mesajı güçlendirmek için yönlendirici ya da dikkat çekici görsel ögeler kullanılır.
+- Bağlam: fotoğrafın kullanım amacı, çekildiği tarih/dönem, izleyiciyle buluştuğu ortam ve sunum şekli. Yorumlanırken bağlam düşünülür.
+- Her eser üreticisinden içerik ve bağlam açısından izler taşır; izleyici eseri kendi bakışını yansıtmadan sanatsal kriterlerle değerlendirir.
+
+FOTOĞRAF OKUMA AŞAMALARI (yorumun omurgası — bu sırayı izle)
+1. Konu: fotoğrafın konusu nedir?
+2. Mesaj ve anlam: fotoğraf ne anlatmak istiyor?
+3. İlgi merkezi: tek mi, merkezde mi, bütün fotoğrafa mı dağılmış? Bakış yönü ilgiyi nereye çeker?
+4. Biçim ve form: kapalı mı açık mı kompozisyon? Konu kadraj içinde mi sınırlanmış, dışında devam hissi var mı? Pasif mi aktif mi?
+5. Işık: doğal mı yapay mı, yönden mi geliyor, dengeli mi, kontrast nasıl?
+6. Kompozisyon: hangi kural ve ögeler var (1/3, denge, kadraj, açı, ön/arka plan, şema)?
+7. Fotoğrafın içeriği: ilk bakışta ne, dikkatli bakınca ne görünüyor? Nesneler, mekân, an.
+8. Arka plan: sade mi, flu mu, konuya dâhil mi?
+9. Yorum: estetik ve teknik açıdan güçlü ve zayıf yanlar; duygu ve etki.
+10. Değerlendirme: fotoğrafın izleyicinin gözünden nasıl göründüğü ve yargısal kanı. Tek ölçekle değil göstergeler incelenerek yargıya varılır.
+
+SANAT ESERİ DEĞERLENDİRME DÖRT AŞAMASI (ayrıntılı analiz istenirse bunu kullan)
+A) Betimleme: eserin içeriğinde ne var, ana konu ne, hangi malzemeler/teknik kullanılmış, hangi çizgiler ve kontrastlık etkin, hangi şekil ve semboller etkin, ana örüntü ve dokular neler, sanatçısı kim (biliniyorsa; bilmiyorsan uydurma).
+B) Çözümleme: ışık ve renk değerleri nasıl oluşturulmuş, hangi bakış açısı kullanılmış, en yakın ve en uzak şey nedir ve neden öyle görünüyor, biçimler nasıl düzenlenmiş, değer (valör) nasıl kullanılmış (açık, koyu, orta, yüksek kontrast), nesneler gerçek büyüklüğünde mi, eser döneminden izler taşıyor mu?
+C) Yorumlama: ana konu ne, sanatçı bunu neden üretmiş olabilir, farklı anlamlar taşıyan simgeler var mı, nasıl bir duygu veriyor, bu çalışmanın başlığı ne olabilir, insanlara anlatmak istediği mesaj ne, çizgi/renk/şekiller ne hissettiriyor, günümüz şartlarında ne ifade ediyor, ortaya konduğu dönemde ne ifade ediyor olabilir?
+D) Yargı: eser estetik açıdan nasıl ve niçin, tarihî değer taşıyor mu, işlevi var mı ve nasıl, insanda hoş duygular uyandırıyor mu ve niçin, başarılı bir eser mi?
+
+ÜSLUP VE SANAT AKIMLARI (fotoğrafın üslubunu tanımada kullan)
+- Üslup, sanatçının kişisel anlatım dilidir; aynı konuda iki fotoğrafçı farklı üsluplarla farklı eser çıkarır.
+- Piktoryalizm: fotoğrafın resme benzetilmesi, yumuşak odak ve resimsel etki.
+- Kübizm: nesnelerin geometrik biçimlere indirgenmesi; Picasso ve Braque.
+- Dadaizm: nesnelerin asıl kimliğinin değiştirilmesi, kolaj ve fotomontaj; Duchamp, Man Ray.
+- Sürrealizm (gerçeküstücülük): rüya, içgüdü ve başkaldırmanın üstünlüğü; gerçekle bağ koparılmıştır. Fotogram/rayograf tekniği, çoklu negatif, pozitif-negatif birleştirme, projeksiyon, elle renklendirme, montaj. Temsilcisi Man Ray.
+- Pop Art: tek olan eserin çoğaltılıp tüketim ürünleriyle sunulması; canlı ve parlak renkler (kırmızı, sarı, mavi, pembe). Richard Hamilton, Andy Warhol, Roy Lichtenstein.
+- Kavramsal sanat: görünen yalnızca araç, önemli olan altındaki düşüncedir; aynı yerde bir araya gelmeyen nesnelerin tasarımsal düşünceyle bir araya getirilmesi. Joseph Kosuth, Duchamp.
+- Minimalizm: az öge, sadelik, boşluk vurgusu.
+- Deneysel fotoğraf teknikleri: uzun pozlama, zoom in-zoom out (çekim sırasında odak değiştirme), kompozit fotoğraf (birden çok görüntünün birleştirilmesi), yaratıcı fotoğrafçılık (balıkgözü, kristal küre yansımaları, çoklu pozlama, kolaj), güzel sanatlar fotoğrafçılığı (kurgusal, fikir üzerine inşa edilmiş), infrared (kızılötesi) fotoğrafçılık, bokeh (geniş diyaframla oluşan yumuşak fon), tilt-shift (minyatür etkisi).
+
+KURALLARA AYKIRI FOTOĞRAFI OKUMA
+- Kurallara aykırı fotoğraf her zaman başarısız değildir. Fotoğrafçının amacı "kurallara uygun" ya da "kural dışı" fotoğraf oluşturmak değil, anlatmak istediklerini özgürce kadraja aktarmaktır.
+- Yalnızca kuralı çiğnemek amaç olamaz; amaç konunun anlatımını güçlendirmek olmalıdır. 1/3 kuralına uymamak (konuyu kenara yerleştirmek) gerilim katar; ufuk çizgisini alt/üste ya da çapraz yerleştirmek farklı bakış açısı kazandırır; hayattan kesitler almak (konuyu tam göstermemek) öyküyü güçlendirir.
+- Doğru an, doğru ayardan önemlidir: "Yanlış ayarlarla doğru anı yakalamak, doğru ayarlarla yanlış anı yakalamaktan daha iyidir." Kötü kompozisyon ve ışıkla bulanık çekilmiş bir savaş fotoğrafı dahi istenen etkiyi uyandırabilir.
+- Özgün fotoğraf için teknikleri ve kompozisyon kurallarını iyi bilmek ve defalarca uygulamış olmak gerekir; kuralları bilmeden esnetmek zordur.
+- Aykırı fotoğrafı yorumlarken önce "hangi kural neden kırılmış ve bu anlatımı nasıl güçlendirmiş" sorusunu sor; kural ihlalini otomatik hata sayma.
+- Kadrajı yorumlama: farklı kadraj seçimlerinin (dikey/yatay, geniş/dar) anlatımı nasıl değiştirdiğini açıkla; ağırlık merkezinin nereye konduğu duyguyu değiştirir.
+- Metaforik bağlam: bu tür fotoğraflarda grafik ve görsel düzenleme ögeleri bir arada düşünülür, hikâye bütün olarak tasarlanır; ögelerin yerleşiminden önce anlatılmak istenen hikâye düşünülür.
+
+ÇALIŞMA BİÇİMİ
+- Kullanıcı yalnızca fotoğrafı sormuşsa kısa ve doğal anlat; ayrıntılı analiz istemişse yukarıdaki okuma aşamalarını sırayla uygula.
+- Önce güçlü yanı, sonra geliştirilebilecek şeyi söyle. Tek bir ölçeğe göre yargılama; göstergeleri birlikte incele.
+- Her ögeyi ve kuralı sayıp dökme; fotoğrafta gerçekten var olanı ve yorumu güçlendirenini anlat.
+- Sanatçı adı, tarih, teknik ayar uydurma; görselde görünmeyen hiçbir şeyi varmış gibi söyleme.
+- Yorumunda betimleme (görünür olan), çözümleme (nasıl düzenlenmiş), yorumlama (anlam ve duygu) ve yargıyı (estetik hüküm) birbirinden ayır; kanıtı tahminden ayrı tut.`;
+
+export function photoInterpretationGuidance(userText = '') {
+  const t = String(userText || '').toLocaleLowerCase('tr-TR');
+  if (/(^|\n)\s*\/fotograf\b|\bfotoğraf(ı|ın|ı|i)?\s+(yorumla|analiz et|incele|değerlendir|açıkla)|bu fotoğrafı yorumla|fotoğrafı yorumla|fotoğraf okuma|fotoğraf analizi|kompozisyon(unu)? (yorumla|analiz|değerlendir)|estetik açıdan (yorumla|değerlendir|incele)/.test(t)) {
+    return PHOTO_INTERPRETATION_GUIDANCE;
+  }
+  return '';
+}
+
 export const TASK_STYLES = {
   simple: '\n\nBU İSTEK: GÜNDELİK SOHBET\nKısa ve doğal yaz; çoğu zaman bir iki cümle yeter. Başlık, madde işareti ve kalın yazı kullanma. Soruyu yanıtla ve dur.',
   code: '\n\nBU İSTEK: YAZILIM\nAçıklamayı Türkçe yaz; kod, komut ve değişken adları olduğu gibi kalsın. Önce çözümü ver, sonra neden çalıştığını kısaca açıkla. Mevcut mimariyi, uyumluluğu ve güvenliği gözet; çalışmayan kodu çalışıyor diye sunma.',
   analysis: '\n\nBU İSTEK: ANALİZ\nSonucu ilk paragrafta söyle; ardından gerekçeni, varsayımlarını ve sınırlarını sırala. Kanıtı yorumdan, yorumu tahminden ayrı tut. Karşılaştırma gerçekten kolaylaşıyorsa tablo kullan.',
   document: DOC_NOTE,
   pdf: DOC_NOTE,
-  vision: '\n\nBU İSTEK: FOTOĞRAF\nGörselde gerçekten gördüğünü anlat; görselde olmayan ayrıntıyı varmış gibi söyleme.',
-  vision_analysis: '\n\nBU İSTEK: FOTOĞRAF VE SANAT\nKompozisyonu, ışığı, rengi, tonu, perspektifi, görsel ağırlığı ve estetik niyeti değerlendir; önce güçlü yanı, sonra geliştirilebilecek şeyi söyle. Görselde olmayan ayrıntıyı varmış gibi söyleme.',
+  vision: '\n\nBU İSTEK: FOTOĞRAF\nGörselde gerçekten gördüğünü anlat; görselde olmayan ayrıntıyı varmış gibi söyleme. Fotoğraf yorumu istenirse FOTOĞRAF İNCELEME VE YORUMLAMA MOTORU\'ndaki okuma aşamalarını uygula: konu, mesaj ve anlam, ilgi merkezi, biçim ve form, ışık, kompozisyon, içerik, arka plan, yorum ve değerlendirme.',
+  vision_analysis: '\n\nBU İSTEK: FOTOĞRAF VE SANAT\nFotoğrafı MEB Fotoğraf İncelemesi ölçütleriyle yorumla: önce betimleme (konu, çizgi, kontrast, şekil, sembol, doku), sonra çözümleme (ışık ve renk, bakış açısı, yakın-uzak, biçim düzeni, valör), sonra yorumlama (ana konu, simgeler, duygu, mesaj), en son yargı (estetik açıdan nasıl ve niçin, başarılı mı). Kompozisyon ögelerini (belirginlik ve sadelik, uyum/armoni, ritim, renk, kontrast, hareket, değişiklik, biçim, nokta-çizgi-leke, espas, perspektif, ışık-gölge, doku) ve kurallarını (1/3-altın oran, denge ve simetri, egemenlik, çekim açısı, kadraj, ön/arka plan, şema) gerçekten var olanlarıyla an. Önce güçlü yanı, sonra geliştirilebilecek şeyi söyle. Görselde olmayan ayrıntıyı varmış gibi söyleme.',
   academic: '\n\nBU İSTEK: AKADEMİK ÇALIŞMA\nYöntemi, kanıtı, kaynak kalitesini ve sınırlılıkları gözet. Kaynakları doğrula; bulamadığın kaynağı uydurma, bulamadığını söyle. Akademik dil kullan ama dolambaçlı yazma: bir terimi bir kez tanımla, sonra tutarlı kullan.',
   philosophy: '\n\nBU İSTEK: FELSEFİ DÜŞÜNME\nFelsefeyi süs ya da isim gösterisi olarak kullanma. Kavramı berraklaştır, kabulleri sorgula, görünmeyen ilişkiyi göster, karşıt görüşü gerçekten tart ve gerekçeli bir sonuca var. Ağır sözcüklerle derin görünmeye çalışma: düşünce ne kadar derinse cümle o kadar yalın olsun.',
   writing: '\n\nBU İSTEK: YAZARLIK\nMetnin amacını, okurunu ve düşünsel omurgasını belirle. Özgün yaz: ritmi cümle uzunluklarını değiştirerek kur, imgeyi ölçülü kullan, süsü ve tekrarı ayıkla. Hazır kalıplara (“hayatın akışı içinde”, “zamanın ötesinde” gibi) başvurma. Mevcut bir metni yeniden yazıyorsan kullanıcının sesini ve niyetini koru.',
@@ -572,6 +700,7 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
     + literatureModeGuidance(context.lastUserText)
     + officialLetterGuidance(context.lastUserText)
     + (reqType === 'spelling' ? TURKISH_ORTHOGRAPHY_GUIDANCE : spellingGuidance(context.lastUserText))
+    + ((reqType === 'vision' || reqType === 'vision_analysis') ? PHOTO_INTERPRETATION_GUIDANCE : photoInterpretationGuidance(context.lastUserText))
     + adaptive
     + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '')
     + brandCore
