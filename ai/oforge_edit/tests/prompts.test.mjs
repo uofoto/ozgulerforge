@@ -68,3 +68,62 @@ test('anlatım modu: kullanıcının açık tercihi otomatik modun önüne geçe
   assert.match(writingModeGuidance('Daha sade ve duru olsun'), /DURU VE SADE/);
   assert.match(writingModeGuidance('Bir etkinlik haberi hazırla'), /OTOMATİK/);
 });
+
+test('edebiyat motoru: deneme, makale ve eleştiri istekleri doğru rejimi seçer', async () => {
+  const { literatureModeGuidance, LITERATURE_EDITOR_GUIDANCE } = await import('../prompts.js');
+  assert.ok(LITERATURE_EDITOR_GUIDANCE.includes('yazarın düşüncesini ve sesini'));
+  assert.ok(LITERATURE_EDITOR_GUIDANCE.includes('DÖRT KATMANLI SON KONTROL'));
+  assert.ok(literatureModeGuidance('/edebiyat yalnızlık üzerine bir deneme').includes('OFORGE EDEBİYAT EDİTÖRÜ'));
+  assert.ok(literatureModeGuidance('bir deneme yaz').includes('DENEME REJİMİ'));
+  assert.ok(literatureModeGuidance('makale yaz').includes('MAKALE REJİMİ'));
+  assert.ok(literatureModeGuidance('metnimi eleştir: ...').includes('BU İSTEK: ELEŞTİRİ'));
+  assert.equal(literatureModeGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'literature', [{ role: 'user', msgText: '/edebiyat bir deneme yaz', content: '/edebiyat bir deneme yaz' }]);
+  assert.ok(t.includes('OFORGE EDEBİYAT EDİTÖRÜ'));
+  assert.ok(t.includes('BU İSTEK: EDEBİYAT'));
+});
+
+test('resmi yazı motoru: kılavuz kuralları resmi isteklerde eklenir, normal sohbette eklenmez', async () => {
+  const { officialLetterGuidance, OFFICIAL_LETTER_GUIDANCE } = await import('../prompts.js');
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Times New Roman 12'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('1,25 cm'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('arz ederim'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('BURSA YILDIRIM KAYMAKAMLIĞI'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Title Case') || OFFICIAL_LETTER_GUIDANCE.includes('tekrarlanmaz'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('yarım yer tutucu'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('ederiz'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('FATSA KAYMAKAMLIĞI'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('KARS VALİLİĞİ'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('REKABET KURUMU BAŞKANLIĞI'));
+  assert.ok(OFFICIAL_LETTER_GUIDANCE.includes('Sayı, tarih, makam ve kişi uydurma') || OFFICIAL_LETTER_GUIDANCE.includes('uydurma'));
+  assert.ok(officialLetterGuidance('/resmi-yazi dilekçe hazırla').includes('OFORGE RESMÎ YAZI MOTORU'));
+  assert.ok(officialLetterGuidance('belediyeye bir dilekçe yaz').includes('RESMÎ YAZI ŞABLONLARI'));
+  assert.equal(officialLetterGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'official', [{ role: 'user', msgText: '/resmi-yazi dilekçe hazırla', content: '/resmi-yazi dilekçe hazırla' }]);
+  assert.ok(t.includes('OFORGE RESMÎ YAZI MOTORU'));
+  assert.ok(t.includes('BU İSTEK: RESMÎ YAZI'));
+});
+test('yazım motoru: TDK kuralları düzeltme isteklerinde eklenir, normal sohbette eklenmez', async () => {
+  const { spellingGuidance, TURKISH_ORTHOGRAPHY_GUIDANCE } = await import('../prompts.js');
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('Türk Dil Kurumundan'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('ünvan'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kayyım'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('ek-fiil'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('her şey'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('Doğubayazıt'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('çanak çömlek'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('karakutu'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kendi hesabına'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kanun koyuculuk'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('sıla sigası'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('zifin'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('siyim siyim'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('sarıyağız'));
+  assert.ok(spellingGuidance('/yazim metnimi düzelt').includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(spellingGuidance('metnimin yazımını düzeltir misin').includes('OFORGE YAZIM'));
+  assert.equal(spellingGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'spelling', [{ role: 'user', msgText: '/yazim metnimi düzelt', content: '/yazim metnimi düzelt' }]);
+  assert.ok(t.includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(t.includes('BU İSTEK: YAZIM VE DİL BİLGİSİ'));
+});

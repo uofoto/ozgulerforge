@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installLocalStorage, CREDS, sse, gText, orText, fakeFetch, abortError } from './helpers.mjs';
 
 const { MODELS, ENGINES, hasKeyFor, keyOk, curModel, poolOf, poolFor } = await import('../engines/models.js');
-const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor } = await import('../engines/router.js');
+const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor, temperatureFor } = await import('../engines/router.js');
 const { detectQuotaInfo, parseRetrySeconds, nextUtcMidnight } = await import('../engines/quota.js');
 const { formatFailure, mkErr } = await import('../engines/errors.js');
 const { Health, isCooled, recordHealth, healthKeys } = await import('../engines/health.js');
@@ -84,7 +84,7 @@ test('classifyRequest', () => {
   assert.equal(classifyRequest('hakikat ve insan doğası üzerine düşün', none), 'philosophy');
   assert.equal(classifyRequest('özgür irade nedir?', none), 'philosophy');
   assert.equal(classifyRequest('etik ve adalet üzerine düşün', none), 'philosophy');
-  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'writing');
+  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'literature');
   assert.equal(classifyRequest('AKSU etkinliği için haber metni hazırla', none), 'writing');
   assert.equal(classifyRequest('Kısa bir duyuru metni oluştur', none), 'writing');
   assert.equal(classifyRequest('Bu açıklamanın anlatımını güçlendir', none), 'writing');
@@ -576,3 +576,31 @@ test('yanıt kuralları: doğal dil, düşünsel derinlik, doğruluk ve konuya b
   assert.equal(ctx.hasPriorContext, true);
   assert.equal(ctx.previousUserText, 'Önceki konu');
 });
+
+test('classifyRequest: edebiyat istekleri literature olur, akademik makale academic kalır', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/edebiyat yalnızlık üzerine yaz', none), 'literature');
+  assert.equal(classifyRequest('metnimi eleştir lütfen', none), 'literature');
+  assert.equal(classifyRequest('bir makale yaz', none), 'literature');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+});
+
+test('classifyRequest: resmi yazı istekleri official olur, akademik ve edebiyat korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/resmi-yazi dilekçe hazırla', none), 'official');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(classifyRequest('resmi yazı yaz', none), 'official');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+});
+test('classifyRequest: yazım düzeltme istekleri spelling olur, akademik edebiyat ve resmi korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/yazim metnimi düzelt', none), 'spelling');
+  assert.equal(classifyRequest('metnimin yazımını düzelt', none), 'spelling');
+  assert.equal(classifyRequest('yazımı düzeltir misin', none), 'spelling');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(temperatureFor('spelling'), 0.25);
+});
+
