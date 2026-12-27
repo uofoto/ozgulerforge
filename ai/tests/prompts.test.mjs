@@ -112,6 +112,14 @@ test('yazım motoru: TDK kuralları düzeltme isteklerinde eklenir, normal sohbe
   assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('ek-fiil'));
   assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('her şey'));
   assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('Doğubayazıt'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('çanak çömlek'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('karakutu'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kendi hesabına'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kanun koyuculuk'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('sıla sigası'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('zifin'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('siyim siyim'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('sarıyağız'));
   assert.ok(spellingGuidance('/yazim metnimi düzelt').includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
   assert.ok(spellingGuidance('metnimin yazımını düzeltir misin').includes('OFORGE YAZIM'));
   assert.equal(spellingGuidance('bugün hava nasıl?'), '');
@@ -119,4 +127,3 @@ test('yazım motoru: TDK kuralları düzeltme isteklerinde eklenir, normal sohbe
   assert.ok(t.includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
   assert.ok(t.includes('BU İSTEK: YAZIM VE DİL BİLGİSİ'));
 });
-
