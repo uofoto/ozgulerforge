@@ -7,7 +7,7 @@ import { detectIntent, qualitySignals, QUALITY_PROFILE } from '../intelligence/i
 export const REQ_LABELS = {
   simple: 'basit soru', code: 'kod', analysis: 'analiz', document: 'belge incelemesi',
   pdf: 'PDF', vision: 'fotoğraf', vision_analysis: 'fotoğraf analizi', academic: 'akademik', philosophy: 'felsefi düşünme',
-  writing: 'yazarlık', literature: 'edebiyat', official: 'resmî yazı'
+  writing: 'yazarlık', literature: 'edebiyat', official: 'resmî yazı', spelling: 'yazım ve dil bilgisi'
 };
 
 export function classifyRequest(text, need) {
@@ -15,6 +15,7 @@ export function classifyRequest(text, need) {
   if (need.vision) return /analiz|ayrıntılı|detaylı|değerlendir|kompozisyon|estetik|ışık|renk|ton|derinlik|yorumla|karşılaştır/.test(t) ? 'vision_analysis' : 'vision';
   if (need.pdf) return 'pdf';
   // Açık resmî yazı komutu akademik kontrolünden önce gelir; "akademik makale" academic kalır.
+  if (/^\/yazim\b|yazımını düzelt|yazımımı düzelt|yazımı düzelt|dil ?bilgisi (kontrol|düzelt)|imla hatası|yazım hatası|de\/da.*yazılışı|ki mi.*yazılışı|metnimin yazım/.test(t)) return 'spelling';
   if (/^\/resmi-yazi\b|resmi yazi yaz|resmi yazı yaz|dilekçe yaz|dilekce yaz|bir dilekçe|arz ederim|rica ederim.*(?:yaz|metin)|olur yazısı|üst yazı/.test(t)) return 'official';
   // Açık edebiyat komutu akademik kontrolünden önce gelir; "akademik makale" yine academic kalır.
   if (/^\/edebiyat\b|metnimi eleştir|metni eleştir|editör gibi eleştir|bir deneme yaz|deneme yaz|bir makale yaz|makale yaz|bir deneme\b.*\byaz\b/.test(t)) return 'literature';
@@ -41,11 +42,11 @@ export function needsWebSearch(text) {
 
 export function thinkingLevelFor(model, reqType) {
   if (model.engine === 'lite' || model.tier === 'light') return 'low';
-  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'literature', 'official', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
+  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'literature', 'official', 'spelling', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
   return 'medium';
 }
 
-const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9, literature: 0.85, official: 0.35 };
+const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9, literature: 0.85, official: 0.35, spelling: 0.25 };
 export function temperatureFor(reqType) { return TEMPERATURES[reqType]; }
 
 // Hız önceliği için Groq her zaman kendi grubunda ilk sıradadır (vision/PDF hariç)

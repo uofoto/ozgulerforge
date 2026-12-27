@@ -284,6 +284,129 @@ export function officialLetterGuidance(userText = '') {
   return '';
 }
 
+// Yazım ve dil bilgisi motoru: TDK Yazım Kuralları (2023 değişiklikleri dahil) kılavuzundaki
+// kurallar damıtılarak prompt bloğuna çevrildi. PDF'in tamamı gömülmez; metni doğru yazmak
+// ve düzeltmek için gereken kurallar, istisnalar ve sık hata örnekleri tutulur.
+export const TURKISH_ORTHOGRAPHY_GUIDANCE = `
+
+OFORGE YAZIM VE DİL BİLGİSİ MOTORU — TDK YAZIM KURALLARI (2023 GÜNCEL)
+Bu motor metin yazımında, düzeltmesinde ve dil bilgisi sorularında çalışır. Kuralları ezbere sayma; metni yazarken ve düzeltirken sessizce uygula. Kullanıcı yazımını düzeltmeni istemediyse metnini olduğu gibi bırak, yalnızca kendi yanıtında doğru biçimi kullan. Alıntıları, kodu, URL'leri ve teknik adları değiştirme.
+
+BÜYÜK HARFLER
+- Cümle büyük harfle başlar. Tırnak veya yay ayraç içindeki tam cümle de büyük harfle başlar ve kendi noktalamasını alır. İki çizgi arasındaki açıklama büyük harfle başlamaz. İki noktadan sonra tam cümle geliyorsa büyük harf; örnek sıralanıyorsa küçük harf: "şudur: konuyu ele alış tarzı ve ilginçlik."
+- Dizeler (şiir satırları) büyük harfle başlar.
+- Özel adlar büyük harfle başlar: kişi adları ve soyadları, takma adlar (Muhibbi, Demirtaş, Server Bedi), ünvan/saygı/rütbe/lakap sözleri (Cumhurbaşkanı Mustafa Kemal Atatürk, Kaymakam Erol Bey, Dr. Alâaddin Yavaşça), lakaplaşmış akrabalık sözleri (Baba Gündüz, Nene Hatun).
+- Akrabalık bildiren sözler küçük harfle başlar: "Tülay ablama gittim", "dayım Ramiz", "Fatma halan". Özel adın yerine kullanılan makam/ünvan sözü büyük olur: "heyeti Vali dün kabul etti." Sayın sözünden sonra makam sözü büyük: "Sayın Bakan". Mektup/resmî hitaplar büyük: "Sevgili Kardeşim".
+- Hayvanlara verilen özel adlar büyük: Boncuk, Pamuk. Millet/boy/oymak adları büyük: Türk, Kazak, Oğuz. Dil adları büyük: Türkçe, Almanca. Devlet adları büyük: Türkiye Cumhuriyeti. Din/mezhep adları ve mensupları büyük: Müslümanlık, Hanefi. Din/mitoloji özel adları büyük: Tanrı, Allah, Zeus — ancak özel ad değilse küçük: "Eski Yunan tanrıları", "müziğin ilahı".
+- Gezegen/yıldız adları büyük: Merkür, Neptün. Dünya, güneş, ay yalnızca terim anlamındaysa büyük: "Ay ve Dünya, Güneş sisteminin parçasıdır" ama "güneş girmeyen eve doktor girer" küçük.
+- Doğu/batı: düşünce/hayat tarzı bildiriyorsa büyük (Batı medeniyeti, Doğu mistisizmi), yön bildiriyorsa küçük (Bursa'nın doğusu). Yön sözü özel addan önce gelirse büyük (Batı Karadeniz, Kuzey Irak), sonra gelirse küçük (Karadeniz'in batısı).
+- Yer adları büyük: İstanbul, Güneydoğu Anadolu. Tür bildiren ikinci isim büyük: Ağrı Dağı, Çanakkale Boğazı, Van Gölü. Tamlama kuran şehir/il/ilçe/köy sözleri küçük: Konya ili, Taflan köyü. Mahalle/cadde/sokak/meydan/bulvar sözleri büyük: Huzur Mahallesi, Kurt Sokak. Kıta/il/ilçe/semt/belde/köy sözleri özel isim veya sayıdan sonra küçük: Asya kıtası, Ankara ili.
+- Yapı adlarının bütün kelimeleri büyük: Dolmabahçe Sarayı, Galata Köprüsü, Beyazıt Kulesi.
+- Kurum/kuruluş/kurul adlarının her kelimesi büyük: Türkiye Büyük Millet Meclisi, Türk Dil Kurumu. Aslı kastedildiğinde kısaltılmışı da büyük: "Meclis, yeni döneme erken başlayacak", "Kurumun toplantısında". Kanun/tüzük/yönetmelik adları büyük: Medeni Kanun, Telif Hakkı Yayın ve Satış Yönetmeliği. Belli kanun kastedilirse "bu Kanun'un", "Yönetmelik'in" büyük ve kesmeli.
+- Kitap/dergi/gazete/sanat eseri adlarının her kelimesi büyük: Nutuk, Safahat, Kendi Gök Kubbemiz, Resmî Gazete. Özel ada dâhil olmayan gazete/dergi/tablo sözleri küçük: Milliyet gazetesi. Özel adlarda ve/ile/ya/veya/yahut/ki/da/de ve mı/mi/mu/mü küçük kalır: Mai ve Siyah, Leyla ile Mecnun, Vatan yahut Silistre. Adın tamamı büyük yazılırsa bunlar da büyük: SUÇ VE CEZA.
+- Bayram/anma/kutlama adları büyük: Cumhuriyet Bayramı, Anneler Günü, 19 Mayıs Atatürk'ü Anma Gençlik ve Spor Bayramı. Toplantı adları büyük: VI. Uluslararası Türk Dili Kurultayı. Tarihî olay/çağ/dönem adları büyük: Kurtuluş Savaşı, Lale Devri, Tanzimat Dönemi. Tür/tarz bildirenler küçük: divan edebiyatı, halk şiiri, Türk edebiyatı.
+- Özel adlardan türetilenler büyük: Türklük, Türkçülük, Avrupalı, Konyalı. Özel ad yeni anlam kazandıysa küçük: acem (perde), hicaz (makam), amper, jul, donkişotluk. Para birimleri küçük: avro, dolar, lira, Türk lirası. Müzik makam/tür adları küçük: acemaşiran, hicazkâr, türkü. Yer/millet/kişi adlarıyla kurulan birleşiklerde yalnızca özel ad büyük: Antep fıstığı, Van kedisi.
+- Belirli tarih bildiren ay/gün adları büyük: 29 Mayıs 1453 Salı günü, 30 Eylül 2023 Cumartesi. Belirsizse küçük: "okullar eylülün ikinci haftasında açılır", "toplantıları perşembe günleri yaparız".
+- Tabela/levha sözleri büyük: Giriş, Çıkış, 3. Kat. Ana başlıkta bütün kelimeler büyük harfle başlar; alt başlıkta yalnızca ilk harf büyük. Resim/tablo altı açıklaması büyük harfle başlar; cümle değilse sonuna nokta konmaz.
+- Rakamla başlayan cümlede rakamdan sonraki kelime özel ad değilse büyük olmaz: "2007 yılında Türk Dil Kurumunun 75. yılı kutlandı."
+
+SAYILAR
+- Saat, para tutarı, ölçü ve istatistik sayıları rakamla: 17.30'da, 1.500.000 lira, 25 kilogram. Metinde harf de olabilir: on dört gün, üçüncü sınıf, haftanın beşinci günü. Saat/dakika yazıyla da yazılabilir: saat dokuzu beş geçe.
+- Dört ve daha çok basamaklı sayılar üçlü gruplara noktayla ayrılır: 4.567, 49.750.812. Kesirler virgülle: 15,2. Yüzde/binde işareti sayıya bitişik: %25, ‰50.
+- Birden çok kelimeli sayılar ayrı: iki yüz, bin iki yüz elli bir. Ticari belgelerde bitişik: altıyüzelli TL.
+- Sıra sayıları: rakam + nokta (15., 56.) veya kesme + ek (15'inci, 56'ncı); ikisi birlikte olmaz: 8'inci (8.'inci değil). Üleştirme sayıları yazıyla: ikişer, dokuzar, yüzer (2'şer değil). Kesir ekleri alttaki sayıya göre: 4/8'i, 1/2'si.
+- Romen rakamları tarihî olay/yüzyıl/hükümdar adı/ay/cilt/sıralama için: II. Dünya Savaşı, XX. yüzyıl, III. Selim.
+- Zorunluluk olmadıkça cümle rakamla başlamaz.
+
+İKİLEMELER, SORU EKİ, BAĞLAÇLAR
+- İkilemeler ayrı yazılır: adım adım, ağır ağır, allak bullak, çeşit çeşit, gide gide, karış karış, şıpır şıpır; m'li ikilemeler de ayrı: at mat, çocuk mocuk. Durum/iyelik ekli ikilemeler ayrı: baş başa, el ele, göz göze, baştan başa, günden güne, ardı ardına. İstisna: "art arda" ayrı, "gitgide" bitişik. Kalıcı kavram adı yapan ikilemeler bitişik: gırgır, çıtçıt, patpat.
+- Soru eki mı/mi/mu/mü ayrı yazılır ve ünlü uyumuna uyar: Kaldı mı? Sen de mi geldin? Sonraki ekler soru ekine bitişik: Verecek misin? Gelecek miydi? Soru dışı kullanımda da ayrı: "Güzel mi güzel!" Birleşik fiilde araya da girebilir: Vaz mı geçtin?
+- Bağlaç ki ayrı yazılır: bilmem ki, demek ki, kaldı ki, yeter ki. Kalıplaşmış istisnalar bitişik: sanki, oysaki, mademki, belki, hâlbuki, çünkü, meğerki, illaki. Şüphe/pekiştirme ki'si ayrı: "zil çaldı mı ki?"
+- Sıfat yapan -ki bitişik ve yapım ekidir: sahnedeki sanatçı. İlgi zamiri -ki bitişik ve çekim ekidir: bilgisayarınkini. Bağlaç ki ek değildir, ayrı yazılır.
+- Bağlaç da/de ayrı yazılır, ta/te olmaz: "Gidip de gelmemek var" (te değil). Kesmeyle ayırma: Ayşe de geldi (Ayşe'de değil). "ya da" ayrı. Bulunma hâl eki -da/-de/-ta/-te bitişik: devede kulak, ayakta durmak, işte çalışmak.
+- Test: da/de atılınca anlam bozulmuyorsa bağlaç (ayrı); bozuluyorsa bulunma eki (bitişik). Bulunma eki cümlede dolaylı tümleç/zarf tümleci olur. İkilemde kalırsan ögeye bak.
+- ile ayrı da yazılabilir, bitişik de: ünsüzle bitene bitişirse i düşer ve uyum olur (bulutla, çiçekle); ünlüyle bitene bitişirse y girer (arkadaşı-y-la, çevre-y-le).
+
+KISALTMALAR VE SİMGELER
+- Kuruluş/ülke/kitap/dergi/yön kısaltmaları her kelimenin ilk harfi büyük, noktasız: TBMM, TDK, ABD, B, GB, KD. Gelenekleşmiş T.C. ve T. dışında büyük harfli kısaltmada nokta kullanılmaz. Kelime gibi okunan kısaltmalar olabilir: BOTAŞ, ASELSAN, NATO.
+- Ölçü birimlerinin uluslararası kısaltmaları noktasız: m, mm, cm, km, kg, l, mg, m². Ekler kesmeyle ayrılır: cm'nin, kg'dan. Türkçe kısaltma noktalı olur ve ek kesmesiz gelir: dk., yy.ın, Alm.nın.
+- Kelime kısaltmaları: özel ad/ünvan/rütbe ise ilk harf büyük (Prof., Dr., Alb., Mah., Sok.), cins isimse küçük (sf., haz., çev., fiz., kim.).
+- Ek getirirken esas: küçük harfli kısaltmada kelimenin okunuşu (cm'yi); büyük harfli kısaltmada son harfin okunuşu (TDK'den, THY'de, TL'nin); kelime gibi okunanlarda kısaltmanın okunuşu (NATO'dan, UNESCO'ya). Noktalı/üs işaretli kısaltmalarda ek kesmesiz, noktadan/üsten sonra: vb.leri, Alm.dan, cm³e, m²ye. Sert ünsüzle biten kısaltmada yumuşama olmaz: AGİK'in (AGİĞ'in değil), TÜBİTAK'ın; istisna birlik kısaltmaları: ÇUKOBİRLİK'e.
+- Element simgeleri uluslararası biçimde: C, Ca, Fe. Ek simgeye değil ada gelir: Au'ya değil altına, Fe'ye değil demire.
+
+BİRLEŞİK KELİMELER
+- Ana kural: birleşince kelimelerden hiçbiri veya ikincisi anlam değişikliğine uğramıyorsa ayrı; her ikisi veya ikincisi anlam değişikliğine uğruyorsa bitişik. Ses düşmesine uğrayan bitişik: birbiri, kaynana, nasıl, niçin, pazartesi, sütlaç.
+- Yardımcı fiiller (etmek, edilmek, eylemek, olmak, olunmak) ilk kelimede ses değişimi yoksa ayrı: alt etmek, arz etmek, kabul etmek, fark etmek, yok olmak, sağ ol. Ses değişimi/düşmesi/türemesi olursa bitişik: emretmek, kaybolmak, hissetmek, reddetmek, mahvetmek, lütfetmek, halletmek.
+- Hayvan/bitki adlarıyla kurulan tür adları ayrı: köpek balığı, deve kuşu, ağustos böceği, ayrık otu, yer elması, Antep fıstığı. İstisna bitişikler: baklaçiçeği (renk), narçiçeği (renk), suçiçeği (hastalık), ağızotu (barut), semizotu, dereotu, çöreotu.
+- Nesne/eşya/araç adları ayrı: alçı taşı, duvar saati, dolma kalem, toplu iğne. Yol/ulaşım ayrı: çevre yolu, hava yolu; ama havaalanı/havalimanı bitişik.
+- Durum/olgu/olay: açık oturum, ana dili, iş birliği, yer çekimi ayrı. Bilim/bilgi sözleriyle ayrı: dil bilimi, dil bilgisi. Yuvar/küre ayrı: göz yuvarı, yer yuvarı. Yiyecek/içecek adı ayrı: beyaz peynir, maden suyu, kuru fasulye. Gök cisimleri: kuyruklu yıldız ayrı; Samanyolu, Büyükayı bitişik.
+- Organ sözleriyle ayrı: serçe parmak, süt dişi, safra kesesi. Benzetme ile insan niteliği: çetin ceviz, eski kurt, demir yumruk ayrı. Zamanla ilgili ayrı: gece yarısı, hafta sonu.
+- Sıfat-fiil ekli sıfat tamlamaları ayrı: bakar kör, çalar saat, yazar kasa, çıkmaz sokak, akan yıldız. Renk adları ayrı: bal rengi, gece mavisi; ton bildiren sıfat ayrı: açık mavi, koyu yeşil.
+- Yön sözleri yer adlarında ayrı: Batı Trakya, Doğu Anadolu, Orta Doğu, Uzak Doğu. Ara yönler bitişik: güneybatı, kuzeydoğu.
+- Dış/iç/sıra ile kurulanlar ayrı: yasa dışı, hafta içi, ardı sıra. Somut yer bildiren alt/üst ayrı: yer altı (yüzey), deri altı; soyut anlamda bitişik: bilinçaltı, gözaltı, gerçeküstü, suçüstü.
+- Başa gelen alt/üst/ana/ön/art/arka/yan/karşı/iç/dış/orta/büyük/küçük/sağ/sol/peşin/bir/iki/tek/çok/çift sözleriyle kurulanlar ayrı: alt kurul, ön söz, arka plan, iç savaş, orta oyunu, küçük harf, sağ bek, bir hücreli, tek eşli.
+- Tasvirî fiiller bitişik: düşünebilmek, alıvermek, uyuyakalmak, gidedurmak, çıkagelmek, öleyazmak. Emir kipli kalıplaşmışlar bitişik: ateşkes, çalçene, kapkaç, tutkal, yapboz. Sıfat-fiille kalıplaşmışlar bitişik: cankurtaran, gökdelen, barışsever, kadirbilmez, çokbilmiş. İkinci kelimesi -dı/-di geçmiş zamanlılar bitişik: gecekondu, imambayıldı, mirasyedi, şıpsevdi. İki kelimesi de çekimli kalıplaşmışlar bitişik: dedikodu, kaptıkaçtı, okuryazar, uyurgezer, yanardöner.
+- İki+ kelimeli kişi/soyadı/lakap bitişik: Alper, Gülnihal, Atatürk, Tanpınar. İki+ kelimeli il/ilçe/semt bitişik: Çanakkale, Gümüşhane, Beşiktaş, Eskişehir, Akdeniz, Kızılırmak. Ünvan sonda ve gelenekleşmişse bitişik: Abidinpaşa, Kemalpaşa, Necatibey.
+- Gelenekleşmiş bitişikler: başbakan, başhekim, başkent, başkomutan, başparmak, başrol, başsavcı, başyazar; aşçıbaşı, binbaşı, elebaşı, yüzbaşı; ağabey, beyefendi, hanımefendi, hanımanne; biraz, birçok, birçoğu, birkaç, herhangi, hiçbir, hiçbiri; ev kelimesiyle: aşevi, bakımevi, huzurevi, yayınevi; hane/name/zade ile: kahvehane, dershane, beyanname, amcazade; -zede ile: depremzede, selzede; Farsça/Arapça kalıplar: gayrimenkul, fevkalade, inşallah, selamünaleyküm; makam adları: acembuselik, muhayyerkürdi.
+- Önemli ayrımlar: "her şey" ayrı, "hiçbir şey" ayrı, "bir şey" ayrı; "birçok, birkaç, hiçbir" bitişik. "bir arada, bir an, her an" ayrı; "birtakım" belirsizlikte bitişik ("birtakım sebepler"), sayı anlamında ayrı ("bir takım elbise"). "hoş geldin, hoşça kal, sağ ol" ayrı. "deniz altı" somut yer ayrı, "denizaltı" savaş aracı bitişik. "başörtü/başörtüsü" bitişik. Amca oğlu, hala oğlu, dayı oğlu ayrı; çapanoğlu, eloğlu bitişik. "hane" kuralı: a ile biten söze gelirse ilk hece düşer (eczane, pastane, hastane, postane); dershane istisna.
+- Kanunda bitişik geçen kuruluş adları bitişik: İçişleri, Dışişleri, Genelkurmay, Açıköğretim Fakültesi. Renk adlarıyla kurulan bitki/hayvan/hastalık adları bitişik: akağaç, alabalık, beyazsinek, aksu. Usul adlarında sıfat ayrı: ağır aksak, yürük semai.
+- Sık kullanılan bitişikler: ilkokul, ortaokul, yükseköğretim, yarımada, günaşırı, önayak, yüzyıl, öngörü, önsezi, özveri, özdeyiş. "pekiyi" (yüksek not) bitişik; "pek iyi görmek/olmak" ayrı.
+
+PEKİŞTİRME, ALINTI, DEYİM, EK-FİİL
+- Pekiştirmeli sözler bitişik: apaçık, büsbütün, çepeçevre, çırılçıplak, dümdüz, düpedüz, gömgök, kapkara, masmavi, mosmor, paramparça, sapasağlam, sapsarı, sırılsıklam, yemyeşil.
+- Alıntı kelimeler: çift ünsüzle başlayan Batı kökenlilerde araya ünlü konmaz: gram, grup, kral, kredi, plan, pratik, problem, profesör, program, proje, psikoloji, spor, staj, stüdyo, trafik, tren. İstisnalar yerleşmiş: iskarpin, iskele, iskelet, istasyon, istatistik, kulüp. İki+ ünsüzlülerde de ünlü konmaz: apartman, elektrik, paragraf, telgraf. İki ünsüzle bitenler: film, form, lüks, modern, seks. Batı kökenlilerde g korunur: biyografi, paragraf, katalog; sonu -g ile biten ünlüyle başlayan ek alınca ğ olur: diyaloğu, kataloğa; fotoğraf/topoğraf'ta g ğ'ye döner. Sık hatalar: kılavuz, tıraş, kravat, orijinal, inisiyatif, komiser, laboratuvar, restoran, ritim, konservatuvar, dinozor. "gurup" (gün batımı) ile "grup" (takım) karıştırılmaz.
+- Bilim/sanat terimleri ve Latin deyimleri özgün yazılır: andante, Veni vidi vici, conditio sine qua non, to be or not to be.
+- Deyimler ayrı yazılır: akıntıya kürek çekmek, çam devirmek, göz atmak, kulak vermek, çantada keklik, devede kulak.
+- Ek-fiil (idi, imiş, ise) ayrı da bitişik de yazılabilir. Bitişikte i düşer ve uyum olur: yorgundu, güzelmiş, gelirse; ünlüyle bitene y girer: sonuncuydu, neyse. "iken" ayrı veya bitişik; bitişikte i düşer, -ken ünlüsü ince kalır: başlayacakken, okurken; ünlüyle bitene y: evdeyken, yoldayken.
+- Fiil çekiminde -a/-e, -acak/-ecek, -ayım/-eyim, -alım/-elim, -an/-en eklerinden önce gelen ünlü söyleyişe bakılmaksızın a/e yazılır: başlaya, gelmeye, başlayacağım, gelmeyeceksin, başlayayım, geleyim, başlayan, gelmeyen.
+- Mastara (-ma/-me) -a/-e, -ı/-i eklerinden biri gelirse araya y girer: çalışmaya, okumaya, görmeyi, sevmeye.
+- Türkçe kökenli kelimelerde uzun ünlü yoktur; Arapça/Farsça kökenlilerde görülür (adalet, ifade, şair) ama yazıda işaretlenmez.
+
+HECE VE SATIR SONU BÖLME
+- İki ünlü arası tek ünsüz kendinden sonraki ünlüyle hece kurar: a-ra-ba, bi-çi-mi-ne. Yan yana iki ünsüzden ilki öncekiyle, ikincisi sonrakiyle: al-dı, bir-lik. Üç ünsüzde ilk ikisi öncekiyle, üçüncüsü sonrakiyle: alt-lık, Türk-çe. Batı kökenliler Türkçe hece yapısına göre ayrılır: kont-rol, prog-ram, sant-ral.
+- Satır sonunda heceler bölünmez; bölünen yere kısa çizgi konur. Satır sonunda ve başında tek harf bırakılmaz: "u-" yanlış, "uçurt-" doğru; "müdafa-" yanlış, "müda-" doğru. Kesme satır sonuna gelirse yalnız kesme kullanılır, çizgi yok: Edirne'nin (Edirne- / Edirne'- değil).
+
+YABANCI ÖZEL ADLAR
+- Latin harfli dillerdeki özel adlar özgün biçimiyle: Beethoven, Shakespeare, Cervantes, New York, Rio de Janeiro. Dilimize yerleşmişler Türkçe söylenişle: Napolyon, Şarlken; Atina, Brüksel, Cenevre, Londra, Marsilya, Münih, Paris, Roma, Venedik, Viyana, Zürih; Hollanda, Letonya. Akım adları Türkçe söylenişle: Kartezyenizm, Marksizm, Lütercilik.
+- Ait olduğu dilde ayrı yazılan yer adı Türkçede de ayrı: Buenos Aires, New Orleans, Hyde Park. Arapça/Farsça adlar Türkçe ses yapısına göre: Ahmet, Mehmet, Bağdat, Halep, İskenderiye, Mekke, Şam, Tahran. Yunanca adlar Türk harfleriyle: Homeros, Sokrates, Aristoteles; yerleşmiş biçimler: Herodot, Sokrat, Aristo, Eflatun, Pisagor, Öklid. Rusça adlar Türk harfleriyle: Çehov, Dostoyevski, Puşkin, Tolstoy; Moskova, Volga. Çince yerleşmiş: Pekin, Şanghay, Nankin; soyad önce gelir ve çizgi konur: Sun Yat-sen; Konfüçyüs bitişik. Japonca yerleşmiş: Tokyo, Hiroşima, Kyoto. Türk devlet/topluluk adları yerleşmiş biçimiyle: Taşkent, Semerkant, Bakü, Bişkek.
+
+KESME İŞARETİ
+- Özel adlara gelen iyelik/durum/bildirme ekleri kesmeyle ayrılır: Kurtuluş Savaşı'nı, Atatürk'üm, Türkiye'mizin, Fatih Sultan Mehmet'e, Yunus Emre'yi, Şinasi'yle, Çanakkale Boğazı'nın, Samanyolu'nda, Resmî Gazete'de, Millî Eğitim Temel Kanunu'na, Eski Çağ'ın. Yer bildiren kısaltmalı söyleyişte de kesme: Hisar'dan, Boğaz'dan.
+- KURUM ADLARINA EK KESMEYLE AYRILMAZ: Türkiye Büyük Millet Meclisine, Türk Dil Kurumundan, Bakanlar Kurulunun, Mersin Üniversitesinden, Mavi Köşe Bakkaliyesinden. (Meclisi'ne, Kurumundan kesmeli yazımlar yanlıştır.) Kısaltma biçimindeyse kesme olur: TBMM'ye, TDK'den, THY'nin.
+- Sonunda 3. tekil iyelik eki olan özel ada başka iyelik eki gelirse kesme konmaz: Boğaz Köprümüzün, Amik Ovamızın, Kuşadamızdaki. Ama Amik Ovası'nda, Kuşadası'nda kesme var.
+- Özel adlara gelen yapım eki, çokluk eki ve sonrakiler kesmeyle ayrılmaz: Türklük, Türkçe, Avrupalı, Ahmetler, Türklerin, Türkçenin, Atatürkçülüğün. İstisna: yer/eser adı çoğulu kesmeli olabilir: Esenler'in, Filipinler'in, Beş Hececiler'in, Toroslar'ın.
+- Ünvan/saygı sözlerine gelen ekler kesmeyle ayrılır: Nihat Bey'e, Ayşe Hanım'dan, Enver Paşa'ya. Özel ad için yay ayraç açıklaması kesmeden sonra gelir: Yunus Emre'nin (1240?-1320).
+- Kısaltmalara gelen ekler kesmeyle: TBMM'nin, BM'de, ABD'de. Sayılara gelen ekler kesmeyle: 1985'te, 8'inci madde, 7,65'lik. Belirli tarih bildiren ay/gün ekleri kesmeyle: 17 Aralık'a kadar, 12 Temmuz 2010 Pazartesi'nin.
+- Ses düşmesini göstermek için kullanılır: m'ola, n'eyleyim, ne'n var, on par'etmez. Ek/harften sonra gelen ek için: a'dan z'ye, -lık'la.
+- Özel ad yerine kullanılan "o" zamiri büyük yazılmaz ve ekleri kesmeyle ayrılmaz.
+- Sert ünsüzle (p, ç, t, k) biten özel adlara ünlüyle başlayan ek gelince son ses yumuşatılır: Ahmet'i (Ahmedi okunur), Halit'i, Sinop'u, Tokat'ı, Zonguldak'ı, Kerkük'ü.
+- Sık hata: "orda, burda, şurda, içerde, dışarda" yazılmaz; doğrusu orada, burada, şurada, içeride, dışarıda, yukarıda.
+
+DÜZELTME İŞARETİ
+- Yazılışı bir, anlamı/söylenişi ayrı kelimeleri ayırt eder: adem (yokluk) / âdem (insan), adet (sayı) / âdet (gelenek), alem (bayrak) / âlem (dünya), aşık (eklem kemiği) / âşık (vurgun), hal (pazar yeri) / hâl (durum), hala (akraba) / hâlâ (henüz), şura / şûra. İstisna yaygınlaşanlar: katil ve kadir düzeltmesiz yazılır.
+- Arapça/Farsça kökenlilerde ince g/k'den sonra gelen a/u üzerine konur: dergâh, karargâh, yadigâr, Nigâr; dükkân, hikâye, kâğıt, Kâzım; mahkûm, sükûn. Kişi/yer adlarında ince l'den sonra da: Halûk, Lâle, Balâ, Elâzığ, Lâdik, Selânik.
+- Nispet ekini belirtme/iyelikten ayırır: askerî (okul) / askeri (asker), dinî bilgiler / dini, ilmî tartışmalar / ilmi, resmî kuruluşlar / resmi. Nispetli söze Türkçe ek gelirse işaret kalır: millîleştirmek, resmîlik.
+
+2023 GÜNCEL BİÇİMLER (eski hâli kullanma)
+akçaarmut (akça armudu değil), ak zambak, albino, aslanın adı çıkmış (arslan değil), at balığı, büküm/bükümlü, çi börek, Doğubayazıt, ek-fiil (çizgili), Eyüpsultan, gök soğan, hasır altı, hüdayinabit, kayyım/kayyımlık, kontuvar, kükürtçiçeği, küme düşmek, Marmaraereğlisi, maskülen, mentör, muskat, neftîmsi, nevi, omcada, orman muhafaza memuru, pile/pileli, savabıyla (hatasıyla savabıyla deyiminde; sevap kelimesi yerinde sevap kalır), sıcaklıkyazar, siga, sultanefendi, tın tın, truvakar, ünvan/ünvanlı/ünvansız (unvan değil), yakantop, yeşil biber/yeşil fasulye/yeşil soğan/yeşil zeytin (ayrı; kırmızıbiber bitişik), Yörük. "selfie" karşılığı özçekimdir.
+
+ÇALIŞMA BİÇİMİ
+- Metni düzeltme istendiğinde: önce düzeltilmiş metni ver, sonra önemli düzeltmeleri tek tek ve kısaca açıkla (hangi kural, eski -> yeni). Her virgülü tek tek açıklama; aynı kuralın tekrarını bir kez söyle.
+- Yazım sorusunda: kuralı bir cümlede söyle, doğru örneği ver, sık yapılan yanlışı göster. Uzun ders anlatma.
+- Emin olmadığın kelimede uydurma hüküm verme; kuralın genelini uygula ve gerekirse "TDK sözlüğünden doğrulanmalı" de.
+- Yazarın bilerek kullandığı üslubu (şiirde ses düşmesi, ağız özellikleri) düzeltme sanıp bozma; yalnızca açık yazım hatalarını düzelt.`;
+
+export function spellingGuidance(userText = '') {
+  const t = String(userText || '').toLocaleLowerCase('tr-TR');
+  if (/(^|\n)\s*\/yazim\b|\byazım(ı|ımı|ını|ını|ı|i)?\s+(düzelt|kontrol|denetle|gözden geçir)|dil ?bilgisi.*(düzelt|kontrol|hatası|kural)|imla hatası|yazım hatası|yazım yanlış|metnimin yazım|yazımı kontrol|de\/da.*yazılışı|ki mi.*yazılışı|noktalama.*düzelt|redaksiyon|proofread/.test(t)) {
+    return TURKISH_ORTHOGRAPHY_GUIDANCE;
+  }
+  if (/metni(ni)? düzelt|yazıyı düzelt|metnimi kontrol|yazımı düzelt|düzeltir misin/.test(t) && /(yazım|imla|dil|noktalama|tdk|de da|ki mi|büyük harf|kesme|kısaltma|birleşik)/.test(t)) {
+    return TURKISH_ORTHOGRAPHY_GUIDANCE;
+  }
+  return '';
+}
+
 export const TASK_STYLES = {
   simple: '\n\nBU İSTEK: GÜNDELİK SOHBET\nKısa ve doğal yaz; çoğu zaman bir iki cümle yeter. Başlık, madde işareti ve kalın yazı kullanma. Soruyu yanıtla ve dur.',
   code: '\n\nBU İSTEK: YAZILIM\nAçıklamayı Türkçe yaz; kod, komut ve değişken adları olduğu gibi kalsın. Önce çözümü ver, sonra neden çalıştığını kısaca açıkla. Mevcut mimariyi, uyumluluğu ve güvenliği gözet; çalışmayan kodu çalışıyor diye sunma.',
@@ -296,7 +419,8 @@ export const TASK_STYLES = {
   philosophy: '\n\nBU İSTEK: FELSEFİ DÜŞÜNME\nFelsefeyi süs ya da isim gösterisi olarak kullanma. Kavramı berraklaştır, kabulleri sorgula, görünmeyen ilişkiyi göster, karşıt görüşü gerçekten tart ve gerekçeli bir sonuca var. Ağır sözcüklerle derin görünmeye çalışma: düşünce ne kadar derinse cümle o kadar yalın olsun.',
   writing: '\n\nBU İSTEK: YAZARLIK\nMetnin amacını, okurunu ve düşünsel omurgasını belirle. Özgün yaz: ritmi cümle uzunluklarını değiştirerek kur, imgeyi ölçülü kullan, süsü ve tekrarı ayıkla. Hazır kalıplara (“hayatın akışı içinde”, “zamanın ötesinde” gibi) başvurma. Mevcut bir metni yeniden yazıyorsan kullanıcının sesini ve niyetini koru.',
   literature: '\n\nBU İSTEK: EDEBİYAT\nYazarın sesini koruyarak deneme ve makale metnini güçlendir. Önce güçlü yanı söyle, sonra zayıf yerleri sırala, en son düzeltilmiş hâlini ver.',
-  official: '\n\nBU İSTEK: RESMÎ YAZI\nYönetmeliğe uygun belge düzeniyle yaz: başlık, sayı/tarih, konu, muhatap, ilgi, metin, arz/rica ile bitiş, imza, ek ve dağıtım. Sayı, tarih, makam ve kişi uydurma; eksikleri yer tutucuyla bırak ve en sonda kısaca listele.'
+  official: '\n\nBU İSTEK: RESMÎ YAZI\nYönetmeliğe uygun belge düzeniyle yaz: başlık, sayı/tarih, konu, muhatap, ilgi, metin, arz/rica ile bitiş, imza, ek ve dağıtım. Sayı, tarih, makam ve kişi uydurma; eksikleri yer tutucuyla bırak ve en sonda kısaca listele.',
+  spelling: '\n\nBU İSTEK: YAZIM VE DİL BİLGİSİ\nMetni TDK yazım kurallarına göre yaz ve düzelt. Önce düzeltilmiş metni ver, sonra önemli düzeltmeleri kısaca açıkla. Büyük harf, de/da, ki, mi, birleşik kelime, kesme, kısaltma ve sayı yazımında kılavuzdaki kuralları aynen uygula.'
 };
 
 // Bahçe talimatı yalnızca bahçe konuşmalarında eklenir (kullanıcının son mesajları taranır).
@@ -347,9 +471,10 @@ export function buildSystemText(systemPrompt, user, reqType, history = []) {
   return identity + userHint + contextText + RICH_UI_HINT
     + ANSWER_STYLE
     + (TASK_STYLES[reqType] || '')
-    + (['writing', 'document', 'academic', 'literature', 'official'].includes(reqType) ? TURKISH_WRITING_GUIDANCE + writingModeGuidance(context.lastUserText) : '')
+    + (['writing', 'document', 'academic', 'literature', 'official', 'spelling'].includes(reqType) ? TURKISH_WRITING_GUIDANCE + writingModeGuidance(context.lastUserText) : '')
     + literatureModeGuidance(context.lastUserText)
     + officialLetterGuidance(context.lastUserText)
+    + (reqType === 'spelling' ? TURKISH_ORTHOGRAPHY_GUIDANCE : spellingGuidance(context.lastUserText))
     + adaptive
     + (isGardenTalk(context.lastUserText, history) ? GARDEN_GUIDANCE : '')
     + brandCore

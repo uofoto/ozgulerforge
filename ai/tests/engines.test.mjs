@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installLocalStorage, CREDS, sse, gText, orText, fakeFetch, abortError } from './helpers.mjs';
 
 const { MODELS, ENGINES, hasKeyFor, keyOk, curModel, poolOf, poolFor } = await import('../engines/models.js');
-const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor } = await import('../engines/router.js');
+const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor, temperatureFor } = await import('../engines/router.js');
 const { detectQuotaInfo, parseRetrySeconds, nextUtcMidnight } = await import('../engines/quota.js');
 const { formatFailure, mkErr } = await import('../engines/errors.js');
 const { Health, isCooled, recordHealth, healthKeys } = await import('../engines/health.js');
@@ -593,3 +593,14 @@ test('classifyRequest: resmi yazı istekleri official olur, akademik ve edebiyat
   assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
   assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
 });
+test('classifyRequest: yazım düzeltme istekleri spelling olur, akademik edebiyat ve resmi korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/yazim metnimi düzelt', none), 'spelling');
+  assert.equal(classifyRequest('metnimin yazımını düzelt', none), 'spelling');
+  assert.equal(classifyRequest('yazımı düzeltir misin', none), 'spelling');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(temperatureFor('spelling'), 0.25);
+});
+

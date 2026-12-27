@@ -96,3 +96,20 @@ test('resmi yazı motoru: kılavuz kuralları resmi isteklerde eklenir, normal s
   assert.ok(t.includes('OFORGE RESMÎ YAZI MOTORU'));
   assert.ok(t.includes('BU İSTEK: RESMÎ YAZI'));
 });
+test('yazım motoru: TDK kuralları düzeltme isteklerinde eklenir, normal sohbette eklenmez', async () => {
+  const { spellingGuidance, TURKISH_ORTHOGRAPHY_GUIDANCE } = await import('../prompts.js');
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('Türk Dil Kurumundan'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('ünvan'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('kayyım'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('ek-fiil'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('her şey'));
+  assert.ok(TURKISH_ORTHOGRAPHY_GUIDANCE.includes('Doğubayazıt'));
+  assert.ok(spellingGuidance('/yazim metnimi düzelt').includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(spellingGuidance('metnimin yazımını düzeltir misin').includes('OFORGE YAZIM'));
+  assert.equal(spellingGuidance('bugün hava nasıl?'), '');
+  const t = buildSystemText('', null, 'spelling', [{ role: 'user', msgText: '/yazim metnimi düzelt', content: '/yazim metnimi düzelt' }]);
+  assert.ok(t.includes('OFORGE YAZIM VE DİL BİLGİSİ MOTORU'));
+  assert.ok(t.includes('BU İSTEK: YAZIM VE DİL BİLGİSİ'));
+});
+
