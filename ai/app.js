@@ -2033,6 +2033,7 @@
       els.settingsModal.classList.add('hidden');
     };
 
+    document.getElementById('openSettingsBtn').onclick = () => els.settingsModal.classList.remove('hidden');
     document.getElementById('openAboutBtn').onclick = () => els.aboutModal.classList.remove('hidden');
     document.getElementById('closeAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
     document.getElementById('okAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');

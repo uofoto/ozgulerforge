@@ -27,7 +27,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-v7.png" />
   
 
-  <script src="./forge-mark.js?v=7.4.23"></script>
+  <script src="./forge-mark.js?v=7.4.24"></script>
 
   <!-- Tipografi: Inter + sistem yazı tipleri (SF Pro, Roboto Flex, Segoe UI) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,38 +66,38 @@
   <script type="importmap">
     {
       "imports": {
-        "./config.js": "./config.js?v=7.4.23",
-        "./engines/attempt.js": "./engines/attempt.js?v=7.4.23",
-        "./engines/errors.js": "./engines/errors.js?v=7.4.23",
-        "./engines/health.js": "./engines/health.js?v=7.4.23",
-        "./engines/index.js": "./engines/index.js?v=7.4.23",
-        "./engines/media.js": "./engines/media.js?v=7.4.23",
-        "./engines/models.js": "./engines/models.js?v=7.4.23",
-        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.23",
-        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.23",
-        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.23",
-        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.23",
-        "./engines/quota.js": "./engines/quota.js?v=7.4.23",
-        "./engines/router.js": "./engines/router.js?v=7.4.23",
-        "./engines/stream.js": "./engines/stream.js?v=7.4.23",
-        "./engines/suggest.js": "./engines/suggest.js?v=7.4.23",
-        "./intelligence/context.js": "./intelligence/context.js?v=7.4.23",
-        "./intelligence/index.js": "./intelligence/index.js?v=7.4.23",
-        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.23",
-        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.23",
-        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.23",
-        "./intelligence/review.js": "./intelligence/review.js?v=7.4.23",
-        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.23",
-        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.23",
-        "./oforge-ask.js": "./oforge-ask.js?v=7.4.23",
-        "./prompts.js": "./prompts.js?v=7.4.23",
-        "./prompts/personas.js": "./prompts/personas.js?v=7.4.23",
-        "./storage.js": "./storage.js?v=7.4.23"
+        "./config.js": "./config.js?v=7.4.24",
+        "./engines/attempt.js": "./engines/attempt.js?v=7.4.24",
+        "./engines/errors.js": "./engines/errors.js?v=7.4.24",
+        "./engines/health.js": "./engines/health.js?v=7.4.24",
+        "./engines/index.js": "./engines/index.js?v=7.4.24",
+        "./engines/media.js": "./engines/media.js?v=7.4.24",
+        "./engines/models.js": "./engines/models.js?v=7.4.24",
+        "./engines/providers/gemini.js": "./engines/providers/gemini.js?v=7.4.24",
+        "./engines/providers/groq.js": "./engines/providers/groq.js?v=7.4.24",
+        "./engines/providers/index.js": "./engines/providers/index.js?v=7.4.24",
+        "./engines/providers/openrouter.js": "./engines/providers/openrouter.js?v=7.4.24",
+        "./engines/quota.js": "./engines/quota.js?v=7.4.24",
+        "./engines/router.js": "./engines/router.js?v=7.4.24",
+        "./engines/stream.js": "./engines/stream.js?v=7.4.24",
+        "./engines/suggest.js": "./engines/suggest.js?v=7.4.24",
+        "./intelligence/context.js": "./intelligence/context.js?v=7.4.24",
+        "./intelligence/index.js": "./intelligence/index.js?v=7.4.24",
+        "./intelligence/intent.js": "./intelligence/intent.js?v=7.4.24",
+        "./intelligence/personality.js": "./intelligence/personality.js?v=7.4.24",
+        "./intelligence/quality.js": "./intelligence/quality.js?v=7.4.24",
+        "./intelligence/review.js": "./intelligence/review.js?v=7.4.24",
+        "./knowledge/oforge-brand.js": "./knowledge/oforge-brand.js?v=7.4.24",
+        "./knowledge/oforge-ecosystem.js": "./knowledge/oforge-ecosystem.js?v=7.4.24",
+        "./oforge-ask.js": "./oforge-ask.js?v=7.4.24",
+        "./prompts.js": "./prompts.js?v=7.4.24",
+        "./prompts/personas.js": "./prompts/personas.js?v=7.4.24",
+        "./storage.js": "./storage.js?v=7.4.24"
       }
     }
   </script>
   <!-- importmap:end -->
-  <link rel="stylesheet" href="./styles.css?v=7.4.23" />
+  <link rel="stylesheet" href="./styles.css?v=7.4.24" />
 </head>
 <body class="h-dvh flex overflow-hidden antialiased selection:bg-blue-600/15 selection:text-blue-700">
 
@@ -204,7 +204,10 @@
           <span class="flex-1">Çalışma notları</span>
         </button>
 
-<!-- Motor yapılandırması kullanıcı menüsünden kaldırıldı; sağlayıcı seçimi sunucu tarafında otomatik yapılır. -->
+<button id="openSettingsBtn" type="button" role="menuitem" class="sb-mi" title="API anahtarları, yanıt profili ve prompt kütüphanesi">
+          <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px] text-slate-600"></i>
+          <span class="flex-1">Oforge AI Motor Ayarları</span>
+        </button>
 
         <details class="mx-1.5 my-1 rounded-xl border border-[#ECEAE3] px-2.5 py-1.5">
           <summary class="cursor-pointer list-none flex items-center justify-between text-sm font-medium text-slate-600">Tercihler <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i></summary>
@@ -276,7 +279,7 @@
         <button id="openAboutBtn" type="button" role="menuitem" class="sb-mi">
           <i data-lucide="info" class="w-[18px] h-[18px] text-slate-600"></i>
           <span class="flex-1">Ozguler Forge Hakkında</span>
-          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.23</span>
+          <span id="versionLabelBadge" data-app-version class="font-mono text-[11px] font-bold text-blue-600">v7.4.24</span>
         </button>
 
         <div id="menuSignOutWrap" class="hidden">
@@ -606,7 +609,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-500 font-medium">Sürüm:</span>
-          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.23</span>
+          <span class="font-mono font-semibold text-slate-900" data-app-version>v7.4.24</span>
         </div>
       </div>
 
@@ -712,8 +715,8 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=7.4.23"></script>
+  <script type="module" src="./app.js?v=7.4.24"></script>
 
-  <script type="module" src="./cloud.js?v=7.4.23"></script>
+  <script type="module" src="./cloud.js?v=7.4.24"></script>
 </body>
 </html>
