@@ -1,4 +1,4 @@
-const CACHE = 'foto-ustasi-v36';
+const CACHE = 'foto-ustasi-v37';
 const SHELL = ['./', './index.html', './styles.css', './recipe.js', './filters.js', './effects.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
