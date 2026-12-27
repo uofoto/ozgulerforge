@@ -77,7 +77,6 @@
           if(weight){hue+=v[`hsl_${colors[j]}_hue`]*.35*weight;sat=clamp(sat+v[`hsl_${colors[j]}_sat`]/100*.35*weight,0,1);light=clamp(light+v[`hsl_${colors[j]}_lum`]/100*.25*weight,0,1)}
         }
         hsl2rgb(hue,sat,light);
-        // DÜZELTME: Temperature ve Tint artık hsl2rgb sonrasında uygulanıyor (üzerine yazılmıyor)
         r=RGB[0]+temp+tint;
         g=RGB[1]+tint*.15;
         b=RGB[2]-temp;
