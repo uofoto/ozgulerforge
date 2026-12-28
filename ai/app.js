@@ -751,11 +751,8 @@
       document.getElementById('attachLiteratureMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat '); };
       document.getElementById('attachCritiqueMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
       document.getElementById('attachSpellMenuItem').onclick = () => { close(); applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '); };
-      // Yazı alanının altında her zaman görünen edebiyat düğmeleri (kullanıcı / yazmak zorunda değil).
-      document.getElementById('literatureQuickBtn').onclick = () => { applySlashCmd('/edebiyat '); };
-      document.getElementById('critiqueQuickBtn').onclick = () => { applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
-      document.getElementById('officialQuickBtn').onclick = () => { applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '); };
-      document.getElementById('spellQuickBtn').onclick = () => { applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '); };
+      const officialMenuItem = document.getElementById('attachOfficialMenuItem');
+      if (officialMenuItem) officialMenuItem.onclick = () => { close(); applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '); };
       function paintAttachWebLabel() { const on = document.getElementById('webSearchBtn').getAttribute('aria-pressed') === 'true'; document.getElementById('attachWebLabel').textContent = 'Web araması: ' + (on ? 'açık' : 'kapalı'); }
       document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) close(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -876,15 +873,6 @@
           <p class="welcome-subtitle">
             ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Araştırın, üretin, sorun; düşüncenizi güçlü bir çalışmaya dönüştürelim.
           </p>
-          <div class="welcome-prompts" aria-label="Başlangıç önerileri">
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat "><span class="welcome-prompt-icon"><i data-lucide="feather"></i></span><span><strong>Deneme ve makale yaz</strong><small>Edebiyat editörüyle yaz, sesini koru</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat Metnimi editör gibi eleştir: "><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Metnini eleştir</strong><small>Güçlü yanlarını ve zayıf yerlerini gör</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="/resmi-yazi Yönetmeliğe uygun resmi yazı veya dilekçe taslağı oluştur: "><span class="welcome-prompt-icon"><i data-lucide="landmark"></i></span><span><strong>Resmi yazı hazırla</strong><small>Yönetmeliğe uygun dilekçe ve yazı</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: "><span class="welcome-prompt-icon"><i data-lucide="spell-check"></i></span><span><strong>Yazımımı düzelt</strong><small>TDK yazım ve noktalama kontrolü</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-          </div>
         </div>
       `;
     }
