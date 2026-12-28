@@ -625,6 +625,18 @@ html.forge .fm-cite:hover { background:rgba(251,146,60,.38); color:#FFF7ED; }
 html.hc .fm-cite { background:#000; color:#fff; border:1px solid #000; }
 html.hc.dark .fm-cite { background:#fff; color:#000; border-color:#fff; }
 
+/* v7.4.39 · Yüksek riskli yanıtlarda ikinci kontrol rozeti (yalnızca gerçek denetimde çizilir) */
+.fm-verify-badge { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; line-height:1; padding:3px 8px; margin-right:6px; border-radius:999px; border:1px solid transparent; vertical-align:1px; }
+.fm-verify-badge.is-ok { background:#DCFCE7; color:#166534; border-color:#86EFAC; }
+.fm-verify-badge.is-warn { background:#FEF3C7; color:#92400E; border-color:#FCD34D; }
+.fm-verify-badge.is-muted { background:rgba(148,163,184,.14); color:#64748B; border-color:rgba(148,163,184,.35); }
+html.dark .fm-verify-badge.is-ok, html.forge .fm-verify-badge.is-ok { background:rgba(74,222,128,.16); color:#86EFAC; border-color:rgba(74,222,128,.35); }
+html.dark .fm-verify-badge.is-warn, html.forge .fm-verify-badge.is-warn { background:rgba(251,191,36,.16); color:#FCD34D; border-color:rgba(251,191,36,.35); }
+html.dark .fm-verify-badge.is-muted, html.forge .fm-verify-badge.is-muted { background:rgba(148,163,184,.14); color:#A1A1AA; border-color:rgba(148,163,184,.30); }
+html.hc .fm-verify-badge.is-ok { background:#000; color:#fff; border-color:#000; }
+html.hc .fm-verify-badge.is-warn { background:#000; color:#fff; border-color:#000; }
+html.hc.dark .fm-verify-badge.is-ok, html.hc.dark .fm-verify-badge.is-warn { background:#fff; color:#000; border-color:#fff; }
+
 /* Kullanıcı istatistikleri: hesap menüsünde açılır kart (son 7 gün) */
 .fm-st-acc { margin:2px 0; border-radius:.75rem; }
 .fm-st-sum { list-style:none; display:flex; align-items:center; gap:.75rem; padding:.55rem .75rem; border-radius:.75rem; font-size:.875rem; color:#334155; cursor:pointer; user-select:none; transition:background .15s; }

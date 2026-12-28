@@ -54,5 +54,5 @@ export async function runWithFallback({ candidates, hist, systemText, webOn, cre
     const values = [...attempts.map(a => a[key]), r[key]].filter(Number.isFinite);
     return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
   };
-  return { model: usedModel, attempts, sources: r.sources, images: r.images || [], finishReason: r.finishReason, tavilyMs: totalTiming('tavilyMs'), tavilyCache: r.tavilyCache || null, modelMs: totalTiming('modelMs') };
+  return { model: usedModel, attempts, sources: r.sources, evidence: r.evidence || [], images: r.images || [], finishReason: r.finishReason, tavilyMs: totalTiming('tavilyMs'), tavilyCache: r.tavilyCache || null, modelMs: totalTiming('modelMs') };
 }

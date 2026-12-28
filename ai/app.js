@@ -6,6 +6,7 @@
     import { REQ_LABELS, planRequest, needsWebSearch } from './engines/router.js';
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
+    import { isHighRiskQuery, extractCriticalClaims, verifyHighRiskAnswer } from './engines/verify.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
     import { buildCatalog, fetchPersonaText, filterCatalog } from './prompts/personas.js';
 
@@ -1274,6 +1275,7 @@
           const note = r.querySelector('.msg-fallback-note');
           if (note) note.textContent = engineNoteText(m);
         }
+        if (m.role === 'assistant' && m.verification) paintVerifyBadge(r, m.verification);
         if (m.role === 'assistant' && m.feedback) paintFeedback(r, m.feedback);
         if (m.role === 'assistant' && m.isLimit) renderLimitCard(r, m, i === chat.messages.length - 1);
       });
@@ -1380,7 +1382,7 @@
           <div class="flex-1 min-w-0 pt-1">
             <div class="prose max-w-none">${content ? parseMarkdownSafe(content) : '<details class="forge-progress not-prose py-1" aria-live="polite"><summary class="fm-psum"><span class="fm-dots3" aria-hidden="true"><span></span><span></span><span></span></span><span data-progress-label class="fm-dots">Düşünülüyor</span><span data-elapsed-time class="fm-ptime">00:00</span><svg class="fm-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="fm-pbody"><p data-progress-detail class="text-sm font-medium text-slate-600 mb-2">Oforge AI isteğinizi hazırlıyor…</p><ol class="space-y-1.5 text-sm text-slate-500"><li data-progress-step="0" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center text-blue-600">●</span><span>Mesajı ve sohbet bağlamını hazırlıyorum</span></li><li data-progress-step="1" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Sohbet geçmişi ve ekleri kontrol ediyorum</span></li><li data-progress-step="2" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI isteğiniz için uygun motoru seçiyor</span></li><li data-progress-step="3" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI hizmetine bağlanıyor</span></li><li data-progress-step="4" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI yanıtınızı oluşturuyor</span></li></ol></div></details>'}</div>
             <div class="msg-actions -ml-2 mt-2 flex flex-wrap items-center gap-0.5 text-slate-400 ${content ? '' : 'hidden'}">${msgActionsHtml()}</div>
-            <p class="msg-disclaimer mt-1 text-[11px] text-slate-400 ${content ? '' : 'hidden'}"><span>Yapay zekâ hata yapabilir; önemli bilgileri doğrulayın.</span><span class="msg-fallback-note"></span></p>
+            <p class="msg-disclaimer mt-1 text-[11px] text-slate-400 ${content ? '' : 'hidden'}"><span class="msg-verify-badge hidden"></span><span>Yapay zekâ hata yapabilir; önemli bilgileri doğrulayın.</span><span class="msg-fallback-note"></span></p>
           </div>
         `;
         if (content) {
@@ -1473,8 +1475,33 @@
       const KS = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
       const used = m.engineUsed ? ' · Motor: ' + brandName(m.engine || m.engineUsed) : '';
       const phase = (label, ms) => Number.isFinite(ms) ? `${label}: ${ms < 1000 ? Math.round(ms) + ' ms' : formatElapsedTime(ms)}` : '';
-      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
+      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), phase('Doğrulama', m.verifyMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
       return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + (detail ? ' · ' + detail : '') + used;
+    }
+
+    // İkinci kontrol rozeti: yalnızca gerçek doğrulama çalıştıysa gösterilir.
+    // verified = tüm kritik iddialar kaynaklarla destekli; partial = bazıları belirsiz/eksik;
+    // issues-found = desteklenmeyen veya çelişen iddia var; no-sources/no-claims/error/unparsed = doğrulanamadı.
+    function paintVerifyBadge(row, verification) {
+      if (!row || !verification) return;
+      const el = row.querySelector('.msg-verify-badge');
+      if (!el) return;
+      const st = verification.status;
+      const n = Array.isArray(verification.claims) ? verification.claims.length : 0;
+      const badCount = (verification.verdicts || []).filter(v => v.status === 'desteksiz' || v.status === 'çelişkili').length;
+      let text = '', cls = 'fm-verify-badge';
+      if (st === 'verified') { text = '✓ Kaynaklarla doğrulandı'; cls += ' is-ok'; }
+      else if (st === 'issues-found') { text = '⚠ Bazı kritik iddialar doğrulanamadı' + (badCount ? ` (${badCount})` : ''); cls += ' is-warn'; }
+      else if (st === 'partial') { text = '◐ Kısmen doğrulandı'; cls += ' is-warn'; }
+      else if (st === 'no-sources') { text = 'Doğrulama için kaynak yok'; cls += ' is-muted'; }
+      else if (st === 'no-claims') { text = 'Kritik iddia bulunamadı'; cls += ' is-muted'; }
+      else { text = 'Doğrulama tamamlanamadı'; cls += ' is-muted'; }
+      if (n) text += ` · ${n} kritik iddia`;
+      el.textContent = text;
+      el.className = cls;
+      el.title = st === 'verified'
+        ? 'Bu yanıttaki kritik iddialar, arama kaynaklarına göre ikinci bir denetimden geçti.'
+        : 'Bu yanıttaki kritik iddialar arama kaynaklarına göre denetlendi; ayrıntılar için kaynak listesini inceleyin.';
     }
 
     // ===== Alternatif yönlendirme: yanıtın sonundaki [[ONERI]] bloğu düğmelere çevrilir, metinden çıkarılır =====
@@ -1630,6 +1657,37 @@
         aiMsg.engineUsed = engineName(r.model);
         aiMsg.engineFailed = (r.attempts || []).map(a => ({ name: engineName(a.model), kind: a.kind }));
 
+        // Yüksek riskli sorularda ikinci kontrol (madde 6): yalnızca kritik iddia varsa,
+        // arama kaynağı (evidence) varsa ve aynı motorla kısa bir denetim çağrısı yapılır.
+        // Rozet yalnızca gerçek denetim sonucuyla gösterilir; hata olursa akış bozulmaz.
+        if (isHighRiskQuery(lastText)) {
+          const evidence = Array.isArray(r.evidence) && r.evidence.length
+            ? r.evidence
+            : (r.sources || []).map(s => ({ uri: s.uri, title: s.title, snippet: '', publishedDate: '' }));
+          const claims = extractCriticalClaims(aiMsg.content);
+          if (claims.length) {
+            if (!evidence.length) {
+              aiMsg.verification = { status: 'no-sources', claims, verdicts: [] };
+            } else {
+              if (progressEl) {
+                const pd = progressEl.querySelector('[data-progress-detail]');
+                if (pd) pd.textContent = 'Yüksek riskli konu: yanıt, arama kaynaklarına göre ikinci kez denetleniyor…';
+              }
+              try {
+                const v = await verifyHighRiskAnswer({
+                  model: r.model, userText: lastText, answerText: aiMsg.content, sources: evidence,
+                  creds: { ...engineCreds(), getIdToken }, proxyUrl: PROXY_URL, signal: state.abortController.signal
+                });
+                aiMsg.verification = { status: v.status, claims: v.claims, verdicts: v.verdicts };
+                aiMsg.verifyMs = v.durationMs;
+              } catch (e) {
+                if (e && e.name === 'AbortError') throw e;
+                aiMsg.verification = { status: 'error', claims, verdicts: [] };
+              }
+            }
+          }
+        }
+
         updateElapsedTime();
         clearInterval(elapsedTimer);
         aiMsg.elapsedMs = elapsedMs;
@@ -1660,6 +1718,7 @@
           discEl.classList.remove('hidden');
           const note = discEl.querySelector('.msg-fallback-note');
           if (note) note.textContent = engineNoteText(aiMsg);
+          if (aiMsg.verification) paintVerifyBadge(bubble, aiMsg.verification);
           renderSources(bubble, aiMsg.sources);
         }
         renderSuggestions(bubble, aiMsg.suggestions);

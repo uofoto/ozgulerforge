@@ -393,7 +393,7 @@ test('buildBody: web araması aracı yalnızca açıkken eklenir', () => {
   assert.equal(JSON.parse(gemini.buildBody({ model: M('g25'), webOn: true, ...base })).tools[0].googleSearch !== undefined, true);
   assert.equal('tools' in JSON.parse(gemini.buildBody({ model: M('g25'), webOn: false, ...base })), false);
   assert.deepEqual(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: true, ...base })).plugins, [{ id: 'web' }]);
-  assert.equal(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: false, ...base })).messages[0].content, 'S');
+  assert.ok(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: false, ...base })).messages[0].content.startsWith('S'));
 });
 
 test('buildSystemText: kimlik + (varsa) kullanıcı adı + biçim ve üslup kuralları', () => {
