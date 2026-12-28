@@ -706,3 +706,30 @@ html.dark #chatForm { box-shadow:0 12px 36px rgba(0,0,0,.2) !important; }
   .welcome-prompt-icon { width:2.15rem; height:2.15rem; }
   #userInput { min-height:5.1rem !important; }
 }
+
+
+/* v7.4.35-onizleme · Sıcak marka tonu, küçük işaret ve tek satır öneri çipleri */
+#messagesContainer { background: radial-gradient(ellipse 90% 55% at 50% -8%, rgba(249,115,22,.055), transparent 65%), radial-gradient(ellipse 70% 45% at 50% 108%, rgba(249,115,22,.04), transparent 70%); }
+.welcome-mark { display:grid; place-items:center; width:3.4rem; height:3.4rem; margin-bottom:1.3rem; border-radius:1.1rem; background:rgba(255,255,255,.75); border:1px solid rgba(234,88,12,.14); box-shadow:0 6px 22px rgba(20,35,60,.05); }
+.welcome-mark img { width:1.9rem; height:1.9rem; object-fit:contain; display:block; }
+.welcome-mark .wm-dark, html.dark .welcome-mark .wm-light { display:none; }
+html.dark .welcome-mark .wm-dark { display:block; }
+.welcome-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-top:1.6rem; max-width:32rem; }
+.welcome-chip { padding:.5rem .95rem; border-radius:999px; border:1px solid #E7EAF0; background:rgba(255,255,255,.85); color:#475569; font-size:.8rem; font-weight:600; cursor:pointer; transition:border-color .15s, background .15s, color .15s, transform .15s; }
+.welcome-chip:hover { border-color:#D3B68D; background:#fff; color:#263247; transform:translateY(-1px); }
+html.dark .welcome-mark { background:rgba(21,29,43,.8); border-color:rgba(251,146,60,.22); }
+html.dark .welcome-chip { background:#151D2B; border-color:#303B4D; color:#CBD5E1; }
+html.dark .welcome-chip:hover { background:#1B2637; border-color:#806443; color:#E8EDF5; }
+html.forge .welcome-chip { background:rgba(255,255,255,.04); border-color:rgba(251,146,60,.25); color:#E7DDD1; }
+@media(max-width:639px){ .welcome-mark{width:3.1rem;height:3.1rem;margin-bottom:1.05rem;} .welcome-mark img{width:1.7rem;height:1.7rem;} .welcome-chips{margin-top:1.35rem;max-width:21rem;} }
+
+/* v7.4.36 · OF işareti (siyah "f") + bekleme anında çekiç animasyonu geri */
+.fm-of-dark { display:none !important; }
+html.dark .fm-of-light, html.forge .fm-of-light { display:none !important; }
+html.dark .fm-of-dark, html.forge .fm-of-dark { display:block !important; }
+#forgeSplash .fm-of-light, #tourModal .fm-of-light { display:none !important; }
+#forgeSplash .fm-of-dark, #tourModal .fm-of-dark { display:block !important; }
+.forge-avatar [data-forge-logo] { width:1.35rem; height:.95rem; }
+.forge-avatar [data-forge-logo] .fm-of-mark { width:100%; height:100%; object-fit:contain; }
+.fm-loop .fm-of-mark { animation:fmOfPulse 1.4s ease-in-out infinite; }
+@media(max-width:639px){ .welcome-mark{width:4.4rem;height:3.3rem;} .welcome-mark img{width:3.2rem;height:auto;} }

@@ -869,10 +869,17 @@
     function getWelcomeScreenHtml() {
       return `
         <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-4xl mx-auto text-center py-8">
+          <div class="welcome-mark" aria-hidden="true"><img class="wm-light" src="./img/oforge-of.png" alt="" draggable="false"><img class="wm-dark" src="./img/oforge-of-dark.png" alt="" draggable="false"></div>
           <h1 class="welcome-title">Fikrinizi birlikte<br class="welcome-title-break"> geliştirelim.</h1>
           <p class="welcome-subtitle">
             ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Araştırın, üretin, sorun; düşüncenizi güçlü bir çalışmaya dönüştürelim.
           </p>
+          <div class="welcome-chips" aria-label="Hızlı başlangıç">
+            <button type="button" class="welcome-chip" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla.">Araştır</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/edebiyat ">Bir deneme yaz</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/resmi-yazi Yönetmeliğe uygun resmi yazı veya dilekçe taslağı oluştur: ">Resmi yazı hazırla</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: ">Yazımı düzelt</button>
+          </div>
         </div>
       `;
     }
@@ -1519,6 +1526,8 @@
       refreshIcons();
       const liveAvatar = bubble.querySelector('.forge-avatar');
       if (liveAvatar) liveAvatar.classList.add('fm-hot');
+      const liveLogo = liveAvatar ? liveAvatar.querySelector('[data-forge-logo]') : null;
+      if (liveLogo) liveLogo.classList.add('fm-loop');
       const proseEl = bubble.querySelector('.prose');
       if (proseEl) proseEl.classList.add('is-streaming');
       bubble.classList.add('fm-enter');
@@ -1701,6 +1710,7 @@
         state.isGenerating = false;
         document.documentElement.classList.remove('forge-busy');
         if (liveAvatar) liveAvatar.classList.remove('fm-hot');
+        if (liveLogo) liveLogo.classList.remove('fm-loop');
         if (proseEl) proseEl.classList.remove('is-streaming');
         state.abortController = null;
         els.stopBtn.classList.add('hidden');
