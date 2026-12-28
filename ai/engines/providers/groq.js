@@ -1,6 +1,7 @@
 // Groq OpenAI-uyumlu Chat Completions sağlayıcısı + Tavily Web Arama desteği.
 import { DATA_URL } from '../media.js';
 import { cutoffNote } from '../cutoff.js';
+import { improveSearchQueries, fetchSearchRaw, fetchWithFallbackChain } from '../search.js';
 
 function extractSearchQuery(hist) {
   const userMsgs = (hist || [])
@@ -76,50 +77,14 @@ function rankCandidates(candidates, query) {
   }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
 }
 
-// Tek Tavily çağrısı: ham adayları (sıralama/kırpma yapmadan) döndürür.
+// Tek arama çağrısı: ham adayları (sıralama/kırpma yapmadan) döndürür.
+// Uygulama search.js içindeki yedekli zincir üzerinden yapılır; bu sarmalayıcı
+// eski çağrı yerlerinin ve testlerin aynı imzayla çalışması içindir.
 async function fetchTavilyRaw(query, proxyUrl, includeImages = false, maxResults = 10) {
-  if (!query || !proxyUrl) return { error: 'Sorgu veya proxy adresi eksik.', candidates: [], images: [], cacheStatus: null };
-  try {
-    const endpoint = proxyUrl.replace(/\/$/, '');
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider: 'tavily', query, maxResults, searchDepth: 'advanced', includeAnswer: false, chunksPerSource: 3, includeImages: includeImages === true })
-    });
-    const cacheStatus = res.headers?.get?.('X-Tavily-Cache') || null;
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      return { error: `HTTP ${res.status} ${errText.slice(0, 120)}`, candidates: [], images: [], cacheStatus };
-    }
-    const data = await res.json();
-    const results = Array.isArray(data?.results) ? data.results : [];
-    const images = includeImages && Array.isArray(data?.images)
-      ? data.images.map((image) => {
-          const url = String(image?.url || '').trim();
-          try {
-            const parsed = new URL(url);
-            if (!['http:', 'https:'].includes(parsed.protocol)) return null;
-            return { url: parsed.href, description: String(image?.description || '').trim().slice(0, 180) };
-          } catch { return null; }
-        }).filter(Boolean).slice(0, 6)
-      : [];
-    const candidates = results.map((r, idx) => {
-      const title = String(r?.title || `Kaynak ${idx + 1}`).trim().slice(0, 160);
-      const url = String(r?.url || '').trim().slice(0, 500);
-      const content = String(r?.content || '').trim().slice(0, 1200);
-      const publishedDate = String(r?.published_date || r?.publishedDate || '').trim().slice(0, 40);
-      const scoreVal = Number.isFinite(Number(r?.score)) ? Number(r.score) : null;
-      let host = '';
-      try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch {}
-      return { title, url, content, host, publishedDate, score: scoreVal };
-    }).filter(r => /^https?:\/\//.test(r.url));
-    return { candidates, images, cacheStatus };
-  } catch (e) {
-    return { error: String(e?.message || 'Tavily bağlantı hatası').slice(0, 120), candidates: [], images: [], cacheStatus: null };
-  }
+  return fetchSearchRaw('tavily', query, proxyUrl, { includeImages, maxResults });
 }
 
-async function fetchTavilyContext(query, proxyUrl, includeImages = false, queries = null) {
+async function fetchTavilyContext(query, proxyUrl, includeImages = false, queries = null, opts = {}) {
   const startedAt = performance.now();
   const timed = (value) => ({ ...value, searchMs: Math.max(0, Math.round(performance.now() - startedAt)) });
   const qs = (Array.isArray(queries) && queries.length ? queries : [query])
@@ -132,7 +97,10 @@ async function fetchTavilyContext(query, proxyUrl, includeImages = false, querie
     let cacheStatus = null;
 
     if (qs.length === 1) {
-      const raw = await fetchTavilyRaw(qs[0], proxyUrl, includeImages, 10);
+      // Tek sorguda yedekli zincir: kota/hata durumunda kısa bekleme ve ikinci deneme.
+      const raw = opts.useChain
+        ? await fetchWithFallbackChain(qs[0], proxyUrl, { includeImages, maxResults: 10, fetchImpl: opts.fetchImpl })
+        : await fetchTavilyRaw(qs[0], proxyUrl, includeImages, 10);
       cacheStatus = raw.cacheStatus || null;
       if (raw.error && !(raw.candidates || []).length && !(raw.images || []).length) return timed({ error: raw.error, cacheStatus });
       ranked = rankCandidates(raw.candidates || [], qs[0]);
@@ -142,7 +110,7 @@ async function fetchTavilyContext(query, proxyUrl, includeImages = false, querie
       // URL ile tekilleştirilir ve tur başına bir sonuç alınarak dengeli sıralanır.
       // Not: proxy'nin searchDepth/includeAnswer/chunksPerSource alanlarını gerçekten
       // destekleyip desteklemediği bu depoda doğrulanamaz; istekler mevcut kontratla gider.
-      const settled = await Promise.allSettled(qs.map(q => fetchTavilyRaw(q, proxyUrl, false, 6)));
+      const settled = await Promise.allSettled(qs.map(q => fetchSearchRaw('tavily', q, proxyUrl, { includeImages: false, maxResults: 6, fetchImpl: opts.fetchImpl })));
       const perQuery = [];
       settled.forEach((s, i) => {
         if (s.status !== 'fulfilled') return;
@@ -195,7 +163,7 @@ export const groq = {
     }
     return messages;
   },
-  async buildBody({ model, hist, systemText, webOn, proxyUrl }) {
+  async buildBody({ model, hist, systemText, webOn, proxyUrl, creds }) {
     const todayStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const messages = [
       { role: 'system', content: `${systemText}\nBugünün tarihi: ${todayStr}.${cutoffNote(model, webOn && !!proxyUrl)}` },
@@ -209,9 +177,21 @@ export const groq = {
 
     if (webOn && proxyUrl) {
       const query = extractSearchQuery(hist);
-      const queries = splitSearchQueries(query);
+      // Sorgu iyileştirme: uzun/çok parçalı sorular önce hızlı modelle anahtar
+      // kelimelere çevrilir; görsel araması ve kısa sorgular ham haliyle kalır
+      // (görsel akışı bozulmasın diye). Başarısızlıkta yerel bölme devreye girer.
+      const isImageQuery = isImageSearchQuery(query);
+      let queries = splitSearchQueries(query);
+      let rewritten = false;
+      if (!isImageQuery && query.length >= 24) {
+        const improved = await improveSearchQueries(query, { creds, proxyUrl });
+        if (improved && improved.queries && improved.queries.length) {
+          queries = improved.queries;
+          rewritten = improved.rewritten === true;
+        }
+      }
       try {
-        const tavilyData = await fetchTavilyContext(query, proxyUrl, isImageSearchQuery(query), queries);
+        const tavilyData = await fetchTavilyContext(query, proxyUrl, isImageQuery, queries, { useChain: true });
         tavilyMs = Number.isFinite(tavilyData?.searchMs) ? tavilyData.searchMs : null;
         tavilyCache = tavilyData?.cacheStatus || null;
         if (tavilyData && (Array.isArray(tavilyData.webResults) || (tavilyData.images || []).length)) {
@@ -234,13 +214,13 @@ export const groq = {
         } else {
           messages.push({
             role: 'system',
-            content: `Bugünün tarihi ${todayStr}. Web araması başarısız oldu; bunu kısaca belirt ve doğrulanmamış güncel bilgiyi gerçekmiş gibi sunma.`
+            content: `Bugünün tarihi ${todayStr}. Web araması başarısız oldu veya sonuç bulunamadı. Kullanıcıya arama yapılamadığını kısaca belirt; arama verisi olmadan tahmin yürütme, güncel olaylar hakkında bilgi uydurma ve doğrulanmamış bilgiyi gerçekmiş gibi sunma. Kaynağa erişilemediğini açıkça söyle.`
           });
         }
       } catch (e) {
         messages.push({
           role: 'system',
-          content: `Bugünün tarihi ${todayStr}. Web araması sırasında bağlantı hatası oluştu; bunu kısaca belirt ve doğrulanmamış güncel bilgiyi gerçekmiş gibi sunma.`
+          content: `Bugünün tarihi ${todayStr}. Web araması sırasında bağlantı hatası oluştu. Kullanıcıya kaynağa erişilemediğini kısaca belirt; arama verisi olmadan tahmin yürütme ve doğrulanmamış güncel bilgiyi gerçekmiş gibi sunma.`
         });
       }
     }

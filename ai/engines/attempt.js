@@ -26,7 +26,9 @@ export async function runAttempt(model, canFallback, ctx) {
   const timer = setTimeout(() => { if (!gotText) { timedOut = true; ac.abort(); } }, firstTokenMs);   // yedek motor olmasa da sonsuza dek dönmesin
   try {
     hooks.onStage('prepare', { media: hasMedia(hist, model) });
-    const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl });
+    // creds yalnızca sorgu iyileştirme gibi sağlayıcı-içi arama adımlarının
+    // hızlı model çağrısı içindir; arama çağrıları genel fetch kanalından gider.
+    const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl, creds });
     tavilyMs = Number.isFinite(built?.tavilyMs) ? built.tavilyMs : null;
     const requestBody = (built && typeof built === 'object' && 'body' in built) ? built.body : built;
     const extraSources = (built && typeof built === 'object' && Array.isArray(built.sources)) ? built.sources : [];
