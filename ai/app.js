@@ -3012,6 +3012,48 @@
       box.append(sum, body);
       const d = row.querySelector('.msg-disclaimer');
       if (d) d.parentNode.insertBefore(box, d); else row.appendChild(box);
+      linkifyCitations(row, items);
+    }
+
+    // Cevaptaki [1], [2] kaynak numaralarını, aşağıdaki kaynak listesindeki ilgili kaynaga baglar.
+    function linkifyCitations(row, items) {
+      if (!row || !items || !items.length) return;
+      const prose = row.querySelector('.prose');
+      if (!prose) return;
+      const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.includes('[')) return NodeFilter.REJECT;
+          const p = node.parentElement;
+          if (!p || p.closest('a, code, pre')) return NodeFilter.REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const text = node.nodeValue;
+        const re = /\[(\d{1,2})\]/g;
+        if (!re.test(text)) return;
+        const frag = document.createDocumentFragment();
+        let last = 0, m;
+        re.lastIndex = 0;
+        while ((m = re.exec(text))) {
+          const idx = Number(m[1]) - 1;
+          const it = items[idx];
+          if (!it) continue;
+          if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const a = document.createElement('a');
+          a.className = 'fm-cite';
+          a.href = it.uri; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.title = it.title || it.host || it.uri;
+          a.setAttribute('aria-label', 'Kaynak ' + m[1] + ': ' + (it.title || it.host || ''));
+          a.textContent = '[' + m[1] + ']';
+          frag.appendChild(a);
+          last = m.index + m[0].length;
+        }
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        if (frag.childNodes.length) node.parentNode.replaceChild(frag, node);
+      });
     }
 
     (function initWebToggle() {
@@ -3418,10 +3460,11 @@
       // Bağlantıları metin içinde küçük, açılabilir kaynak etiketleri olarak sun.
       const sourceNoteSelector='.fm-source-note';
       const decorateSources=(root)=>{
-        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated])').forEach(a=>{
+        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated]):not(.fm-cite)').forEach(a=>{
           if(a.closest(sourceNoteSelector))return;
           const href=a.getAttribute('href')||'';
           if(!/^https?:\/\//i.test(href))return;
+          if(a.classList.contains('fm-cite'))return;
           a.dataset.fmSource='1';
           const note=document.createElement('details'); note.className='fm-source-note';
           const summary=document.createElement('summary'); summary.textContent='Kaynak bilgisi'; summary.style.cursor='pointer';

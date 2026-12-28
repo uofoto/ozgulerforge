@@ -108,15 +108,23 @@ test('classifyRequest: akademik istekler ayrılır; Tavily araması ayrıca aç�
   assert.equal(classifyRequest('merhaba', none), 'simple');
 });
 
-test('needsWebSearch: yalnızca açık web/kaynak/görsel isteğinde otomatik arar', () => {
+test('needsWebSearch: açık web/kaynak/görsel isteğinde ve zaman duyarlı sorularda otomatik arar', () => {
   assert.equal(needsWebSearch('Webde ara: Oforge AI nedir?'), true);
   assert.equal(needsWebSearch('İnternette araştır ve kaynak göster'), true);
   assert.equal(needsWebSearch('Bu konuda kaynakları bul ve listele'), true);
   assert.equal(needsWebSearch('Bana kedilerin fotoğrafını göster'), true);
+  assert.equal(needsWebSearch('Bugün hava nasıl?'), true);
+  assert.equal(needsWebSearch('Dün deprem oldu mu?'), true);
+  assert.equal(needsWebSearch('Güncel dolar kuru kaç lira?'), true);
+  assert.equal(needsWebSearch('Asgari ücret güncel ne kadar oldu?'), true);
+  assert.equal(needsWebSearch('Son dakika haberleri neler?'), true);
+  assert.equal(needsWebSearch('2026 yılında asgari ücret ne oldu?'), true);
   assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), false);
   assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), false);
   assert.equal(needsWebSearch('akademik bir makale özeti yaz'), false);
   assert.equal(needsWebSearch('bugün nasılsın?'), false);
+  assert.equal(needsWebSearch('Merhaba, bugün nasılsın?'), false);
+  assert.equal(needsWebSearch('Su şiirini beğendim, yorumla'), false);
 });
 
 test('Tavily görsel araması: yalnız açık fotoğraf bulma isteklerinde etkinleşir ve güvenli URL döndürür', async () => {
@@ -603,4 +611,3 @@ test('classifyRequest: yazım düzeltme istekleri spelling olur, akademik edebiy
   assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
   assert.equal(temperatureFor('spelling'), 0.25);
 });
-

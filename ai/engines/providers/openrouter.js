@@ -28,11 +28,12 @@ export const openrouter = {
   },
 
   buildBody({ model, hist, systemText, webOn, proxyUrl }) {
+    const citeNote = webOn ? '\n\nKAYNAK NUMARALARI: Web araması açıksa kritik bilgilerin hemen arkasına, kaynak listesi sırasına göre [n] biçiminde kaynak numarası yaz (ör. "... oldu [1]"). Numarayı yalnızca gerçekten kullandığın kaynaktan ver; çelişkide yeni tarihli ve resmi kaynağı öne al, çelişkiyi belirt.' : '';
     const payload = {
       model: model.model,
       stream: true,
       temperature: model.temperature,
-      messages: [{ role: 'system', content: systemText }, ...this.buildMessages(hist, model)],
+      messages: [{ role: 'system', content: systemText + citeNote }, ...this.buildMessages(hist, model)],
       plugins: webOn ? [{ id: 'web' }] : undefined
     };
     if (!proxyUrl) return JSON.stringify(payload);

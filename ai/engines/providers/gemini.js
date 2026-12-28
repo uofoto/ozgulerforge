@@ -22,8 +22,9 @@ export const gemini = {
   },
 
   buildBody({ model, hist, systemText, webOn, proxyUrl }) {
+    const citeNote = webOn ? '\n\nKAYNAK NUMARALARI: Web araması açıksa kritik bilgilerin hemen arkasına, kaynak listesi sırasına göre [n] biçiminde kaynak numarası yaz (ör. "... oldu [1]"). Numarayı yalnızca gerçekten kullandığın kaynaktan ver; çelişkide yeni tarihli ve resmi kaynağı öne al, çelişkiyi belirt.' : '';
     const payload = {
-      systemInstruction: { parts: [{ text: systemText }] },
+      systemInstruction: { parts: [{ text: systemText + citeNote }] },
       contents: this.buildContents(hist, model),
       tools: webOn ? [{ googleSearch: {} }] : undefined,
       generationConfig: model.thinking ? { thinkingConfig: { thinkingLevel: String(model.thinking).toUpperCase() } } : undefined

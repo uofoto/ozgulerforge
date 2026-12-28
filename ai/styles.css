@@ -575,6 +575,8 @@ html.dark #chatForm { box-shadow:0 6px 28px rgba(0,0,0,.45); }
 #forgeSelectionAsk { border-radius:999px; padding:9px 15px; font-size:13px; font-weight:650; color:#1d4ed8; }
 .prose a[data-fm-source] { display:inline-flex; align-items:center; gap:4px; color:#2563eb; border-bottom:1px dotted #93c5fd; text-decoration:none; font-size:.92em; }
 .prose a[data-fm-source]::after { content:'↗'; font-size:.75em; }
+.prose a.fm-cite[data-fm-source]::after { content:none; }
+.prose a.fm-cite { border-bottom:0; }
 .prose .fm-source-note { display:flex; align-items:center; gap:7px; width:max-content; max-width:100%; margin:-.45rem 0 .9rem; padding:5px 9px; border:1px solid #dbeafe; border-radius:9px; background:#eff6ff; color:#475569; font-size:11px; }
 .prose .fm-source-note a { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:min(65vw,360px); }
 @media(max-width:640px){ #composerDock{padding-left:10px;padding-right:10px;} #messagesContainer{padding-bottom:174px!important;} #forgeSpeakFloat{right:13px;bottom:105px;} #forgeScrollFloat{right:13px;bottom:160px;} }
@@ -611,6 +613,17 @@ html.forge .msg-sources { --fms-bg:rgba(255,255,255,.04); --fms-bd:rgba(251,146,
 .fm-src-dot { display:inline-grid; place-items:center; border-radius:50%; font-weight:600; line-height:1; }
 .fm-src-c0 { background:#DBEAFE; color:#1E40AF; } .fm-src-c1 { background:#DCFCE7; color:#166534; } .fm-src-c2 { background:#FEF3C7; color:#92400E; } .fm-src-c3 { background:#EDE9FE; color:#5B21B6; } .fm-src-c4 { background:#FFE4E6; color:#9F1239; }
 html.dark .fm-src-c0, html.forge .fm-src-c0 { background:rgba(96,165,250,.20); color:#BFDBFE; } html.dark .fm-src-c1, html.forge .fm-src-c1 { background:rgba(74,222,128,.18); color:#BBF7D0; } html.dark .fm-src-c2, html.forge .fm-src-c2 { background:rgba(251,191,36,.18); color:#FDE68A; } html.dark .fm-src-c3, html.forge .fm-src-c3 { background:rgba(167,139,250,.20); color:#DDD6FE; } html.dark .fm-src-c4, html.forge .fm-src-c4 { background:rgba(251,113,133,.20); color:#FECDD3; }
+
+/* v7.4.38 · Satır içi kaynak numaraları [1] [2] — tıklanabilir rozet */
+.fm-cite { display:inline-flex; align-items:center; justify-content:center; min-width:1.15rem; height:1.15rem; margin:0 .1rem; padding:0 .28rem; border-radius:999px; background:#DBEAFE; color:#1E40AF; font-size:.68rem; font-weight:700; line-height:1; text-decoration:none; vertical-align:super; cursor:pointer; transition:background .15s,color .15s,transform .15s; }
+.fm-cite:hover { background:#BFDBFE; color:#1E3A8A; transform:translateY(-1px); }
+.fm-cite:focus-visible { outline:2px solid #2563EB; outline-offset:2px; }
+html.dark .fm-cite { background:rgba(96,165,250,.22); color:#BFDBFE; }
+html.dark .fm-cite:hover { background:rgba(96,165,250,.38); color:#EFF6FF; }
+html.forge .fm-cite { background:rgba(251,146,60,.22); color:#FDBA74; }
+html.forge .fm-cite:hover { background:rgba(251,146,60,.38); color:#FFF7ED; }
+html.hc .fm-cite { background:#000; color:#fff; border:1px solid #000; }
+html.hc.dark .fm-cite { background:#fff; color:#000; border-color:#fff; }
 
 /* Kullanıcı istatistikleri: hesap menüsünde açılır kart (son 7 gün) */
 .fm-st-acc { margin:2px 0; border-radius:.75rem; }

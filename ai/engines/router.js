@@ -28,7 +28,8 @@ export function classifyRequest(text, need) {
   return 'simple';
 }
 
-// Tavily yalnızca açık web/kaynak veya görsel arama isteğinde otomatik çalışır.
+// Web araması açık istekte ve zaman duyarlı sorularda otomatik çalışır.
+// Zaman duyarlı sorular (bugün/son/güncel/fiyat/hava durumu vb.) modele gitmeden önce aranır; böylece güncel bilgi eski bilgi gibi sunulmaz.
 export function needsWebSearch(text) {
   const t = String(text || '').toLocaleLowerCase('tr-TR');
   const asksForImages = /\b(?:fotoğraf(?:lar|ı|ları)?|resim(?:ler|i|leri)?|görsel(?:ler|i|leri)?|images?|photos?|pictures?)\b/i.test(t) &&
@@ -37,7 +38,14 @@ export function needsWebSearch(text) {
   const asksToSearch = mentionsWeb && /\b(?:ara|araştır|bul|tara|getir|arama|araştırma|search|find)\b/i.test(t);
   const asksForSources = /\b(?:kaynak(?:lar[ıi]?|ça)?|referans(?:lar[ıi]?)?|atıf(?:lar[ıi]?)?|link(?:ler[ıi]?)?|bağlantı(?:lar[ıi]?)?|sources?|references?|citations?)\b/i.test(t) &&
     /\b(?:göster|ver|bul|listele|ekle|paylaş|provide|show|list|find|cite)\b/i.test(t);
-  return asksForImages || asksToSearch || asksForSources;
+  // Zaman duyarlı: yalnızca bugünün/yakın geçmişin bilgisiyle cevaplanabilecek sorular.
+  const asksTimeSensitive = /\b(?:bugün|bugun|dün|dun|yarın|yarin|bu hafta|bu ay|bu yıl|bu yil|son (?:günlerde|haftada|aylarda|yıllarda|zamanlarda|dakikalarda|saatlerde)|güncel|guncel|şu an|su an|şu sıralar|en son|en güncel|en guncel|taze|taze bilgi|son dakika|son haber|haberler|hava durumu|hava nasıl|hava nasil|hava kaç derece|hava kac derece|deprem oldu mu|son deprem|fiyatı|fiyati|fiyatları|fiyatlari|kaç lira|kac lira|dolar kuru|euro kuru|altın fiyatı|altin fiyati|borsa|hisse fiyatı|hisse fiyati|faiz oranı|faiz orani|mevzuat değişti mi|mevzuat degisti mi|yeni düzenleme|yeni duzenleme|yeni yönetmelik|yeni yonetmelik|resmi gazete|resmigazete|bugünkü|bugunku|dünkü|dunku|yarınki|yarinki|bu sabah|bu akşam|bu aksam|bu gece|yılında|yilinda)\b/i.test(t) ||
+    /\b(?:20\d{2})\b/.test(t) && /\b(?:ne oldu|kaç|kac|durum|fiyat|hava|sonuç|sonuc|güncel|guncel|bugün|bugun|dün|dun|bu ay|bu yıl|bu yil)\b/i.test(t);
+  // Kişisel/selamlama soruları zaman kelimesi içerse bile aramaya gerek duymaz.
+  const trimmed = t.trim().replace(/[.!?,]+$/g, '').trim();
+  const personalOnly = /^(?:(?:merhaba|selam|günaydın|gunaydin|iyi akşamlar|iyi aksamlar|iyi günler|iyi gunler)[, ]+)?(?:bugün|bugun)?\s*(?:nasılsın|nasilsin|nasıl gidiyor|nasilsin|iyi misin)$/i.test(trimmed) ||
+    /^(?:merhaba|selam|günaydın|gunaydin|iyi akşamlar|iyi aksamlar|iyi günler|iyi gunler)$/i.test(trimmed);
+  return (asksForImages || asksToSearch || asksForSources || asksTimeSensitive) && !personalOnly;
 }
 
 export function thinkingLevelFor(model, reqType) {
