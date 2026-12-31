@@ -7,23 +7,29 @@ import { detectIntent, qualitySignals, QUALITY_PROFILE } from '../intelligence/i
 export const REQ_LABELS = {
   simple: 'basit soru', code: 'kod', analysis: 'analiz', document: 'belge incelemesi',
   pdf: 'PDF', vision: 'fotoğraf', vision_analysis: 'fotoğraf analizi', academic: 'akademik', philosophy: 'felsefi düşünme',
-  writing: 'yazarlık'
+  writing: 'yazarlık', literature: 'edebiyat', official: 'resmî yazı', spelling: 'yazım ve dil bilgisi'
 };
 
 export function classifyRequest(text, need) {
   const t = String(text || '').toLowerCase();
   if (need.vision) return /analiz|ayrıntılı|detaylı|değerlendir|kompozisyon|estetik|ışık|renk|ton|derinlik|yorumla|karşılaştır/.test(t) ? 'vision_analysis' : 'vision';
   if (need.pdf) return 'pdf';
+  // Açık resmî yazı komutu akademik kontrolünden önce gelir; "akademik makale" academic kalır.
+  if (/^\/yazim\b|yazımını düzelt|yazımımı düzelt|yazımı düzelt|dil ?bilgisi (kontrol|düzelt)|imla hatası|yazım hatası|de\/da.*yazılışı|ki mi.*yazılışı|metnimin yazım/.test(t)) return 'spelling';
+  if (/^\/resmi-yazi\b|resmi yazi yaz|resmi yazı yaz|dilekçe yaz|dilekce yaz|bir dilekçe|arz ederim|rica ederim.*(?:yaz|metin)|olur yazısı|üst yazı/.test(t)) return 'official';
+  // Açık edebiyat komutu akademik kontrolünden önce gelir; "akademik makale" yine academic kalır.
+  if (/^\/edebiyat\b|metnimi eleştir|metni eleştir|editör gibi eleştir|bir deneme yaz|deneme yaz|bir makale yaz|makale yaz|bir deneme\b.*\byaz\b/.test(t)) return 'literature';
   if (/akademik|makale|tez\b|makalesi|literatür|kaynakça|kaynak göster|atıf|hakemli|bilimsel|araştırma (ödev|öner|soru)|apa |dergi/.test(t.slice(0, 800))) return 'academic';
   if (/```|(^|[^a-zçğıöşü])(kod|fonksiyon|script|debug|html|css|python|javascript|sql|regex|api)|(^|[^a-zçğıöşü])bug($|[^a-zçğıöşü])|hata ay/.test(t)) return 'code';
   if (t.length > 3000) return 'document';
   if (/felsef|varoluş|ontoloji|epistemoloji|etik|ahlak|özgür irade|özgürlük|bilinç|hakikat|insan doğası|adalet|erdem|anlam arayışı|yaşamın anlamı|sanatın anlamı/.test(t)) return 'philosophy';
-  if (/deneme yaz|makale yaz|konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
+  if (/konuşma metni|öykü yaz|hikâye yaz|şiir yaz|metni yeniden yaz|üslubunu geliştir|daha etkili yaz|editörlük|redakte|haber (?:metni )?(?:yaz|hazırla|oluştur)|duyuru (?:metni )?(?:yaz|hazırla|oluştur)|metin (?:yaz|hazırla|oluştur|geliştir)|bir (?:yazı|açıklama|mesaj|sunuş|takdim) (?:yaz|hazırla|oluştur)|yazıya dök|kaleme al|anlatım.{0,12}(?:güçlendir|düzelt|sadeleştir)|daha edebî|daha edebi|daha duru/.test(t)) return 'writing';
   if (t.length > 500 || /analiz|incele|karşılaştır|değerlendir|strateji|ayrıntılı|detaylı|rapor|neden|nasıl çalış|tartış|sorgula/.test(t)) return 'analysis';
   return 'simple';
 }
 
-// Tavily yalnızca açık web/kaynak veya görsel arama isteğinde otomatik çalışır.
+// Web araması açık istekte ve zaman duyarlı sorularda otomatik çalışır.
+// Zaman duyarlı sorular (bugün/son/güncel/fiyat/hava durumu vb.) modele gitmeden önce aranır; böylece güncel bilgi eski bilgi gibi sunulmaz.
 export function needsWebSearch(text) {
   const t = String(text || '').toLocaleLowerCase('tr-TR');
   const asksForImages = /\b(?:fotoğraf(?:lar|ı|ları)?|resim(?:ler|i|leri)?|görsel(?:ler|i|leri)?|images?|photos?|pictures?)\b/i.test(t) &&
@@ -32,16 +38,23 @@ export function needsWebSearch(text) {
   const asksToSearch = mentionsWeb && /\b(?:ara|araştır|bul|tara|getir|arama|araştırma|search|find)\b/i.test(t);
   const asksForSources = /\b(?:kaynak(?:lar[ıi]?|ça)?|referans(?:lar[ıi]?)?|atıf(?:lar[ıi]?)?|link(?:ler[ıi]?)?|bağlantı(?:lar[ıi]?)?|sources?|references?|citations?)\b/i.test(t) &&
     /\b(?:göster|ver|bul|listele|ekle|paylaş|provide|show|list|find|cite)\b/i.test(t);
-  return asksForImages || asksToSearch || asksForSources;
+  // Zaman duyarlı: yalnızca bugünün/yakın geçmişin bilgisiyle cevaplanabilecek sorular.
+  const asksTimeSensitive = /\b(?:bugün|bugun|dün|dun|yarın|yarin|bu hafta|bu ay|bu yıl|bu yil|son (?:günlerde|haftada|aylarda|yıllarda|zamanlarda|dakikalarda|saatlerde)|güncel|guncel|şu an|su an|şu sıralar|en son|en güncel|en guncel|taze|taze bilgi|son dakika|son haber|haberler|hava durumu|hava nasıl|hava nasil|hava kaç derece|hava kac derece|deprem oldu mu|son deprem|fiyatı|fiyati|fiyatları|fiyatlari|kaç lira|kac lira|dolar kuru|euro kuru|altın fiyatı|altin fiyati|borsa|hisse fiyatı|hisse fiyati|faiz oranı|faiz orani|mevzuat değişti mi|mevzuat degisti mi|yeni düzenleme|yeni duzenleme|yeni yönetmelik|yeni yonetmelik|resmi gazete|resmigazete|bugünkü|bugunku|dünkü|dunku|yarınki|yarinki|bu sabah|bu akşam|bu aksam|bu gece|yılında|yilinda)\b/i.test(t) ||
+    /\b(?:20\d{2})\b/.test(t) && /\b(?:ne oldu|kaç|kac|durum|fiyat|hava|sonuç|sonuc|güncel|guncel|bugün|bugun|dün|dun|bu ay|bu yıl|bu yil)\b/i.test(t);
+  // Kişisel/selamlama soruları zaman kelimesi içerse bile aramaya gerek duymaz.
+  const trimmed = t.trim().replace(/[.!?,]+$/g, '').trim();
+  const personalOnly = /^(?:(?:merhaba|selam|günaydın|gunaydin|iyi akşamlar|iyi aksamlar|iyi günler|iyi gunler)[, ]+)?(?:bugün|bugun)?\s*(?:nasılsın|nasilsin|nasıl gidiyor|nasilsin|iyi misin)$/i.test(trimmed) ||
+    /^(?:merhaba|selam|günaydın|gunaydin|iyi akşamlar|iyi aksamlar|iyi günler|iyi gunler)$/i.test(trimmed);
+  return (asksForImages || asksToSearch || asksForSources || asksTimeSensitive) && !personalOnly;
 }
 
 export function thinkingLevelFor(model, reqType) {
   if (model.engine === 'lite' || model.tier === 'light') return 'low';
-  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
+  if (['academic', 'philosophy', 'analysis', 'document', 'code', 'writing', 'literature', 'official', 'spelling', 'pdf', 'vision_analysis'].includes(reqType)) return 'high';
   return 'medium';
 }
 
-const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9 };
+const TEMPERATURES = { code: 0.2, academic: 0.3, analysis: 0.4, document: 0.3, pdf: 0.3, vision: 0.5, vision_analysis: 0.5, simple: 0.7, philosophy: 0.8, writing: 0.9, literature: 0.85, official: 0.35, spelling: 0.25 };
 export function temperatureFor(reqType) { return TEMPERATURES[reqType]; }
 
 // Hız önceliği için Groq her zaman kendi grubunda ilk sıradadır (vision/PDF hariç)

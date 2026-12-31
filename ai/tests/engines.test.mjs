@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installLocalStorage, CREDS, sse, gText, orText, fakeFetch, abortError } from './helpers.mjs';
 
 const { MODELS, ENGINES, hasKeyFor, keyOk, curModel, poolOf, poolFor } = await import('../engines/models.js');
-const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor } = await import('../engines/router.js');
+const { classifyRequest, needsWebSearch, rankModels, planRequest, thinkingLevelFor, temperatureFor } = await import('../engines/router.js');
 const { detectQuotaInfo, parseRetrySeconds, nextUtcMidnight } = await import('../engines/quota.js');
 const { formatFailure, mkErr } = await import('../engines/errors.js');
 const { Health, isCooled, recordHealth, healthKeys } = await import('../engines/health.js');
@@ -84,7 +84,7 @@ test('classifyRequest', () => {
   assert.equal(classifyRequest('hakikat ve insan doğası üzerine düşün', none), 'philosophy');
   assert.equal(classifyRequest('özgür irade nedir?', none), 'philosophy');
   assert.equal(classifyRequest('etik ve adalet üzerine düşün', none), 'philosophy');
-  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'writing');
+  assert.equal(classifyRequest('bu konuda özgün bir deneme yaz', none), 'literature');
   assert.equal(classifyRequest('AKSU etkinliği için haber metni hazırla', none), 'writing');
   assert.equal(classifyRequest('Kısa bir duyuru metni oluştur', none), 'writing');
   assert.equal(classifyRequest('Bu açıklamanın anlatımını güçlendir', none), 'writing');
@@ -108,15 +108,23 @@ test('classifyRequest: akademik istekler ayrılır; Tavily araması ayrıca aç�
   assert.equal(classifyRequest('merhaba', none), 'simple');
 });
 
-test('needsWebSearch: yalnızca açık web/kaynak/görsel isteğinde otomatik arar', () => {
+test('needsWebSearch: açık web/kaynak/görsel isteğinde ve zaman duyarlı sorularda otomatik arar', () => {
   assert.equal(needsWebSearch('Webde ara: Oforge AI nedir?'), true);
   assert.equal(needsWebSearch('İnternette araştır ve kaynak göster'), true);
   assert.equal(needsWebSearch('Bu konuda kaynakları bul ve listele'), true);
   assert.equal(needsWebSearch('Bana kedilerin fotoğrafını göster'), true);
+  assert.equal(needsWebSearch('Bugün hava nasıl?'), true);
+  assert.equal(needsWebSearch('Dün deprem oldu mu?'), true);
+  assert.equal(needsWebSearch('Güncel dolar kuru kaç lira?'), true);
+  assert.equal(needsWebSearch('Asgari ücret güncel ne kadar oldu?'), true);
+  assert.equal(needsWebSearch('Son dakika haberleri neler?'), true);
+  assert.equal(needsWebSearch('2026 yılında asgari ücret ne oldu?'), true);
   assert.equal(needsWebSearch('https://ozgulerforge.com.tr/bahcem'), false);
   assert.equal(needsWebSearch('ozgulerforge.com.tr/bahcem e bak'), false);
   assert.equal(needsWebSearch('akademik bir makale özeti yaz'), false);
   assert.equal(needsWebSearch('bugün nasılsın?'), false);
+  assert.equal(needsWebSearch('Merhaba, bugün nasılsın?'), false);
+  assert.equal(needsWebSearch('Su şiirini beğendim, yorumla'), false);
 });
 
 test('Tavily görsel araması: yalnız açık fotoğraf bulma isteklerinde etkinleşir ve güvenli URL döndürür', async () => {
@@ -385,7 +393,7 @@ test('buildBody: web araması aracı yalnızca açıkken eklenir', () => {
   assert.equal(JSON.parse(gemini.buildBody({ model: M('g25'), webOn: true, ...base })).tools[0].googleSearch !== undefined, true);
   assert.equal('tools' in JSON.parse(gemini.buildBody({ model: M('g25'), webOn: false, ...base })), false);
   assert.deepEqual(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: true, ...base })).plugins, [{ id: 'web' }]);
-  assert.equal(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: false, ...base })).messages[0].content, 'S');
+  assert.ok(JSON.parse(openrouter.buildBody({ model: M('f2'), webOn: false, ...base })).messages[0].content.startsWith('S'));
 });
 
 test('buildSystemText: kimlik + (varsa) kullanıcı adı + biçim ve üslup kuralları', () => {
@@ -575,4 +583,31 @@ test('yanıt kuralları: doğal dil, düşünsel derinlik, doğruluk ve konuya b
   const ctx = buildConversationContext([{ role: 'user', msgText: 'Önceki konu' }, { role: 'assistant', msgText: 'Yanıt' }, { role: 'user', msgText: 'Devam et' }]);
   assert.equal(ctx.hasPriorContext, true);
   assert.equal(ctx.previousUserText, 'Önceki konu');
+});
+
+test('classifyRequest: edebiyat istekleri literature olur, akademik makale academic kalır', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/edebiyat yalnızlık üzerine yaz', none), 'literature');
+  assert.equal(classifyRequest('metnimi eleştir lütfen', none), 'literature');
+  assert.equal(classifyRequest('bir makale yaz', none), 'literature');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+});
+
+test('classifyRequest: resmi yazı istekleri official olur, akademik ve edebiyat korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/resmi-yazi dilekçe hazırla', none), 'official');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(classifyRequest('resmi yazı yaz', none), 'official');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+});
+test('classifyRequest: yazım düzeltme istekleri spelling olur, akademik edebiyat ve resmi korunur', () => {
+  const none = { vision: false, pdf: false };
+  assert.equal(classifyRequest('/yazim metnimi düzelt', none), 'spelling');
+  assert.equal(classifyRequest('metnimin yazımını düzelt', none), 'spelling');
+  assert.equal(classifyRequest('yazımı düzeltir misin', none), 'spelling');
+  assert.equal(classifyRequest('akademik bir makale özeti yaz', none), 'academic');
+  assert.equal(classifyRequest('bir deneme yaz', none), 'literature');
+  assert.equal(classifyRequest('belediyeye bir dilekçe yaz', none), 'official');
+  assert.equal(temperatureFor('spelling'), 0.25);
 });

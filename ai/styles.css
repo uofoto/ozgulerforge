@@ -575,6 +575,8 @@ html.dark #chatForm { box-shadow:0 6px 28px rgba(0,0,0,.45); }
 #forgeSelectionAsk { border-radius:999px; padding:9px 15px; font-size:13px; font-weight:650; color:#1d4ed8; }
 .prose a[data-fm-source] { display:inline-flex; align-items:center; gap:4px; color:#2563eb; border-bottom:1px dotted #93c5fd; text-decoration:none; font-size:.92em; }
 .prose a[data-fm-source]::after { content:'↗'; font-size:.75em; }
+.prose a.fm-cite[data-fm-source]::after { content:none; }
+.prose a.fm-cite { border-bottom:0; }
 .prose .fm-source-note { display:flex; align-items:center; gap:7px; width:max-content; max-width:100%; margin:-.45rem 0 .9rem; padding:5px 9px; border:1px solid #dbeafe; border-radius:9px; background:#eff6ff; color:#475569; font-size:11px; }
 .prose .fm-source-note a { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:min(65vw,360px); }
 @media(max-width:640px){ #composerDock{padding-left:10px;padding-right:10px;} #messagesContainer{padding-bottom:174px!important;} #forgeSpeakFloat{right:13px;bottom:105px;} #forgeScrollFloat{right:13px;bottom:160px;} }
@@ -611,6 +613,29 @@ html.forge .msg-sources { --fms-bg:rgba(255,255,255,.04); --fms-bd:rgba(251,146,
 .fm-src-dot { display:inline-grid; place-items:center; border-radius:50%; font-weight:600; line-height:1; }
 .fm-src-c0 { background:#DBEAFE; color:#1E40AF; } .fm-src-c1 { background:#DCFCE7; color:#166534; } .fm-src-c2 { background:#FEF3C7; color:#92400E; } .fm-src-c3 { background:#EDE9FE; color:#5B21B6; } .fm-src-c4 { background:#FFE4E6; color:#9F1239; }
 html.dark .fm-src-c0, html.forge .fm-src-c0 { background:rgba(96,165,250,.20); color:#BFDBFE; } html.dark .fm-src-c1, html.forge .fm-src-c1 { background:rgba(74,222,128,.18); color:#BBF7D0; } html.dark .fm-src-c2, html.forge .fm-src-c2 { background:rgba(251,191,36,.18); color:#FDE68A; } html.dark .fm-src-c3, html.forge .fm-src-c3 { background:rgba(167,139,250,.20); color:#DDD6FE; } html.dark .fm-src-c4, html.forge .fm-src-c4 { background:rgba(251,113,133,.20); color:#FECDD3; }
+
+/* v7.4.38 · Satır içi kaynak numaraları [1] [2] — tıklanabilir rozet */
+.fm-cite { display:inline-flex; align-items:center; justify-content:center; min-width:1.15rem; height:1.15rem; margin:0 .1rem; padding:0 .28rem; border-radius:999px; background:#DBEAFE; color:#1E40AF; font-size:.68rem; font-weight:700; line-height:1; text-decoration:none; vertical-align:super; cursor:pointer; transition:background .15s,color .15s,transform .15s; }
+.fm-cite:hover { background:#BFDBFE; color:#1E3A8A; transform:translateY(-1px); }
+.fm-cite:focus-visible { outline:2px solid #2563EB; outline-offset:2px; }
+html.dark .fm-cite { background:rgba(96,165,250,.22); color:#BFDBFE; }
+html.dark .fm-cite:hover { background:rgba(96,165,250,.38); color:#EFF6FF; }
+html.forge .fm-cite { background:rgba(251,146,60,.22); color:#FDBA74; }
+html.forge .fm-cite:hover { background:rgba(251,146,60,.38); color:#FFF7ED; }
+html.hc .fm-cite { background:#000; color:#fff; border:1px solid #000; }
+html.hc.dark .fm-cite { background:#fff; color:#000; border-color:#fff; }
+
+/* v7.4.39 · Yüksek riskli yanıtlarda ikinci kontrol rozeti (yalnızca gerçek denetimde çizilir) */
+.fm-verify-badge { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; line-height:1; padding:3px 8px; margin-right:6px; border-radius:999px; border:1px solid transparent; vertical-align:1px; }
+.fm-verify-badge.is-ok { background:#DCFCE7; color:#166534; border-color:#86EFAC; }
+.fm-verify-badge.is-warn { background:#FEF3C7; color:#92400E; border-color:#FCD34D; }
+.fm-verify-badge.is-muted { background:rgba(148,163,184,.14); color:#64748B; border-color:rgba(148,163,184,.35); }
+html.dark .fm-verify-badge.is-ok, html.forge .fm-verify-badge.is-ok { background:rgba(74,222,128,.16); color:#86EFAC; border-color:rgba(74,222,128,.35); }
+html.dark .fm-verify-badge.is-warn, html.forge .fm-verify-badge.is-warn { background:rgba(251,191,36,.16); color:#FCD34D; border-color:rgba(251,191,36,.35); }
+html.dark .fm-verify-badge.is-muted, html.forge .fm-verify-badge.is-muted { background:rgba(148,163,184,.14); color:#A1A1AA; border-color:rgba(148,163,184,.30); }
+html.hc .fm-verify-badge.is-ok { background:#000; color:#fff; border-color:#000; }
+html.hc .fm-verify-badge.is-warn { background:#000; color:#fff; border-color:#000; }
+html.hc.dark .fm-verify-badge.is-ok, html.hc.dark .fm-verify-badge.is-warn { background:#fff; color:#000; border-color:#fff; }
 
 /* Kullanıcı istatistikleri: hesap menüsünde açılır kart (son 7 gün) */
 .fm-st-acc { margin:2px 0; border-radius:.75rem; }
@@ -706,3 +731,39 @@ html.dark #chatForm { box-shadow:0 12px 36px rgba(0,0,0,.2) !important; }
   .welcome-prompt-icon { width:2.15rem; height:2.15rem; }
   #userInput { min-height:5.1rem !important; }
 }
+
+
+/* v7.4.35-onizleme · Sıcak marka tonu, küçük işaret ve tek satır öneri çipleri */
+#messagesContainer { background: radial-gradient(ellipse 90% 55% at 50% -8%, rgba(249,115,22,.055), transparent 65%), radial-gradient(ellipse 70% 45% at 50% 108%, rgba(249,115,22,.04), transparent 70%); }
+.welcome-mark { display:grid; place-items:center; width:3.4rem; height:3.4rem; margin-bottom:1.3rem; border-radius:1.1rem; background:rgba(255,255,255,.75); border:1px solid rgba(234,88,12,.14); box-shadow:0 6px 22px rgba(20,35,60,.05); }
+.welcome-mark img { width:1.9rem; height:1.9rem; object-fit:contain; display:block; }
+.welcome-mark .wm-dark, html.dark .welcome-mark .wm-light { display:none; }
+html.dark .welcome-mark .wm-dark { display:block; }
+.welcome-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-top:1.6rem; max-width:32rem; }
+.welcome-chip { padding:.5rem .95rem; border-radius:999px; border:1px solid #E7EAF0; background:rgba(255,255,255,.85); color:#475569; font-size:.8rem; font-weight:600; cursor:pointer; transition:border-color .15s, background .15s, color .15s, transform .15s; }
+.welcome-chip:hover { border-color:#D3B68D; background:#fff; color:#263247; transform:translateY(-1px); }
+html.dark .welcome-mark { background:rgba(21,29,43,.8); border-color:rgba(251,146,60,.22); }
+html.dark .welcome-chip { background:#151D2B; border-color:#303B4D; color:#CBD5E1; }
+html.dark .welcome-chip:hover { background:#1B2637; border-color:#806443; color:#E8EDF5; }
+html.forge .welcome-chip { background:rgba(255,255,255,.04); border-color:rgba(251,146,60,.25); color:#E7DDD1; }
+@media(max-width:639px){ .welcome-mark{width:3.1rem;height:3.1rem;margin-bottom:1.05rem;} .welcome-mark img{width:1.7rem;height:1.7rem;} .welcome-chips{margin-top:1.35rem;max-width:21rem;} }
+
+/* v7.4.36 · OF işareti (siyah "f") + bekleme anında çekiç animasyonu geri */
+.fm-of-dark { display:none !important; }
+html.dark .fm-of-light, html.forge .fm-of-light { display:none !important; }
+html.dark .fm-of-dark, html.forge .fm-of-dark { display:block !important; }
+#forgeSplash .fm-of-light, #tourModal .fm-of-light { display:none !important; }
+#forgeSplash .fm-of-dark, #tourModal .fm-of-dark { display:block !important; }
+.forge-avatar [data-forge-logo] { width:1.35rem; height:.95rem; }
+.forge-avatar [data-forge-logo] .fm-of-mark { width:100%; height:100%; object-fit:contain; }
+.fm-loop .fm-of-mark { animation:fmOfPulse 1.4s ease-in-out infinite; }
+@media(max-width:639px){ .welcome-mark{width:4.4rem;height:3.3rem;} .welcome-mark img{width:3.2rem;height:auto;} }
+
+/* v7.4.37 · Grok tarzı nokta nokta bekleme animasyonu (sırayla yanıp sönen 3 nokta) */
+.fm-dots3 { display:inline-flex; align-items:center; gap:.3rem; flex:none; }
+.fm-dots3 > span { width:.42rem; height:.42rem; border-radius:50%; background:#94A3B8; animation:fmDotBlink 1.4s ease-in-out infinite; }
+.fm-dots3 > span:nth-child(2) { animation-delay:.2s; }
+.fm-dots3 > span:nth-child(3) { animation-delay:.4s; }
+@keyframes fmDotBlink { 0%,80%,100% { opacity:.25; transform:scale(.8); } 40% { opacity:1; transform:scale(1.15); } }
+html.forge .fm-dots3 > span { background:#FB923C; }
+@media (prefers-reduced-motion: reduce) { .fm-dots3 > span { animation:none !important; opacity:.7 !important; } }

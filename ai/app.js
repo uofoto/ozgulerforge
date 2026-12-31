@@ -1,4 +1,4 @@
-    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID } from './config.js';
+    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID, ADMIN_PERSONA_PATH, ADMIN_HASH } from './config.js';
     import { storage, loadChats } from './storage.js';
     import { ENGINES, curModel, keyOk as engineKeyOk, engineName, brandName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
@@ -6,7 +6,9 @@
     import { REQ_LABELS, planRequest, needsWebSearch } from './engines/router.js';
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
+    import { isHighRiskQuery, extractCriticalClaims, verifyHighRiskAnswer } from './engines/verify.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
+    import { buildCatalog, fetchPersonaText, filterCatalog } from './prompts/personas.js';
 
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -111,6 +113,9 @@
       groqKey: storage.get(KEYS.GROQ_API, ''),
       orKey: storage.get(KEYS.OR_API, ''),
       systemPrompt: (storage.get(KEYS.SYSTEM, '') && !isLegacyIdentity(storage.get(KEYS.SYSTEM, ''))) ? storage.get(KEYS.SYSTEM, '') : BASE_IDENTITY,
+      personaPath: ADMIN_PERSONA_PATH,
+      personaCatalog: [],
+      personaLoaded: false,
       chats: loadChats(),
       activeChatId: null,
       attachedFiles: [],
@@ -156,7 +161,10 @@
       apiKeyInput: document.getElementById('apiKeyInput'),
       groqKeyInput: document.getElementById('groqKeyInput'),
       orKeyInput: document.getElementById('orKeyInput'),
-      systemPromptInput: document.getElementById('systemPromptInput')
+      systemPromptInput: document.getElementById('systemPromptInput'),
+      personaSelect: document.getElementById('personaSelect'),
+      personaSearch: document.getElementById('personaSearch'),
+      personaHint: document.getElementById('personaHint')
     };
 
     if (window.DOMPurify) {
@@ -741,6 +749,11 @@
       document.getElementById('attachImageMenuItem').onclick = () => { close(); els.imageInput.click(); };
       document.getElementById('attachFileMenuItem').onclick = () => { close(); els.fileInput.click(); };
       document.getElementById('attachWebMenuItem').onclick = () => { document.getElementById('webSearchBtn').click(); paintAttachWebLabel(); };
+      document.getElementById('attachLiteratureMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat '); };
+      document.getElementById('attachCritiqueMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
+      document.getElementById('attachSpellMenuItem').onclick = () => { close(); applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '); };
+      const officialMenuItem = document.getElementById('attachOfficialMenuItem');
+      if (officialMenuItem) officialMenuItem.onclick = () => { close(); applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '); };
       function paintAttachWebLabel() { const on = document.getElementById('webSearchBtn').getAttribute('aria-pressed') === 'true'; document.getElementById('attachWebLabel').textContent = 'Web araması: ' + (on ? 'açık' : 'kapalı'); }
       document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) close(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -857,14 +870,16 @@
     function getWelcomeScreenHtml() {
       return `
         <div id="welcomeScreen" class="welcome-screen min-h-full flex flex-col items-center justify-center max-w-4xl mx-auto text-center py-8">
+          <div class="welcome-mark" aria-hidden="true"><img class="wm-light" src="./img/oforge-of.png" alt="" draggable="false"><img class="wm-dark" src="./img/oforge-of-dark.png" alt="" draggable="false"></div>
           <h1 class="welcome-title">Fikrinizi birlikte<br class="welcome-title-break"> geliştirelim.</h1>
           <p class="welcome-subtitle">
             ${(currentUser && currentUser.name) ? 'Merhaba, ' + escapeHtml(String(currentUser.name).split(' ')[0]) + '. ' : ''}Araştırın, üretin, sorun; düşüncenizi güçlü bir çalışmaya dönüştürelim.
           </p>
-          <div class="welcome-prompts" aria-label="Başlangıç önerileri">
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
-            <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+          <div class="welcome-chips" aria-label="Hızlı başlangıç">
+            <button type="button" class="welcome-chip" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla.">Araştır</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/edebiyat ">Bir deneme yaz</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/resmi-yazi Yönetmeliğe uygun resmi yazı veya dilekçe taslağı oluştur: ">Resmi yazı hazırla</button>
+            <button type="button" class="welcome-chip" data-welcome-prompt="/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: ">Yazımı düzelt</button>
           </div>
         </div>
       `;
@@ -1260,6 +1275,7 @@
           const note = r.querySelector('.msg-fallback-note');
           if (note) note.textContent = engineNoteText(m);
         }
+        if (m.role === 'assistant' && m.verification) paintVerifyBadge(r, m.verification);
         if (m.role === 'assistant' && m.feedback) paintFeedback(r, m.feedback);
         if (m.role === 'assistant' && m.isLimit) renderLimitCard(r, m, i === chat.messages.length - 1);
       });
@@ -1364,9 +1380,9 @@
             <span data-forge-logo class="block w-[19px] h-[19px]"></span>
           </div>
           <div class="flex-1 min-w-0 pt-1">
-            <div class="prose max-w-none">${content ? parseMarkdownSafe(content) : '<details class="forge-progress not-prose py-1" aria-live="polite"><summary class="fm-psum"><span class="fm-spin" aria-hidden="true"></span><span data-progress-label class="fm-dots">Düşünülüyor</span><span data-elapsed-time class="fm-ptime">00:00</span><svg class="fm-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="fm-pbody"><p data-progress-detail class="text-sm font-medium text-slate-600 mb-2">Oforge AI isteğinizi hazırlıyor…</p><ol class="space-y-1.5 text-sm text-slate-500"><li data-progress-step="0" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center text-blue-600">●</span><span>Mesajı ve sohbet bağlamını hazırlıyorum</span></li><li data-progress-step="1" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Sohbet geçmişi ve ekleri kontrol ediyorum</span></li><li data-progress-step="2" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI isteğiniz için uygun motoru seçiyor</span></li><li data-progress-step="3" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI hizmetine bağlanıyor</span></li><li data-progress-step="4" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI yanıtınızı oluşturuyor</span></li></ol></div></details>'}</div>
+            <div class="prose max-w-none">${content ? parseMarkdownSafe(content) : '<details class="forge-progress not-prose py-1" aria-live="polite"><summary class="fm-psum"><span class="fm-dots3" aria-hidden="true"><span></span><span></span><span></span></span><span data-progress-label class="fm-dots">Düşünülüyor</span><span data-elapsed-time class="fm-ptime">00:00</span><svg class="fm-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="fm-pbody"><p data-progress-detail class="text-sm font-medium text-slate-600 mb-2">Oforge AI isteğinizi hazırlıyor…</p><ol class="space-y-1.5 text-sm text-slate-500"><li data-progress-step="0" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center text-blue-600">●</span><span>Mesajı ve sohbet bağlamını hazırlıyorum</span></li><li data-progress-step="1" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Sohbet geçmişi ve ekleri kontrol ediyorum</span></li><li data-progress-step="2" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI isteğiniz için uygun motoru seçiyor</span></li><li data-progress-step="3" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI hizmetine bağlanıyor</span></li><li data-progress-step="4" class="flex items-center gap-2"><span data-progress-mark class="w-4 text-center">○</span><span>Oforge AI yanıtınızı oluşturuyor</span></li></ol></div></details>'}</div>
             <div class="msg-actions -ml-2 mt-2 flex flex-wrap items-center gap-0.5 text-slate-400 ${content ? '' : 'hidden'}">${msgActionsHtml()}</div>
-            <p class="msg-disclaimer mt-1 text-[11px] text-slate-400 ${content ? '' : 'hidden'}"><span>Yapay zekâ hata yapabilir; önemli bilgileri doğrulayın.</span><span class="msg-fallback-note"></span></p>
+            <p class="msg-disclaimer mt-1 text-[11px] text-slate-400 ${content ? '' : 'hidden'}"><span class="msg-verify-badge hidden"></span><span>Yapay zekâ hata yapabilir; önemli bilgileri doğrulayın.</span><span class="msg-fallback-note"></span></p>
           </div>
         `;
         if (content) {
@@ -1459,8 +1475,33 @@
       const KS = { quota: 'kota dolu', ratelimit: 'geçici hız limiti', auth: 'anahtar sorunu', network: 'bağlantı hatası', billing: 'bakiye yok', notfound: 'bulunamadı', overloaded: 'yoğun', timeout: 'zaman aşımı', empty: 'boş yanıt', badrequest: 'reddetti' };
       const used = m.engineUsed ? ' · Motor: ' + brandName(m.engine || m.engineUsed) : '';
       const phase = (label, ms) => Number.isFinite(ms) ? `${label}: ${ms < 1000 ? Math.round(ms) + ' ms' : formatElapsedTime(ms)}` : '';
-      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
+      const detail = [phase('Tavily', m.tavilyMs), phase('Model', m.modelMs), phase('Doğrulama', m.verifyMs), m.tavilyCache ? `Arama önbelleği: ${m.tavilyCache === 'HIT' ? 'isabet' : 'kaçırma'}` : ''].filter(Boolean).join(' · ');
       return (Number.isFinite(m.elapsedMs) ? ' · ' + (m.webSearch ? 'Web araması + yanıt' : 'Yanıt süresi') + ': ' + formatElapsedTime(m.elapsedMs) : '') + (detail ? ' · ' + detail : '') + used;
+    }
+
+    // İkinci kontrol rozeti: yalnızca gerçek doğrulama çalıştıysa gösterilir.
+    // verified = tüm kritik iddialar kaynaklarla destekli; partial = bazıları belirsiz/eksik;
+    // issues-found = desteklenmeyen veya çelişen iddia var; no-sources/no-claims/error/unparsed = doğrulanamadı.
+    function paintVerifyBadge(row, verification) {
+      if (!row || !verification) return;
+      const el = row.querySelector('.msg-verify-badge');
+      if (!el) return;
+      const st = verification.status;
+      const n = Array.isArray(verification.claims) ? verification.claims.length : 0;
+      const badCount = (verification.verdicts || []).filter(v => v.status === 'desteksiz' || v.status === 'çelişkili').length;
+      let text = '', cls = 'fm-verify-badge';
+      if (st === 'verified') { text = '✓ Kaynaklarla doğrulandı'; cls += ' is-ok'; }
+      else if (st === 'issues-found') { text = '⚠ Bazı kritik iddialar doğrulanamadı' + (badCount ? ` (${badCount})` : ''); cls += ' is-warn'; }
+      else if (st === 'partial') { text = '◐ Kısmen doğrulandı'; cls += ' is-warn'; }
+      else if (st === 'no-sources') { text = 'Doğrulama için kaynak yok'; cls += ' is-muted'; }
+      else if (st === 'no-claims') { text = 'Kritik iddia bulunamadı'; cls += ' is-muted'; }
+      else { text = 'Doğrulama tamamlanamadı'; cls += ' is-muted'; }
+      if (n) text += ` · ${n} kritik iddia`;
+      el.textContent = text;
+      el.className = cls;
+      el.title = st === 'verified'
+        ? 'Bu yanıttaki kritik iddialar, arama kaynaklarına göre ikinci bir denetimden geçti.'
+        : 'Bu yanıttaki kritik iddialar arama kaynaklarına göre denetlendi; ayrıntılar için kaynak listesini inceleyin.';
     }
 
     // ===== Alternatif yönlendirme: yanıtın sonundaki [[ONERI]] bloğu düğmelere çevrilir, metinden çıkarılır =====
@@ -1512,6 +1553,8 @@
       refreshIcons();
       const liveAvatar = bubble.querySelector('.forge-avatar');
       if (liveAvatar) liveAvatar.classList.add('fm-hot');
+      const liveLogo = liveAvatar ? liveAvatar.querySelector('[data-forge-logo]') : null;
+      if (liveLogo) liveLogo.classList.add('fm-loop');
       const proseEl = bubble.querySelector('.prose');
       if (proseEl) proseEl.classList.add('is-streaming');
       bubble.classList.add('fm-enter');
@@ -1614,6 +1657,37 @@
         aiMsg.engineUsed = engineName(r.model);
         aiMsg.engineFailed = (r.attempts || []).map(a => ({ name: engineName(a.model), kind: a.kind }));
 
+        // Yüksek riskli sorularda ikinci kontrol (madde 6): yalnızca kritik iddia varsa,
+        // arama kaynağı (evidence) varsa ve aynı motorla kısa bir denetim çağrısı yapılır.
+        // Rozet yalnızca gerçek denetim sonucuyla gösterilir; hata olursa akış bozulmaz.
+        if (isHighRiskQuery(lastText)) {
+          const evidence = Array.isArray(r.evidence) && r.evidence.length
+            ? r.evidence
+            : (r.sources || []).map(s => ({ uri: s.uri, title: s.title, snippet: '', publishedDate: '' }));
+          const claims = extractCriticalClaims(aiMsg.content);
+          if (claims.length) {
+            if (!evidence.length) {
+              aiMsg.verification = { status: 'no-sources', claims, verdicts: [] };
+            } else {
+              if (progressEl) {
+                const pd = progressEl.querySelector('[data-progress-detail]');
+                if (pd) pd.textContent = 'Yüksek riskli konu: yanıt, arama kaynaklarına göre ikinci kez denetleniyor…';
+              }
+              try {
+                const v = await verifyHighRiskAnswer({
+                  model: r.model, userText: lastText, answerText: aiMsg.content, sources: evidence,
+                  creds: { ...engineCreds(), getIdToken }, proxyUrl: PROXY_URL, signal: state.abortController.signal
+                });
+                aiMsg.verification = { status: v.status, claims: v.claims, verdicts: v.verdicts };
+                aiMsg.verifyMs = v.durationMs;
+              } catch (e) {
+                if (e && e.name === 'AbortError') throw e;
+                aiMsg.verification = { status: 'error', claims, verdicts: [] };
+              }
+            }
+          }
+        }
+
         updateElapsedTime();
         clearInterval(elapsedTimer);
         aiMsg.elapsedMs = elapsedMs;
@@ -1644,6 +1718,7 @@
           discEl.classList.remove('hidden');
           const note = discEl.querySelector('.msg-fallback-note');
           if (note) note.textContent = engineNoteText(aiMsg);
+          if (aiMsg.verification) paintVerifyBadge(bubble, aiMsg.verification);
           renderSources(bubble, aiMsg.sources);
         }
         renderSuggestions(bubble, aiMsg.suggestions);
@@ -1694,6 +1769,7 @@
         state.isGenerating = false;
         document.documentElement.classList.remove('forge-busy');
         if (liveAvatar) liveAvatar.classList.remove('fm-hot');
+        if (liveLogo) liveLogo.classList.remove('fm-loop');
         if (proseEl) proseEl.classList.remove('is-streaming');
         state.abortController = null;
         els.stopBtn.classList.add('hidden');
@@ -1860,8 +1936,11 @@
     els.userInput.addEventListener('input', function() {
       this.style.height = 'auto';
       this.style.height = this.scrollHeight + 'px';
-      // Hızlı komutlar Ctrl/⌘+K komut paletinde tek yerde sunulur.
-      els.slashMenu.classList.add('hidden');
+      // Yalnızca "/" yazılırken hızlı komut menüsünü göster; metin yazılınca kapat.
+      // Aynı komutlar Ctrl/⌘+K komut paletinde de sunulur.
+      const val = this.value;
+      if (val === '/' || /^\/[a-zA-ZçÇğĞıİöÖşŞüÜ-]*$/.test(val)) els.slashMenu.classList.remove('hidden');
+      else els.slashMenu.classList.add('hidden');
     });
 
     els.userInput.addEventListener('keydown', function(e) {
@@ -1932,6 +2011,132 @@
       forgeToast('Yanıt uzunluğu tercihi kaydedildi.');
     });
 
+    // Prompt kütüphanesi: manifestten katalog kur, seçilince metni özel talimat alanına getir.
+    // Son kullanıcıya gösterilmez; yalnızca #yonetici gizli girişinde açılır.
+    const personaUi = { loaded: false, loading: null, error: '' };
+    const adminPersona = { applied: false, loading: null, isAdmin: false };
+    function setAdminMode(on) {
+      adminPersona.isAdmin = !!on;
+      const btn = document.getElementById('openSettingsBtn');
+      if (btn) {
+        btn.classList.toggle('hidden', !on);
+        if (on) { btn.removeAttribute('hidden'); btn.removeAttribute('aria-hidden'); btn.removeAttribute('tabindex'); }
+        else { btn.setAttribute('hidden', ''); btn.setAttribute('aria-hidden', 'true'); btn.setAttribute('tabindex', '-1'); }
+      }
+      const details = document.getElementById('adminPersonaDetails');
+      if (details) details.style.display = on ? '' : 'none';
+      if (els.settingsModal) els.settingsModal.style.display = on ? '' : 'none';
+    }
+    function isAdminHash() {
+      try { return String(location.hash || '').toLocaleLowerCase('tr-TR') === ADMIN_HASH; } catch (_) { return false; }
+    }
+    async function applyAdminPersona() {
+      if (adminPersona.applied) return;
+      if (adminPersona.loading) return adminPersona.loading;
+      adminPersona.loading = (async () => {
+        try {
+          const { text } = await fetchPersonaText(ADMIN_PERSONA_PATH);
+          if (text) {
+            state.systemPrompt = text;
+            state.personaPath = ADMIN_PERSONA_PATH;
+            storage.set(KEYS.SYSTEM, text);
+            storage.remove(KEYS.PERSONA);
+            if (els.systemPromptInput) els.systemPromptInput.value = text;
+            adminPersona.applied = true;
+          }
+        } catch (err) {
+          console.warn('Sabit yönetici kişiliği yüklenemedi, varsayılan kimlik kullanılacak.', err);
+        } finally { adminPersona.loading = null; }
+      })();
+      return adminPersona.loading;
+    }
+    function renderPersonaOptions() {
+      const sel = els.personaSelect;
+      if (!sel) return 0;
+      const q = els.personaSearch ? els.personaSearch.value : '';
+      const items = filterCatalog(state.personaCatalog, q);
+      const groups = new Map();
+      for (const e of items) {
+        if (!groups.has(e.vendorLabel)) groups.set(e.vendorLabel, []);
+        groups.get(e.vendorLabel).push(e);
+      }
+      sel.innerHTML = '<option value="">Oforge AI (varsayılan kimlik)</option>';
+      for (const [vendor, groupItems] of groups) {
+        const og = document.createElement('optgroup');
+        og.label = vendor;
+        for (const e of groupItems) {
+          const opt = document.createElement('option');
+          opt.value = e.path;
+          opt.textContent = e.vendorLabel + ' \u2014 ' + e.title;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      if (state.personaPath && items.some((e) => e.path === state.personaPath)) sel.value = state.personaPath;
+      return items.length;
+    }
+    function applyPersonaSearch() {
+      const n = renderPersonaOptions();
+      if (!els.personaHint) return;
+      const q = (els.personaSearch && els.personaSearch.value ? els.personaSearch.value : '').trim();
+      if (personaUi.error) {
+        els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + personaUi.error + '). Özel sistem talimatını elle yazabilirsiniz.';
+      } else if (!personaUi.loaded && !state.personaCatalog.length) {
+        els.personaHint.textContent = 'Kütüphane yükleniyor\u2026';
+      } else if (q) {
+        els.personaHint.textContent = n ? ('Aramada ' + n + ' sonuç bulundu. Seçmek için aşağıdaki listeye dokunun.') : 'Aramanızla eşleşen kişilik bulunamadı. Farklı bir kelime deneyin (ör. gpt, claude, codex).';
+      } else {
+        els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.';
+      }
+    }
+    async function loadPersonaCatalog() {
+      if (personaUi.loaded) return;
+      if (personaUi.loading) return personaUi.loading;
+      personaUi.loading = (async () => {
+        try {
+          const res = await fetch('./prompts/manifest.json');
+          if (!res.ok) throw new Error('manifest ' + res.status);
+          const paths = await res.json();
+          state.personaCatalog = buildCatalog(paths);
+          personaUi.error = '';
+          personaUi.loaded = true;
+          renderPersonaOptions();
+        } catch (err) {
+          personaUi.error = err.message;
+          if (els.personaHint) els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + err.message + '). Özel sistem talimatını elle yazabilirsiniz.';
+        } finally { personaUi.loading = null; }
+      })();
+      return personaUi.loading;
+    }
+    if (els.personaSelect) {
+      els.personaSelect.addEventListener('focus', () => { loadPersonaCatalog(); });
+      els.personaSelect.addEventListener('change', async () => {
+        const path = els.personaSelect.value || '';
+        state.personaPath = path;
+        if (!path) { if (els.personaHint) els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.'; return; }
+        if (els.personaHint) els.personaHint.textContent = 'Yükleniyor: ' + path + ' …';
+        try {
+          const { text, truncated } = await fetchPersonaText(path);
+          els.systemPromptInput.value = text;
+          if (els.personaHint) els.personaHint.textContent = 'Seçili kişilik: ' + path + (truncated ? ' (metin çok uzun olduğu için kırpıldı)' : '') + '. Kaydetmek için aşağıdaki Kaydet düğmesine basın.';
+        } catch (err) {
+          if (els.personaHint) els.personaHint.textContent = 'Kişilik açılamadı: ' + err.message;
+        }
+      });
+    }
+    if (els.personaSearch) {
+      els.personaSearch.addEventListener('input', async () => {
+        if (!personaUi.loaded && !personaUi.loading) loadPersonaCatalog();
+        if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+        applyPersonaSearch();
+      });
+      els.personaSearch.addEventListener('focus', () => { loadPersonaCatalog(); });
+      els.personaSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); if (els.personaSelect) els.personaSelect.focus(); }
+      });
+    }
+    // Ayarlar her açıldığında seçili kişiliği göster (varsa kataloğu yükle).
+    const __origSettingsOpen = null;
     document.getElementById('closeSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
     document.getElementById('cancelSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
 
@@ -1944,6 +2149,7 @@
       storage.set(KEYS.GROQ_API, state.groqKey);
       storage.set(KEYS.OR_API, state.orKey);
       storage.set(KEYS.SYSTEM, state.systemPrompt);
+      storage.set(KEYS.PERSONA, state.personaPath || '');
       Health.clearAll();
       updateApiBadge();
       
@@ -1954,6 +2160,16 @@
       els.settingsModal.classList.add('hidden');
     };
 
+    document.getElementById('openSettingsBtn').onclick = async () => {
+      if (!adminPersona.isAdmin && !isAdminHash()) return;
+      setAdminMode(true);
+      els.settingsModal.classList.remove('hidden');
+      if (els.personaSelect) els.personaSelect.value = state.personaPath || '';
+      loadPersonaCatalog();
+      if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+      renderPersonaOptions();
+      if (els.personaSearch && els.personaSearch.value.trim()) applyPersonaSearch();
+    };
     document.getElementById('openAboutBtn').onclick = () => els.aboutModal.classList.remove('hidden');
     document.getElementById('closeAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
     document.getElementById('okAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
@@ -2441,8 +2657,11 @@
         add('Eylemler', 'Sohbeti Markdown olarak dışa aktar', 'file-down', click('exportChatBtn'), 'indir export md');
         add('Eylemler', 'Web aramasını aç / kapat', 'globe', click('webSearchBtn'), 'google internet kaynak', web ? 'Açık' : 'Kapalı');
         add('Hızlı eylemler', 'Belgeleri özetle (/ozetle)', 'files', () => applySlashCmd("/ozetle Eklediğim çoklu belgeleri ve PDF'leri karşılaştırarak analiz et ve özetle."), 'pdf belge özet');
-        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Kurumsal, resmi ve akıcı bir dille dilekçe / proje teklif yazısı taslağı oluştur: '), 'dilekçe teklif');
+        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '), 'dilekçe resmi yazı üst yazı olur');
+        add('Hızlı eylemler', 'Yazımı düzelt (/yazim)', 'spell-check', () => applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '), 'yazım dil bilgisi imla tdk düzelt noktalama');
         add('Hızlı eylemler', 'Web sayfası tasarla (/web-tasarla)', 'layout-template', () => applySlashCmd('/web-tasarla Tek dosya halinde modern ve şık bir HTML/Tailwind web sayfası tasarla: '), 'html site tasarım');
+        add('Hızlı eylemler', 'Edebiyat editörü ile yaz (/edebiyat)', 'feather', () => applySlashCmd('/edebiyat '), 'edebiyat deneme makale yazı editör');
+        add('Hızlı eylemler', 'Metni editör gibi eleştir (/elestir)', 'pen-line', () => applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '), 'eleştir editör metin düzelt');
         [['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu'], ['forge', 'Oforge']].forEach(([k, n]) => add('Görünüm', 'Tema: ' + n, 'sun-moon', () => ForgeTheme.set(k), 'tema görünüm renk', th === k ? 'Etkin' : ''));
         add('Görünüm', 'Yüksek kontrastı aç / kapat', 'contrast', () => ForgeTheme.toggleContrast(), 'erişilebilirlik kontrast', ForgeTheme.contrast() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Tamamlanma sesini aç / kapat', 'volume-2', click('soundToggleBtn'), 'ses sound', ForgeSound.enabled() ? 'Açık' : 'Kapalı');
@@ -2608,7 +2827,8 @@
       ['Hızlı komutlar', [
         'Yazı kutusuna “/” yazınca komut menüsü açılır.',
         '/ozetle: eklediğiniz belgeleri karşılaştırarak özetler.',
-        '/resmi-yazi: dilekçe veya proje teklifi gibi resmi yazı taslağı hazırlar.',
+        '/resmi-yazi: yönetmeliğe uygun resmi yazı veya dilekçe taslağı hazırlar.',
+        '/yazim: metninin yazım ve noktalamasını TDK kurallarına göre düzeltir.',
         '/web-tasarla: tek dosyalık bir web sayfası üretir; sonucu “Önizle” ile görürsünüz.'
       ]],
       ['Web araması ve kaynaklar', [
@@ -2851,6 +3071,48 @@
       box.append(sum, body);
       const d = row.querySelector('.msg-disclaimer');
       if (d) d.parentNode.insertBefore(box, d); else row.appendChild(box);
+      linkifyCitations(row, items);
+    }
+
+    // Cevaptaki [1], [2] kaynak numaralarını, aşağıdaki kaynak listesindeki ilgili kaynaga baglar.
+    function linkifyCitations(row, items) {
+      if (!row || !items || !items.length) return;
+      const prose = row.querySelector('.prose');
+      if (!prose) return;
+      const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.includes('[')) return NodeFilter.REJECT;
+          const p = node.parentElement;
+          if (!p || p.closest('a, code, pre')) return NodeFilter.REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const text = node.nodeValue;
+        const re = /\[(\d{1,2})\]/g;
+        if (!re.test(text)) return;
+        const frag = document.createDocumentFragment();
+        let last = 0, m;
+        re.lastIndex = 0;
+        while ((m = re.exec(text))) {
+          const idx = Number(m[1]) - 1;
+          const it = items[idx];
+          if (!it) continue;
+          if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const a = document.createElement('a');
+          a.className = 'fm-cite';
+          a.href = it.uri; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.title = it.title || it.host || it.uri;
+          a.setAttribute('aria-label', 'Kaynak ' + m[1] + ': ' + (it.title || it.host || ''));
+          a.textContent = '[' + m[1] + ']';
+          frag.appendChild(a);
+          last = m.index + m[0].length;
+        }
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        if (frag.childNodes.length) node.parentNode.replaceChild(frag, node);
+      });
     }
 
     (function initWebToggle() {
@@ -3115,6 +3377,14 @@
     updateApiBadge();
     renderChatList();
     renderMessages();
+    setAdminMode(isAdminHash());
+    applyAdminPersona();
+    window.addEventListener('hashchange', () => {
+      const on = isAdminHash();
+      setAdminMode(on);
+      if (on) applyAdminPersona();
+      if (!on && els.settingsModal) els.settingsModal.classList.add('hidden');
+    });
 
 
     // v6.9.66: kayan sohbet konsolu, metin seçerek sor, hızlı gezinme ve sesli dinleme.
@@ -3249,10 +3519,11 @@
       // Bağlantıları metin içinde küçük, açılabilir kaynak etiketleri olarak sun.
       const sourceNoteSelector='.fm-source-note';
       const decorateSources=(root)=>{
-        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated])').forEach(a=>{
+        root.querySelectorAll('.prose a[href]:not([data-fm-source]):not([data-fm-source-generated]):not(.fm-cite)').forEach(a=>{
           if(a.closest(sourceNoteSelector))return;
           const href=a.getAttribute('href')||'';
           if(!/^https?:\/\//i.test(href))return;
+          if(a.classList.contains('fm-cite'))return;
           a.dataset.fmSource='1';
           const note=document.createElement('details'); note.className='fm-source-note';
           const summary=document.createElement('summary'); summary.textContent='Kaynak bilgisi'; summary.style.cursor='pointer';

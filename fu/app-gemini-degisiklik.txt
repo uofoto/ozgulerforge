@@ -1,0 +1,38 @@
+app.js içinde değiştirmeniz gereken 2 bölüm:
+
+1) buildGeminiEditPrompt() fonksiyonunun yerine şunu yapıştırın:
+
+  const AI_SYSTEM_DIRECTIVE = `You are a master fine-art photographer, colorist, and digital darkroom retoucher.
+When editing the provided photograph:
+- Preserve exact composition, camera angle, framing, subject identity, facial geometry, and natural environmental structures.
+- NEVER apply a plastic, over-smoothed, AI-generated, or HDR-halo look. Keep authentic film/sensor grain, natural skin pores, bark, leaf, and rock micro-textures.
+- Create cohesive, gallery-grade tonal separation: deep controlled shadows, luminous yet unclipped highlights, and harmonious color grading.
+- Never invent extra objects, text, borders, watermarks, or crops. Return ONLY the edited image.`;
+
+  function buildGeminiEditPrompt(userPrompt, hasMask) {
+    const normalized = normalizeSearchText(userPrompt);
+    const asksForWater = /\b(tul|ipek|ipeksi|selale|suya|uzun pozlama|long exposure)\b/.test(normalized);
+    if (asksForWater) {
+      const target = hasMask
+        ? 'Image 2 is a grayscale selection mask: white pixels mark the exact water area to edit; black pixels must remain completely untouched.'
+        : 'Identify ONLY actual flowing water and waterfall surfaces; never mistake sky, haze, or wet rock for water.';
+      return `${AI_SYSTEM_DIRECTIVE}\nSpecific Request: ${JSON.stringify(userPrompt)}\nMasking Rule: ${target}\nWater Technique: Transform the water into smooth, silky long-exposure ribbons with coherent directional flow, layered fine luminous streaks, and soft milky highlights while preserving crisp rocks, trees, and shoreline edges.`;
+    }
+    if (/\b(sis|pus|orman|mist|fog)\b/.test(normalized)) {
+      return `${AI_SYSTEM_DIRECTIVE}\nSpecific Request: ${JSON.stringify(userPrompt)}\nAtmosphere Technique: Add natural, layered atmospheric mist with authentic aerial perspective and soft light falloff between foreground and background planes. Keep foreground subjects crisp and rich in contrast; avoid a flat white wash.`;
+    }
+    if (/\b(altin saat|golden hour|gun batimi|sunset)\b/.test(normalized)) {
+      return `${AI_SYSTEM_DIRECTIVE}\nSpecific Request: ${JSON.stringify(userPrompt)}\nLighting Technique: Re-interpret lighting with soft, directional golden hour warmth, delicate long shadows, warm amber highlights, and controlled sky dynamics without clipping.`;
+    }
+    if (/\b(siyah beyaz|siyah-beyaz|monochrome|b&w|belgesel)\b/.test(normalized)) {
+      return `${AI_SYSTEM_DIRECTIVE}\nSpecific Request: ${JSON.stringify(userPrompt)}\nMonochrome Technique: Convert to a timeless silver-gelatin documentary black and white photograph with deep velvety blacks, luminous highlights, rich midtone micro-contrast, and subtle organic grain.`;
+    }
+    return `${AI_SYSTEM_DIRECTIVE}\nSpecific Request: ${JSON.stringify(userPrompt)}\nApproach: Apply the requested aesthetic enhancement decisively and artistically—strong enough to be immediately admired as a professionally color-graded and lit photograph—while staying 100% faithful to the original scene's authenticity.`;
+  }
+
+2) applyGeminiEdit() içinde şu satırı:
+      const aiInput = await renderImage(source, aiWidth, aiHeight, state.values);
+      const image = await canvasToDataUrl(aiInput, 2048, 'image/jpeg', .95);
+
+şununla değiştirin (ham fotoğrafı Gemini'ye göndermesi için):
+      const image = await canvasToDataUrl(source, 2048, 'image/jpeg', .95);

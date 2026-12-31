@@ -1,4 +1,4 @@
-    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID } from './config.js';
+    import { APP_VERSION, KEYS, LEGACY_KEYS, PROXY_URL, GOOGLE_CLIENT_ID, ADMIN_PERSONA_PATH, ADMIN_HASH } from './config.js';
     import { storage, loadChats } from './storage.js';
     import { ENGINES, curModel, keyOk as engineKeyOk, engineName } from './engines/models.js';
     import { mkErr, formatFailure, KIND_SHORT } from './engines/errors.js';
@@ -7,6 +7,7 @@
     import { runWithFallback } from './engines/index.js';
     import { suggestFollowUps } from './engines/suggest.js';
     import { BASE_IDENTITY, isLegacyIdentity, buildSystemText, SUGGEST_OPEN, SUGGEST_CLOSE } from './prompts.js';
+    import { buildCatalog, fetchPersonaText, filterCatalog } from './prompts/personas.js';
 
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -111,6 +112,9 @@
       groqKey: storage.get(KEYS.GROQ_API, ''),
       orKey: storage.get(KEYS.OR_API, ''),
       systemPrompt: (storage.get(KEYS.SYSTEM, '') && !isLegacyIdentity(storage.get(KEYS.SYSTEM, ''))) ? storage.get(KEYS.SYSTEM, '') : BASE_IDENTITY,
+      personaPath: ADMIN_PERSONA_PATH,
+      personaCatalog: [],
+      personaLoaded: false,
       chats: loadChats(),
       activeChatId: null,
       attachedFiles: [],
@@ -156,7 +160,10 @@
       apiKeyInput: document.getElementById('apiKeyInput'),
       groqKeyInput: document.getElementById('groqKeyInput'),
       orKeyInput: document.getElementById('orKeyInput'),
-      systemPromptInput: document.getElementById('systemPromptInput')
+      systemPromptInput: document.getElementById('systemPromptInput'),
+      personaSelect: document.getElementById('personaSelect'),
+      personaSearch: document.getElementById('personaSearch'),
+      personaHint: document.getElementById('personaHint')
     };
 
     if (window.DOMPurify) {
@@ -741,6 +748,14 @@
       document.getElementById('attachImageMenuItem').onclick = () => { close(); els.imageInput.click(); };
       document.getElementById('attachFileMenuItem').onclick = () => { close(); els.fileInput.click(); };
       document.getElementById('attachWebMenuItem').onclick = () => { document.getElementById('webSearchBtn').click(); paintAttachWebLabel(); };
+      document.getElementById('attachLiteratureMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat '); };
+      document.getElementById('attachCritiqueMenuItem').onclick = () => { close(); applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
+      document.getElementById('attachSpellMenuItem').onclick = () => { close(); applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '); };
+      // Yazı alanının altında her zaman görünen edebiyat düğmeleri (kullanıcı / yazmak zorunda değil).
+      document.getElementById('literatureQuickBtn').onclick = () => { applySlashCmd('/edebiyat '); };
+      document.getElementById('critiqueQuickBtn').onclick = () => { applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '); };
+      document.getElementById('officialQuickBtn').onclick = () => { applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '); };
+      document.getElementById('spellQuickBtn').onclick = () => { applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '); };
       function paintAttachWebLabel() { const on = document.getElementById('webSearchBtn').getAttribute('aria-pressed') === 'true'; document.getElementById('attachWebLabel').textContent = 'Web araması: ' + (on ? 'açık' : 'kapalı'); }
       document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) close(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -864,6 +879,10 @@
           </p>
           <div class="welcome-prompts" aria-label="Başlangıç önerileri">
             <button type="button" class="welcome-prompt" data-welcome-prompt="Araştır: [konuyu yaz]. Güvenilir kaynakları karşılaştır, önemli bulguları değerlendir ve açık bir sonuç özeti hazırla."><span class="welcome-prompt-icon"><i data-lucide="search"></i></span><span><strong>Araştırma yap</strong><small>Bilgiyi bul, karşılaştır, anlamlandır</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat "><span class="welcome-prompt-icon"><i data-lucide="feather"></i></span><span><strong>Deneme ve makale yaz</strong><small>Edebiyat editörüyle yaz, sesini koru</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="/edebiyat Metnimi editör gibi eleştir: "><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Metnini eleştir</strong><small>Güçlü yanlarını ve zayıf yerlerini gör</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="/resmi-yazi Yönetmeliğe uygun resmi yazı veya dilekçe taslağı oluştur: "><span class="welcome-prompt-icon"><i data-lucide="landmark"></i></span><span><strong>Resmi yazı hazırla</strong><small>Yönetmeliğe uygun dilekçe ve yazı</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
+            <button type="button" class="welcome-prompt" data-welcome-prompt="/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: "><span class="welcome-prompt-icon"><i data-lucide="spell-check"></i></span><span><strong>Yazımımı düzelt</strong><small>TDK yazım ve noktalama kontrolü</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="Şu metni geliştir; anlamını koruyarak anlatımı akıcı, duru, tutarlı ve etkileyici hâle getir: [metni buraya ekle]"><span class="welcome-prompt-icon"><i data-lucide="pen-line"></i></span><span><strong>Bir metni geliştir</strong><small>Yaz, düzenle, anlatımı güçlendir</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
             <button type="button" class="welcome-prompt" data-welcome-prompt="Eklediğim fotoğrafı görsel anlatım açısından değerlendir; kompozisyon, ışık, renk, atmosfer ve anlatı gücünü yorumla."><span class="welcome-prompt-icon"><i data-lucide="image"></i></span><span><strong>Fotoğrafı yorumla</strong><small>Işığı, rengi ve kompozisyonu keşfet</small></span><i data-lucide="arrow-up-right" class="welcome-prompt-arrow"></i></button>
           </div>
@@ -1862,8 +1881,11 @@
     els.userInput.addEventListener('input', function() {
       this.style.height = 'auto';
       this.style.height = this.scrollHeight + 'px';
-      // Hızlı komutlar Ctrl/⌘+K komut paletinde tek yerde sunulur.
-      els.slashMenu.classList.add('hidden');
+      // Yalnızca "/" yazılırken hızlı komut menüsünü göster; metin yazılınca kapat.
+      // Aynı komutlar Ctrl/⌘+K komut paletinde de sunulur.
+      const val = this.value;
+      if (val === '/' || /^\/[a-zA-ZçÇğĞıİöÖşŞüÜ-]*$/.test(val)) els.slashMenu.classList.remove('hidden');
+      else els.slashMenu.classList.add('hidden');
     });
 
     els.userInput.addEventListener('keydown', function(e) {
@@ -1934,6 +1956,132 @@
       forgeToast('Yanıt uzunluğu tercihi kaydedildi.');
     });
 
+    // Prompt kütüphanesi: manifestten katalog kur, seçilince metni özel talimat alanına getir.
+    // Son kullanıcıya gösterilmez; yalnızca #yonetici gizli girişinde açılır.
+    const personaUi = { loaded: false, loading: null, error: '' };
+    const adminPersona = { applied: false, loading: null, isAdmin: false };
+    function setAdminMode(on) {
+      adminPersona.isAdmin = !!on;
+      const btn = document.getElementById('openSettingsBtn');
+      if (btn) {
+        btn.classList.toggle('hidden', !on);
+        if (on) { btn.removeAttribute('hidden'); btn.removeAttribute('aria-hidden'); btn.removeAttribute('tabindex'); }
+        else { btn.setAttribute('hidden', ''); btn.setAttribute('aria-hidden', 'true'); btn.setAttribute('tabindex', '-1'); }
+      }
+      const details = document.getElementById('adminPersonaDetails');
+      if (details) details.style.display = on ? '' : 'none';
+      if (els.settingsModal) els.settingsModal.style.display = on ? '' : 'none';
+    }
+    function isAdminHash() {
+      try { return String(location.hash || '').toLocaleLowerCase('tr-TR') === ADMIN_HASH; } catch (_) { return false; }
+    }
+    async function applyAdminPersona() {
+      if (adminPersona.applied) return;
+      if (adminPersona.loading) return adminPersona.loading;
+      adminPersona.loading = (async () => {
+        try {
+          const { text } = await fetchPersonaText(ADMIN_PERSONA_PATH);
+          if (text) {
+            state.systemPrompt = text;
+            state.personaPath = ADMIN_PERSONA_PATH;
+            storage.set(KEYS.SYSTEM, text);
+            storage.remove(KEYS.PERSONA);
+            if (els.systemPromptInput) els.systemPromptInput.value = text;
+            adminPersona.applied = true;
+          }
+        } catch (err) {
+          console.warn('Sabit yönetici kişiliği yüklenemedi, varsayılan kimlik kullanılacak.', err);
+        } finally { adminPersona.loading = null; }
+      })();
+      return adminPersona.loading;
+    }
+    function renderPersonaOptions() {
+      const sel = els.personaSelect;
+      if (!sel) return 0;
+      const q = els.personaSearch ? els.personaSearch.value : '';
+      const items = filterCatalog(state.personaCatalog, q);
+      const groups = new Map();
+      for (const e of items) {
+        if (!groups.has(e.vendorLabel)) groups.set(e.vendorLabel, []);
+        groups.get(e.vendorLabel).push(e);
+      }
+      sel.innerHTML = '<option value="">Oforge AI (varsayılan kimlik)</option>';
+      for (const [vendor, groupItems] of groups) {
+        const og = document.createElement('optgroup');
+        og.label = vendor;
+        for (const e of groupItems) {
+          const opt = document.createElement('option');
+          opt.value = e.path;
+          opt.textContent = e.vendorLabel + ' \u2014 ' + e.title;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      if (state.personaPath && items.some((e) => e.path === state.personaPath)) sel.value = state.personaPath;
+      return items.length;
+    }
+    function applyPersonaSearch() {
+      const n = renderPersonaOptions();
+      if (!els.personaHint) return;
+      const q = (els.personaSearch && els.personaSearch.value ? els.personaSearch.value : '').trim();
+      if (personaUi.error) {
+        els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + personaUi.error + '). Özel sistem talimatını elle yazabilirsiniz.';
+      } else if (!personaUi.loaded && !state.personaCatalog.length) {
+        els.personaHint.textContent = 'Kütüphane yükleniyor\u2026';
+      } else if (q) {
+        els.personaHint.textContent = n ? ('Aramada ' + n + ' sonuç bulundu. Seçmek için aşağıdaki listeye dokunun.') : 'Aramanızla eşleşen kişilik bulunamadı. Farklı bir kelime deneyin (ör. gpt, claude, codex).';
+      } else {
+        els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.';
+      }
+    }
+    async function loadPersonaCatalog() {
+      if (personaUi.loaded) return;
+      if (personaUi.loading) return personaUi.loading;
+      personaUi.loading = (async () => {
+        try {
+          const res = await fetch('./prompts/manifest.json');
+          if (!res.ok) throw new Error('manifest ' + res.status);
+          const paths = await res.json();
+          state.personaCatalog = buildCatalog(paths);
+          personaUi.error = '';
+          personaUi.loaded = true;
+          renderPersonaOptions();
+        } catch (err) {
+          personaUi.error = err.message;
+          if (els.personaHint) els.personaHint.textContent = 'Kütüphane kataloğu açılamadı (' + err.message + '). Özel sistem talimatını elle yazabilirsiniz.';
+        } finally { personaUi.loading = null; }
+      })();
+      return personaUi.loading;
+    }
+    if (els.personaSelect) {
+      els.personaSelect.addEventListener('focus', () => { loadPersonaCatalog(); });
+      els.personaSelect.addEventListener('change', async () => {
+        const path = els.personaSelect.value || '';
+        state.personaPath = path;
+        if (!path) { if (els.personaHint) els.personaHint.textContent = 'Kütüphane: system_prompts_leaks arşivi (CC0). Bir kişilik seçerseniz metni özel talimat alanına gelir; boş bırakırsanız Oforge AI kimliği kullanılır.'; return; }
+        if (els.personaHint) els.personaHint.textContent = 'Yükleniyor: ' + path + ' …';
+        try {
+          const { text, truncated } = await fetchPersonaText(path);
+          els.systemPromptInput.value = text;
+          if (els.personaHint) els.personaHint.textContent = 'Seçili kişilik: ' + path + (truncated ? ' (metin çok uzun olduğu için kırpıldı)' : '') + '. Kaydetmek için aşağıdaki Kaydet düğmesine basın.';
+        } catch (err) {
+          if (els.personaHint) els.personaHint.textContent = 'Kişilik açılamadı: ' + err.message;
+        }
+      });
+    }
+    if (els.personaSearch) {
+      els.personaSearch.addEventListener('input', async () => {
+        if (!personaUi.loaded && !personaUi.loading) loadPersonaCatalog();
+        if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+        applyPersonaSearch();
+      });
+      els.personaSearch.addEventListener('focus', () => { loadPersonaCatalog(); });
+      els.personaSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); if (els.personaSelect) els.personaSelect.focus(); }
+      });
+    }
+    // Ayarlar her açıldığında seçili kişiliği göster (varsa kataloğu yükle).
+    const __origSettingsOpen = null;
     document.getElementById('closeSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
     document.getElementById('cancelSettingsBtn').onclick = () => els.settingsModal.classList.add('hidden');
 
@@ -1946,6 +2094,7 @@
       storage.set(KEYS.GROQ_API, state.groqKey);
       storage.set(KEYS.OR_API, state.orKey);
       storage.set(KEYS.SYSTEM, state.systemPrompt);
+      storage.set(KEYS.PERSONA, state.personaPath || '');
       Health.clearAll();
       updateApiBadge();
       
@@ -1956,6 +2105,16 @@
       els.settingsModal.classList.add('hidden');
     };
 
+    document.getElementById('openSettingsBtn').onclick = async () => {
+      if (!adminPersona.isAdmin && !isAdminHash()) return;
+      setAdminMode(true);
+      els.settingsModal.classList.remove('hidden');
+      if (els.personaSelect) els.personaSelect.value = state.personaPath || '';
+      loadPersonaCatalog();
+      if (personaUi.loading) { try { await personaUi.loading; } catch (_) {} }
+      renderPersonaOptions();
+      if (els.personaSearch && els.personaSearch.value.trim()) applyPersonaSearch();
+    };
     document.getElementById('openAboutBtn').onclick = () => els.aboutModal.classList.remove('hidden');
     document.getElementById('closeAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
     document.getElementById('okAboutBtn').onclick = () => els.aboutModal.classList.add('hidden');
@@ -2443,8 +2602,11 @@
         add('Eylemler', 'Sohbeti Markdown olarak dışa aktar', 'file-down', click('exportChatBtn'), 'indir export md');
         add('Eylemler', 'Web aramasını aç / kapat', 'globe', click('webSearchBtn'), 'google internet kaynak', web ? 'Açık' : 'Kapalı');
         add('Hızlı eylemler', 'Belgeleri özetle (/ozetle)', 'files', () => applySlashCmd("/ozetle Eklediğim çoklu belgeleri ve PDF'leri karşılaştırarak analiz et ve özetle."), 'pdf belge özet');
-        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Kurumsal, resmi ve akıcı bir dille dilekçe / proje teklif yazısı taslağı oluştur: '), 'dilekçe teklif');
+        add('Hızlı eylemler', 'Resmi yazı taslağı (/resmi-yazi)', 'mail', () => applySlashCmd('/resmi-yazi Yönetmeliğe uygun resmi yazı taslağı oluştur: '), 'dilekçe resmi yazı üst yazı olur');
+        add('Hızlı eylemler', 'Yazımı düzelt (/yazim)', 'spell-check', () => applySlashCmd('/yazim Metnimin yazım ve noktalamasını TDK kurallarına göre düzelt: '), 'yazım dil bilgisi imla tdk düzelt noktalama');
         add('Hızlı eylemler', 'Web sayfası tasarla (/web-tasarla)', 'layout-template', () => applySlashCmd('/web-tasarla Tek dosya halinde modern ve şık bir HTML/Tailwind web sayfası tasarla: '), 'html site tasarım');
+        add('Hızlı eylemler', 'Edebiyat editörü ile yaz (/edebiyat)', 'feather', () => applySlashCmd('/edebiyat '), 'edebiyat deneme makale yazı editör');
+        add('Hızlı eylemler', 'Metni editör gibi eleştir (/elestir)', 'pen-line', () => applySlashCmd('/edebiyat Metnimi editör gibi eleştir: '), 'eleştir editör metin düzelt');
         [['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu'], ['forge', 'Oforge']].forEach(([k, n]) => add('Görünüm', 'Tema: ' + n, 'sun-moon', () => ForgeTheme.set(k), 'tema görünüm renk', th === k ? 'Etkin' : ''));
         add('Görünüm', 'Yüksek kontrastı aç / kapat', 'contrast', () => ForgeTheme.toggleContrast(), 'erişilebilirlik kontrast', ForgeTheme.contrast() ? 'Açık' : 'Kapalı');
         add('Görünüm', 'Tamamlanma sesini aç / kapat', 'volume-2', click('soundToggleBtn'), 'ses sound', ForgeSound.enabled() ? 'Açık' : 'Kapalı');
@@ -2610,7 +2772,8 @@
       ['Hızlı komutlar', [
         'Yazı kutusuna “/” yazınca komut menüsü açılır.',
         '/ozetle: eklediğiniz belgeleri karşılaştırarak özetler.',
-        '/resmi-yazi: dilekçe veya proje teklifi gibi resmi yazı taslağı hazırlar.',
+        '/resmi-yazi: yönetmeliğe uygun resmi yazı veya dilekçe taslağı hazırlar.',
+        '/yazim: metninin yazım ve noktalamasını TDK kurallarına göre düzeltir.',
         '/web-tasarla: tek dosyalık bir web sayfası üretir; sonucu “Önizle” ile görürsünüz.'
       ]],
       ['Web araması ve kaynaklar', [
@@ -3117,6 +3280,14 @@
     updateApiBadge();
     renderChatList();
     renderMessages();
+    setAdminMode(isAdminHash());
+    applyAdminPersona();
+    window.addEventListener('hashchange', () => {
+      const on = isAdminHash();
+      setAdminMode(on);
+      if (on) applyAdminPersona();
+      if (!on && els.settingsModal) els.settingsModal.classList.add('hidden');
+    });
 
 
     // v6.9.66: kayan sohbet konsolu, metin seçerek sor, hızlı gezinme ve sesli dinleme.

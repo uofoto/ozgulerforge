@@ -26,11 +26,14 @@ export async function runAttempt(model, canFallback, ctx) {
   const timer = setTimeout(() => { if (!gotText) { timedOut = true; ac.abort(); } }, firstTokenMs);   // yedek motor olmasa da sonsuza dek dönmesin
   try {
     hooks.onStage('prepare', { media: hasMedia(hist, model) });
-    const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl });
+    // creds yalnızca sorgu iyileştirme gibi sağlayıcı-içi arama adımlarının
+    // hızlı model çağrısı içindir; arama çağrıları genel fetch kanalından gider.
+    const built = await provider.buildBody({ model, hist, systemText, webOn, proxyUrl, creds });
     tavilyMs = Number.isFinite(built?.tavilyMs) ? built.tavilyMs : null;
     const requestBody = (built && typeof built === 'object' && 'body' in built) ? built.body : built;
     const extraSources = (built && typeof built === 'object' && Array.isArray(built.sources)) ? built.sources : [];
     const extraImages = (built && typeof built === 'object' && Array.isArray(built.images)) ? built.images : [];
+    const extraEvidence = (built && typeof built === 'object' && Array.isArray(built.evidence)) ? built.evidence : [];
     if (typeof requestBody !== 'string') throw mkErr('other', `[${label}] İstek gövdesi oluşturulamadı.`);
     if (requestBody.length > MAX_BODY_CHARS) throw mkErr('toolarge', 'Gönderilecek belge/fotoğraf boyutu yaklaşık 20 MB sınırını aşıyor.');
 
@@ -86,7 +89,7 @@ export async function runAttempt(model, canFallback, ctx) {
     if (webOn && acc.sources.length === 0) {
       throw mkErr('webunavailable', `[${label}] Web araması kaynak döndürmedi; site incelenmiş kabul edilmedi.`);
     }
-    return { sources: acc.sources, images: acc.images, finishReason: acc.finishReason, tavilyMs, tavilyCache: built?.tavilyCache || null, modelMs };
+    return { sources: acc.sources, images: acc.images, evidence: extraEvidence, finishReason: acc.finishReason, tavilyMs, tavilyCache: built?.tavilyCache || null, modelMs };
   } catch (e) {
     if (modelStartedAt !== null && modelMs === null) modelMs = Math.max(0, Math.round(performance.now() - modelStartedAt));
     if (e && typeof e === 'object') { e.tavilyMs = tavilyMs; e.modelMs = modelMs; }
